@@ -378,9 +378,17 @@ export async function maStructure(user: JwtPayload): Promise<{ id: string; nom: 
   return structure;
 }
 
-/** Le chemin d'une piece, sans jamais pouvoir sortir du dossier prive. */
+/**
+ * Le chemin d'une piece, sans jamais pouvoir sortir du dossier prive.
+ *
+ * Un PDF, ou une image pour la photo du responsable (`PIECES_IMAGE`). Ce
+ * controle n'acceptait que « .pdf » quand la photo est arrivee le 2026-11-21 :
+ * l'ecriture de la photo echouait, et toute creation de compagnie d'assurance
+ * tombait sur « Pièce introuvable » (corrige le 2026-11-22). La contrainte SQL
+ * `pieces_agrement_fichier_sans_chemin` dit la meme chose.
+ */
 export function cheminPiece(nom: string): string {
-  if (!/^[A-Za-z0-9_-]+\.pdf$/.test(nom)) throw new NotFoundError('Pièce introuvable');
+  if (!/^[A-Za-z0-9_-]+\.(pdf|jpg|png)$/.test(nom)) throw new NotFoundError('Pièce introuvable');
   return path.join(DOSSIER_PIECES, nom);
 }
 

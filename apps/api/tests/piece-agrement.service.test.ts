@@ -33,7 +33,7 @@ import { promises as fs } from 'fs';
 import {
   cheminPiece, deposerPieces, dossierDe, estStructurePublique, exigeDesPieces, libellePiece,
   lirePiece, maStructure, normaliserRccm, piecesRequisesPour, SOUS_AUTORISATION_DU_PARENT,
-  validerIdentifiants, validerPieces,
+  ecrireFichiers, validerIdentifiants, validerPieces,
 } from '../src/services/piece-agrement.service';
 import type { TypePieceAgrement } from '../src/config/generated/client/client';
 import { estPdf, TAILLE_MAX_PIECE } from '../src/middlewares/upload.middleware';
@@ -182,6 +182,19 @@ describe('qui doit produire un dossier', () => {
     expect(validerPieces('ASSURANCE', tout(png))).toHaveLength(9);
     expect(() => validerPieces('ASSURANCE', tout(pdfFaux))).toThrow(/doit être une image JPEG ou PNG/);
     expect(() => validerPieces('ASSURANCE', tout(jpeg, jpeg))).toThrow(/n'est pas un vrai fichier PDF/);
+  });
+
+  it("les neuf pieces d'une assurance s'ecrivent, la photo sous son extension d'image", async () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    const pdfFaux = Buffer.from('%PDF-1.4 x');
+    const pieces = validerPieces('ASSURANCE', [
+      'AGREMENT_ASSURANCE', 'EXTRAIT_RCCM', 'STATUTS_SOCIETE', 'PIECE_IDENTITE_RESPONSABLE', 'PASSEPORT_RESPONSABLE',
+      'CERTIFICAT_RESIDENCE_RESPONSABLE', 'CASIER_JUDICIAIRE_RESPONSABLE', 'MANDAT_RESPONSABLE',
+    ].map((f) => ({ fieldname: f, buffer: pdfFaux })).concat([{ fieldname: 'PHOTO_RESPONSABLE', buffer: jpeg }]));
+    const ecrites = await ecrireFichiers(pieces);
+    expect(ecrites).toHaveLength(9);
+    expect(ecrites.find((e) => e.type === 'PHOTO_RESPONSABLE')!.fichier).toMatch(/\.jpg$/);
+    expect(ecrites.filter((e) => e.fichier.endsWith('.pdf'))).toHaveLength(8);
   });
 
   it('reconnait les structures nees d un acte de l Etat', () => {
@@ -418,13 +431,22 @@ describe('le chemin d une piece', () => {
     expect(() => cheminPiece('0191f4aa-2b3c-7d8e-9f01-23456789abcd.pdf')).not.toThrow();
   });
 
+  // La photo du responsable d'une assurance est une image. Ce controle
+  // n'acceptait que les PDF : toute creation de compagnie echouait sur
+  // « Pièce introuvable » (signale le 2026-11-22).
+  it.each(['jpg', 'png'])('accepte la photo du responsable en .%s', (ext) => {
+    expect(() => cheminPiece(`0191f4aa-2b3c-7d8e-9f01-23456789abcd.${ext}`)).not.toThrow();
+  });
+
   // Le nom vient de la base : une ecriture directe pourrait y glisser un
   // chemin. La regex est la seconde barriere, apres le CHECK SQL.
   it.each([
     '../../../etc/passwd',
     '../../.env',
     'agrement.pdf.exe',
-    'agrement.png',
+    'agrement.gif',
+    'agrement.svg',
+    'photo.jpg.php',
     'dossier/agrement.pdf',
   ])('refuse %s', (nom) => {
     expect(() => cheminPiece(nom)).toThrow(NotFoundError);
