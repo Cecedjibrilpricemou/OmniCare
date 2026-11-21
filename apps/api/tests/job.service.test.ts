@@ -31,6 +31,9 @@ jest.mock('../src/services/relance-envois.service', () => ({
   relancerEnvois: jest.fn().mockResolvedValue({ partis: 0, echecs: 0 }),
   purgerEnvois: jest.fn().mockResolvedValue({ supprimes: 0 }),
 }));
+jest.mock('../src/services/repli-sms.service', () => ({
+  envoyerReplisSms: jest.fn().mockResolvedValue({ sms: 0, couvertes: 0 }),
+}));
 jest.mock('../src/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
@@ -39,10 +42,11 @@ import { startBackgroundJobs } from '../src/services/job.service';
 import { conclureCommandesExpirees, elargirCommandesEnAttente } from '../src/services/commande.service';
 import { conclureCoursesExpirees, elargirCoursesEnAttente } from '../src/services/course.service';
 import { purgerEnvois, relancerEnvois } from '../src/services/relance-envois.service';
+import { envoyerReplisSms } from '../src/services/repli-sms.service';
 
 describe('startBackgroundJobs', () => {
   it('unrefs all recurring timers so they do not keep Jest alive', async () => {
-    const timers = Array.from({ length: 7 }, () => ({
+    const timers = Array.from({ length: 8 }, () => ({
       unref: jest.fn(),
     } as unknown as NodeJS.Timeout));
     let nextTimer = 0;
@@ -57,7 +61,7 @@ describe('startBackgroundJobs', () => {
     try {
       startBackgroundJobs();
 
-      expect(setIntervalSpy).toHaveBeenCalledTimes(7);
+      expect(setIntervalSpy).toHaveBeenCalledTimes(8);
       for (const timer of timers) expect(timer.unref).toHaveBeenCalledTimes(1);
 
       // M5 : l'elargissement tourne des le demarrage, avec les delais
@@ -71,6 +75,7 @@ describe('startBackgroundJobs', () => {
       // P9 : la relance des envois et la purge du registre tournent aussi.
       expect(relancerEnvois).toHaveBeenCalled();
       expect(purgerEnvois).toHaveBeenCalled();
+      expect(envoyerReplisSms).toHaveBeenCalled();
     } finally {
       if (previousEnableJobs === undefined) delete process.env.ENABLE_JOBS;
       else process.env.ENABLE_JOBS = previousEnableJobs;

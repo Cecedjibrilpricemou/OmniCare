@@ -302,6 +302,7 @@
                 <div class="bb-profil-modal__canal-texte">
                   <strong id="pref-sms-label">{{ 'PROFIL_MODAL.NOTIF_SMS' | translate }}</strong>
                   <span>{{ 'PROFIL_MODAL.NOTIF_VERS' | translate: { dest: p.telephoneMasque } }}</span>
+                  <span class="pref-sms-repli">{{ 'PROFIL_MODAL.NOTIF_SMS_REPLI' | translate }}</span>
                 </div>
                 <mat-slide-toggle class="pref-sms" [checked]="prefSms()" (change)="prefSms.set($event.checked)"
                                   aria-labelledby="pref-sms-label"></mat-slide-toggle>
