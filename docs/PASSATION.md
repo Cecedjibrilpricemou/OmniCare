@@ -1,7 +1,8 @@
 # OmniCare — dossier de passation
 
 > Écrit le **2026-11-19** pour qu'une personne, ou une IA, reprenne ce projet
-> sans rien deviner. Chaque chiffre a été recompté dans le dépôt ce jour-là.
+> sans rien deviner. Mis à jour le **2026-11-21** : chaque chiffre a été
+> recompté dans le dépôt ce jour-là.
 >
 > **Si ce fichier et le code se contredisent, le code a raison** : corrigez ce
 > fichier.
@@ -9,7 +10,7 @@
 > `docs/REPRISE-PROJET.md` reste la référence de fond — architecture, parcours
 > métier, feuille de route. Mais il date du **2026-10-02** et ses compteurs
 > sont périmés : il annonce 568 tests API et 21 tests web, il y en a
-> aujourd'hui 2707 et 606. Lisez-le pour le *pourquoi*, pas pour les chiffres.
+> aujourd'hui 3110 et 862. Lisez-le pour le *pourquoi*, pas pour les chiffres.
 
 ---
 
@@ -32,16 +33,17 @@ tests, ni dans les messages de commit.
 
 ---
 
-## 2. L'état au 2026-11-19
+## 2. L'état au 2026-11-21
 
 | | |
 |---|---|
 | Monorepo | npm workspaces : `apps/api`, `apps/web`, `packages/shared-types`. **Un seul `package-lock.json`, à la racine.** |
-| API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 39 fichiers de routes, 67 services |
-| Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 96 composants dans `features/` |
-| Modèle | **80 modèles Prisma, 47 enums, 81 migrations, 14 rôles** |
-| Tests API | **2707 tests, 118 suites** (Jest 30) |
-| Tests web | **606 tests, 75 fichiers** (Vitest 4) |
+| API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 43 fichiers de routes, 80 services |
+| Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 103 composants dans `features/` |
+| Modèle | **86 modèles Prisma, 52 enums, 95 migrations, 15 rôles** |
+| Tests API | **3110 tests, 142 suites** (Jest 30) |
+| Tests web | **862 tests, 109 fichiers** (Vitest 4) |
+| Feuille de route | **72 faites, 14 partielles, 12 restantes, 1 abandonnée sur 99** ; P0, P1, P3, P5 et P9 finis |
 | Hébergement | VPS **Hostinger** piloté par **Dokploy**, tout en conteneurs Docker |
 
 Branche de référence : **`main`**. Le travail se fait sur une branche par sujet,
@@ -239,6 +241,11 @@ manipulation textuelle, lisez le fichier en Python avec `newline=''`,
 normalisez en `\n`, et rétablissez le CRLF à l'écriture. `git ls-files --eol`
 dit la vérité.
 
+**Et `sed -i` de Git Bash retire les `\r` du fichier entier** : une seule
+ligne modifiée, et tout le fichier passe en LF (constaté deux fois le
+2026-11-21, sur un service et sur la feuille de route). Git le signale par
+« LF will be replaced by CRLF ». Même remède : Python, ou l'outil d'édition.
+
 ### Le message « Identifiants invalides » ne dit pas lequel
 
 Il couvre deux cas : compte introuvable **et** mot de passe refusé. Pour les
@@ -261,7 +268,7 @@ Ce qui est exigé dépend du type (`PIECES_REQUISES` dans
 | Pharmacie, clinique, laboratoire | agrément de création, agrément d'exploitation, diplôme du responsable, inscription à l'ordre |
 | Hôpitaux publics (préfectoral, régional, CHU) | acte de création, diplôme, inscription à l'ordre |
 | Poste et centre de santé | acte de création, diplôme |
-| Assurance | agrément de la Banque Centrale, extrait RCCM, carte d'identité ou passeport du responsable, certificat de résidence du responsable (depuis le 2026-11-20) |
+| Assurance | **neuf pièces** (depuis le 2026-11-21) : agrément de la Banque Centrale, extrait RCCM, statuts de la société ; pour l'administrateur de la compagnie, carte d'identité, passeport, certificat de résidence, extrait de casier judiciaire, mandat de la compagnie qui le désigne, et photo d'identité (JPEG ou PNG, la seule pièce qui ne soit pas un PDF — `PIECES_IMAGE`) |
 
 Les structures publiques n'ont **ni RCCM ni agrément d'exploitation** : le
 serveur efface ces champs s'ils arrivent, et la même pièce porte un libellé
@@ -304,7 +311,7 @@ la tuile « Inscrire mon assurance » de l'accueil ouvre le même formulaire dé
 réglé (`?type=ASSURANCE`). Elle y propose le code de ses cartes (unique, vérifié
 dès le dépôt contre les compagnies existantes et les demandes en cours) et son
 mode d'échange ; sa seule référence d'agrément est celle de la BCRG, sans arrêté
-d'exploitation. Ses quatre pièces sont celles de la création directe.
+d'exploitation. Ses pièces sont celles de la création directe.
 
 **Chaque action de l'administration porte un motif, envoyé par courriel au
 responsable** — mise en vérification, validation, refus, pour tous les types —
@@ -637,6 +644,86 @@ maternité, pédiatrie…) depuis « Services », dans la rubrique Équipe
   rattaché propose tous les médecins, et l'écran le dit. Sans service déclaré,
   la saisie libre d'avant reste.
 
+### On ne traite que ce qui est sur la plateforme
+
+Règle du 2026-11-21, à appliquer à toute nouvelle demande : **tout se passe
+entre acteurs inscrits** — structures, professionnels, patients, compagnies,
+livreurs. Un acteur sans compte n'a rien à faire dans les écrans ni dans les
+circuits : on ne prévoit pas de traitement « à sa place ». C'est ce qui a fait
+abandonner la déclaration d'assurance par le patient : un assuré voit sa
+couverture dans son compte, renseignée par sa compagnie inscrite.
+
+Deux portes restent ouvertes à qui n'a pas de compte, parce que c'est
+précisément ce qu'il demande : le **dépôt d'un dossier** (agrément, candidature
+de livreur) et le **formulaire de contact** de l'accueil.
+
+### L'assurance agit dans ses pleins droits
+
+Une compagnie se crée **avec le compte de son administrateur, en une fois**,
+sur ses neuf pièces : aucune compagnie sans administrateur. Ensuite, **le super
+admin ne fait plus son métier** (décision du 2026-11-21) :
+
+- il ne rattache plus de police à un assuré, et ne crée plus d'agent pour une
+  compagnie — routes retirées côté serveur, pas seulement les boutons ;
+- les **règles de couverture de la compagnie** (taux, plafond par ligne,
+  exclusion, par catégorie de produit) sont **fixées par la compagnie** depuis
+  la page Contrats de son espace : `POST /assurance/moi/regles`, la compagnie
+  se déduisant du compte connecté, jamais d'un paramètre. Le super admin les
+  voit en lecture dans `/admin/assurance`.
+
+Les compagnies de test créées avant ces décisions sont à supprimer de la base
+par le propriétaire du projet.
+
+### Les messages qui sortent de la plateforme (P9)
+
+Tout SMS passe par **un seul point de sortie**, `mockSendSms`
+(`notification.service.ts`) ; tout courriel par `envoyerCourriel`
+(`courriel.service.ts`). C'est là que vivent les règles, pour qu'un envoi
+ajouté demain les suive sans qu'on y pense :
+
+- **Aucun contenu médical** (EF-11-02), en français comme en anglais : les
+  textes viennent des constructeurs de `message-sortant.service.ts`, et un mot
+  de soin est refusé au point de sortie.
+- **Le registre des envois** (`EnvoiSortant`) : une ligne par message, parti,
+  en échec ou abandonné. Un échec est relancé après 1 min, 10 min puis 1 h,
+  puis abandonné ; le super admin le voit et le renvoie depuis « Envois SMS et
+  e-mails ». **Le registre ne fait jamais échouer un envoi**, et le contenu est
+  effacé dès que le message part.
+- **`sensible: true`** sur un message qui porte un secret (code, identifiants,
+  mot de passe, lien de réinitialisation) : ni son contenu ni son sujet ne
+  sont gardés, il ne se renvoie pas, il se redemande. **Un nouveau courriel
+  qui porte un secret doit le marquer** — un test le vérifie pour chacun.
+- **Le choix de la personne** (« Mes notifications », dans la fenêtre « Mon
+  profil » de tous les comptes) : SMS et courriel au choix, l'application
+  toujours active. Un message ordinaire vers quelqu'un qui a coupé le canal ne
+  part pas et ne laisse pas de ligne. **`obligatoire: true`** passe outre :
+  sécurité, alertes de résultat critique et leurs escalades, réponse à sa
+  propre demande (agrément, candidature).
+- **Le SMS en repli** (`repli-sms.service.ts`, toutes les 5 min) : une
+  notification importante non lue depuis 30 min déclenche un SMS neutre. Un
+  seul pour tout ce qui attend, pas de second pour ce qu'un SMS a déjà couvert,
+  au plus un toutes les six heures par numéro, rien au-delà de 24 h, jamais pour
+  le formulaire de contact. La liste `TYPES_IMPORTANTS` dit lesquelles.
+- **La langue** (`Utilisateur.langue`) : chaque constructeur prend la langue du
+  destinataire en dernier paramètre (`langueDe(utilisateur)`), le français par
+  défaut ; les dates passent par `formaterQuand`. **Sélectionnez `langue`** là où
+  vous lisez le destinataire, sinon il reçoit du français.
+
+**Le SMS est simulé** : `mockSendSms` écrit dans les journaux au lieu
+d'appeler un opérateur. Brancher un opérateur réel se fait dans `expedierSms`,
+sans toucher au reste.
+
+### Les messages de contact
+
+Le formulaire de contact de l'accueil envoie le message à la plateforme
+(`POST /contact`, public) ; le super admin le lit dans « Messages de contact »
+(lu à l'ouverture, non lu, archivé, réponse par sa propre messagerie). C'est
+la seule saisie libre ouverte à tous : **cinq messages par heure et par
+adresse**, champs bornés, et un champ piège (`site`) qu'un robot remplit — il
+reçoit la même réponse, rien n'est enregistré. La notification aux super
+admins ne reprend rien du texte du visiteur, et le message s'affiche en texte
+brut.
+
 ### La géographie
 
 Le référentiel est **générique**, pour servir un autre pays sans toucher au
@@ -688,6 +775,21 @@ donne des dossiers qui pointent vers le vide.
 
 Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
 
+- **P9 fini** (section 6, « Les messages qui sortent de la plateforme ») :
+  messages dans la langue du destinataire (`feat/messages-langue`), SMS en
+  repli (`feat/sms-repli`), « Mes notifications » (`feat/mes-notifications`),
+  registre et relance des envois (`feat/registre-envois`). Au passage, le SMS
+  de prélèvement ne dit plus « rendez-vous le le 12 novembre a a votre
+  domicile ».
+- **Les messages de contact** (`feat/messages-contact`, section 6).
+- **L'assurance dans ses pleins droits** (section 6) : neuf pièces pour la
+  compagnie et son administrateur (`feat/pieces-admin-assurance`), le super
+  admin sans geste d'assureur (`fix/super-admin-sans-geste-assureur`), les
+  règles de couverture fixées par la compagnie
+  (`feat/regles-couverture-compagnie`).
+- **P5 fini : le fil de chaque visite** (`feat/fil-du-parcours`) — l'avancement
+  du parcours, sans aucune valeur, les résultats n'y paraissant qu'une fois
+  libérés. La déclaration d'assurance par le patient est abandonnée.
 - **Le directeur dans l'espace de son établissement** (branche
   `feat/directeur-dans-espace-etablissement`, section 6) : plus d'interface
   « Admin structure » à part ; anciennes adresses redirigées.
@@ -786,10 +888,21 @@ Par ordre de risque décroissant.
    production : les notes saisies avant la fusion y sont en clair.
 6. **Les pharmacies hospitalières créées avant le 2026-11-21** l'ont été sans
    demande : aucune trace d'examen par l'administration.
-7. **« Créer le compte de l'agent »**, dans la page Assurance du super admin, ne
-   sert plus qu'aux compagnies créées avant la création en une fois.
-8. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
-   Conakry, identité de la plateforme en production.
+7. **Les compagnies d'assurance de test** créées avant le 2026-11-21 sont à
+   supprimer ; la création d'agent pour une compagnie a été retirée de la page
+   Assurance du super admin, les compagnies sans administrateur n'ont donc plus
+   de porte.
+8. **Le SMS est simulé** (section 6) : aucun opérateur n'est branché. À la
+   mise en service du repli, les notifications importantes non lues des
+   dernières 24 heures recevront leur SMS au premier passage.
+9. **Les notifications dans l'application restent en français**, même pour un
+   compte en anglais : elles sont rédigées à une trentaine d'endroits du
+   serveur. Et l'écran ne reprend pas la langue enregistrée à la connexion : sur
+   un autre appareil, il repart en français.
+10. **Les messages de contact ne sont jamais purgés** : nom et adresse de
+    visiteurs s'y accumulent. Une durée de conservation est à décider (RGPD).
+11. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
+    Conakry, identité de la plateforme en production.
 
 ---
 

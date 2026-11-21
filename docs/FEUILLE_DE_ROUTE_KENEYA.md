@@ -2,13 +2,13 @@
 
 > Référence : *Cahier des charges Kènèya v2.0* du 13 septembre 2026 (exigences EF-01…EF-13, ENF-01…06, priorités M/S/C, lots V1→V4).
 > Ce fichier est le plan de travail vivant : on coche au fur et à mesure, on renumérote jamais.
-> Dernière mise à jour : **2026-11-06** (recompte complet contre le code).
+> Dernière mise à jour : **2026-11-21** (P9 fini ; recompte complet contre le code le même jour).
 >
 > ⚠️ **Un addendum du 2026-09-28** (`ADDENDUM-CDC-2026-09-28.md`) ajoute huit points remontés par le chef de projet, dont **trois rouvraient du code livré** : le médecin fixe désormais les rendez-vous, le rôle biologiste disparaît, et les résultats d'analyse ne sont visibles du patient qu'après accord du médecin. **Six des huit blocs sont livrés** ; les blocs concernés portent la mention **🔁 rouvert**.
 >
 > Tout ce qui est coché ci-dessous est sur **`main`**, la seule branche de référence depuis le 2026-10-31 (l'ancienne branche `develop` y a été fusionnée).
 
-## Où nous en sommes — recompté le 2026-11-21
+## Où nous en sommes — recompté le 2026-11-21, P9 fini le même jour
 
 Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), et non en reportant le chiffre précédent. `[~]` note une case livrée en partie : ce qui reste est écrit sur la case elle-même. `[-]` note une case **abandonnée par décision** : elle ne compte ni comme faite, ni comme restante.
 
@@ -23,16 +23,16 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 | **P6** Commande pharmacie et gestion d'officine | 10 | 2 | 1 | ⏳ machine à états, panier, délivrance nominative, caisse, lots livrés ; restent l'import Excel, l'OCR et la pharmacie alternative automatique |
 | **P7** Paiement | 4 | — | 1 | ⏳ passerelle réelle et reçu livrés ; restent les remboursements et le rapprochement |
 | **P8** Livraison, carte, annuaire | 4 | 5 | — | ⏳ adresse GPS, photo du livreur et carte des pharmacies livrées ; restent les créneaux, le suivi du trajet, le code de remise |
-| **P9** Notifications neutres | 1 | — | 1 | ⏳ restent les préférences de canaux et le rejeu |
-| **P10** Assurance et tiers payant | 4 | 4 | 1 | ⏳ espace assureur, contrats collectifs, situation par officine livrés ; restent l'autorisation préalable, l'échange par API, la règle de rejet (D4) |
+| **P9** Notifications neutres | 2 | — | — | ✅ **fini** — registre et relance des envois, préférences de canaux et de langue, SMS en repli, messages en anglais |
+| **P10** Assurance et tiers payant | 4 | 4 | 1 | ⏳ espace assureur, contrats collectifs, situation par officine, règles de couverture fixées par la compagnie livrés ; restent l'autorisation préalable, l'échange par API, la règle de rejet (D4) |
 | **P11** Administration, audit, référentiels | 4 | 2 | 1 | ⏳ reste EF-12-02, les conventions des partenaires |
 | **P12** Interopérabilité | — | — | 3 | ❌ non commencé (l'export FHIR initial existe) |
 | **P13** Extension (lot V4) | 1 | — | 4 | ⏳ RDV à distance livré ; téléconsultation suspendue à D2 |
-| **Total** | **71** | **14** | **13** | **sur 99, dont 1 abandonnée** |
+| **Total** | **72** | **14** | **12** | **sur 99, dont 1 abandonnée** |
 
 > **Écart avec le décompte du 10/10** (55 faites sur 97) : P6, P8 et P10 avaient avancé sans que leurs cases soient cochées, et P4 comptait 7 cases sur une liste qui en porte 9. Le total compte désormais les lignes de la liste, une à une.
 
-**Quatre blocs sont finis : P0, P1, P3 et P5.** P2 et P4 n'ont plus qu'une case chacun ; P6 à P8 et P10 sont tous entamés ; P12 n'est pas commencé.
+**Cinq blocs sont finis : P0, P1, P3, P5 et P9.** P2 et P4 n'ont plus qu'une case chacun ; P6 à P8 et P10 sont tous entamés ; P12 n'est pas commencé.
 
 > **Règle du 2026-11-21 : on ne traite que ce qui est sur la plateforme.** Tout se passe entre les acteurs **inscrits** — structures, professionnels, patients, compagnies d'assurance, livreurs. Un acteur sans compte n'a rien à faire dans les écrans ni dans les circuits : on ne prévoit pas de traitement « à sa place ». C'est ce qui a fait abandonner la déclaration d'assurance par le patient : un assuré voit sa couverture dans son compte, renseignée par sa compagnie inscrite.
 
@@ -40,7 +40,7 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 
 ### Ce qui a été livré hors feuille de route, et qui compte
 
-**Du 6 au 21 novembre** (PR #53 à #147) :
+**Du 6 au 21 novembre** (PR #53 à #159) :
 
 | Objet | Contenu |
 |---|---|
@@ -53,6 +53,8 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 | **Accès à l'historique** | Sur l'accord du patient, par praticien et par visite |
 | Sécurité | Chiffrement de l'adresse, des traits d'identité, de la posologie et des notes de soin ; changement de téléphone sous double contrôle ; identité figée après vérification, correction tracée |
 | Exploitation | Volumes Docker conservés d'un déploiement à l'autre, migrations jouées par le serveur, courriel par Brevo |
+| **Messages de contact** | Le formulaire de la page d'accueil envoie enfin le message à la plateforme (il ouvrait la messagerie du visiteur) ; le super admin le lit dans « Messages de contact ». Cinq par heure et par adresse, champ piège anti-robot |
+| **Assurance** | La compagnie se crée avec son administrateur, sur neuf pièces ; le super admin ne fait plus son métier (polices, règles de couverture) |
 
 **Du 10 octobre au 6 novembre** (PR #19 à #52) :
 
@@ -278,17 +280,17 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 - [x] ✅ **Vérifié le 2026-11-06** — Le retrait en pharmacie n'est **pas un repli** : c'est un mode de remise permanent, à égalité avec la livraison (même poids à l'écran, aucune option présélectionnée).
 - [~] Annuaire public géolocalisé : cliniques, pharmacies, laboratoires (horaires, services, coordonnées). ✅ **Vérifié le 2026-11-21** : la page d'accueil liste les structures avec une recherche ; **les pharmacies ont leur carte** (OpenStreetMap, 14/11), leur position et leurs **horaires** déclarés par le titulaire. **Restent la carte et les horaires des cliniques et laboratoires.**
 
-### P9 — Notifications neutres · S · EF-11 · ⏳ **1 sur 2**
-- [x] **API livrée le 2026-10-02** — **aucun contenu médical dans un message sortant** (EF-11-02). Ce n'était pas une case vide mais un **défaut en service** : le code envoyait « des analyses vous attendent », « prélèvement prévu », « vos résultats d'analyses sont disponibles », « RESULTAT CRITIQUE », « votre vaccination BCG est due ». Le contrôle vit au **point de sortie** des SMS, donc un site d'appel oublié ne peut pas fuir ; des constructeurs nommés produisent les messages. Hors production le refus **lève** ; en production il remplace par un message neutre et journalise. Un message tapé par un administrateur est refusé en **400** avec le mot fautif. SMS en repli (EF-11-03) : reste à faire.
-- [ ] Préférences de canaux et de langue (EF-11-04) ; rejeu des non délivrées (EF-11-05).
+### P9 — Notifications neutres · S · EF-11 · ✅ **fini le 2026-11-21**
+- [x] **API livrée le 2026-10-02** — **aucun contenu médical dans un message sortant** (EF-11-02). Ce n'était pas une case vide mais un **défaut en service** : le code envoyait « des analyses vous attendent », « prélèvement prévu », « vos résultats d'analyses sont disponibles », « RESULTAT CRITIQUE », « votre vaccination BCG est due ». Le contrôle vit au **point de sortie** des SMS, donc un site d'appel oublié ne peut pas fuir ; des constructeurs nommés produisent les messages. Hors production le refus **lève** ; en production il remplace par un message neutre et journalise. Un message tapé par un administrateur est refusé en **400** avec le mot fautif. ✅ **Le 2026-11-21**, les mots de soin **anglais** sont refusés de la même façon : un SMS en anglais ne fuit pas davantage.
+- [x] ✅ **Livré le 2026-11-21** — **rejeu des non délivrées** (EF-11-05) : chaque SMS et chaque courriel laisse une ligne au registre des envois (`EnvoiSortant`) ; un échec est relancé après 1 min, 10 min puis 1 h, puis abandonné, et le super admin le voit et le renvoie depuis « Envois SMS et e-mails ». **Le contenu n'est gardé que le temps de le renvoyer**, et jamais pour un message sensible (code, identifiants, mot de passe). **Préférences de canaux et de langue** (EF-11-04) : section « Mes notifications » de la fenêtre « Mon profil », commune à tous les comptes — SMS et e-mail au choix, l'application toujours active ; la sécurité, les alertes critiques et la réponse à sa propre demande partent quoi qu'il arrive. **SMS en repli** (EF-11-03) : une notification importante non lue depuis 30 min déclenche un SMS neutre, un seul pour tout ce qui attend, au plus un toutes les six heures. **Messages en anglais** : SMS et les quatre courriels adressés à un compte existant partent dans la langue choisie.
 
 ### P10 — Assurance et tiers payant · L · EF-09 · ⏳ **4 faites + 4 partielles sur 9** — complété les 8 et 9/10, recompté le 2026-11-06
 
-> **L'écran d'administration** (`/admin/assurance`) : déclarer un assureur, ses règles de couverture, et rattacher une police à un assuré. L'API existait depuis le 02/10 et ne se joignait qu'en ligne de commande.
+> **L'écran d'administration** (`/admin/assurance`) : créer une compagnie **avec le compte de son administrateur, en une fois**, sur neuf pièces (dont la pièce d'identité, le mandat, la photo, les statuts et le casier judiciaire de l'administrateur). **Depuis le 2026-11-21, le super admin ne fait plus le métier de l'assureur** : il ne rattache plus de police à un assuré et ne fixe plus de règle de couverture — il les voit en lecture. La compagnie agit dans ses pleins droits depuis son espace.
 >
 > **L'espace de l'assureur** (`/assureur`, neuvième rôle) : la compagnie se connecte elle-même. Elle voit ses assurés, ce qu'elle a pris en charge, et la situation par officine — délivré, facturé, versé, reste dû (point 5.2). **Rien de médical n'en sort** : un assureur qui lirait ce qu'on soigne pourrait refuser un contrat dessus. `ReglementAssureur` rend « payé » et « reste dû » calculables.
 - [~] **API livrée le 2026-10-02** — `Assureur` (code, mode d'échange, structure de type `ASSURANCE`) et `ContratAssurance` (police, taux de base, plafond annuel, franchise, date d'effet, date de fin, carence). **Reste les bénéficiaires** : un contrat couvre aujourd'hui un seul patient, pas ses ayants droit. ✅ **Vérifié le 2026-11-06** : les **contrats collectifs d'entreprise** existent (`EntrepriseAssuree`, `ContratCollectifAssurance`, `AdhesionAssurance`), chaque salarié y adhère. **Restent les ayants droit** (conjoint, enfants).
-- [~] **API livrée le 2026-10-02** — taux **par catégorie de produit** avec date d'effet, plafond par ligne, plafond annuel, franchise, carence. `RegleCouverture` ne remplace jamais la précédente : sa date d'effet décide, et le calcul retient celle en vigueur à la date de la vente. **Reste les taux par acte et par analyse**, qui supposent un référentiel d'actes (P11).
+- [~] **API livrée le 2026-10-02** — taux **par catégorie de produit** avec date d'effet, plafond par ligne, plafond annuel, franchise, carence. `RegleCouverture` ne remplace jamais la précédente : sa date d'effet décide, et le calcul retient celle en vigueur à la date de la vente. ✅ **Le 2026-11-21**, les règles de la compagnie sont **fixées par la compagnie elle-même**, depuis la page Contrats de son espace (`POST /assurance/moi/regles`) ; la compagnie se déduit du compte connecté. **Reste les taux par acte et par analyse**, qui supposent un référentiel d'actes (P11).
 - [x] **API + front livrés le 2026-10-02** — calcul du reste à charge **ligne par ligne**, fonction pure et testée pour elle-même. Le détail s'additionne exactement à la part de l'assureur, franchise et plafonds compris : sinon l'écran afficherait une somme qui ne tombe pas juste. La caisse l'affiche **avant** l'encaissement.
 - [ ] Autorisation préalable bloquante au-delà d'un seuil paramétrable (EF-09-05).
 - [~] Trois modes : API, portail assureur, validation manuelle (EF-09-02) — `Assureur.modeEchange` existe, **seul `MANUEL` fonctionne** ; dossier de facturation et suivi (EF-09-06/07). ✅ **Vérifié le 2026-11-06** : le **portail assureur** est l'espace `/assureur`, avec la situation par officine. **Reste l'échange par API.**
@@ -370,7 +372,7 @@ Ce qui rend la plateforme utilisable en établissement, sans commerce ni assuran
 | P3 (fin) | Compte rendu de consultation structuré, daté, signé (EF-05-03) — débloque aussi le médecin prescripteur d'analyses, reliquat de P2 | M | — |
 | P4 | Identito-vigilance, doublons, consentement versionné, bris de glace, journal des accès | L | — |
 | P5 | Fil d'avancement du parcours patient, documents téléchargeables | S | — |
-| P9 | Notifications sans contenu médical, préférences de canal, rejeu | S | — |
+| P9 | Notifications sans contenu médical, préférences de canal, rejeu — ✅ fini le 2026-11-21 | S | — |
 | P11 | Journal d'audit des **lectures**, référentiels importables, demandes RGPD | M | — |
 
 **Le verrou P11 est partiellement levé** (03/10) : l'import CSV existe pour les examens, les interactions et le catalogue produits. Le référentiel d'interactions **reste vide en base** — aucune donnée clinique n'a été inventée — mais il est désormais remplissable sans toucher au SQL. Restent à couvrir par l'import : CIM-10, ATC, tarifs par acte et par analyse, zones de livraison.
