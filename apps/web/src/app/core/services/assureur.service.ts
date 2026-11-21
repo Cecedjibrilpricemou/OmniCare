@@ -19,6 +19,7 @@ import type {
   ContratAssuranceView,
   ContratCollectifView,
   CreerContratCollectifDto,
+  CreerRegleCouvertureDto,
   CreerReglePoliceDto,
   RegleCouvertureView,
   TerminerAdhesionDto,
@@ -118,6 +119,14 @@ export class AssureurService {
 
   terminerAdhesion(idAdhesion: string, payload: TerminerAdhesionDto): Observable<ApiResponse<AdhesionAssuranceView>> {
     return this.api.post<ApiResponse<AdhesionAssuranceView>>(`/assurance/moi/adhesions/${idAdhesion}/fin`, payload);
+  }
+
+  /**
+   * Une regle de couverture de la compagnie, pour tous ses contrats : c'est
+   * elle qui la fixe, et elle seule.
+   */
+  ajouterRegleCompagnie(payload: CreerRegleCouvertureDto): Observable<ApiResponse<RegleCouvertureView>> {
+    return this.api.post<ApiResponse<RegleCouvertureView>>('/assurance/moi/regles', payload);
   }
 
   /** Un taux, une exclusion ou un plafond propre a une police. */

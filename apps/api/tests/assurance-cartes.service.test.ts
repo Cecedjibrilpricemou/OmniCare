@@ -8,6 +8,7 @@
 //   - une compagnie n'agit jamais sur les contrats d'une autre.
 import {
   ajouterAdhesion,
+  ajouterRegleCompagnie,
   ajouterReglePolice,
   chiffrerParCarte,
   creerContratCollectif,
@@ -44,6 +45,7 @@ jest.mock('../src/config/prisma', () => {
     contratCollectifAssurance: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     entrepriseAssuree: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), upsert: jest.fn() },
     regleCouverturePolice: { create: jest.fn() },
+    regleCouverture: { create: jest.fn() },
     personneAssuree: { findUnique: jest.fn(), findMany: jest.fn() },
     controleEligibilite: { create: jest.fn() },
     venteComptoir: { aggregate: jest.fn() },
@@ -653,6 +655,33 @@ describe('ajouterReglePolice', () => {
     await expect(ajouterReglePolice(agentAssureur, {
       typeCouverture: 'INDIVIDUELLE', idContrat: 'ct-1', categorie: 'MEDICAMENT', exclu: true, tauxPourcent: 50,
     })).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+// C'est la compagnie qui paie : ses regles generales sont les siennes, fixees
+// depuis son espace, jamais par l'administration (decision du 2026-11-21).
+describe('ajouterRegleCompagnie', () => {
+  beforeEach(commeAgentAssureur);
+
+  it('ecrit la regle dans la compagnie du compte connecte', async () => {
+    prisma.regleCouverture.create.mockResolvedValue({ id: 'rg-1', ...r('MEDICAMENT', { tauxPourcent: 75 }) });
+    const vue = await ajouterRegleCompagnie(agentAssureur, { categorie: 'MEDICAMENT', tauxPourcent: 75, dateEffet: '2026-12-01' });
+    expect(prisma.regleCouverture.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ idAssureur: 'as-1', categorie: 'MEDICAMENT', tauxPourcent: 75, exclu: false }),
+    });
+    expect(vue).toEqual(expect.objectContaining({ id: 'rg-1', categorie: 'MEDICAMENT' }));
+  });
+
+  it('une exclusion ne porte pas de taux', async () => {
+    await expect(ajouterRegleCompagnie(agentAssureur, { categorie: 'COSMETIQUE', exclu: true, tauxPourcent: 50 }))
+      .rejects.toBeInstanceOf(ValidationError);
+    expect(prisma.regleCouverture.create).not.toHaveBeenCalled();
+  });
+
+  it('sans compagnie rattachee au compte, rien ne s ecrit', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: null });
+    await expect(ajouterRegleCompagnie(agentAssureur, { categorie: 'MEDICAMENT', tauxPourcent: 75 })).rejects.toThrow();
+    expect(prisma.regleCouverture.create).not.toHaveBeenCalled();
   });
 });
 

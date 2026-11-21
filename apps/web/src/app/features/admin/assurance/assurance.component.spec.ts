@@ -135,6 +135,21 @@ describe('creer une compagnie d assurance en une fois', () => {
     expect(el.querySelector('#assu-police-assureur')).toBeNull();
   });
 
+  // C'est la compagnie qui paie : elle fixe ses regles depuis son espace.
+  // L'administration les voit, sans pouvoir en ajouter.
+  it('les regles de couverture se lisent ici, elles ne s ajoutent pas', () => {
+    const regle = { id: 'rg-1', categorie: 'MEDICAMENT', exclu: false, tauxPourcent: 70, plafondLigneGnf: 0, dateEffet: '2026-11-01T00:00:00.000Z' };
+    const avecRegle = { id: 'a1', code: 'TST', nom: 'Test Assurance', estActif: true, nombreContrats: 0, regles: [regle], agentExistant: true };
+    const { c, rendre } = monter(CREEE, [avecRegle]);
+    c.basculerRegles('a1');
+    const el = rendre();
+    expect(el.querySelectorAll('.bb-assu__regle')).toHaveLength(1);
+    expect(el.querySelector('.bb-assu__regle')!.textContent).toContain('70 %');
+    const boutons = [...el.querySelectorAll('button')].map((b) => b.textContent!.trim());
+    expect(boutons.some((t) => /Ajouter une règle/.test(t))).toBe(false);
+    expect(el.querySelector('.bb-assu__form--imbrique')).toBeNull();
+  });
+
   it('une seule porte : la nouvelle compagnie, sans rattachement', () => {
     const { fixture } = monter();
     fixture.detectChanges();

@@ -54,9 +54,10 @@ import type {
  *
  *   - **le comptoir** (pharmacie, accueil) controle l'eligibilite et chiffre
  *     une prise en charge. Il ne cree ni assureur ni contrat ;
- *   - **l'administration nationale** saisit les assureurs, leurs regles de
- *     couverture et les contrats, tant que les echanges automatiques avec les
- *     assureurs (EF-09-02) ne sont pas conventionnes.
+ *   - **l'administration nationale** cree une compagnie, avec son
+ *     administrateur et son dossier, et la voit vivre. Elle ne fait pas son
+ *     metier : la compagnie fixe ses regles de couverture et renseigne ses
+ *     assures elle-meme, depuis son espace (decision du 2026-11-21).
  */
 const router = Router();
 
@@ -245,21 +246,6 @@ router.post(
   }
 );
 
-/**
- * Ajoute une regle de couverture. Elle ne remplace pas la precedente : sa
- * date d'effet decide, et le calcul retient celle en vigueur a la date de la
- * vente (EF-09-03).
- */
-router.post(
-  '/assureurs/:id/regles',
-  requireRole('ADMIN_NATIONAL', 'SUPER_ADMIN'),
-  validateBody(creerRegleCouvertureSchema),
-  async (req: AuthRequest, res: Response) => {
-    const data: AssureurView = await assurance.ajouterRegle(req.params['id'] as string, req.body);
-    res.status(201).json({ success: true, data, message: 'Regle de couverture ajoutee' });
-  }
-);
-
 // ── L'espace de l'assureur (addendum, point 5.2) ─────────────────────
 //
 // **Aucune de ces routes ne prend d'identifiant de compagnie.** Elle se deduit
@@ -371,6 +357,20 @@ router.post(
 );
 
 /** Un taux, une exclusion ou un plafond propre a une police. */
+/**
+ * Les regles de couverture de la compagnie, fixees par elle seule : c'est elle
+ * qui paie. Sa compagnie se deduit du compte connecte.
+ */
+router.post(
+  '/moi/regles',
+  requireRole('ASSUREUR'),
+  validateBody(creerRegleCouvertureSchema),
+  async (req: AuthRequest, res: Response) => {
+    const data: RegleCouvertureView = await assurance.ajouterRegleCompagnie(req.user!, req.body);
+    res.status(201).json({ success: true, data, message: 'Règle de la compagnie enregistrée' });
+  }
+);
+
 router.post(
   '/moi/polices/regles',
   requireRole('ASSUREUR'),

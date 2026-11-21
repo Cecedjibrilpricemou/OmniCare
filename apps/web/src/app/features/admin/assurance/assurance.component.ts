@@ -27,7 +27,6 @@ import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ToastrService } from 'ngx-toastr';
 import type {
   AssureurView,
@@ -44,12 +43,6 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
 import { GeographieService } from '../../../core/services/geographie.service';
-
-/** Les categories de l'enum Prisma, dans l'ordre ou on les rencontre. */
-const CATEGORIES: CategorieProduit[] = [
-  'MEDICAMENT', 'LAIT_INFANTILE', 'COMPLEMENT_ALIMENTAIRE', 'COSMETIQUE',
-  'HYGIENE', 'PARAPHARMACIE', 'DISPOSITIF_MEDICAL', 'AUTRE',
-];
 
 /** Le code imprime sur la carte : la meme regle que le serveur. */
 const FORME_CODE = /^[A-Za-z0-9-]{2,16}$/;
@@ -80,7 +73,7 @@ function assuranceVide() {
   selector: 'app-admin-assurance',
   standalone: true,
   imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatCheckboxModule, TranslatePipe, SuggestionsLieuxComponent,
+    MatSelectModule, TranslatePipe, SuggestionsLieuxComponent,
     PiecesAgrementComponent,
   ],
   templateUrl: './assurance.component.html',
@@ -124,19 +117,6 @@ export class AssuranceComponent implements OnInit {
   enregistre = signal(false);
   /** L'assureur dont on deplie les regles : une seule a la fois. */
   reglesOuvertes = signal<string | null>(null);
-  /** L'assureur auquel on ajoute une regle. */
-  formRegle = signal<string | null>(null);
-
-
-  nouvelleRegle = {
-    categorie: 'MEDICAMENT' as CategorieProduit,
-    exclu: false,
-    tauxPourcent: null as number | null,
-    plafondLigneGnf: 0,
-    dateEffet: this.aujourdhui(),
-  };
-
-  readonly categories = CATEGORIES;
 
   ngOnInit(): void {
     this.chargerAssureurs();
@@ -289,46 +269,6 @@ export class AssuranceComponent implements OnInit {
 
   basculerRegles(id: string): void {
     this.reglesOuvertes.update((v) => (v === id ? null : id));
-    this.formRegle.set(null);
-  }
-
-  ouvrirFormRegle(id: string): void {
-    this.formRegle.set(id);
-    this.nouvelleRegle = {
-      categorie: 'MEDICAMENT', exclu: false, tauxPourcent: null,
-      plafondLigneGnf: 0, dateEffet: this.aujourdhui(),
-    };
-  }
-
-  /**
-   * Une categorie exclue n'a pas de taux : porter les deux serait
-   * contradictoire, et une contrainte SQL le refuse. On vide le champ plutot
-   * que d'envoyer une valeur que l'API rejettera.
-   */
-  surExclusion(exclu: boolean): void {
-    this.nouvelleRegle.exclu = exclu;
-    if (exclu) this.nouvelleRegle.tauxPourcent = null;
-  }
-
-  ajouterRegle(idAssureur: string): void {
-    if (this.enregistre()) return;
-    this.enregistre.set(true);
-    const r = this.nouvelleRegle;
-    this.admin.ajouterRegleCouverture(idAssureur, {
-      categorie: r.categorie,
-      exclu: r.exclu,
-      ...(r.exclu || r.tauxPourcent === null ? {} : { tauxPourcent: Number(r.tauxPourcent) }),
-      plafondLigneGnf: Number(r.plafondLigneGnf) || 0,
-      dateEffet: new Date(r.dateEffet).toISOString(),
-    }).subscribe({
-      next: () => {
-        this.enregistre.set(false);
-        this.formRegle.set(null);
-        this.toastr.success(this.i18n.t('ADMIN.ASSURANCE.REGLE_AJOUTEE'));
-        this.chargerAssureurs();
-      },
-      error: (err) => this.echec(err),
-    });
   }
 
   // ── Affichage ──────────────────────────────────────────────────────

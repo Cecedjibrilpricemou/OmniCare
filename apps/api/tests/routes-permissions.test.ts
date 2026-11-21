@@ -328,24 +328,25 @@ describe('l assurance separe le comptoir de l administration', () => {
     expect(roles).toContain('AGENT_ACCUEIL');
   });
 
-  it.each([
-    ['post', '/assureurs/:id/regles'],
-  ])('%s %s est reservee a l administration nationale', (methode, chemin) => {
-    expect(rolesPour(assurance, methode, chemin)).toEqual(['ADMIN_NATIONAL', 'SUPER_ADMIN']);
-  });
-
   // La compagnie est reconnue et agit dans ses pleins droits : rattacher une
   // police a un assure, creer son compte agent, rattacher une compagnie deja
   // creee, ce n'est pas l'administration (decision du 2026-11-21).
   it.each([
     ['post', '/assureurs'], ['post', '/contrats'], ['get', '/patients/recherche'],
     ['get', '/patients/:id/contrats'], ['post', '/assureurs/:id/agents'],
+    ['post', '/assureurs/:id/regles'],
   ])('%s %s n existe plus : l administration ne fait pas le metier de l assureur', (methode, chemin) => {
     expect(rolesPour(assurance, methode, chemin)).toBeNull();
   });
 
   it('la compagnie renseigne elle-meme ses assures', () => {
     expect(rolesPour(assurance, 'post', '/moi/contrats')).toEqual(['ASSUREUR']);
+  });
+
+  // C'est elle qui paie : ses regles de couverture sont les siennes.
+  it('la compagnie fixe elle-meme ses regles de couverture', () => {
+    expect(rolesPour(assurance, 'post', '/moi/regles')).toEqual(['ASSUREUR']);
+    expect(rolesPour(assurance, 'post', '/moi/polices/regles')).toEqual(['ASSUREUR']);
   });
 
   it.each([
@@ -380,7 +381,7 @@ describe('l assurance separe le comptoir de l administration', () => {
       ['post', '/eligibilite'], ['get', '/patients/:id/eligibilite'],
       ['post', '/simulation'],
       ['get', '/assureurs'],
-      ['post', '/assureurs/:id/regles'],
+      ['post', '/moi/regles'],
       ['get', '/assureurs/catalogue'], ['post', '/assureurs/:id/convention'],
       ['delete', '/assureurs/:id/convention'],
       ['post', '/cartes/verifier'], ['get', '/mes-cartes'],
