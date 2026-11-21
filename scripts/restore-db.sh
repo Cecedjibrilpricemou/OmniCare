@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# DEVELOPPEMENT LOCAL SEULEMENT (npm run backup:db / restore:db).
+# La production ne passe pas par ce script : elle a son service de
+# sauvegarde, qui garde aussi les fichiers deposes et se lance seul
+# chaque nuit (docker/sauvegarde/, procedure dans docs/SAUVEGARDES.md).
+#
 # Decrypts and restores a backup produced by backup-db.sh.
 #
 # Required:

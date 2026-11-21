@@ -166,8 +166,60 @@ services:
     depends_on:
       - api
 
+  # La sauvegarde : la base ET les fichiers deposes, chaque nuit, chiffres,
+  # relus avant d'etre ranges (docs/SAUVEGARDES.md). Une sauvegarde au
+  # demarrage prouve des le deploiement que tout est en place ; l'etat de la
+  # derniere se lit dans Dokploy (sain = reussie il y a moins de 26 heures).
+  #
+  # Les fichiers sont montes en lecture seule : la sauvegarde ne peut rien y
+  # abimer.
+  sauvegarde:
+    build:
+      context: ./sauvegarde
+    restart: unless-stopped
+    environment: &env-sauvegarde
+      PGHOST: postgres
+      PGPORT: '5432'
+      PGUSER: ${POSTGRES_USER:-keneya}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD obligatoire}
+      PGDATABASE: ${POSTGRES_DB:-keneya}
+      # Sans elle le service s'arrete en le disant, sans bloquer le reste du
+      # deploiement. La perdre, c'est perdre toutes les sauvegardes.
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+      SAUVEGARDE_CRON: ${SAUVEGARDE_CRON:-0 2 * * *}
+      SAUVEGARDE_RETENTION_JOURS: ${SAUVEGARDE_RETENTION_JOURS:-14}
+    volumes:
+      - api_stockage_prive:/donnees/stockage-prive:ro
+      - api_uploads:/donnees/uploads:ro
+      # Un dossier du serveur de preference (SAUVEGARDE_DIR=/var/backups/omnicare) :
+      # il se copie ailleurs simplement, et survit a la suppression des volumes.
+      - ${SAUVEGARDE_DIR:-sauvegardes}:/sauvegardes
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # La restauration : ne demarre jamais d'elle-meme. Elle se lance a la main,
+  # API arretee :
+  #   docker compose -f docker/docker-compose.prod.yml --profile restauration   #     run --rm restauration /sauvegardes/omnicare_<date>.tar.enc --oui
+  # Sans --oui, elle verifie l'archive sans rien ecrire.
+  restauration:
+    profiles: ['restauration']
+    build:
+      context: ./sauvegarde
+    entrypoint: ['/usr/local/bin/restaurer.sh']
+    environment: *env-sauvegarde
+    volumes:
+      - api_stockage_prive:/donnees/stockage-prive
+      - api_uploads:/donnees/uploads
+      - ${SAUVEGARDE_DIR:-sauvegardes}:/sauvegardes:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
   api_stockage_prive:
   api_uploads:
+  # Les sauvegardes, quand SAUVEGARDE_DIR n'est pas un dossier du serveur.
+  sauvegardes:
