@@ -297,64 +297,6 @@
                     }
                   </ul>
                 }
-
-                @if (formRegle() === a.id) {
-                  <div class="bb-assu__form bb-assu__form--imbrique">
-                    <div class="bb-assu__grille">
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>{{ 'ADMIN.ASSURANCE.CATEGORIE' | translate }}</mat-label>
-                        <mat-select [(ngModel)]="nouvelleRegle.categorie" name="cat">
-                          @for (c of categories; track c) {
-                            <mat-option [value]="c">{{ libelleCategorie(c) }}</mat-option>
-                          }
-                        </mat-select>
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>{{ 'ADMIN.ASSURANCE.TAUX' | translate }}</mat-label>
-                        <input matInput type="number" min="0" max="100"
-                               [(ngModel)]="nouvelleRegle.tauxPourcent" name="taux"
-                               [disabled]="nouvelleRegle.exclu" />
-                        <mat-hint>{{ 'ADMIN.ASSURANCE.TAUX_AIDE' | translate }}</mat-hint>
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>{{ 'ADMIN.ASSURANCE.PLAFOND_LIGNE' | translate }}</mat-label>
-                        <input matInput type="number" min="0" [(ngModel)]="nouvelleRegle.plafondLigneGnf" name="plafond" />
-                        <mat-hint>{{ 'ADMIN.ASSURANCE.PLAFOND_LIGNE_AIDE' | translate }}</mat-hint>
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>{{ 'ADMIN.ASSURANCE.DATE_EFFET' | translate }}</mat-label>
-                        <input matInput type="date" [(ngModel)]="nouvelleRegle.dateEffet" name="effet" />
-                        <mat-hint>{{ 'ADMIN.ASSURANCE.DATE_EFFET_AIDE' | translate }}</mat-hint>
-                      </mat-form-field>
-                    </div>
-
-                    <mat-checkbox [checked]="nouvelleRegle.exclu"
-                                  (change)="surExclusion($event.checked)"
-                                  class="bb-assu__case">
-                      {{ 'ADMIN.ASSURANCE.EXCLU' | translate }}
-                    </mat-checkbox>
-                    <p class="bb-assu__case-aide">{{ 'ADMIN.ASSURANCE.EXCLU_AIDE' | translate }}</p>
-
-                    <div class="bb-assu__actions">
-                      <button class="bb-assu__btn bb-assu__btn--plat" type="button"
-                              (click)="formRegle.set(null)" [disabled]="enregistre()">
-                        {{ 'ADMIN.ASSURANCE.ANNULER' | translate }}
-                      </button>
-                      <button class="bb-assu__btn" type="button" (click)="ajouterRegle(a.id)" [disabled]="enregistre()">
-                        <i class="pi pi-check" aria-hidden="true"></i>
-                        {{ 'ADMIN.ASSURANCE.ENREGISTRER' | translate }}
-                      </button>
-                    </div>
-                  </div>
-                } @else {
-                  <button class="bb-assu__lien" type="button" (click)="ouvrirFormRegle(a.id)">
-                    <i class="pi pi-plus" aria-hidden="true"></i>
-                    {{ 'ADMIN.ASSURANCE.AJOUTER_REGLE' | translate }}
-                  </button>
-                }
               </div>
             }
           </li>

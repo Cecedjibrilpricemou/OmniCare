@@ -1331,40 +1331,34 @@ export async function retirerConventionAssureur(user: JwtPayload, idAssureur: st
 }
 
 /**
- * Ajoute une regle de couverture.
+ * Une regle de couverture **de la compagnie** : le taux, le plafond par ligne
+ * ou l'exclusion qu'elle applique a une categorie de produits, pour tous ses
+ * contrats - sauf ceux qui ont leur propre regle pour cette categorie.
+ *
+ * **C'est la compagnie qui la fixe, et elle seule** (decision du 2026-11-21) :
+ * c'est elle qui paie. L'administration de la plateforme la voit, elle ne la
+ * decide pas. La compagnie se deduit du compte connecte, jamais d'un
+ * parametre : un agent ne fixe pas les regles d'un concurrent.
  *
  * On n'ecrase pas la precedente : chaque regle porte sa date d'effet, et le
  * calcul retient celle en vigueur a la date de la vente. Changer un taux ne
  * doit pas reecrire ce qui a deja ete chiffre (EF-09-03).
  */
-export async function ajouterRegle(
-  idAssureur: string,
-  dto: CreerRegleCouvertureDto
-): Promise<AssureurView> {
-  const assureur = await prisma.assureur.findUnique({
-    where: { id: idAssureur },
-    select: { id: true },
-  });
-  if (!assureur) throw new NotFoundError('Assureur non trouve');
-
+export async function ajouterRegleCompagnie(user: JwtPayload, dto: CreerRegleCouvertureDto): Promise<RegleCouvertureView> {
+  const { id: idAssureur } = await assureurDe(user);
   const { exclu } = validerRegle(dto);
-
-  await prisma.regleCouverture.create({
+  const regle = await prisma.regleCouverture.create({
     data: {
       categorie: dto.categorie,
       exclu,
       tauxPourcent: exclu ? null : dto.tauxPourcent ?? null,
       plafondLigneGnf: dto.plafondLigneGnf ?? 0,
-      dateEffet: dto.dateEffet ? new Date(dto.dateEffet) : new Date(),
+      dateEffet: dto.dateEffet ? dateValide(dto.dateEffet as string, "Date d'effet") : new Date(),
       idAssureur,
     },
   });
-
-  const apres = await prisma.assureur.findUniqueOrThrow({
-    where: { id: idAssureur },
-    include: ASSUREUR_INCLUDE,
-  });
-  return versAssureurView(apres);
+  logger.info('[ASSURANCE] regle de compagnie ajoutee', { idAssureur, categorie: dto.categorie, parQui: user.userId });
+  return versRegleView(regle);
 }
 
 /**

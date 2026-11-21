@@ -31,6 +31,7 @@ import type {
   PersonneAssureeView,
   PersonneEnregistreeView,
   RapportImportTravailleursView,
+  RegleCouvertureView,
   TypeCouverture,
 } from '@baobaoheath/shared-types';
 import { enCsv } from '@baobaoheath/shared-types';
@@ -139,7 +140,15 @@ export class AssureurContratsComponent implements OnInit, OnDestroy {
   dateFinAdhesion = signal('');
 
   // ── Regle propre a une police ────────────────────────────────────
-  cibleRegle = signal<{ type: TypeCouverture; id: string; libelle: string } | null>(null);
+  /** A qui va la regle : une police, ou la compagnie entiere. */
+  cibleRegle = signal<{ type: TypeCouverture | 'COMPAGNIE'; id: string; libelle: string } | null>(null);
+
+  /**
+   * Les regles de la compagnie, pour tous ses contrats. C'est elle qui les
+   * fixe : l'administration de la plateforme les voit, elle ne les decide pas.
+   */
+  readonly reglesCompagnie = signal<RegleCouvertureView[]>([]);
+  readonly nomCompagnie = signal('');
   categorieRegle = signal<CategorieProduit>('MEDICAMENT');
   exclusionRegle = signal(false);
   tauxRegle = signal<number | null>(null);
@@ -180,8 +189,19 @@ export class AssureurContratsComponent implements OnInit, OnDestroy {
   );
 
   ngOnInit(): void {
+    this.chargerCompagnie();
     this.chargerContrats();
     this.chargerPolices();
+  }
+
+  private chargerCompagnie() {
+    this.service.maCompagnie().subscribe({
+      next: (r) => {
+        this.reglesCompagnie.set(r.data?.regles ?? []);
+        this.nomCompagnie.set(r.data?.nom ?? '');
+      },
+      error: (err) => this.signaler(err),
+    });
   }
 
   ngOnDestroy(): void {
@@ -555,7 +575,7 @@ export class AssureurContratsComponent implements OnInit, OnDestroy {
 
   // ── Taux propres a une police ────────────────────────────────────
 
-  ouvrirRegle(type: TypeCouverture, id: string, libelle: string) {
+  ouvrirRegle(type: TypeCouverture | 'COMPAGNIE', id: string, libelle: string) {
     this.cibleRegle.set({ type, id, libelle });
     this.categorieRegle.set('MEDICAMENT');
     this.exclusionRegle.set(false);
@@ -568,21 +588,24 @@ export class AssureurContratsComponent implements OnInit, OnDestroy {
     const cible = this.cibleRegle();
     if (!cible || !this.peutAjouterRegle() || this.enCours()) return;
     const exclu = this.exclusionRegle();
-    this.enCours.set(true);
-    this.service.ajouterReglePolice({
-      typeCouverture: cible.type,
-      idContrat: cible.id,
+    const regle = {
       categorie: this.categorieRegle(),
       exclu,
       ...(!exclu && entier(this.tauxRegle()) !== undefined ? { tauxPourcent: entier(this.tauxRegle()) } : {}),
       ...(!exclu && entier(this.plafondLigneRegle()) ? { plafondLigneGnf: entier(this.plafondLigneRegle()) } : {}),
       ...(this.dateEffetRegle() ? { dateEffet: this.dateEffetRegle() } : {}),
-    }).subscribe({
+    };
+    this.enCours.set(true);
+    const envoi = cible.type === 'COMPAGNIE'
+      ? this.service.ajouterRegleCompagnie(regle)
+      : this.service.ajouterReglePolice({ typeCouverture: cible.type, idContrat: cible.id, ...regle });
+    envoi.subscribe({
       next: (r) => {
         this.enCours.set(false);
         this.cibleRegle.set(null);
         this.toastr.success(r.message ?? '', this.i18n.t('COMMON.SUCCESS'));
-        if (cible.type === 'COLLECTIVE') this.chargerContrats(cible.id);
+        if (cible.type === 'COMPAGNIE') this.chargerCompagnie();
+        else if (cible.type === 'COLLECTIVE') this.chargerContrats(cible.id);
         else this.chargerPolices();
       },
       error: (err) => this.signaler(err),

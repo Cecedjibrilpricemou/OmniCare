@@ -7,6 +7,31 @@
     </div>
   </header>
 
+  <!-- ══ Les regles de la compagnie : pour tous ses contrats ══════════ -->
+  <section class="bb-ctr__panneau bb-ctr__compagnie" aria-labelledby="ctr-compagnie-titre">
+    <h2 id="ctr-compagnie-titre" class="bb-ctr__titre">{{ 'ASSUREUR.CONTRATS.REGLES_COMPAGNIE' | translate }}</h2>
+    <p class="bb-ctr__aide">{{ 'ASSUREUR.CONTRATS.REGLES_COMPAGNIE_AIDE' | translate }}</p>
+    @if (reglesCompagnie().length === 0) {
+      <p class="bb-ctr__aide">{{ 'ASSUREUR.CONTRATS.AUCUNE_REGLE_COMPAGNIE' | translate }}</p>
+    } @else {
+      <div class="bb-ctr__pastilles">
+        @for (r of reglesCompagnie(); track r.id) {
+          <span class="bb-ctr__pastille" [class.bb-ctr__pastille--exclue]="r.exclu">
+            {{ r.categorie | categorieProduit }} :
+            @if (r.exclu) { {{ 'ASSUREUR.CONTRATS.EXCLU' | translate }} } @else if (r.tauxPourcent !== null) { {{ r.tauxPourcent }} % } @else { {{ 'ASSUREUR.CONTRATS.TAUX_DU_CONTRAT' | translate }} }
+            @if (r.plafondLigneGnf > 0) { · {{ 'ASSUREUR.CONTRATS.PLAFOND_LIGNE_COURT' | translate: { montant: montant(r.plafondLigneGnf) } }} }
+            · {{ 'ASSUREUR.CONTRATS.DEPUIS' | translate: { date: (r.dateEffet | date: 'dd/MM/yyyy' : 'UTC') ?? '' } }}
+          </span>
+        }
+      </div>
+    }
+    <div class="bb-ctr__actions">
+      <button matButton type="button" class="bb-ctr__regle-compagnie" (click)="ouvrirRegle('COMPAGNIE', 'compagnie', nomCompagnie())">
+        <i class="pi pi-percentage" aria-hidden="true"></i> {{ 'ASSUREUR.CONTRATS.AJOUTER_REGLE_COMPAGNIE' | translate }}
+      </button>
+    </div>
+  </section>
+
   <div class="bb-ctr__onglets" role="tablist">
     <button type="button" role="tab" class="bb-ctr__onglet" [class.bb-ctr__onglet--actif]="onglet() === 'COLLECTIFS'"
             [attr.aria-selected]="onglet() === 'COLLECTIFS'" (click)="changerOnglet('COLLECTIFS')">
@@ -22,9 +47,9 @@
   @if (cibleRegle()) {
     <section class="bb-ctr__panneau" aria-labelledby="ctr-regle-titre">
       <h2 id="ctr-regle-titre" class="bb-ctr__titre">
-        {{ 'ASSUREUR.CONTRATS.REGLE_TITRE' | translate: { police: cibleRegle()!.libelle } }}
+        {{ (cibleRegle()!.type === 'COMPAGNIE' ? 'ASSUREUR.CONTRATS.REGLE_COMPAGNIE_TITRE' : 'ASSUREUR.CONTRATS.REGLE_TITRE') | translate: { police: cibleRegle()!.libelle } }}
       </h2>
-      <p class="bb-ctr__aide">{{ 'ASSUREUR.CONTRATS.REGLE_AIDE' | translate }}</p>
+      <p class="bb-ctr__aide">{{ (cibleRegle()!.type === 'COMPAGNIE' ? 'ASSUREUR.CONTRATS.REGLE_COMPAGNIE_AIDE' : 'ASSUREUR.CONTRATS.REGLE_AIDE') | translate }}</p>
       <div class="bb-ctr__grille">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'ASSUREUR.CONTRATS.CATEGORIE' | translate }}</mat-label>

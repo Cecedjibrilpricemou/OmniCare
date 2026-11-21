@@ -245,14 +245,6 @@ export class AdminService {
     return this.api.post<ApiResponse<CreationAssuranceView>>('/assurance/compagnies', corps);
   }
 
-  /**
-   * Une regle ne remplace pas la precedente : sa date d'effet decide, et le
-   * calcul retient celle en vigueur a la date de la vente (EF-09-03).
-   */
-  ajouterRegleCouverture(idAssureur: string, payload: CreerRegleCouvertureDto): Observable<ApiResponse<AssureurView>> {
-    return this.api.post<ApiResponse<AssureurView>>(`/assurance/assureurs/${idAssureur}/regles`, payload);
-  }
-
   getParametres(): Observable<ApiResponse<ParametresSystemeView>> {
     return this.api.get<ApiResponse<ParametresSystemeView>>('/admin-structure/parametres');
   }
