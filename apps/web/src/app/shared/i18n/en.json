@@ -342,6 +342,11 @@
     "CONTACT_FORM_MESSAGE": "Message",
     "CONTACT_FORM_MESSAGE_PLACEHOLDER": "How can we help you?",
     "CONTACT_SEND": "Send message",
+    "CONTACT_FORM_SITE": "Leave empty",
+    "CONTACT_SENDING": "Sending…",
+    "CONTACT_SENT": "Thank you, your message has been received. We will reply by e-mail.",
+    "CONTACT_ERROR": "Your message could not be sent. Please try again in a moment.",
+    "CONTACT_HINT": "Enter your name, a valid e-mail address and a message of at least 10 characters.",
     "FOOTER_DESC": "The digital health platform designed for field realities in Guinea.",
     "FOOTER_PLATFORM": "Platform",
     "FOOTER_ACCOUNT": "Account",
@@ -1979,6 +1984,23 @@
       "UN_SEUL_STATUT": "All consultations ({{n}}) have the status “{{statut}}”.",
       "PREFILTRE_ARIA": "Filter by area"
     },
+    "MESSAGES": {
+      "TITLE": "Contact messages",
+      "SUBTITLE": "Messages left by visitors on the home page form.",
+      "FILTRE_NON_LUS": "Unread",
+      "FILTRE_TOUS": "All",
+      "FILTRE_ARCHIVES": "Archived",
+      "VIDE": "No message here.",
+      "CHOISIR": "Choose a message to read it.",
+      "SANS_SUJET": "(no subject)",
+      "REPONDRE": "Reply by e-mail",
+      "NON_LU": "Mark as unread",
+      "ARCHIVER": "Archive",
+      "DESARCHIVER": "Move out of archive",
+      "ARCHIVE_OK": "Message archived",
+      "DESARCHIVE_OK": "Message moved out of archive",
+      "ERR": "Could not load the messages."
+    },
     "ENVOIS": {
       "TITLE": "SMS and e-mail delivery",
       "SUBTITLE": "Messages sent by the platform, and those that did not go out.",
@@ -2079,6 +2101,7 @@
       "WHO": "Who"
     },
     "NAV_JOURNAL": "Audit log",
+    "NAV_MESSAGES": "Contact messages",
     "NAV_ENVOIS": "SMS and e-mail delivery",
     "COMPTES": {
       "ACTIVE": "Active",

@@ -116,6 +116,8 @@ export class AdminLayoutComponent {
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_JOURNAL',   icon: 'pi-shield',    route: '/admin/journal',
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
+    { labelKey: 'ADMIN.NAV_MESSAGES',  icon: 'pi-envelope',  route: '/admin/messages',
+      roles: ['SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_ENVOIS',    icon: 'pi-send',      route: '/admin/envois',
       roles: ['SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_GEO',       icon: 'pi-map',       route: '/admin/geographie',

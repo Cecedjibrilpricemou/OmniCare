@@ -43,6 +43,7 @@ import referentielRoutes from './routes/referentiel.routes';
 import geographieRoutes from './routes/geographie.routes';
 import journalRoutes from './routes/journal.routes';
 import envoisRoutes from './routes/envois.routes';
+import contactRoutes from './routes/contact.routes';
 import rechercheRoutes from './routes/recherche.routes';
 import compteRoutes from './routes/compte.routes';
 import rgpdRoutes from './routes/rgpd.routes';
@@ -186,6 +187,29 @@ const depotLivreurLimiter = rateLimit({
   }),
 });
 
+/**
+ * Le formulaire de contact de la page d'accueil : ecrit en base sans compte
+ * derriere, donc une cible a spam. Cinq messages par heure et par adresse :
+ * assez pour un visiteur qui se reprend, trop peu pour remplir la boite du
+ * super administrateur.
+ */
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'Trop de messages envoyés depuis cette connexion. Réessayez dans une heure.',
+  },
+  ...(redisClient && {
+    store: new RedisStore({
+      prefix: 'rl:contact:',
+      sendCommand: async (...args: string[]) => redisClient!.call(args[0], ...args.slice(1)) as any,
+    }),
+  }),
+});
+
 app.use(helmet());
 
 const corsOptions = {
@@ -315,6 +339,9 @@ app.use('/api/v1/referentiels', referentielRoutes);
 app.use('/api/v1/geographie', geographieRoutes);
 app.use('/api/v1/journal', journalRoutes);
 app.use('/api/v1/envois', envoisRoutes);
+// Le limiteur serre ne couvre que l'envoi public, pas la lecture par l'admin.
+app.post('/api/v1/contact', contactLimiter);
+app.use('/api/v1/contact', contactRoutes);
 app.use('/api/v1/comptes', compteRoutes);
 app.use('/api/v1/demandes-rgpd', rgpdRoutes);
 // Le limiteur serre ne couvre que le depot public, poste sur ce chemin exact.

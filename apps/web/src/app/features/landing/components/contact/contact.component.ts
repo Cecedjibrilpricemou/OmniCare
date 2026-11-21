@@ -1,6 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import type { EnvoyerMessageContactDto } from '@baobaoheath/shared-types';
+import { ApiService } from '../../../../core/services/api.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { PlateformeService } from '../../../../shared/services/plateforme.service';
 
@@ -13,19 +15,58 @@ import { PlateformeService } from '../../../../shared/services/plateforme.servic
 })
 export class ContactComponent {
   readonly plateforme = inject(PlateformeService);
+  private api = inject(ApiService);
 
-  formulaire = { nom: '', email: '', sujet: '', message: '' };
+  /** `site` est le champ piege : invisible, un humain le laisse vide. */
+  formulaire = { nom: '', email: '', sujet: '', message: '', site: '' };
 
-  // Pas d'API de contact (un point d'entree public serait une cible a spam) :
-  // le formulaire ouvre le client mail avec le message pre-rempli.
+  enCours = signal(false);
+  envoye = signal(false);
+  /** `null` : pas d'erreur ; vide : erreur sans message du serveur. */
+  erreur = signal<string | null>(null);
+
+  // Le message arrive dans la boite du super administrateur (« Messages de
+  // contact »). Il ouvrait jusqu'ici le client de messagerie du visiteur, sans
+  // rien transmettre a la plateforme. Le point d'entree public est limite
+  // cote API : cinq messages par heure et par adresse, champs bornes.
   envoyer() {
-    const { nom, email, sujet, message } = this.formulaire;
-    const corps = [message.trim(), '', '—', nom.trim(), email.trim()].join('\n');
-    const url = `mailto:${this.plateforme.emailContact()}?subject=${encodeURIComponent(sujet.trim() || `Contact ${this.plateforme.nom()}`)}&body=${encodeURIComponent(corps)}`;
-    window.location.href = url;
+    if (!this.peutEnvoyer) return;
+    const { nom, email, sujet, message, site } = this.formulaire;
+    const corps: EnvoyerMessageContactDto = {
+      nom: nom.trim(),
+      email: email.trim(),
+      message: message.trim(),
+      ...(sujet.trim() ? { sujet: sujet.trim() } : {}),
+      ...(site ? { site } : {}),
+    };
+    this.enCours.set(true);
+    this.erreur.set(null);
+    this.envoye.set(false);
+    this.api.post('/contact', corps).subscribe({
+      next: () => {
+        this.enCours.set(false);
+        this.envoye.set(true);
+        this.formulaire = { nom: '', email: '', sujet: '', message: '', site: '' };
+      },
+      error: (err: { error?: { error?: string } }) => {
+        this.enCours.set(false);
+        this.erreur.set(err?.error?.error ?? '');
+      },
+    });
   }
 
+  /** Les memes bornes que l'API : un nom, une adresse, dix caracteres de message. */
   get peutEnvoyer(): boolean {
-    return this.formulaire.message.trim().length > 0 && this.plateforme.emailContact().length > 0;
+    const f = this.formulaire;
+    return !this.enCours()
+      && f.nom.trim().length >= 2
+      && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())
+      && f.message.trim().length >= 10;
+  }
+
+  /** Le visiteur a commence a ecrire : on peut lui dire ce qui manque. */
+  get commence(): boolean {
+    const f = this.formulaire;
+    return (f.nom + f.email + f.message).trim().length > 0;
   }
 }

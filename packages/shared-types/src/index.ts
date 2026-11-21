@@ -5192,3 +5192,40 @@ export interface FiltreEnvoisDto {
   page?: number;
   limit?: number;
 }
+
+// ── Les messages du formulaire de contact ────────────────────────────
+
+/** Ce que le visiteur envoie depuis la page d'accueil. */
+export interface EnvoyerMessageContactDto {
+  nom: string;
+  email: string;
+  sujet?: string;
+  message: string;
+  /** Champ piege, invisible : un humain le laisse vide. */
+  site?: string;
+}
+
+export type FiltreMessagesContact = 'NON_LUS' | 'TOUS' | 'ARCHIVES';
+
+export interface MessageContactView {
+  id: string;
+  nom: string;
+  email: string;
+  sujet: string | null;
+  message: string;
+  luLe: string | null;
+  archiveLe: string | null;
+  creeLe: string;
+}
+
+export interface PageMessagesContactView {
+  messages: MessageContactView[];
+  meta: PaginationMeta;
+  /** Les non lus hors archives, quel que soit le filtre. */
+  nonLus: number;
+}
+
+export interface ModifierMessageContactDto {
+  lu?: boolean;
+  archive?: boolean;
+}

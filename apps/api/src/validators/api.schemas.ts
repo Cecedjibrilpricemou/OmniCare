@@ -1639,6 +1639,30 @@ export const filtreEnvoisSchema = z.object({
   limit: positiveInt.max(100).optional(),
 }).strict();
 
+/**
+ * Le formulaire de contact de la page d'accueil : la seule saisie libre
+ * ouverte a tous. Des bornes partout, et un champ piege (`site`) que seul un
+ * robot remplit.
+ */
+export const envoyerMessageContactSchema = z.object({
+  nom: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(160),
+  sujet: z.string().trim().max(150).optional(),
+  message: z.string().trim().min(10).max(5000),
+  site: z.string().max(200).optional(),
+}).strict();
+
+export const filtreMessagesContactSchema = z.object({
+  filtre: z.enum(['NON_LUS', 'TOUS', 'ARCHIVES']).optional(),
+  page: positiveInt.optional(),
+  limit: positiveInt.max(100).optional(),
+}).strict();
+
+export const modifierMessageContactSchema = z.object({
+  lu: z.boolean().optional(),
+  archive: z.boolean().optional(),
+}).strict().refine((d) => d.lu !== undefined || d.archive !== undefined, { message: 'Rien a modifier' });
+
 export const importerReferentielSchema = z.object({
   contenu: z.string().min(1).max(2_000_000),
   simulation: z.boolean().optional(),

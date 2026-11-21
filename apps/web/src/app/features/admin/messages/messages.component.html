@@ -1,0 +1,102 @@
+<div class="bb-messages">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-envelope" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN.MESSAGES.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.MESSAGES.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  <div class="msg-filtres" role="tablist">
+    @for (f of filtres; track f) {
+      <button type="button" role="tab" class="msg-filtre" [class.msg-filtre--actif]="filtre() === f"
+              [attr.aria-selected]="filtre() === f" (click)="choisirFiltre(f)">
+        {{ 'ADMIN.MESSAGES.FILTRE_' + f | translate }}
+        @if (f === 'NON_LUS' && nonLus() > 0) {
+          <span class="msg-filtre__nombre">{{ nonLus() }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  @if (erreur()) {
+    <div class="msg-erreur" role="alert">
+      <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+      <span>{{ erreur() }}</span>
+    </div>
+  }
+
+  <div class="msg-grille">
+    <mat-card class="msg-liste">
+      @if (chargement()) {
+        <div class="bb-empty" role="status">
+          <mat-spinner diameter="28"></mat-spinner>
+          <p>{{ 'COMMON.LOADING' | translate }}</p>
+        </div>
+      } @else if (messages().length === 0) {
+        <div class="bb-empty">
+          <mat-icon fontSet="pi" fontIcon="pi-inbox" aria-hidden="true"></mat-icon>
+          <p>{{ 'ADMIN.MESSAGES.VIDE' | translate }}</p>
+        </div>
+      } @else {
+        <ul>
+          @for (m of messages(); track m.id) {
+            <li>
+              <button type="button" class="msg-item" [class.msg-item--non-lu]="!m.luLe"
+                      [class.msg-item--ouvert]="ouvert()?.id === m.id" (click)="ouvrir(m)">
+                <span class="msg-item__tete">
+                  <span class="msg-item__nom">{{ m.nom }}</span>
+                  <span class="msg-item__date">{{ m.creeLe | date:'short' }}</span>
+                </span>
+                <span class="msg-item__sujet">{{ m.sujet ?? ('ADMIN.MESSAGES.SANS_SUJET' | translate) }}</span>
+                <span class="msg-item__extrait">{{ m.message }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (totalPages() > 1) {
+          <div class="msg-pagination">
+            <button mat-stroked-button (click)="charger(page() - 1)" [disabled]="page() <= 1">
+              {{ 'ADMIN.JOURNAL.PREVIOUS' | translate }}
+            </button>
+            <span>{{ 'ADMIN.JOURNAL.PAGE_OF' | translate:{ page: page(), total: totalPages() } }}</span>
+            <button mat-stroked-button (click)="charger(page() + 1)" [disabled]="page() >= totalPages()">
+              {{ 'ADMIN.JOURNAL.NEXT' | translate }}
+            </button>
+          </div>
+        }
+      }
+    </mat-card>
+
+    <mat-card class="msg-detail">
+      @if (ouvert(); as m) {
+        <div class="msg-detail__tete">
+          <h2>{{ m.sujet ?? ('ADMIN.MESSAGES.SANS_SUJET' | translate) }}</h2>
+          <p class="msg-detail__de">
+            <strong>{{ m.nom }}</strong> · <a [href]="'mailto:' + m.email">{{ m.email }}</a>
+          </p>
+          <p class="msg-detail__date">{{ m.creeLe | date:'medium' }}</p>
+        </div>
+        <p class="msg-detail__corps">{{ m.message }}</p>
+        <div class="msg-detail__actions">
+          <a mat-flat-button color="primary" [href]="lienReponse()">
+            <mat-icon fontSet="pi" fontIcon="pi-reply" aria-hidden="true"></mat-icon>
+            {{ 'ADMIN.MESSAGES.REPONDRE' | translate }}
+          </a>
+          <button mat-stroked-button (click)="marquerNonLu()">
+            {{ 'ADMIN.MESSAGES.NON_LU' | translate }}
+          </button>
+          <button mat-stroked-button (click)="basculerArchive()">
+            {{ (m.archiveLe ? 'ADMIN.MESSAGES.DESARCHIVER' : 'ADMIN.MESSAGES.ARCHIVER') | translate }}
+          </button>
+        </div>
+      } @else {
+        <div class="bb-empty">
+          <mat-icon fontSet="pi" fontIcon="pi-envelope" aria-hidden="true"></mat-icon>
+          <p>{{ 'ADMIN.MESSAGES.CHOISIR' | translate }}</p>
+        </div>
+      }
+    </mat-card>
+  </div>
+</div>

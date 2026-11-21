@@ -2429,6 +2429,25 @@ model EnvoiSortant {
   @@map("envois_sortants")
 }
 
+// Un message laisse par un visiteur sur le formulaire de contact de la page
+// d'accueil. Lu par le super administrateur, qui repond par courriel.
+//
+// Rien n'y entre que ce que le visiteur a tape : ni adresse IP, ni compte.
+model MessageContact {
+  id        String    @id @default(cuid())
+  nom       String
+  email     String
+  sujet     String?
+  message   String
+  luLe      DateTime?
+  archiveLe DateTime?
+  creeLe    DateTime  @default(now())
+
+  @@index([archiveLe, creeLe])
+  @@index([luLe])
+  @@map("messages_contact")
+}
+
 // Parametres globaux de la plateforme (espace super-admin). Une seule ligne,
 // id = "global" ; les valeurs manquantes sont completees par les defauts du
 // service (parametres.service.ts), ce qui permet d'ajouter un parametre sans

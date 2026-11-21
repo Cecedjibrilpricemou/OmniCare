@@ -62,9 +62,22 @@
           <label for="contact-message">{{ 'LANDING.CONTACT_FORM_MESSAGE' | translate }}</label>
           <textarea id="contact-message" class="bb-input bb-textarea" rows="4" name="message" [(ngModel)]="formulaire.message" [placeholder]="'LANDING.CONTACT_FORM_MESSAGE_PLACEHOLDER' | translate"></textarea>
         </div>
+        <!-- Champ piege : hors de l'ecran et hors du parcours au clavier. Un
+             humain ne le voit pas ; un robot qui remplit tout s'y prend. -->
+        <div class="contact-piege" aria-hidden="true">
+          <label for="contact-site">{{ 'LANDING.CONTACT_FORM_SITE' | translate }}</label>
+          <input id="contact-site" type="text" name="site" tabindex="-1" autocomplete="off" [(ngModel)]="formulaire.site">
+        </div>
         <button type="button" class="btn-primary w-full" (click)="envoyer()" [disabled]="!peutEnvoyer">
-          {{ 'LANDING.CONTACT_SEND' | translate }} <i class="pi pi-send" aria-hidden="true"></i>
+          {{ (enCours() ? 'LANDING.CONTACT_SENDING' : 'LANDING.CONTACT_SEND') | translate }} <i class="pi pi-send" aria-hidden="true"></i>
         </button>
+        @if (envoye()) {
+          <p class="contact-retour contact-retour--ok" role="status">{{ 'LANDING.CONTACT_SENT' | translate }}</p>
+        } @else if (erreur() !== null) {
+          <p class="contact-retour contact-retour--erreur" role="alert">{{ erreur() || ('LANDING.CONTACT_ERROR' | translate) }}</p>
+        } @else if (commence && !peutEnvoyer && !enCours()) {
+          <p class="contact-retour">{{ 'LANDING.CONTACT_HINT' | translate }}</p>
+        }
       </div>
     </div>
   </div>
