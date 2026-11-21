@@ -12,6 +12,7 @@ import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { prochainNumero } from './numero.service';
 import { enregistrerMouvementStock } from './mouvement-stock.service';
+import { verifierJustificatif } from './lecture-facture.service';
 import type {
   ApprovisionnementView,
   CreerApprovisionnementDto,
@@ -94,6 +95,8 @@ export async function enregistrerApprovisionnement(
   const dateFacture = new Date(dto.dateFacture);
   if (Number.isNaN(dateFacture.getTime())) throw new ValidationError('Date de facture invalide');
   if (dto.lignes.length === 0) throw new ValidationError('La facture ne contient aucune ligne');
+  // Une facture scannee ne peut etre que celle de cette pharmacie.
+  await verifierJustificatif(idStructure, dto.justificatifUrl);
 
   // Les medicaments doivent exister : une facture qui cite un produit inconnu
   // du catalogue est une facture qu'on ne sait pas ranger.

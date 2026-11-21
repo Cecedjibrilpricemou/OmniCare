@@ -17,6 +17,7 @@ import type {
   CarteAssuranceVerifieeView,
   PriseEnChargeView,
   ApprovisionnementView,
+  LectureFactureView,
   CreerVenteDto,
   TableauDeBordOfficineView,
   VenteComptoirView,
@@ -130,6 +131,21 @@ export class PharmacienService {
   // ── Approvisionnement et peremptions (addendum, points 1.3 et 1.4) ──
 
   /** Enregistre une facture : chaque ligne devient un lot. */
+  /**
+   * La facture scannee ou en PDF, lue par le serveur. **Rien n'entre en
+   * stock** : la reponse remplit le formulaire, que le titulaire relit.
+   */
+  lireFacture(fichier: File): Observable<ApiResponse<LectureFactureView>> {
+    const corps = new FormData();
+    corps.append('facture', fichier);
+    return this.api.post<ApiResponse<LectureFactureView>>('/pharmacien/approvisionnements/lecture', corps);
+  }
+
+  /** La facture gardee d'un approvisionnement, pour la revoir. */
+  factureApprovisionnement(id: string): Observable<Blob> {
+    return this.api.getBlob(`/pharmacien/approvisionnements/${encodeURIComponent(id)}/facture`);
+  }
+
   enregistrerApprovisionnement(dto: CreerApprovisionnementDto): Observable<ApiResponse<ApprovisionnementView>> {
     return this.api.post<ApiResponse<ApprovisionnementView>>('/pharmacien/approvisionnements', dto);
   }

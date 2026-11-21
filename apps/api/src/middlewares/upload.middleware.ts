@@ -104,6 +104,40 @@ export const uploadPhotoAssure = multer({
   },
 }).single('photo');
 
+// ── La facture d'un fournisseur, scannee ou en PDF ───────────────────
+//
+// Le type annonce par le navigateur n'est qu'un premier tri : le service
+// verifie le contenu (`typeDuFichier`). 10 Mo : une photo de telephone en
+// pleine resolution, ou un PDF de quelques pages.
+export const TAILLE_MAX_FACTURE = 10 * 1024 * 1024;
+const TYPES_FACTURE = [...TYPES_IMAGE_ACCEPTES, 'application/pdf'];
+
+const uploadFacture = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: TAILLE_MAX_FACTURE, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (!TYPES_FACTURE.includes(file.mimetype)) {
+      cb(new Error('Envoyez une photo (JPEG, PNG, WebP) ou un PDF de la facture.'));
+      return;
+    }
+    cb(null, true);
+  },
+}).single('facture');
+
+export function recevoirFacture(req: Request, res: Response, next: NextFunction) {
+  uploadFacture(req, res, (err: unknown) => {
+    if (err) {
+      next(new ValidationError(
+        err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+          ? 'Facture trop volumineuse (10 Mo maximum).'
+          : err instanceof Error ? err.message : 'Échec du téléversement.',
+      ));
+      return;
+    }
+    next();
+  });
+}
+
 // ── Les pieces d'agrement des structures privees ─────────────────────
 //
 // **Le filtre de multer ne suffit pas pour un PDF.** `file.mimetype` vient de

@@ -4,16 +4,18 @@
 // lot, avec sa propre date de péremption : c'est ce que l'ancien modèle ne
 // savait pas porter.
 //
-// Saisie assistée, pas extraction automatique. La facture est attachée en
-// justificatif ; la lecture du document viendra ensuite, et devra toujours
-// être relue avant enregistrement.
+// Deux façons de remplir : à la main, ou en scannant la facture (photo ou
+// PDF). La lecture remplit les champs et signale ce qui est douteux ; **rien
+// n'entre en stock sans relecture** (décision du 2026-11-21) : une ligne
+// signalée bloque l'enregistrement tant que le titulaire n'a pas confirmé sa
+// relecture. La facture scannée devient le justificatif.
 import { Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import type { ApprovisionnementView, LigneApprovisionnementDto } from '@baobaoheath/shared-types';
+import type { ApprovisionnementView, DouteLigneFacture, LectureFactureView, LigneApprovisionnementDto } from '@baobaoheath/shared-types';
 
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { MedicamentInfo } from '../../../core/models/pharmacien.model';
@@ -35,7 +37,14 @@ type LigneSaisie = {
   numeroLot: WritableSignal<string>;
   datePeremption: WritableSignal<string>;
   prixAchatGnf: WritableSignal<number | null>;
+  /** Le texte lu sur la facture, quand la ligne vient d'un scan. */
+  libelleLu: string | null;
+  /** Ce que la lecture n'a pas pu garantir sur cette ligne. */
+  doutes: DouteLigneFacture[];
 };
+
+/** Le prefixe d'un justificatif qui est une facture scannee, gardee par le serveur. */
+const FACTURE_SCANNEE = 'facture:';
 
 @Component({
   selector: 'app-pharmacien-approvisionnements',
@@ -79,10 +88,21 @@ export class ApprovisionnementsComponent implements OnInit {
     this.lignes().reduce((t, l) => t + (l.prixAchatGnf() ?? 0) * (l.quantite() ?? 0), 0)
   );
 
+  // ── La facture scannee ────────────────────────────────────────────
+  lecture = signal<LectureFactureView | null>(null);
+  lectureEnCours = signal(false);
+  /** Le titulaire confirme avoir relu les lignes signalees. */
+  relu = signal(false);
+
+  readonly factureScannee = computed(() => this.justificatifUrl().startsWith(FACTURE_SCANNEE));
+  readonly lignesADouter = computed(() => this.lignes().filter((l) => l.doutes.length > 0).length);
+
   readonly peutEnregistrer = computed(() =>
     this.fournisseur().trim().length >= 2 &&
     !!this.dateFacture() &&
-    this.lignes().some((l) => l.idMedicament() && (l.quantite() ?? 0) > 0)
+    this.lignes().some((l) => l.idMedicament() && (l.quantite() ?? 0) > 0) &&
+    // Une ligne douteuse n'entre pas en stock sans relecture confirmee.
+    (this.lignesADouter() === 0 || this.relu())
   );
 
   ngOnInit() {
@@ -101,7 +121,75 @@ export class ApprovisionnementsComponent implements OnInit {
       numeroLot: signal(''),
       datePeremption: signal(''),
       prixAchatGnf: signal<number | null>(null),
+      libelleLu: null,
+      doutes: [],
     };
+  }
+
+  /**
+   * La facture choisie (photo ou PDF) part au serveur, qui la lit et la garde.
+   * Les champs lus remplacent le formulaire ; ce qui n'a pas ete lu reste vide.
+   */
+  lireFacture(evenement: Event) {
+    const champ = evenement.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    champ.value = '';
+    if (!fichier || this.lectureEnCours()) return;
+    this.lectureEnCours.set(true);
+    this.pharma.lireFacture(fichier).subscribe({
+      next: (r) => {
+        this.lectureEnCours.set(false);
+        if (r.data) this.appliquerLecture(r.data);
+      },
+      error: (err) => {
+        this.lectureEnCours.set(false);
+        const e = err as { status?: number; error?: { error?: string } };
+        this.toastr.error(
+          e?.status === 0 ? this.i18n.t('AUTH.LOGIN.ERR_SERVEUR_INJOIGNABLE') : e?.error?.error ?? this.i18n.t('PHARMACIEN.APPRO.SCAN_ERR'),
+          this.i18n.t('COMMON.ERROR_TITLE')
+        );
+      },
+    });
+  }
+
+  private appliquerLecture(l: LectureFactureView) {
+    this.lecture.set(l);
+    this.relu.set(false);
+    if (l.fournisseur) this.fournisseur.set(l.fournisseur);
+    if (l.dateFacture) this.dateFacture.set(l.dateFacture);
+    if (l.numeroFacture) this.numeroFacture.set(l.numeroFacture);
+    this.justificatifUrl.set(l.justificatif);
+    const lues: LigneSaisie[] = l.lignes.map((x) => ({
+      idMedicament: signal(x.idMedicament ?? ''),
+      quantite: signal<number | null>(x.quantite),
+      numeroLot: signal(x.numeroLot ?? ''),
+      datePeremption: signal(x.datePeremption ?? ''),
+      prixAchatGnf: signal<number | null>(x.prixAchatGnf),
+      libelleLu: x.libelleLu,
+      doutes: x.doutes,
+    }));
+    this.lignes.set(lues.length ? lues : [this.ligneVide()]);
+  }
+
+  /** Retirer la facture scannee : le justificatif redevient une saisie libre. */
+  retirerFactureScannee() {
+    this.justificatifUrl.set('');
+  }
+
+  /** Revoir la facture gardee d'un approvisionnement. */
+  voirFacture(a: ApprovisionnementView) {
+    this.pharma.factureApprovisionnement(a.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: () => this.toastr.error(this.i18n.t('PHARMACIEN.APPRO.SCAN_VOIR_ERR'), this.i18n.t('COMMON.ERROR_TITLE')),
+    });
+  }
+
+  aFactureScannee(a: ApprovisionnementView): boolean {
+    return !!a.justificatifUrl?.startsWith(FACTURE_SCANNEE);
   }
 
   private charger() {
@@ -176,6 +264,8 @@ export class ApprovisionnementsComponent implements OnInit {
     this.numeroFacture.set('');
     this.justificatifUrl.set('');
     this.lignes.set([this.ligneVide()]);
+    this.lecture.set(null);
+    this.relu.set(false);
   }
 
   /** Le produit de chaque ligne de facture : on peut taper pour filtrer. */
