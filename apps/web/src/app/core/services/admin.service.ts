@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import type {
-  AnomalieView, CompteView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
+  AnomalieView, CompteView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
@@ -315,6 +315,15 @@ export class AdminService {
 
   rechercherJournal(filtres: FiltreJournalDto): Observable<ApiResponse<PageJournalView>> {
     return this.api.get<ApiResponse<PageJournalView>>('/journal', enParametres(filtres));
+  }
+
+  /** P9 : le registre des SMS et courriels sortis, et de ceux en panne. */
+  envois(filtres: FiltreEnvoisDto): Observable<ApiResponse<PageEnvoisView>> {
+    return this.api.get<ApiResponse<PageEnvoisView>>('/envois', enParametres(filtres));
+  }
+
+  renvoyerEnvoi(id: string): Observable<ApiResponse<EnvoiSortantView>> {
+    return this.api.post<ApiResponse<EnvoiSortantView>>(`/envois/${encodeURIComponent(id)}/renvoyer`, {});
   }
 
   /**

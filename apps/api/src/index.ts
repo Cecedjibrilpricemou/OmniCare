@@ -42,6 +42,7 @@ import assuranceRoutes from './routes/assurance.routes';
 import referentielRoutes from './routes/referentiel.routes';
 import geographieRoutes from './routes/geographie.routes';
 import journalRoutes from './routes/journal.routes';
+import envoisRoutes from './routes/envois.routes';
 import rechercheRoutes from './routes/recherche.routes';
 import compteRoutes from './routes/compte.routes';
 import rgpdRoutes from './routes/rgpd.routes';
@@ -313,6 +314,7 @@ app.use('/api/v1/assurance', assuranceRoutes);
 app.use('/api/v1/referentiels', referentielRoutes);
 app.use('/api/v1/geographie', geographieRoutes);
 app.use('/api/v1/journal', journalRoutes);
+app.use('/api/v1/envois', envoisRoutes);
 app.use('/api/v1/comptes', compteRoutes);
 app.use('/api/v1/demandes-rgpd', rgpdRoutes);
 // Le limiteur serre ne couvre que le depot public, poste sur ce chemin exact.

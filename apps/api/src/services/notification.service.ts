@@ -20,6 +20,7 @@ import {
     TypeNotification,
 } from '../types/notification.types';
 import type { NotificationView, PaginatedData } from '@baobaoheath/shared-types';
+import { journaliserEnvoi } from './registre-envois.service';
 
 // ─── Notifications in-app ──────────────────────────────────
 // Persistees en base (table notifications) et poussees en temps reel sur la
@@ -155,13 +156,16 @@ export async function toutMarquerLu(userId: string): Promise<number> {
 }
 
 // ─── MOCK — Simuler envoi SMS Africa's Talking ───────────
-async function mockSendSms(
+/**
+ * L'envoi simule seul, sans registre : la relance du registre passe par ici.
+ *
+ * **Le controle de neutralite y reste** (EF-11-02) : un renvoi est un SMS
+ * comme un autre, il ne doit pas fuir davantage.
+ */
+export async function expedierSms(
     telephone: string,
     message: string
 ): Promise<{ messageId: string; statut: string }> {
-    // **Le point de sortie unique de tout SMS**, donc le bon endroit pour le
-    // controle de neutralite (EF-11-02). Le poser a chaque appel aurait laisse
-    // passer le prochain site ajoute ; ici, un appel oublie ne peut pas fuir.
     const neutre = neutraliser(message);
 
     await new Promise((r) => setTimeout(r, 300));
@@ -170,6 +174,22 @@ async function mockSendSms(
         messageId: `AT-${Date.now()}-${randomBytes(2).readUInt16BE(0)}`,
         statut: 'ENVOYE',
     };
+}
+
+async function mockSendSms(
+    telephone: string,
+    message: string,
+    options: { sensible?: boolean } = {}
+): Promise<{ messageId: string; statut: string }> {
+    // **Le point de sortie unique de tout SMS**, donc le bon endroit pour le
+    // controle de neutralite (EF-11-02). Le poser a chaque appel aurait laisse
+    // passer le prochain site ajoute ; ici, un appel oublie ne peut pas fuir.
+    // Le registre (P9) garde le texte neutralise, jamais l'original.
+    const neutre = neutraliser(message);
+    return journaliserEnvoi(
+        { canal: 'SMS', destinataire: telephone, contenu: neutre, sensible: options.sensible },
+        () => expedierSms(telephone, neutre)
+    );
 }
 
 /**
@@ -198,9 +218,9 @@ export async function envoyerSmsSimule(telephone: string, message: string): Prom
 // 400 qui explique la regle, pas une erreur serveur. Le filet de
 // `mockSendSms` leverait bien, mais en 500 — et l'administrateur ne saurait
 // pas quoi corriger.
-export async function envoyerSms(dto: SendSmsDto) {
+export async function envoyerSms(dto: SendSmsDto, options: { sensible?: boolean } = {}) {
     refuserSiNonNeutre(dto.message);
-    const result = await mockSendSms(dto.telephone, dto.message);
+    const result = await mockSendSms(dto.telephone, dto.message, options);
     return result;
 }
 

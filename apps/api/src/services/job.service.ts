@@ -6,6 +6,7 @@ import { traiterAlertesCritiques } from './laboratoire.service';
 import { conclureCommandesExpirees, elargirCommandesEnAttente, expirerPropositionsPartielles } from './commande.service';
 import { conclureCoursesExpirees, elargirCoursesEnAttente } from './course.service';
 import { getValeursParametres } from './parametres.service';
+import { purgerEnvois, relancerEnvois } from './relance-envois.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -69,6 +70,27 @@ export function startBackgroundJobs() {
     }).catch((error: unknown) => logger.error('[JOB] ussd cleanup failed', { error }));
   };
 
+  // P9 : les SMS et courriels qui ne sont pas partis sont relances (1 min,
+  // 10 min, 1 h), puis abandonnes et laisses a l'administration.
+  const runEnvois = () => {
+    void withOptionalRedisLock('relance-envois', async () => {
+      const result = await relancerEnvois();
+      if (result.partis > 0 || result.echecs > 0 || isVerboseJobsEnabled()) {
+        logger.info('[JOB] envois relances', result);
+      }
+    }).catch((error: unknown) => logger.error('[JOB] relance envois failed', { error }));
+  };
+
+  // Le registre des envois ne garde rien au-dela de 90 jours.
+  const runPurgeEnvois = () => {
+    void withOptionalRedisLock('purge-envois', async () => {
+      const result = await purgerEnvois();
+      if (result.supprimes > 0 || isVerboseJobsEnabled()) {
+        logger.info('[JOB] registre des envois purge', result);
+      }
+    }).catch((error: unknown) => logger.error('[JOB] purge envois failed', { error }));
+  };
+
   // Resultats : escalade des alertes critiques sans accuse (EF-04-08), et
   // relance des medecins qui n'ont pas libere leurs resultats au patient
   // (addendum du 2026-09-28). Ce job ne rend jamais un resultat visible.
@@ -114,9 +136,13 @@ export function startBackgroundJobs() {
   runUssdCleanup();
   runCritiques();
   runElargissement();
+  runEnvois();
+  runPurgeEnvois();
   setInterval(runElargissement, 2 * 60 * 1000).unref();
   setInterval(runCritiques, 5 * 60 * 1000).unref();
   setInterval(runRappels, 60 * 60 * 1000).unref();
   setInterval(runAlertes, 6 * 60 * 60 * 1000).unref();
   setInterval(runUssdCleanup, 10 * 60 * 1000).unref();
+  setInterval(runEnvois, 60 * 1000).unref();
+  setInterval(runPurgeEnvois, 24 * 60 * 60 * 1000).unref();
 }

@@ -1631,6 +1631,14 @@ export const filtreJournalSchema = z.object({
   limit: positiveInt.max(200).optional(),
 }).strict();
 
+/** P9 : le registre des envois, vu par l'administration. */
+export const filtreEnvoisSchema = z.object({
+  statut: z.enum(['ENVOYE', 'ECHEC', 'ABANDONNE']).optional(),
+  canal: z.enum(['SMS', 'EMAIL']).optional(),
+  page: positiveInt.optional(),
+  limit: positiveInt.max(100).optional(),
+}).strict();
+
 export const importerReferentielSchema = z.object({
   contenu: z.string().min(1).max(2_000_000),
   simulation: z.boolean().optional(),

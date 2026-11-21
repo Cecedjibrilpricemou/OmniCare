@@ -5151,3 +5151,44 @@ export interface ModifierServiceDto {
   actif?: boolean;
 }
 
+// ── P9 : le registre des envois (SMS et courriels) ───────────────────
+
+export type CanalEnvoi = 'SMS' | 'EMAIL';
+export type StatutEnvoi = 'ENVOYE' | 'ECHEC' | 'ABANDONNE';
+
+/**
+ * Un message sorti de la plateforme, vu par l'administration.
+ *
+ * Le contenu n'y figure pas : seul le sujet d'un courriel, ou le texte d'un
+ * SMS encore a renvoyer. Un message sensible n'a jamais de contenu.
+ */
+export interface EnvoiSortantView {
+  id: string;
+  canal: CanalEnvoi;
+  destinataire: string;
+  /** Le sujet d'un courriel, ou le texte d'un SMS en attente de renvoi. */
+  apercu: string | null;
+  sensible: boolean;
+  statut: StatutEnvoi;
+  tentatives: number;
+  derniereErreur: string | null;
+  prochaineTentativeLe: string | null;
+  envoyeLe: string | null;
+  creeLe: string;
+  /** Faux pour un message sensible, ou deja parti. */
+  renvoyable: boolean;
+}
+
+export interface PageEnvoisView {
+  envois: EnvoiSortantView[];
+  meta: PaginationMeta;
+  /** Sur les 7 derniers jours, tous canaux confondus. */
+  compteurs: Record<StatutEnvoi, number>;
+}
+
+export interface FiltreEnvoisDto {
+  statut?: StatutEnvoi;
+  canal?: CanalEnvoi;
+  page?: number;
+  limit?: number;
+}

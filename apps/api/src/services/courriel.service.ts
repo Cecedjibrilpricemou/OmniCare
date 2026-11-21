@@ -23,6 +23,7 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 import { AppError } from '../utils/app-error';
 import { getIdentitePlateforme } from './parametres.service';
+import { journaliserEnvoi } from './registre-envois.service';
 
 const URL_BREVO = 'https://api.brevo.com/v3/smtp/email';
 
@@ -34,6 +35,11 @@ export type Courriel = {
   nomDestinataire?: string;
   sujet: string;
   html: string;
+  /**
+   * Code, identifiants, lien de reinitialisation : le registre des envois
+   * n'en garde ni le sujet ni le contenu, et le message ne se renvoie pas.
+   */
+  sensible?: boolean;
 };
 
 export type Expediteur = { nom: string; adresse: string };
@@ -229,7 +235,21 @@ async function envoyerParNodemailer(
  * configuree : l'appelant decide alors quoi faire — pour l'OTP, refuser la
  * connexion plutot que de reveler le code.
  */
+/**
+ * Envoie un courriel et le trace dans le registre des envois (P9).
+ *
+ * Un echec est relance par le serveur, sauf pour un message sensible ; il
+ * remonte quand meme a l'appelant, qui decide si son action echoue.
+ */
 export async function envoyerCourriel(c: Courriel): Promise<void> {
+  return journaliserEnvoi(
+    { canal: 'EMAIL', destinataire: c.destinataire, sujet: c.sujet, contenu: c.html, sensible: c.sensible },
+    () => expedierCourriel(c),
+  );
+}
+
+/** L'expedition seule, sans registre : la relance du registre passe par ici. */
+export async function expedierCourriel(c: Courriel): Promise<void> {
   const config = env as unknown as ConfigCourriel;
   const transport = choisirTransport(config);
 

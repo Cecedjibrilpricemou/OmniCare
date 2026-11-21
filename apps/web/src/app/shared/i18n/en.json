@@ -1979,6 +1979,34 @@
       "UN_SEUL_STATUT": "All consultations ({{n}}) have the status “{{statut}}”.",
       "PREFILTRE_ARIA": "Filter by area"
     },
+    "ENVOIS": {
+      "TITLE": "SMS and e-mail delivery",
+      "SUBTITLE": "Messages sent by the platform, and those that did not go out.",
+      "AVIS": "A failed message is retried automatically after 1 minute, 10 minutes and 1 hour. After that it is abandoned: resend it here once the cause is fixed.",
+      "SEPT_JOURS": "Last 7 days",
+      "STATUT": "Status",
+      "CANAL": "Channel",
+      "TOUS": "All",
+      "STATUT_ENVOYE": "Sent",
+      "STATUT_ECHEC": "Failed",
+      "STATUT_ABANDONNE": "Abandoned",
+      "CANAL_SMS": "SMS",
+      "CANAL_EMAIL": "E-mail",
+      "LISTE": "Messages",
+      "VIDE": "No message for these criteria.",
+      "QUAND": "Date",
+      "DESTINATAIRE": "Recipient",
+      "MESSAGE": "Message",
+      "ESSAIS": "{{n}} attempt(s)",
+      "PROCHAIN": "Next attempt at {{quand}}",
+      "SENSIBLE": "Sensitive message, not kept",
+      "SENSIBLE_AIDE": "Sign-in code or credentials: they are never kept. The person must request them again.",
+      "A_REDEMANDER": "To be requested again",
+      "RENVOYER": "Resend",
+      "RENVOYE": "Message resent",
+      "ERR_CHARGEMENT": "Could not load the messages.",
+      "ERR_RENVOI": "Resending failed."
+    },
     "JOURNAL": {
       "ACTION_LABEL": {
         "CREATE": "Information added to {{objet}}",
@@ -2051,6 +2079,7 @@
       "WHO": "Who"
     },
     "NAV_JOURNAL": "Audit log",
+    "NAV_ENVOIS": "SMS and e-mail delivery",
     "COMPTES": {
       "ACTIVE": "Active",
       "ALL_ROLES": "All roles",

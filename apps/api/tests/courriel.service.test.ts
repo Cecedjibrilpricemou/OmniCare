@@ -2,6 +2,8 @@
 // courriel, pas de code OTP. Ces tests portent sur les decisions, pas sur le
 // reseau — aucun envoi reel n'est fait.
 jest.mock('../src/config/env', () => ({ env: {} }));
+// Le registre des envois (P9) ecrit en base : ici, une table imaginaire.
+jest.mock('../src/config/prisma', () => ({ prisma: { envoiSortant: { create: jest.fn() } } }));
 jest.mock('../src/services/parametres.service', () => ({
   getIdentitePlateforme: jest.fn(),
 }));

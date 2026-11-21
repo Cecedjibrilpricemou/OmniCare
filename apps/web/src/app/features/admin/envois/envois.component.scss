@@ -1,0 +1,175 @@
+// Registre des envois (P9) - meme vocabulaire visuel que le journal d'audit,
+// dont les jetons ont ete verifies un a un.
+:host {
+  display: block;
+  --env-accent: var(--bb-primary);
+}
+
+:host-context([data-theme="dark"]) {
+  --env-accent: var(--bb-bright);
+}
+
+.envois-avis {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.8125rem;
+  border-radius: var(--bb-radius-sm);
+  border: 1px solid var(--bb-border-light);
+  background: var(--bb-surface-1);
+  color: var(--bb-text-secondary);
+
+  mat-icon { font-size: 17px; width: 17px; height: 17px; flex-shrink: 0; }
+}
+
+.envois-compteurs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  &__periode { font-size: 0.75rem; color: var(--bb-text-muted); }
+}
+
+.envois-compteur {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--bb-radius-sm);
+  border: 1px solid var(--bb-border-light);
+  background: var(--bb-surface-1);
+  color: var(--bb-text-primary);
+  font: inherit;
+  cursor: pointer;
+
+  &__nombre { font-family: var(--bb-font-display); font-size: 1.15rem; font-weight: 800; }
+  &__libelle { font-size: 0.8125rem; color: var(--bb-text-secondary); }
+
+  &--echec &__nombre { color: var(--bb-warning); }
+  &--abandonne &__nombre { color: var(--bb-danger); }
+  &--envoye &__nombre { color: var(--env-accent); }
+
+  &--actif { border-color: var(--env-accent); box-shadow: inset 0 0 0 1px var(--env-accent); }
+}
+
+.envois-filtres {
+  padding: 1rem 1.15rem 0.35rem;
+
+  &__grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.4rem 0.8rem;
+  }
+}
+
+.envois-erreur {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.8125rem;
+  border-radius: var(--bb-radius-sm);
+  background: color-mix(in srgb, var(--bb-danger) 10%, transparent);
+  color: var(--bb-danger);
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
+}
+
+.envois-resultats {
+  margin-top: 1rem;
+  padding: 1rem 1.15rem 1.15rem;
+
+  &__tete {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+
+    h2 {
+      margin: 0; font-size: 1rem;
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--bb-font-display); font-weight: 800; letter-spacing: -.2px;
+      &::before { content: ''; width: 4px; height: 18px; border-radius: 4px; background: var(--env-accent); flex-shrink: 0; }
+    }
+  }
+
+  &__compte {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--bb-surface-1);
+    color: var(--bb-text-secondary);
+  }
+}
+
+.envois-table-wrap { overflow-x: auto; }
+
+.envois-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--bb-border-light);
+    vertical-align: top;
+  }
+
+  th {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--bb-text-muted);
+    white-space: nowrap;
+  }
+
+  &__date { white-space: nowrap; color: var(--bb-text-secondary); }
+  &__dest { white-space: nowrap; font-weight: 600; color: var(--bb-text-primary); }
+  &__muet { color: var(--bb-text-muted); font-style: italic; }
+  &__erreur { display: block; margin-top: 3px; font-size: 11.5px; color: var(--bb-danger); word-break: break-word; }
+  &__essais { display: block; font-size: 11.5px; color: var(--bb-text-muted); }
+  &__action { white-space: nowrap; text-align: right; }
+
+  &__statut {
+    font-weight: 700;
+    &--envoye { color: var(--env-accent); }
+    &--echec { color: var(--bb-warning); }
+    &--abandonne { color: var(--bb-danger); }
+  }
+
+  &__row--echec { background: color-mix(in srgb, var(--bb-danger) 4%, transparent); }
+
+  mat-spinner { display: inline-block; margin-right: 6px; }
+}
+
+.envois-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+  font-size: 0.8125rem;
+  color: var(--bb-text-secondary);
+}
+
+.bb-empty {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  color: var(--bb-text-muted);
+
+  mat-icon { font-size: 26px; width: 26px; height: 26px; opacity: 0.45; }
+  p { font-size: 0.8125rem; margin: 0; }
+}
