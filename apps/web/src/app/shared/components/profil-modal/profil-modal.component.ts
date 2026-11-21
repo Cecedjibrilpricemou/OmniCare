@@ -1,6 +1,7 @@
 // shared/components/profil-modal/profil-modal.component.ts
 import { Component, computed, inject, signal, OnInit, input, output } from '@angular/core';
-import type { DemandeChangementTelephoneView } from '@baobaoheath/shared-types';
+import type { DemandeChangementTelephoneView, LangueNotification, PreferencesNotificationView } from '@baobaoheath/shared-types';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,14 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n.service';
 import { AvatarComponent } from '../avatar/avatar.component';
 
-type Tab = 'profil' | 'password';
+type Tab = 'profil' | 'password' | 'notifications';
+
+/** Le titre et l'aide de chaque section, dans l'en-tete du panneau. */
+const ENTETES: Record<Tab, { titre: string; aide: string }> = {
+  profil: { titre: 'PROFIL_MODAL.TAB_PROFIL', aide: 'PROFIL_MODAL.PROFIL_HINT' },
+  password: { titre: 'PROFIL_MODAL.TAB_PASSWORD', aide: 'PROFIL_MODAL.PASSWORD_HINT' },
+  notifications: { titre: 'PROFIL_MODAL.TAB_NOTIFICATIONS', aide: 'PROFIL_MODAL.NOTIF_HINT' },
+};
 
 const TAILLE_MAX_PHOTO = 3 * 1024 * 1024;
 const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -20,7 +28,7 @@ const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
   standalone: true,
   imports: [
     MatInputModule,
-    MatFormFieldModule,CommonModule, FormsModule, TranslatePipe, AvatarComponent],
+    MatFormFieldModule,CommonModule, FormsModule, TranslatePipe, AvatarComponent, MatSlideToggleModule],
   templateUrl: './profil-modal.component.html',
   styleUrl: './profil-modal.component.scss'
 })
@@ -37,6 +45,65 @@ export class ProfilModalComponent implements OnInit {
   isSaving    = signal(false);
   successMsg  = signal('');
   errorMsg    = signal('');
+
+  entete = computed(() => ENTETES[this.activeTab()]);
+
+  // ── Mes notifications (P9) ────────────────────────────────────────
+  //
+  // L'application recoit tout, toujours. La personne choisit en plus les SMS
+  // et les courriels, et sa langue. La securite et les alertes critiques
+  // partent quel que soit ce choix : la section le dit.
+  prefs = signal<PreferencesNotificationView | null>(null);
+  prefSms = signal(true);
+  prefEmail = signal(true);
+  prefLangue = signal<LangueNotification>('fr');
+  prefsChargement = signal(false);
+
+  chargerPreferences() {
+    this.prefsChargement.set(true);
+    this.authService.mesPreferencesNotification().subscribe({
+      next: (res) => {
+        this.prefsChargement.set(false);
+        if (res.data) this.appliquerPreferences(res.data);
+      },
+      error: (err) => {
+        this.prefsChargement.set(false);
+        this.errorMsg.set(err?.error?.error ?? this.i18n.t('PROFIL_MODAL.NOTIF_ERR'));
+      },
+    });
+  }
+
+  savePreferences() {
+    const p = this.prefs();
+    if (!p) return;
+    this.isSaving.set(true);
+    this.errorMsg.set('');
+    this.authService.modifierPreferencesNotification({
+      sms: this.prefSms(),
+      // Sans adresse, le choix du courriel n'a pas d'objet : on ne l'envoie pas.
+      ...(p.emailMasque ? { email: this.prefEmail() } : {}),
+      langue: this.prefLangue(),
+    }).subscribe({
+      next: (res) => {
+        this.isSaving.set(false);
+        if (res.data) this.appliquerPreferences(res.data);
+        // La langue choisie vaut aussi pour l'ecran, tout de suite.
+        this.i18n.setLang(this.prefLangue());
+        this.showSuccess(this.i18n.t('PROFIL_MODAL.NOTIF_SAVED'));
+      },
+      error: (err) => {
+        this.isSaving.set(false);
+        this.errorMsg.set(err?.error?.error ?? this.i18n.t('PROFIL_MODAL.NOTIF_ERR'));
+      },
+    });
+  }
+
+  private appliquerPreferences(p: PreferencesNotificationView) {
+    this.prefs.set(p);
+    this.prefSms.set(p.sms);
+    this.prefEmail.set(p.email);
+    this.prefLangue.set(p.langue);
+  }
 
   // Formulaire profil
   // Le numero n'y est plus : il a son propre parcours (voir plus bas).
@@ -143,6 +210,7 @@ export class ProfilModalComponent implements OnInit {
     this.activeTab.set(tab);
     this.successMsg.set('');
     this.errorMsg.set('');
+    if (tab === 'notifications' && !this.prefs()) this.chargerPreferences();
   }
 
   // ── Sauvegarder le profil ───────────────────────────────────────

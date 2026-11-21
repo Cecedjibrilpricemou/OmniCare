@@ -5,7 +5,11 @@ import { Observable, of } from 'rxjs';
 import { tap, map, switchMap } from 'rxjs/operators';
 import { ApiService } from './api.service';
 import { User, LoginPayload, RegisterPayload } from '../models/user.model';
-import type { DemandeChangementTelephoneView, OtpLoginChallenge, PaletteStructure } from '@baobaoheath/shared-types';
+import type {
+  DemandeChangementTelephoneView, ModifierPreferencesNotificationDto, OtpLoginChallenge, PaletteStructure,
+  PreferencesNotificationView,
+} from '@baobaoheath/shared-types';
+import { ApiResponse } from '../models/api.model';
 
 interface BackendAckResponse {
   success: boolean;
@@ -98,6 +102,15 @@ export class AuthService {
 
   resetPassword(token: string, nouveauMotDePasse: string): Observable<void> {
     return this.api.post<void>('/auth/reset-password', { token, nouveauMotDePasse });
+  }
+
+  /** P9 : mes notifications - les canaux choisis et la langue. */
+  mesPreferencesNotification(): Observable<ApiResponse<PreferencesNotificationView>> {
+    return this.api.get<ApiResponse<PreferencesNotificationView>>('/notifications/me/preferences');
+  }
+
+  modifierPreferencesNotification(dto: ModifierPreferencesNotificationDto): Observable<ApiResponse<PreferencesNotificationView>> {
+    return this.api.put<ApiResponse<PreferencesNotificationView>>('/notifications/me/preferences', dto);
   }
 
   updateProfil(dto: { prenom?: string; nom?: string; email?: string; telephone?: string; photoUrl?: string; }): Observable<User> {

@@ -1663,6 +1663,13 @@ export const modifierMessageContactSchema = z.object({
   archive: z.boolean().optional(),
 }).strict().refine((d) => d.lu !== undefined || d.archive !== undefined, { message: 'Rien a modifier' });
 
+/** P9 : les canaux et la langue des notifications de la personne. */
+export const modifierPreferencesNotificationSchema = z.object({
+  sms: z.boolean().optional(),
+  email: z.boolean().optional(),
+  langue: z.enum(['fr', 'en']).optional(),
+}).strict().refine((d) => Object.keys(d).length > 0, { message: 'Rien a modifier' });
+
 export const importerReferentielSchema = z.object({
   contenu: z.string().min(1).max(2_000_000),
   simulation: z.boolean().optional(),

@@ -364,7 +364,8 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
       // EF-11-02 : meme vers un professionnel, un SMS s'affiche sur un ecran
       // verrouille. Le numero de demande est opaque et suffit a retrouver le
       // dossier ; l'urgence passe, la nature du resultat non.
-      await envoyerSmsSimule(prescripteur.telephone, messageProfessionnelUrgent(nomCourt, d.numero));
+      // Alerte critique : part meme si le prescripteur a coupe les SMS (P9).
+      await envoyerSmsSimule(prescripteur.telephone, messageProfessionnelUrgent(nomCourt, d.numero), { obligatoire: true });
     } else {
       await notifierSansBloquer({
         idUtilisateur: prescripteur.id,
@@ -528,7 +529,7 @@ export async function traiterAlertesCritiques(maintenant = new Date()): Promise<
       lienAction: '/hopital/alertes',
       metadonnees: { idAlerte: a.id, idDemande: a.idDemande, critique: true },
     });
-    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, a.demande.numero));
+    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, a.demande.numero), { obligatoire: true });
   }
 
   // Garde-fou de la liberation (addendum du 2026-09-28). Aucune branche de ce
@@ -595,7 +596,7 @@ async function escaladerLiberations(maintenant: Date): Promise<number> {
       lienAction: '/hopital/alertes',
       metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
     });
-    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, d.numero));
+    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, d.numero), { obligatoire: true });
   }
   return enAttente.length;
 }

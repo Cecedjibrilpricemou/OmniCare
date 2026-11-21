@@ -132,7 +132,8 @@ describe('confirmer avec le code', () => {
     });
     expect(tx.utilisateur.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { telephone: '620999999' } });
     expect(tx.session.deleteMany).toHaveBeenCalledWith({ where: { idUtilisateur: 'u1', NOT: { id: 'session-courante' } } });
-    expect(envoyerSmsSimule).toHaveBeenCalledWith('620100010', expect.stringContaining('•••••••99'));
+    // P9 : securite, part meme si la personne a coupe les SMS.
+    expect(envoyerSmsSimule).toHaveBeenCalledWith('620100010', expect.stringContaining('•••••••99'), { obligatoire: true });
     expect(res).toEqual({ telephone: '620999999' });
   });
 

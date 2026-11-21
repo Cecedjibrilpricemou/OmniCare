@@ -121,6 +121,9 @@ const TOUS_ROLES_CONNECTES: Record<string, string> = {
   // ── Ses propres notifications, filtrées sur l'identifiant du jeton.
   'notification GET /me': 'filtré sur user.userId',
   'notification GET /me/non-lues': 'filtré sur user.userId',
+  // P9 : ses propres choix de canaux et de langue, sur le compte du jeton.
+  'notification GET /me/preferences': 'lit le compte de user.userId, jamais un autre',
+  'notification PUT /me/preferences': 'modifie le compte de user.userId, jamais un autre',
   'notification PUT /:id/lire': 'refuse une notification qui n’est pas la sienne',
   'notification PUT /tout-lire': 'filtré sur user.userId',
 
