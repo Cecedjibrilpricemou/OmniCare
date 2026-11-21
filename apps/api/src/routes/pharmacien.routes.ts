@@ -1,8 +1,12 @@
 import * as appro from '../services/approvisionnement.service';
+import * as lecture from '../services/lecture-facture.service';
+import { recevoirFacture } from '../middlewares/upload.middleware';
+import { ValidationError } from '../utils/app-error';
 import * as pharmacien from '../services/pharmacien.service';
 import * as vente from '../services/vente.service';
 import * as caisse from '../services/caisse.service';
 import type {
+  LectureFactureView,
   HorairesOfficineView,
   PositionOfficineView,
   ApprovisionnementView,
@@ -92,9 +96,23 @@ router.put('/position', requireTitulaire, validateBody(definirPositionSchema), a
 });
 
 // ── Approvisionnement et peremptions (addendum, points 1.3 et 1.4) ───
-// Saisie assistee : la facture est attachee en justificatif. L'extraction
-// automatique viendra ensuite, et devra toujours etre relue avant
-// enregistrement.
+// Saisie a la main, ou facture scannee : la lecture remplit le formulaire, le
+// pharmacien relit et enregistre. Rien n'entre en stock a la lecture.
+router.post('/approvisionnements/lecture', requireTitulaire, recevoirFacture, async (req: AuthRequest, res: Response) => {
+  if (!req.file) throw new ValidationError('Joignez la facture (champ « facture »)');
+  const data: LectureFactureView = await lecture.lireFacture(req.user!.userId, req.file.buffer);
+  res.json({ success: true, data });
+});
+
+/** La facture scannee d'un approvisionnement de sa pharmacie. */
+router.get('/approvisionnements/:id/facture', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  const { contenu, type } = await lecture.factureDeLApprovisionnement(req.user!.userId, req.params['id'] as string);
+  res.setHeader('Content-Type', type);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(contenu);
+});
+
 router.post('/approvisionnements', requireTitulaire, validateBody(creerApprovisionnementSchema), async (req: AuthRequest, res: Response) => {
   const data: ApprovisionnementView = await appro.enregistrerApprovisionnement(req.user!, req.body);
   res.status(201).json({ success: true, data, message: 'Entree en stock enregistree' });

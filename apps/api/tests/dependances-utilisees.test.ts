@@ -21,6 +21,7 @@ const paquet = JSON.parse(readFileSync(join(api, 'package.json'), 'utf8')) as { 
 const INDIRECTES: Record<string, string> = {
   '@prisma/client': 'importe par le client genere (src/config/generated), hors de ce parcours',
   '@types/multer': 'types de multer, lus par tsc a la compilation du build',
+  'pdfjs-dist': "module ES charge par un vrai import() dynamique (lecture-locale-facture.service.ts), que TypeScript en CommonJS changerait en require()",
 };
 
 function fichiers(dossier: string): string[] {

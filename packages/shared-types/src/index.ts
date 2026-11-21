@@ -5254,3 +5254,47 @@ export interface ModifierPreferencesNotificationDto {
   email?: boolean;
   langue?: LangueNotification;
 }
+
+// ── La lecture d'une facture fournisseur (approvisionnement) ─────────
+
+/** Qui a lu la facture : la lecture locale du serveur, ou l'IA quand elle est configuree. */
+export type MoteurLectureFacture = 'LOCAL' | 'IA';
+
+/** Ce qu'une ligne lue demande de verifier avant d'entrer en stock. */
+export type DouteLigneFacture = 'PRODUIT' | 'QUANTITE' | 'PRIX' | 'PEREMPTION';
+
+/** Ce que la lecture n'a pas pu faire, a dire au pharmacien. */
+export type AvertissementLectureFacture =
+  | 'AUCUNE_LIGNE'
+  | 'PDF_ILLISIBLE'
+  | 'IA_INDISPONIBLE'
+  | 'ENTETE_INCOMPLET';
+
+export interface LigneFactureLueView {
+  /** Le texte de la ligne tel qu'il a ete lu, pour que le pharmacien compare. */
+  libelleLu: string;
+  /** Le produit du catalogue rapproche, ou rien. */
+  idMedicament: string | null;
+  quantite: number | null;
+  numeroLot: string | null;
+  /** AAAA-MM-JJ. */
+  datePeremption: string | null;
+  prixAchatGnf: number | null;
+  doutes: DouteLigneFacture[];
+}
+
+/**
+ * Une facture lue. **Rien n'entre en stock a ce stade** : l'ecran remplit le
+ * formulaire, le pharmacien relit et enregistre.
+ */
+export interface LectureFactureView {
+  moteur: MoteurLectureFacture;
+  fournisseur: string | null;
+  numeroFacture: string | null;
+  /** AAAA-MM-JJ. */
+  dateFacture: string | null;
+  lignes: LigneFactureLueView[];
+  /** La reference de la facture gardee comme justificatif, a renvoyer a l'enregistrement. */
+  justificatif: string;
+  avertissements: AvertissementLectureFacture[];
+}

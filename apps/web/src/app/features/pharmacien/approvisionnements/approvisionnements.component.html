@@ -17,6 +17,36 @@
   <!-- ── Saisie de la facture ──────────────────────────────────────── -->
   @if (formulaireOuvert()) {
     <section class="bb-appro__carte">
+      <!-- Scanner la facture : la lecture remplit les champs ci-dessous. -->
+      <div class="bb-appro__scan">
+        <div class="bb-appro__scan-texte">
+          <strong>{{ 'PHARMACIEN.APPRO.SCAN_TITRE' | translate }}</strong>
+          <span>{{ 'PHARMACIEN.APPRO.SCAN_AIDE' | translate }}</span>
+        </div>
+        <label class="bb-appro__scan-bouton" [class.bb-appro__scan-bouton--occupe]="lectureEnCours()">
+          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                 [disabled]="lectureEnCours()" (change)="lireFacture($event)" />
+          <i [class]="lectureEnCours() ? 'pi pi-spinner pi-spin' : 'pi pi-camera'" aria-hidden="true"></i>
+          {{ (lectureEnCours() ? 'PHARMACIEN.APPRO.SCAN_EN_COURS' : 'PHARMACIEN.APPRO.SCAN_BOUTON') | translate }}
+        </label>
+      </div>
+
+      @if (lecture(); as lu) {
+        <div class="bb-appro__lu" role="status">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <div>
+            <p>
+              {{ 'PHARMACIEN.APPRO.SCAN_LU_PAR_' + lu.moteur | translate }} ·
+              {{ 'PHARMACIEN.APPRO.SCAN_RESUME' | translate: { lignes: lu.lignes.length, douteuses: lignesADouter() } }}
+            </p>
+            <p>{{ 'PHARMACIEN.APPRO.SCAN_RELIRE' | translate }}</p>
+            @for (a of lu.avertissements; track a) {
+              <p class="bb-appro__lu-avert">{{ 'PHARMACIEN.APPRO.SCAN_AVERT_' + a | translate }}</p>
+            }
+          </div>
+        </div>
+      }
+
       <div class="bb-appro__grille">
         <div>
           <label class="bb-appro__label" for="ap-fournisseur">{{ 'PHARMACIEN.APPRO.FOURNISSEUR' | translate }} *</label>
@@ -32,7 +62,14 @@
         </div>
         <div>
           <label class="bb-appro__label" for="ap-justif">{{ 'PHARMACIEN.APPRO.JUSTIFICATIF' | translate }}</label>
-          <input id="ap-justif" class="bb-appro__champ" type="url" maxlength="500" [(ngModel)]="justificatifUrl" />
+          @if (factureScannee()) {
+            <div class="bb-appro__joint">
+              <span><i class="pi pi-paperclip" aria-hidden="true"></i> {{ 'PHARMACIEN.APPRO.SCAN_JOINTE' | translate }}</span>
+              <button type="button" (click)="retirerFactureScannee()">{{ 'PHARMACIEN.APPRO.SCAN_RETIRER' | translate }}</button>
+            </div>
+          } @else {
+            <input id="ap-justif" class="bb-appro__champ" type="url" maxlength="500" [(ngModel)]="justificatifUrl" />
+          }
         </div>
       </div>
       <p class="bb-appro__aide">{{ 'PHARMACIEN.APPRO.JUSTIFICATIF_AIDE' | translate }}</p>
@@ -40,7 +77,7 @@
       <h2 class="bb-appro__section">{{ 'PHARMACIEN.APPRO.LIGNES' | translate }}</h2>
 
       @for (l of lignes(); track $index) {
-        <div class="bb-appro__ligne">
+        <div class="bb-appro__ligne" [class.bb-appro__ligne--douteuse]="l.doutes.length > 0">
           <div class="bb-appro__ligne-produit">
             <label class="bb-appro__label-mini" [attr.for]="'l-med-' + $index">{{ 'PHARMACIEN.APPRO.PRODUIT' | translate }}</label>
             <app-liste-recherche [inputId]="'l-med-' + $index" [options]="optionsProduits()"
@@ -74,12 +111,31 @@
                   (click)="retirerLigne($index)">
             <i class="pi pi-times" aria-hidden="true"></i>
           </button>
+
+          @if (l.libelleLu) {
+            <p class="bb-appro__ligne-lu">
+              {{ 'PHARMACIEN.APPRO.SCAN_LU' | translate }} « {{ l.libelleLu }} »
+              @if (l.doutes.length) {
+                — <strong>{{ 'PHARMACIEN.APPRO.SCAN_A_VERIFIER' | translate }}</strong>
+                @for (d of l.doutes; track d; let dernier = $last) {
+                  {{ 'PHARMACIEN.APPRO.SCAN_DOUTE_' + d | translate }}@if (!dernier) {, }
+                }
+              }
+            </p>
+          }
         </div>
       }
 
       <button matButton type="button" (click)="ajouterLigne()">
         <i class="pi pi-plus" aria-hidden="true"></i> {{ 'PHARMACIEN.APPRO.AJOUTER_LIGNE' | translate }}
       </button>
+
+      @if (lignesADouter() > 0) {
+        <label class="bb-appro__relu">
+          <input type="checkbox" [ngModel]="relu()" (ngModelChange)="relu.set($event)" />
+          {{ 'PHARMACIEN.APPRO.SCAN_CONFIRMER' | translate: { n: lignesADouter() } }}
+        </label>
+      }
 
       <div class="bb-appro__pied">
         <span class="bb-appro__total">
@@ -120,7 +176,14 @@
               · {{ a.dateFacture | date:'dd/MM/yyyy' }}
             </span>
           </div>
-          <span class="bb-appro__montant">{{ a.montantTotalGnf | number }} GNF</span>
+          <span class="bb-appro__montant">
+            {{ a.montantTotalGnf | number }} GNF
+            @if (aFactureScannee(a)) {
+              <button type="button" class="bb-appro__voir" (click)="voirFacture(a)">
+                <i class="pi pi-file" aria-hidden="true"></i> {{ 'PHARMACIEN.APPRO.SCAN_VOIR' | translate }}
+              </button>
+            }
+          </span>
         </div>
 
         <p class="bb-appro__lots-titre">{{ a.lots.length }} {{ 'PHARMACIEN.APPRO.LOTS_RECUS' | translate }}</p>

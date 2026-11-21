@@ -60,6 +60,13 @@ export const envSchema = z.object({
   // sur le port 443, que les hebergeurs laissent ouvert, contrairement aux
   // ports SMTP qu'ils ferment souvent contre le pourriel.
   BREVO_API_KEY: z.string().optional(),
+
+  // ─── IA (optionnelle) ────────────────────────────────
+  // La cle de l'API Claude. Absente, la plateforme n'appelle aucune IA : la
+  // lecture des factures se fait sur le serveur, gratuitement. Presente, la
+  // facture (fournisseur, produits, prix - aucune donnee de patient) est lue
+  // par Claude, qui lit mieux les photos (decision du 2026-11-21).
+  ANTHROPIC_API_KEY: z.string().optional(),
   // Adresse d'expedition par defaut. Brevo refuse d'expedier depuis une
   // adresse qu'on n'a pas validee chez lui. Les reglages de la plateforme
   // passent devant, pour en changer sans redeployer.
