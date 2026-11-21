@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# DEVELOPPEMENT LOCAL SEULEMENT (npm run backup:db / restore:db).
+# La production ne passe pas par ce script : elle a son service de
+# sauvegarde, qui garde aussi les fichiers deposes et se lance seul
+# chaque nuit (docker/sauvegarde/, procedure dans docs/SAUVEGARDES.md).
+#
 # Dumps the BaoBaoHealth Postgres database, compresses and encrypts the
 # dump with AES-256, and prunes backups older than the retention window.
 #
