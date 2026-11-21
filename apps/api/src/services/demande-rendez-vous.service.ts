@@ -16,7 +16,7 @@
 // la file de l'hopital se remplirait de visites qui n'auront jamais lieu.
 import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
-import { messageRendezVous } from './message-sortant.service';
+import { formaterQuand, langueDe, messageRendezVous } from './message-sortant.service';
 import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { prochainNumero } from './numero.service';
@@ -364,7 +364,7 @@ export async function accepterDemande(
   // Le patient apprend son heure : c'est la reponse qu'il attendait.
   const patientUser = await prisma.utilisateur.findFirst({
     where: { patientProfile: { id: d.patient.id } },
-    select: { id: true, telephone: true },
+    select: { id: true, telephone: true, langue: true },
   });
   if (patientUser) {
     const quand = prevuLe.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -379,7 +379,9 @@ export async function accepterDemande(
     const { nomCourt } = await getIdentitePlateforme();
     // Par le constructeur, pour que le nom de l'etablissement passe le meme
     // controle : « Centre de traitement X » revelerait la nature du soin.
-    await envoyerSmsSimule(patientUser.telephone, messageRendezVous(nomCourt, quand, d.structure.nom));
+    // P9 : dans la langue du patient, date comprise.
+    const langue = langueDe(patientUser);
+    await envoyerSmsSimule(patientUser.telephone, messageRendezVous(nomCourt, formaterQuand(prevuLe, langue), d.structure.nom, langue));
   }
 
   const maj = await prisma.demandeRendezVous.findUniqueOrThrow({ where: { id: idDemande }, include: DEMANDE_INCLUDE });

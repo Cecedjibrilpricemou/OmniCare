@@ -6,6 +6,8 @@
 import { InterpretationResultat, Prisma, StatutDemandeAnalyse } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import {
+  formaterQuand,
+  langueDe,
   messagePatientInformation,
   messageProfessionnelIntervention,
   messageProfessionnelUrgent,
@@ -102,7 +104,7 @@ function exigerStatut(d: { statut: StatutDemandeAnalyse; numero: string }, atten
 }
 
 async function patientDeLaDemande(idPatient: string) {
-  return prisma.utilisateur.findFirst({ where: { patientProfile: { id: idPatient } }, select: { id: true, telephone: true } });
+  return prisma.utilisateur.findFirst({ where: { patientProfile: { id: idPatient } }, select: { id: true, telephone: true, langue: true } });
 }
 
 // ── EF-04-01 : file des demandes ───────────────────────────────────────
@@ -230,7 +232,21 @@ export async function planifierPrelevement(user: JwtPayload, idDemande: string, 
     const { nomCourt } = await getIdentitePlateforme();
     // EF-11-02 : un rendez-vous, sans dire pour quoi. La date et le lieu
     // restent, le patient devant pouvoir se presenter.
-    await envoyerSmsSimule(patientUser.telephone, messageRendezVous(nomCourt, quand.trim(), ou.trim() || undefined));
+    //
+    // P9 : dans la langue du patient. Le texte est bati a part de celui de la
+    // notification : il disait « rendez-vous le le 12 novembre a a votre
+    // domicile », la date et le lieu portant deja leur preposition. Sans
+    // creneau, il n'y a pas de date a donner : l'information seule.
+    const langue = langueDe(patientUser);
+    const lieuSms = dto.lieu === 'DOMICILE'
+      ? (langue === 'en' ? 'your home' : 'votre domicile')
+      : d.laboratoire.nom;
+    await envoyerSmsSimule(
+      patientUser.telephone,
+      creneau
+        ? messageRendezVous(nomCourt, formaterQuand(creneau, langue), lieuSms, langue)
+        : messagePatientInformation(nomCourt, langue),
+    );
   }
   return versDemandeView(maj);
 }
@@ -350,7 +366,7 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
   });
 
   const { nomCourt } = await getIdentitePlateforme();
-  const prescripteur = await prisma.utilisateur.findUnique({ where: { id: d.idPrescripteur }, select: { id: true, telephone: true } });
+  const prescripteur = await prisma.utilisateur.findUnique({ where: { id: d.idPrescripteur }, select: { id: true, telephone: true, langue: true } });
   if (prescripteur) {
     if (critiques.length) {
       await notifierSansBloquer({
@@ -365,7 +381,7 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
       // verrouille. Le numero de demande est opaque et suffit a retrouver le
       // dossier ; l'urgence passe, la nature du resultat non.
       // Alerte critique : part meme si le prescripteur a coupe les SMS (P9).
-      await envoyerSmsSimule(prescripteur.telephone, messageProfessionnelUrgent(nomCourt, d.numero), { obligatoire: true });
+      await envoyerSmsSimule(prescripteur.telephone, messageProfessionnelUrgent(nomCourt, d.numero, langueDe(prescripteur)), { obligatoire: true });
     } else {
       await notifierSansBloquer({
         idUtilisateur: prescripteur.id,
@@ -397,7 +413,7 @@ async function informerPatient(idPatient: string, idDemande: string, numero: str
   });
   const { nomCourt } = await getIdentitePlateforme();
   // EF-11-02 : le patient apprend qu'une information l'attend, pas laquelle.
-  await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt));
+  await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
 }
 
 // ── Liberation des resultats par le medecin (addendum du 2026-09-28) ───
@@ -516,7 +532,7 @@ export async function traiterAlertesCritiques(maintenant = new Date()): Promise<
     // Escalade vers l'administrateur de la structure du prescripteur (EF-04-08).
     const idStructure = a.destinataire.idStructure ?? a.destinataire.medecinProfile?.idStructure;
     const admin = idStructure
-      ? await prisma.utilisateur.findFirst({ where: { idStructure, role: 'ADMIN_STRUCTURE', estActif: true }, select: { id: true, telephone: true } })
+      ? await prisma.utilisateur.findFirst({ where: { idStructure, role: 'ADMIN_STRUCTURE', estActif: true }, select: { id: true, telephone: true, langue: true } })
       : null;
     await prisma.alerteResultatCritique.update({ where: { id: a.id }, data: { escaladeeLe: maintenant, idEscaladeVers: admin?.id ?? null } });
     escaladees++;
@@ -529,7 +545,7 @@ export async function traiterAlertesCritiques(maintenant = new Date()): Promise<
       lienAction: '/hopital/alertes',
       metadonnees: { idAlerte: a.id, idDemande: a.idDemande, critique: true },
     });
-    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, a.demande.numero), { obligatoire: true });
+    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, a.demande.numero, langueDe(admin)), { obligatoire: true });
   }
 
   // Garde-fou de la liberation (addendum du 2026-09-28). Aucune branche de ce
@@ -585,7 +601,7 @@ async function escaladerLiberations(maintenant: Date): Promise<number> {
     await prisma.demandeAnalyse.update({ where: { id: d.id }, data: { escaladeLiberationLe: maintenant } });
     const admin = await prisma.utilisateur.findFirst({
       where: { idStructure: d.episode.idStructure, role: 'ADMIN_STRUCTURE', estActif: true },
-      select: { id: true, telephone: true },
+      select: { id: true, telephone: true, langue: true },
     });
     if (!admin) continue;
     await notifierSansBloquer({
@@ -596,7 +612,7 @@ async function escaladerLiberations(maintenant: Date): Promise<number> {
       lienAction: '/hopital/alertes',
       metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
     });
-    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, d.numero), { obligatoire: true });
+    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, d.numero, langueDe(admin)), { obligatoire: true });
   }
   return enAttente.length;
 }

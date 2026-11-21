@@ -27,7 +27,7 @@ import type { TypeNotification } from '@baobaoheath/shared-types';
 
 import { prisma } from '../config/prisma';
 import { getIdentitePlateforme } from './parametres.service';
-import { messageNotificationEnAttente } from './message-sortant.service';
+import { langueDe, messageNotificationEnAttente, type Langue } from './message-sortant.service';
 import { envoyerSmsSimule } from './notification.service';
 
 export const TYPES_IMPORTANTS: readonly TypeNotification[] = [
@@ -74,14 +74,14 @@ export async function envoyerReplisSms(maintenant = new Date()): Promise<{ sms: 
       NOT: { lienAction: LIEN_CONTACT },
       utilisateur: { estActif: true },
     },
-    select: { id: true, creeLe: true, idUtilisateur: true, utilisateur: { select: { telephone: true } } },
+    select: { id: true, creeLe: true, idUtilisateur: true, utilisateur: { select: { telephone: true, langue: true } } },
     orderBy: { creeLe: 'asc' },
     take: LOT,
   });
 
-  const parPersonne = new Map<string, { telephone: string; notifs: { id: string; creeLe: Date }[] }>();
+  const parPersonne = new Map<string, { telephone: string; langue: Langue; notifs: { id: string; creeLe: Date }[] }>();
   for (const n of enAttente) {
-    const p = parPersonne.get(n.idUtilisateur) ?? { telephone: n.utilisateur.telephone, notifs: [] };
+    const p = parPersonne.get(n.idUtilisateur) ?? { telephone: n.utilisateur.telephone, langue: langueDe(n.utilisateur), notifs: [] };
     p.notifs.push({ id: n.id, creeLe: n.creeLe });
     parPersonne.set(n.idUtilisateur, p);
   }
@@ -91,7 +91,7 @@ export async function envoyerReplisSms(maintenant = new Date()): Promise<{ sms: 
   let sms = 0;
   let couvertes = 0;
 
-  for (const { telephone, notifs } of parPersonne.values()) {
+  for (const { telephone, langue, notifs } of parPersonne.values()) {
     // Le dernier SMS parti vers ce numero : depuis la plus ancienne
     // notification en attente, ou depuis six heures si c'est plus tot.
     const depuis = Math.min(notifs[0]!.creeLe.getTime(), maintenant.getTime() - INTERVALLE_HEURES * HEURE);
@@ -122,7 +122,7 @@ export async function envoyerReplisSms(maintenant = new Date()): Promise<{ sms: 
       data: { repliSmsLe: maintenant },
     });
     if (reserve.count === 0) continue;
-    await envoyerSmsSimule(telephone, messageNotificationEnAttente(nomCourt));
+    await envoyerSmsSimule(telephone, messageNotificationEnAttente(nomCourt, langue));
     sms++;
   }
   return { sms, couvertes };

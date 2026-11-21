@@ -107,6 +107,12 @@ describe('demander un changement de numero', () => {
     expect(vue).toEqual({ telephoneMasque: '•••••••99', expireDansMinutes: 10 });
   });
 
+  it('P9 : le code part dans la langue du compte', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...MOI, langue: 'en' });
+    await demander();
+    expect(envoyerSms.mock.calls[0][0].message).toMatch(/^Your phone number change code: \d{6}\./);
+  });
+
   it('ne rend le code a l ecran qu en developpement explicite', async () => {
     peutRenvoyerOtpEnClair.mockReturnValue(true);
     const vue = await demander();

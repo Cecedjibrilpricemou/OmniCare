@@ -1,11 +1,12 @@
 import { getIdentitePlateforme } from './parametres.service';
 import {
-    motInterditDans,
-    messageDemarche,
-    messageEcheance,
-    messageRendezVous,
-    messageStockCritique,
-    neutraliser,
+  langueDe,
+  messageDemarche,
+  messageEcheance,
+  messageRendezVous,
+  messageStockCritique,
+  motInterditDans,
+  neutraliser,
 } from './message-sortant.service';
 import { randomBytes } from 'crypto';
 import { Prisma } from '../config/generated/client/client';
@@ -274,7 +275,7 @@ export async function envoyerRappelRendezVous(idRendezVous: string) {
             patient: {
                 include: {
                     utilisateur: {
-                        select: { prenom: true, nom: true, telephone: true },
+                        select: { prenom: true, nom: true, telephone: true, langue: true },
                     },
                 },
             },
@@ -286,7 +287,8 @@ export async function envoyerRappelRendezVous(idRendezVous: string) {
     }
 
     const { utilisateur } = rdv.patient;
-    const dateFormatee = rdv.prevuLe.toLocaleDateString('fr-FR', {
+    const langue = langueDe(utilisateur);
+    const dateFormatee = rdv.prevuLe.toLocaleDateString(langue === 'en' ? 'en-GB' : 'fr-FR', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -295,7 +297,7 @@ export async function envoyerRappelRendezVous(idRendezVous: string) {
     });
 
     const { nomCourt } = await getIdentitePlateforme();
-    const message = messageRendezVous(nomCourt, dateFormatee);
+    const message = messageRendezVous(nomCourt, dateFormatee, undefined, langue);
 
     const result = await mockSendSms(utilisateur.telephone, message);
 
@@ -316,7 +318,7 @@ export async function envoyerAlerteStock(idStock: string) {
             asc: {
                 include: {
                     utilisateur: {
-                        select: { prenom: true, telephone: true },
+                        select: { prenom: true, telephone: true, langue: true },
                     },
                 },
             },
@@ -331,7 +333,7 @@ export async function envoyerAlerteStock(idStock: string) {
     // EF-11-02 : le produit n'est pas nomme. Ce n'est pas une donnee de
     // patient, mais la regle vaut pour tout message sortant, et l'agent se
     // connecte de toute facon pour reapprovisionner.
-    const message = messageStockCritique(nomCourt);
+    const message = messageStockCritique(nomCourt, langueDe(stock.asc?.utilisateur));
 
     if (!stock.asc) {
         throw new ValidationError('Ce stock n est pas rattache a un ASC');
@@ -353,7 +355,7 @@ export async function envoyerNotificationReferencement(
                     patient: {
                         include: {
                             utilisateur: {
-                                select: { prenom: true, telephone: true },
+                                select: { prenom: true, telephone: true, langue: true },
                             },
                         },
                     },
@@ -371,7 +373,7 @@ export async function envoyerNotificationReferencement(
     const structure = ref.structureCible.nom;
 
     const { nomCourt } = await getIdentitePlateforme();
-    const message = messageDemarche(nomCourt, statut === 'ACCEPTE', structure);
+    const message = messageDemarche(nomCourt, statut === 'ACCEPTE', structure, langueDe(utilisateur));
 
     return mockSendSms(utilisateur.telephone, message);
 }
@@ -384,7 +386,7 @@ export async function envoyerRappelVaccination(idVaccination: string) {
             patient: {
                 include: {
                     utilisateur: {
-                        select: { prenom: true, telephone: true },
+                        select: { prenom: true, telephone: true, langue: true },
                     },
                 },
             },
@@ -402,7 +404,8 @@ export async function envoyerRappelVaccination(idVaccination: string) {
     }
 
     const { utilisateur } = vaccination.patient;
-    const dateFormatee = vaccination.dateProchaineD.toLocaleDateString('fr-FR', {
+    const langue = langueDe(utilisateur);
+    const dateFormatee = vaccination.dateProchaineD.toLocaleDateString(langue === 'en' ? 'en-GB' : 'fr-FR', {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -411,7 +414,7 @@ export async function envoyerRappelVaccination(idVaccination: string) {
     const { nomCourt } = await getIdentitePlateforme();
     // EF-11-02 : annoncer le vaccin reviendrait a annoncer un statut
     // vaccinal par SMS. L'echeance suffit a declencher l'action.
-    const message = messageEcheance(nomCourt, dateFormatee);
+    const message = messageEcheance(nomCourt, dateFormatee, langue);
 
     return mockSendSms(utilisateur.telephone, message);
 }
