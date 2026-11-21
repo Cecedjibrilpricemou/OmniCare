@@ -247,6 +247,8 @@ describe('validerResultats (EF-04-05, EF-04-07, EF-04-09)', () => {
     expect(sms).toContain('DA-2026-000001');
     expect(sms).toMatch(/attention immediate/i);
     expect(motInterditDans(sms)).toBeNull();
+    // P9 : une alerte critique part meme si le prescripteur a coupe les SMS.
+    expect(envoyerSmsSimule.mock.calls[0][2]).toEqual({ obligatoire: true });
   });
 });
 

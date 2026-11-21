@@ -56,6 +56,16 @@
             <i class="pi pi-lock" aria-hidden="true"></i>
             <span>{{ 'PROFIL_MODAL.TAB_PASSWORD' | translate }}</span>
           </button>
+          <button
+            type="button"
+            class="bb-profil-modal__nav-item"
+            [class.bb-profil-modal__nav-item--active]="activeTab() === 'notifications'"
+            [attr.aria-current]="activeTab() === 'notifications' ? 'true' : null"
+            (click)="setTab('notifications')"
+          >
+            <i class="pi pi-bell" aria-hidden="true"></i>
+            <span>{{ 'PROFIL_MODAL.TAB_NOTIFICATIONS' | translate }}</span>
+          </button>
         </nav>
       }
     </aside>
@@ -75,10 +85,10 @@
 
       <header class="bb-profil-modal__head">
         <h4 class="bb-profil-modal__title">
-          {{ (activeTab() === 'profil' ? 'PROFIL_MODAL.TAB_PROFIL' : 'PROFIL_MODAL.TAB_PASSWORD') | translate }}
+          {{ entete().titre | translate }}
         </h4>
         <p class="bb-profil-modal__sub">
-          {{ (activeTab() === 'profil' ? 'PROFIL_MODAL.PROFIL_HINT' : 'PROFIL_MODAL.PASSWORD_HINT') | translate }}
+          {{ entete().aide | translate }}
         </p>
       </header>
 
@@ -268,6 +278,69 @@
               {{ (isSaving() ? 'PROFIL_MODAL.CHANGING' : 'PROFIL_MODAL.CHANGE_PASSWORD_BTN') | translate }}
             </button>
           </div>
+        </div>
+      }
+      <!-- ── SECTION NOTIFICATIONS (P9) ─────────────────────────── -->
+      @if (activeTab() === 'notifications') {
+        <div class="bb-profil-modal__body">
+          @if (prefsChargement() && !prefs()) {
+            <p class="bb-profil-modal__tel-aide" role="status">
+              <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'COMMON.LOADING' | translate }}
+            </p>
+          } @else if (prefs(); as p) {
+            <div class="bb-profil-modal__canaux">
+              <div class="bb-profil-modal__canal">
+                <i class="pi pi-bell" aria-hidden="true"></i>
+                <div class="bb-profil-modal__canal-texte">
+                  <strong>{{ 'PROFIL_MODAL.NOTIF_APP' | translate }}</strong>
+                  <span>{{ 'PROFIL_MODAL.NOTIF_APP_AIDE' | translate }}</span>
+                </div>
+                <span class="bb-profil-modal__canal-fixe">{{ 'PROFIL_MODAL.NOTIF_TOUJOURS' | translate }}</span>
+              </div>
+              <div class="bb-profil-modal__canal">
+                <i class="pi pi-mobile" aria-hidden="true"></i>
+                <div class="bb-profil-modal__canal-texte">
+                  <strong id="pref-sms-label">{{ 'PROFIL_MODAL.NOTIF_SMS' | translate }}</strong>
+                  <span>{{ 'PROFIL_MODAL.NOTIF_VERS' | translate: { dest: p.telephoneMasque } }}</span>
+                </div>
+                <mat-slide-toggle class="pref-sms" [checked]="prefSms()" (change)="prefSms.set($event.checked)"
+                                  aria-labelledby="pref-sms-label"></mat-slide-toggle>
+              </div>
+              <div class="bb-profil-modal__canal">
+                <i class="pi pi-envelope" aria-hidden="true"></i>
+                <div class="bb-profil-modal__canal-texte">
+                  <strong id="pref-email-label">{{ 'PROFIL_MODAL.NOTIF_EMAIL' | translate }}</strong>
+                  @if (p.emailMasque) {
+                    <span>{{ 'PROFIL_MODAL.NOTIF_VERS' | translate: { dest: p.emailMasque } }}</span>
+                  } @else {
+                    <span>{{ 'PROFIL_MODAL.NOTIF_SANS_EMAIL' | translate }}</span>
+                  }
+                </div>
+                <mat-slide-toggle class="pref-email" [checked]="prefEmail() && !!p.emailMasque" [disabled]="!p.emailMasque"
+                                  (change)="prefEmail.set($event.checked)" aria-labelledby="pref-email-label"></mat-slide-toggle>
+              </div>
+            </div>
+
+            <div class="bb-profil-modal__field">
+              <label for="pref-langue">{{ 'PROFIL_MODAL.NOTIF_LANGUE' | translate }}</label>
+              <select id="pref-langue" class="bb-profil-modal__select" [ngModel]="prefLangue()" (ngModelChange)="prefLangue.set($event)">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+
+            <div class="bb-profil-modal__note" role="note">
+              <i class="pi pi-shield" aria-hidden="true"></i>
+              <span>{{ 'PROFIL_MODAL.NOTIF_OBLIGATOIRES' | translate }}</span>
+            </div>
+
+            <div class="bb-profil-modal__actions">
+              <button class="bb-profil-modal__save-btn" (click)="savePreferences()" [disabled]="isSaving()">
+                <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
+                {{ (isSaving() ? 'PROFIL_MODAL.SAVING' : 'PROFIL_MODAL.NOTIF_SAVE') | translate }}
+              </button>
+            </div>
+          }
         </div>
       }
     </section>

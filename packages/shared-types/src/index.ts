@@ -5229,3 +5229,28 @@ export interface ModifierMessageContactDto {
   lu?: boolean;
   archive?: boolean;
 }
+
+// ── P9 : mes notifications ───────────────────────────────────────────
+
+export type LangueNotification = 'fr' | 'en';
+
+/**
+ * Les choix de la personne. Les notifications dans l'application ne se
+ * coupent pas ; la securite (codes, mot de passe, changement de numero) et
+ * les alertes critiques partent quoi qu'il arrive.
+ */
+export interface PreferencesNotificationView {
+  sms: boolean;
+  email: boolean;
+  langue: LangueNotification;
+  /** Le numero qui recoit les SMS, masque. */
+  telephoneMasque: string;
+  /** L'adresse qui recoit les courriels, ou rien si le compte n'en a pas. */
+  emailMasque: string | null;
+}
+
+export interface ModifierPreferencesNotificationDto {
+  sms?: boolean;
+  email?: boolean;
+  langue?: LangueNotification;
+}

@@ -24,6 +24,8 @@ import { env } from '../config/env';
 import { AppError } from '../utils/app-error';
 import { getIdentitePlateforme } from './parametres.service';
 import { journaliserEnvoi } from './registre-envois.service';
+import { prisma } from '../config/prisma';
+import { logger } from '../config/logger';
 
 const URL_BREVO = 'https://api.brevo.com/v3/smtp/email';
 
@@ -40,6 +42,11 @@ export type Courriel = {
    * n'en garde ni le sujet ni le contenu, et le message ne se renvoie pas.
    */
   sensible?: boolean;
+  /**
+   * Part meme si la personne a coupe les courriels (P9) : la reponse a sa
+   * propre demande (dossier, candidature). Un courriel sensible l'est aussi.
+   */
+  obligatoire?: boolean;
 };
 
 export type Expediteur = { nom: string; adresse: string };
@@ -242,10 +249,26 @@ async function envoyerParNodemailer(
  * remonte quand meme a l'appelant, qui decide si son action echoue.
  */
 export async function envoyerCourriel(c: Courriel): Promise<void> {
+  // P9 : la personne a coupe les courriels. Rien ne part, rien n'est
+  // journalise : c'est son choix, pas un echec.
+  if (!c.sensible && !c.obligatoire && !(await accepteLesCourriels(c.destinataire))) {
+    logger.debug('[COURRIEL] non envoye : courriels coupes par la personne');
+    return;
+  }
   return journaliserEnvoi(
     { canal: 'EMAIL', destinataire: c.destinataire, sujet: c.sujet, contenu: c.html, sensible: c.sensible },
     () => expedierCourriel(c),
   );
+}
+
+/** Une adresse inconnue de la plateforme recoit le message ; une erreur de lecture ne coupe rien. */
+async function accepteLesCourriels(adresse: string): Promise<boolean> {
+  try {
+    const u = await prisma.utilisateur.findUnique({ where: { email: adresse }, select: { notifEmail: true } });
+    return u?.notifEmail !== false;
+  } catch {
+    return true;
+  }
 }
 
 /** L'expedition seule, sans registre : la relance du registre passe par ici. */

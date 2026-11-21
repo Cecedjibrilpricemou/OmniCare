@@ -342,6 +342,10 @@ model Utilisateur {
   prenom                String
   nom                   String
   langue                String    @default("fr")
+  // P9 : les canaux choisis par la personne. L'application recoit tout ; la
+  // securite et les alertes critiques partent quel que soit ce choix.
+  notifSms              Boolean   @default(true)
+  notifEmail            Boolean   @default(true)
   photoUrl              String?
   estActif              Boolean   @default(true)
   twoFaActive           Boolean   @default(false)

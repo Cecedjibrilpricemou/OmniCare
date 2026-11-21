@@ -371,6 +371,7 @@ export async function envoyerAccuseDemandeAgrement(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Demande reçue - dossier ${dto.numero}`,
         html,
+        obligatoire: true,
     });
 }
 
@@ -414,6 +415,7 @@ export async function envoyerRefusDemandeAgrement(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Décision sur votre dossier ${dto.numero}`,
         html,
+        obligatoire: true,
     });
 }
 
@@ -471,6 +473,7 @@ export async function envoyerSuiviDemandeAgrement(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Dossier ${dto.numero} en cours de vérification`,
         html,
+        obligatoire: true,
     });
 }
 
@@ -534,6 +537,7 @@ export async function envoyerSuiviPharmacieHospitaliere(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: textes.titre,
         html,
+        obligatoire: true,
     });
 }
 
@@ -670,6 +674,7 @@ export async function envoyerAccuseCandidatureLivreur(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Candidature reçue - dossier ${dto.numero}`,
         html,
+        obligatoire: true,
     });
 }
 
@@ -766,6 +771,7 @@ export async function envoyerRefusCandidatureLivreur(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Décision sur votre dossier ${dto.numero}`,
         html,
+        obligatoire: true,
     });
 }
 

@@ -17,7 +17,13 @@ jest.mock('../src/services/parametres.service', () => ({
 }));
 
 import {
+  envoyerAccuseCandidatureLivreur,
   envoyerAccuseDemandeAgrement,
+  envoyerDemandeAccesDossier,
+  envoyerRefusCandidatureLivreur,
+  envoyerRefusDemandeAgrement,
+  envoyerSuiviDemandeAgrement,
+  envoyerSuiviPharmacieHospitaliere,
   envoyerEmailAdminStructure,
   envoyerEmailAgent,
   envoyerEmailResetMotDePasse,
@@ -134,5 +140,30 @@ describe('courriels : ceux qui portent un secret sont sensibles', () => {
   it("un simple accuse de reception ne l'est pas : il peut etre relance", async () => {
     await envoyerAccuseDemandeAgrement({ ...base, nomStructure: 'P', numero: 'D-1' });
     expect((envoyerCourriel.mock.calls.at(-1)![0] as { sensible?: boolean }).sensible).toBeUndefined();
+  });
+});
+
+// P9 : la reponse a sa propre demande part meme si la personne a coupe les
+// courriels ; une simple notification suit son choix.
+describe('courriels : ceux qui partent quel que soit le choix de la personne', () => {
+  const base = { destinataire: 'pro@exemple.gn', prenomNom: 'Awa Diallo' };
+  const dernier = () => envoyerCourriel.mock.calls.at(-1)![0] as { obligatoire?: boolean; sensible?: boolean };
+
+  it.each([
+    ["l'accuse d'une demande d'agrement", () => envoyerAccuseDemandeAgrement({ ...base, nomStructure: 'P', numero: 'D-1' })],
+    ["le refus d'une demande d'agrement", () => envoyerRefusDemandeAgrement({ ...base, nomStructure: 'P', numero: 'D-1', motif: 'pieces illisibles' })],
+    ["le suivi d'une demande d'agrement", () => envoyerSuiviDemandeAgrement({ ...base, nomStructure: 'P', numero: 'D-1', motif: 'en cours' })],
+    ["le suivi d'une pharmacie hospitaliere", () => envoyerSuiviPharmacieHospitaliere({ ...base, nomPharmacie: 'P', nomHopital: 'H', numero: 'D-1', etape: 'RECUE' })],
+    ["l'accuse d'une candidature de livreur", () => envoyerAccuseCandidatureLivreur({ ...base, numero: 'L-1' })],
+    ["le refus d'une candidature de livreur", () => envoyerRefusCandidatureLivreur({ ...base, numero: 'L-1', motif: 'permis expire' })],
+  ])('%s', async (_t, envoyer) => {
+    await envoyer();
+    expect(dernier().obligatoire).toBe(true);
+  });
+
+  it("une demande d'acces au dossier suit le choix de la personne (elle la voit aussi dans l'application)", async () => {
+    await envoyerDemandeAccesDossier({ ...base, medecin: 'Dr Camara', quand: 'demain 10 h' });
+    expect(dernier().obligatoire).toBeUndefined();
+    expect(dernier().sensible).toBeUndefined();
   });
 });

@@ -15,7 +15,10 @@ import {
 import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
-import { notificationsQuerySchema, sendSmsSchema, sendSmsMasseSchema } from '../validators/api.schemas';
+import { modifierPreferencesNotificationSchema, notificationsQuerySchema, sendSmsSchema, sendSmsMasseSchema } from '../validators/api.schemas';
+import * as preferences from '../services/preferences-notification.service';
+import type { AuthRequest } from '../middlewares/auth.middleware';
+import type { Response } from 'express';
 
 const router = Router();
 
@@ -26,6 +29,17 @@ router.use(authenticate);
 // Consommees par la cloche des layouts web (NotificationService cote Angular).
 router.get('/me', validateQuery(notificationsQuerySchema), getMesNotificationsController);
 router.get('/me/non-lues', compterNonLuesController);
+
+// P9 : mes notifications. Chacun ne lit et ne change que les siennes : le
+// compte vient de la session, jamais d'un parametre.
+router.get('/me/preferences', async (req: AuthRequest, res: Response) => {
+  const data = await preferences.lire(req.user!.userId);
+  res.json({ success: true, data });
+});
+router.put('/me/preferences', validateBody(modifierPreferencesNotificationSchema), async (req: AuthRequest, res: Response) => {
+  const data = await preferences.modifier(req.user!.userId, req.body);
+  res.json({ success: true, data, message: 'Préférences enregistrées' });
+});
 router.put('/tout-lire', toutMarquerLuController);
 router.put('/:id/lire', marquerLueController);
 

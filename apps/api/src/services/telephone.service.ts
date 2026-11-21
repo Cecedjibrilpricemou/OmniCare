@@ -156,6 +156,8 @@ export async function confirmerChangementTelephone(
     avant.telephone,
     `Le numero de votre compte vient d'etre remplace par ${masquerTelephone(demande.nouveauTelephone)}. ` +
       "Si ce n'est pas vous, contactez votre structure de sante.",
+    // Securite : part meme si la personne a coupe les SMS.
+    { obligatoire: true },
   );
   return { telephone: demande.nouveauTelephone };
 }

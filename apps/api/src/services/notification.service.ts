@@ -176,16 +176,29 @@ export async function expedierSms(
     };
 }
 
+/**
+ * `sensible` : code ou identifiants, rien n'en est garde (registre P9).
+ * `obligatoire` : securite ou alerte critique, part meme si la personne a
+ * coupe les SMS. Un message sensible est toujours obligatoire.
+ */
+export type OptionsSms = { sensible?: boolean; obligatoire?: boolean };
+
 async function mockSendSms(
     telephone: string,
     message: string,
-    options: { sensible?: boolean } = {}
+    options: OptionsSms = {}
 ): Promise<{ messageId: string; statut: string }> {
     // **Le point de sortie unique de tout SMS**, donc le bon endroit pour le
     // controle de neutralite (EF-11-02). Le poser a chaque appel aurait laisse
     // passer le prochain site ajoute ; ici, un appel oublie ne peut pas fuir.
     // Le registre (P9) garde le texte neutralise, jamais l'original.
     const neutre = neutraliser(message);
+    // P9 : la personne a coupe les SMS. Rien ne part, rien n'est journalise :
+    // ce n'est pas un echec, c'est son choix. L'application la previent deja.
+    if (!options.sensible && !options.obligatoire && !(await accepteLesSms(telephone))) {
+        logger.debug('[SMS] non envoye : SMS coupes par la personne');
+        return { messageId: '', statut: 'COUPE_PAR_LA_PERSONNE' };
+    }
     return journaliserEnvoi(
         { canal: 'SMS', destinataire: telephone, contenu: neutre, sensible: options.sensible },
         () => expedierSms(telephone, neutre)
@@ -193,11 +206,24 @@ async function mockSendSms(
 }
 
 /**
+ * Un numero inconnu de la plateforme recoit le message : le choix n'existe
+ * que pour un compte. Une erreur de lecture ne coupe rien.
+ */
+async function accepteLesSms(telephone: string): Promise<boolean> {
+    try {
+        const u = await prisma.utilisateur.findUnique({ where: { telephone }, select: { notifSms: true } });
+        return u?.notifSms !== false;
+    } catch {
+        return true;
+    }
+}
+
+/**
  * SMS "fire and forget" pour les autres services (hopital, commandes...) :
  * une panne de l'operateur ne doit jamais faire echouer l'action metier.
  * Aucune information medicale dans le message (EF-11-02).
  */
-export async function envoyerSmsSimule(telephone: string, message: string): Promise<void> {
+export async function envoyerSmsSimule(telephone: string, message: string, options: OptionsSms = {}): Promise<void> {
     // Le controle de neutralite est **hors** du try : son refus doit remonter.
     // A l'interieur, le catch ci-dessous — qui existe pour qu'une panne
     // d'operateur ne fasse pas echouer un parcours de soin — l'avalerait en
@@ -205,7 +231,7 @@ export async function envoyerSmsSimule(telephone: string, message: string): Prom
     // production (EF-11-02).
     const neutre = neutraliser(message);
     try {
-        await mockSendSms(telephone, neutre);
+        await mockSendSms(telephone, neutre, options);
     } catch (e: unknown) {
         logger.warn('[SMS] envoi echoue', { telephone, erreur: e instanceof Error ? e.message : String(e) });
     }
@@ -218,7 +244,7 @@ export async function envoyerSmsSimule(telephone: string, message: string): Prom
 // 400 qui explique la regle, pas une erreur serveur. Le filet de
 // `mockSendSms` leverait bien, mais en 500 — et l'administrateur ne saurait
 // pas quoi corriger.
-export async function envoyerSms(dto: SendSmsDto, options: { sensible?: boolean } = {}) {
+export async function envoyerSms(dto: SendSmsDto, options: OptionsSms = {}) {
     refuserSiNonNeutre(dto.message);
     const result = await mockSendSms(dto.telephone, dto.message, options);
     return result;
