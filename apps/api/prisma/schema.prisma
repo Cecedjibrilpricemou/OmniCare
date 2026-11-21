@@ -2370,7 +2370,7 @@ model UssdSession {
 }
 
 // Notification in-app : une ligne par destinataire, lue quand luLe est renseigne.
-// Le SMS reste un canal a part (notification.service.ts) et n'est pas journalise ici.
+// Ce qui part par SMS ou par courriel est trace a part, dans `EnvoiSortant`.
 model Notification {
   id          String           @id @default(cuid())
   type        TypeNotification
@@ -2387,6 +2387,46 @@ model Notification {
   @@index([idUtilisateur, luLe])
   @@index([idUtilisateur, creeLe(sort: Desc)])
   @@map("notifications")
+}
+
+enum CanalEnvoi {
+  SMS
+  EMAIL
+}
+
+enum StatutEnvoi {
+  ENVOYE
+  ECHEC
+  ABANDONNE
+}
+
+// P9 : le registre de ce qui sort de la plateforme, par SMS ou par courriel.
+//
+// Une ligne par message. Un echec est retente tout seul (1 min, 10 min,
+// 1 h), puis abandonne ; l'administration voit les echecs et peut renvoyer.
+//
+// **Le contenu n'est garde que le temps de pouvoir le renvoyer.** Il est
+// efface des que le message est parti. Un message **sensible** (code de
+// verification, identifiants, mot de passe) n'est jamais conserve : il ne se
+// renvoie pas, il se redemande.
+model EnvoiSortant {
+  id                   String      @id @default(cuid())
+  canal                CanalEnvoi
+  destinataire         String
+  sujet                String?
+  contenu              String?
+  sensible             Boolean     @default(false)
+  statut               StatutEnvoi
+  tentatives           Int         @default(1)
+  derniereErreur       String?
+  prochaineTentativeLe DateTime?
+  envoyeLe             DateTime?
+  creeLe               DateTime    @default(now())
+  modifieLe            DateTime    @updatedAt
+
+  @@index([statut, prochaineTentativeLe])
+  @@index([creeLe])
+  @@map("envois_sortants")
 }
 
 // Parametres globaux de la plateforme (espace super-admin). Une seule ligne,

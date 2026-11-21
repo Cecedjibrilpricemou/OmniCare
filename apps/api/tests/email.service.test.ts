@@ -17,10 +17,14 @@ jest.mock('../src/services/parametres.service', () => ({
 }));
 
 import {
+  envoyerAccuseDemandeAgrement,
   envoyerEmailAdminStructure,
   envoyerEmailAgent,
   envoyerEmailResetMotDePasse,
+  envoyerIdentifiantsLivreur,
   envoyerOtpConnexion,
+  envoyerReinitialisationAgent,
+  envoyerValidationDemandeAgrement,
 } from '../src/services/email.service';
 
 const { envoyerCourriel } = jest.requireMock('../src/services/courriel.service') as {
@@ -102,5 +106,33 @@ describe('courriels : lien de connexion', () => {
     const { html } = dernierEnvoi();
     expect(html).toContain('https://sante.exemple.gn/auth/login');
     expect(html).not.toContain('localhost:4200');
+  });
+});
+
+// P9 : le registre des envois garde le contenu d'un courriel en echec pour le
+// relancer. Un courriel qui porte un secret - code, lien de reinitialisation,
+// mot de passe - doit etre marque sensible, ou le secret finirait en base.
+describe('courriels : ceux qui portent un secret sont sensibles', () => {
+  const SECRET = 'Secret-7Qx';
+  const base = { destinataire: 'pro@exemple.gn', prenomNom: 'Awa Diallo' };
+
+  it.each([
+    ['le code de connexion', () => envoyerOtpConnexion({ ...base, code: SECRET, expireDansMinutes: 10 })],
+    ['la reinitialisation', () => envoyerEmailResetMotDePasse({ ...base, lienReset: `https://x/r?jeton=${SECRET}`, expireDansMinutes: 30 })],
+    ["les identifiants d'un admin", () => envoyerEmailAdminStructure({ ...base, nomStructure: 'P', telephone: '6', motDePasseTemporaire: SECRET })],
+    ["les identifiants d'un agent", () => envoyerEmailAgent({ ...base, role: 'PHARMACIEN', nomStructure: 'P', telephone: '6', motDePasseTemporaire: SECRET })],
+    ["l'acceptation d'un dossier", () => envoyerValidationDemandeAgrement({ ...base, nomStructure: 'P', numero: 'D-1', motif: 'ok', telephone: '6', motDePasseTemporaire: SECRET })],
+    ["les identifiants d'un livreur", () => envoyerIdentifiantsLivreur({ ...base, telephone: '6', motDePasseTemporaire: SECRET })],
+    ["le nouveau mot de passe d'un agent", () => envoyerReinitialisationAgent({ ...base, nomStructure: 'P', motDePasseTemporaire: SECRET })],
+  ])('%s', async (_titre, envoyer) => {
+    await envoyer();
+    const envoi = envoyerCourriel.mock.calls.at(-1)![0] as { html: string; sensible?: boolean };
+    expect(envoi.html).toContain(SECRET);
+    expect(envoi.sensible).toBe(true);
+  });
+
+  it("un simple accuse de reception ne l'est pas : il peut etre relance", async () => {
+    await envoyerAccuseDemandeAgrement({ ...base, nomStructure: 'P', numero: 'D-1' });
+    expect((envoyerCourriel.mock.calls.at(-1)![0] as { sensible?: boolean }).sensible).toBeUndefined();
   });
 });

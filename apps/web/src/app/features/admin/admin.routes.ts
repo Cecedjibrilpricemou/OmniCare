@@ -96,6 +96,15 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./journal/journal.component').then(m => m.JournalComponent)
       },
+      // P9 : l'ecran d'exploitation des envois, au super administrateur seul -
+      // comme les parametres ou se regle l'expedition. L'API refuse les autres.
+      {
+        path: 'envois',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./envois/envois.component').then(m => m.EnvoisComponent)
+      },
       // M1 : le referentiel geographique vaut pour toute l'installation ;
       // l'API ne l'ouvre en ecriture qu'a l'administration nationale.
       {

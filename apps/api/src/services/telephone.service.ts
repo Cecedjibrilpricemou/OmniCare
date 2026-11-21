@@ -85,7 +85,7 @@ export async function demanderChangementTelephone(
     await envoyerSms({
       telephone: nouveau,
       message: `Votre code de changement de numero : ${code}. Valable ${CODE_VALIDE_MINUTES} minutes. Ne le communiquez a personne.`,
-    });
+    }, { sensible: true });
   } catch (error: unknown) {
     // Un code qu'on n'a pas pu envoyer ne doit pas rester valable.
     await prisma.changementTelephone.update({ where: { id: demande.id }, data: { utiliseLe: maintenant } });

@@ -27,6 +27,10 @@ jest.mock('../src/services/parametres.service', () => ({
     },
   }),
 }));
+jest.mock('../src/services/relance-envois.service', () => ({
+  relancerEnvois: jest.fn().mockResolvedValue({ partis: 0, echecs: 0 }),
+  purgerEnvois: jest.fn().mockResolvedValue({ supprimes: 0 }),
+}));
 jest.mock('../src/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
@@ -34,10 +38,11 @@ jest.mock('../src/config/logger', () => ({
 import { startBackgroundJobs } from '../src/services/job.service';
 import { conclureCommandesExpirees, elargirCommandesEnAttente } from '../src/services/commande.service';
 import { conclureCoursesExpirees, elargirCoursesEnAttente } from '../src/services/course.service';
+import { purgerEnvois, relancerEnvois } from '../src/services/relance-envois.service';
 
 describe('startBackgroundJobs', () => {
   it('unrefs all recurring timers so they do not keep Jest alive', async () => {
-    const timers = Array.from({ length: 5 }, () => ({
+    const timers = Array.from({ length: 7 }, () => ({
       unref: jest.fn(),
     } as unknown as NodeJS.Timeout));
     let nextTimer = 0;
@@ -52,7 +57,7 @@ describe('startBackgroundJobs', () => {
     try {
       startBackgroundJobs();
 
-      expect(setIntervalSpy).toHaveBeenCalledTimes(5);
+      expect(setIntervalSpy).toHaveBeenCalledTimes(7);
       for (const timer of timers) expect(timer.unref).toHaveBeenCalledTimes(1);
 
       // M5 : l'elargissement tourne des le demarrage, avec les delais
@@ -63,6 +68,9 @@ describe('startBackgroundJobs', () => {
       // R1 : le delai final, administre lui aussi.
       expect(conclureCommandesExpirees).toHaveBeenCalledWith(45);
       expect(conclureCoursesExpirees).toHaveBeenCalledWith(90);
+      // P9 : la relance des envois et la purge du registre tournent aussi.
+      expect(relancerEnvois).toHaveBeenCalled();
+      expect(purgerEnvois).toHaveBeenCalled();
     } finally {
       if (previousEnableJobs === undefined) delete process.env.ENABLE_JOBS;
       else process.env.ENABLE_JOBS = previousEnableJobs;

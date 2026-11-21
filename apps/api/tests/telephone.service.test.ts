@@ -100,7 +100,8 @@ describe('demander un changement de numero', () => {
       expireLe: new Date('2026-11-12T10:10:00Z'),
     }) });
     expect(JSON.stringify(prisma.changementTelephone.create.mock.calls)).not.toContain(code);
-    expect(envoyerSms).toHaveBeenCalledWith(expect.objectContaining({ telephone: '620999999' }));
+    // P9 : le code est sensible, le registre des envois n'en garde rien.
+    expect(envoyerSms).toHaveBeenCalledWith(expect.objectContaining({ telephone: '620999999' }), { sensible: true });
     expect(envoyerSms.mock.calls[0][0].message).toContain(code);
     // Le code ne revient pas a l'ecran hors developpement.
     expect(vue).toEqual({ telephoneMasque: '•••••••99', expireDansMinutes: 10 });

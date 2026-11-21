@@ -1,0 +1,153 @@
+<div class="bb-envois">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-send" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN.ENVOIS.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.ENVOIS.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- Ce que fait le serveur tout seul, pour que l'operateur ne renvoie pas
+       ce qui allait repartir dans la minute. -->
+  <div class="envois-avis" role="note">
+    <mat-icon fontSet="pi" fontIcon="pi-info-circle" aria-hidden="true"></mat-icon>
+    <span>{{ 'ADMIN.ENVOIS.AVIS' | translate }}</span>
+  </div>
+
+  <!-- Les 7 derniers jours. Chaque compteur filtre le tableau. -->
+  <div class="envois-compteurs">
+    @for (s of statuts; track s) {
+      <button type="button" class="envois-compteur envois-compteur--{{ s | lowercase }}"
+              [class.envois-compteur--actif]="statut() === s" (click)="filtrerSur(s)">
+        <span class="envois-compteur__nombre">{{ compteurs()[s] }}</span>
+        <span class="envois-compteur__libelle">{{ 'ADMIN.ENVOIS.STATUT_' + s | translate }}</span>
+      </button>
+    }
+    <span class="envois-compteurs__periode">{{ 'ADMIN.ENVOIS.SEPT_JOURS' | translate }}</span>
+  </div>
+
+  <mat-card class="envois-filtres">
+    <div class="envois-filtres__grille">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'ADMIN.ENVOIS.STATUT' | translate }}</mat-label>
+        <mat-select [ngModel]="statut()" (ngModelChange)="statut.set($event); charger()">
+          <mat-option value="">{{ 'ADMIN.ENVOIS.TOUS' | translate }}</mat-option>
+          @for (s of statuts; track s) {
+            <mat-option [value]="s">{{ 'ADMIN.ENVOIS.STATUT_' + s | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'ADMIN.ENVOIS.CANAL' | translate }}</mat-label>
+        <mat-select [ngModel]="canal()" (ngModelChange)="canal.set($event); charger()">
+          <mat-option value="">{{ 'ADMIN.ENVOIS.TOUS' | translate }}</mat-option>
+          @for (c of canaux; track c) {
+            <mat-option [value]="c">{{ 'ADMIN.ENVOIS.CANAL_' + c | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </mat-card>
+
+  @if (erreur()) {
+    <div class="envois-erreur" role="alert">
+      <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+      <span>{{ erreur() }}</span>
+    </div>
+  }
+
+  <mat-card class="envois-resultats">
+    <div class="envois-resultats__tete">
+      <h2>{{ 'ADMIN.ENVOIS.LISTE' | translate }}</h2>
+      @if (!chargement()) {
+        <span class="envois-resultats__compte">{{ total() }}</span>
+      }
+    </div>
+
+    @if (chargement()) {
+      <div class="bb-empty" role="status">
+        <mat-spinner diameter="28"></mat-spinner>
+        <p>{{ 'COMMON.LOADING' | translate }}</p>
+      </div>
+    } @else if (envois().length === 0) {
+      <div class="bb-empty">
+        <mat-icon fontSet="pi" fontIcon="pi-inbox" aria-hidden="true"></mat-icon>
+        <p>{{ 'ADMIN.ENVOIS.VIDE' | translate }}</p>
+      </div>
+    } @else {
+      <div class="envois-table-wrap">
+        <table class="envois-table">
+          <thead>
+            <tr>
+              <th>{{ 'ADMIN.ENVOIS.QUAND' | translate }}</th>
+              <th>{{ 'ADMIN.ENVOIS.CANAL' | translate }}</th>
+              <th>{{ 'ADMIN.ENVOIS.DESTINATAIRE' | translate }}</th>
+              <th>{{ 'ADMIN.ENVOIS.MESSAGE' | translate }}</th>
+              <th>{{ 'ADMIN.ENVOIS.STATUT' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of envois(); track e.id) {
+              <tr [class.envois-table__row--echec]="e.statut !== 'ENVOYE'">
+                <td class="envois-table__date">{{ e.creeLe | date:'short' }}</td>
+                <td>{{ 'ADMIN.ENVOIS.CANAL_' + e.canal | translate }}</td>
+                <td class="envois-table__dest">{{ e.destinataire }}</td>
+                <td>
+                  @if (e.sensible) {
+                    <span class="envois-table__muet">{{ 'ADMIN.ENVOIS.SENSIBLE' | translate }}</span>
+                  } @else if (e.apercu) {
+                    <span>{{ e.apercu }}</span>
+                  } @else {
+                    <span class="envois-table__muet">—</span>
+                  }
+                  @if (e.derniereErreur && e.statut !== 'ENVOYE') {
+                    <span class="envois-table__erreur">{{ e.derniereErreur }}</span>
+                  }
+                </td>
+                <td>
+                  <span class="envois-table__statut envois-table__statut--{{ e.statut | lowercase }}">
+                    {{ 'ADMIN.ENVOIS.STATUT_' + e.statut | translate }}
+                  </span>
+                  <span class="envois-table__essais">{{ 'ADMIN.ENVOIS.ESSAIS' | translate:{ n: e.tentatives } }}</span>
+                  @if (e.statut === 'ECHEC' && e.prochaineTentativeLe) {
+                    <span class="envois-table__essais">{{ 'ADMIN.ENVOIS.PROCHAIN' | translate:{ quand: (e.prochaineTentativeLe | date:'shortTime') ?? '' } }}</span>
+                  }
+                </td>
+                <td class="envois-table__action">
+                  @if (e.renvoyable) {
+                    <button mat-stroked-button (click)="renvoyer(e)" [disabled]="enRenvoi() !== null">
+                      @if (enRenvoi() === e.id) {
+                        <mat-spinner diameter="16"></mat-spinner>
+                      } @else {
+                        <mat-icon fontSet="pi" fontIcon="pi-replay" aria-hidden="true"></mat-icon>
+                      }
+                      {{ 'ADMIN.ENVOIS.RENVOYER' | translate }}
+                    </button>
+                  } @else if (e.sensible && e.statut !== 'ENVOYE') {
+                    <span class="envois-table__muet" [title]="'ADMIN.ENVOIS.SENSIBLE_AIDE' | translate">
+                      {{ 'ADMIN.ENVOIS.A_REDEMANDER' | translate }}
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="envois-pagination">
+          <button mat-stroked-button (click)="charger(page() - 1)" [disabled]="page() <= 1">
+            {{ 'ADMIN.JOURNAL.PREVIOUS' | translate }}
+          </button>
+          <span>{{ 'ADMIN.JOURNAL.PAGE_OF' | translate:{ page: page(), total: totalPages() } }}</span>
+          <button mat-stroked-button (click)="charger(page() + 1)" [disabled]="page() >= totalPages()">
+            {{ 'ADMIN.JOURNAL.NEXT' | translate }}
+          </button>
+        </div>
+      }
+    }
+  </mat-card>
+</div>

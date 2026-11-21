@@ -65,6 +65,7 @@ export async function envoyerOtpConnexion(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Code de verification ${nom}: ${dto.code}`,
         html,
+        sensible: true,
     });
 }
 
@@ -136,6 +137,7 @@ export async function envoyerEmailResetMotDePasse(dto: {
         // recevaient « ${nom} » en toutes lettres dans l'objet du message.
         sujet: `Reinitialisation de votre mot de passe ${nom}`,
         html,
+        sensible: true,
     });
 }
 
@@ -249,6 +251,7 @@ export async function envoyerEmailAdminStructure(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Vos identifiants ${nom} - ${dto.nomStructure}`,
         html,
+        sensible: true,
     });
 }
 
@@ -613,6 +616,7 @@ export async function envoyerValidationDemandeAgrement(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Dossier ${dto.numero} accepté - vos identifiants ${nom}`,
         html,
+        sensible: true,
     });
 }
 
@@ -723,6 +727,7 @@ export async function envoyerIdentifiantsLivreur(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Votre compte livreur ${nom}`,
         html,
+        sensible: true,
     });
 }
 
@@ -849,6 +854,7 @@ export async function envoyerEmailAgent(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Vos identifiants ${nom} - ${dto.nomStructure}`,
         html,
+        sensible: true,
     });
 }
 
@@ -951,6 +957,7 @@ export async function envoyerReinitialisationAgent(dto: {
         nomDestinataire: dto.prenomNom,
         sujet: `Votre mot de passe ${nom} a été réinitialisé`,
         html,
+        sensible: true,
     });
 }
 

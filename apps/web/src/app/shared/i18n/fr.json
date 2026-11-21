@@ -2563,6 +2563,34 @@
       "UN_SEUL_STATUT": "Toutes les consultations ({{n}}) ont le statut « {{statut}} ».",
       "PREFILTRE_ARIA": "Filtrer par zone"
     },
+    "ENVOIS": {
+      "TITLE": "Envois SMS et e-mails",
+      "SUBTITLE": "Les messages sortis de la plateforme, et ceux qui ne sont pas partis.",
+      "AVIS": "Un message en échec est relancé automatiquement après 1 minute, 10 minutes puis 1 heure. Au-delà, il est abandonné : renvoyez-le ici une fois la cause réglée.",
+      "SEPT_JOURS": "7 derniers jours",
+      "STATUT": "Statut",
+      "CANAL": "Canal",
+      "TOUS": "Tous",
+      "STATUT_ENVOYE": "Partis",
+      "STATUT_ECHEC": "En échec",
+      "STATUT_ABANDONNE": "Abandonnés",
+      "CANAL_SMS": "SMS",
+      "CANAL_EMAIL": "E-mail",
+      "LISTE": "Messages",
+      "VIDE": "Aucun message pour ces critères.",
+      "QUAND": "Date",
+      "DESTINATAIRE": "Destinataire",
+      "MESSAGE": "Message",
+      "ESSAIS": "{{n}} essai(s)",
+      "PROCHAIN": "Prochain essai à {{quand}}",
+      "SENSIBLE": "Message sensible, non conservé",
+      "SENSIBLE_AIDE": "Code de connexion ou identifiants : ils ne sont jamais gardés. La personne doit en refaire la demande.",
+      "A_REDEMANDER": "À redemander",
+      "RENVOYER": "Renvoyer",
+      "RENVOYE": "Message renvoyé",
+      "ERR_CHARGEMENT": "Impossible de charger les envois.",
+      "ERR_RENVOI": "Le renvoi a échoué."
+    },
     "JOURNAL": {
       "ACTION_LABEL": {
         "CREATE": "Information ajoutée dans {{objet}}",
@@ -2635,6 +2663,7 @@
       "WHO": "Qui"
     },
     "NAV_JOURNAL": "Journal d'audit",
+    "NAV_ENVOIS": "Envois SMS et e-mails",
     "COMPTES": {
       "ACTIVE": "Actif",
       "ALL_ROLES": "Tous les rôles",
