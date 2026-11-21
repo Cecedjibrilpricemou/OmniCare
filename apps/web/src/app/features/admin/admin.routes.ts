@@ -96,6 +96,15 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./journal/journal.component').then(m => m.JournalComponent)
       },
+      // Les messages du formulaire de contact de la page d'accueil, lus par le
+      // super administrateur seul. L'API refuse les autres.
+      {
+        path: 'messages',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./messages/messages.component').then(m => m.MessagesContactComponent)
+      },
       // P9 : l'ecran d'exploitation des envois, au super administrateur seul -
       // comme les parametres ou se regle l'expedition. L'API refuse les autres.
       {

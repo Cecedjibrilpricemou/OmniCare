@@ -342,6 +342,11 @@
     "CONTACT_FORM_MESSAGE": "Message",
     "CONTACT_FORM_MESSAGE_PLACEHOLDER": "Comment pouvons-nous vous aider ?",
     "CONTACT_SEND": "Envoyer le message",
+    "CONTACT_FORM_SITE": "Ne pas remplir",
+    "CONTACT_SENDING": "Envoi en cours…",
+    "CONTACT_SENT": "Merci, votre message a bien été reçu. Nous vous répondrons par e-mail.",
+    "CONTACT_ERROR": "Votre message n'a pas pu être envoyé. Réessayez dans un instant.",
+    "CONTACT_HINT": "Indiquez votre nom, une adresse e-mail valide et un message d'au moins 10 caractères.",
     "FOOTER_DESC": "La plateforme de santé numérique conçue pour les réalités du terrain en Guinée.",
     "FOOTER_PLATFORM": "Plateforme",
     "FOOTER_ACCOUNT": "Compte",
@@ -2563,6 +2568,23 @@
       "UN_SEUL_STATUT": "Toutes les consultations ({{n}}) ont le statut « {{statut}} ».",
       "PREFILTRE_ARIA": "Filtrer par zone"
     },
+    "MESSAGES": {
+      "TITLE": "Messages de contact",
+      "SUBTITLE": "Les messages laissés par les visiteurs sur le formulaire de la page d'accueil.",
+      "FILTRE_NON_LUS": "Non lus",
+      "FILTRE_TOUS": "Tous",
+      "FILTRE_ARCHIVES": "Archivés",
+      "VIDE": "Aucun message ici.",
+      "CHOISIR": "Choisissez un message pour le lire.",
+      "SANS_SUJET": "(sans sujet)",
+      "REPONDRE": "Répondre par e-mail",
+      "NON_LU": "Marquer non lu",
+      "ARCHIVER": "Archiver",
+      "DESARCHIVER": "Sortir des archives",
+      "ARCHIVE_OK": "Message archivé",
+      "DESARCHIVE_OK": "Message sorti des archives",
+      "ERR": "Impossible de charger les messages."
+    },
     "ENVOIS": {
       "TITLE": "Envois SMS et e-mails",
       "SUBTITLE": "Les messages sortis de la plateforme, et ceux qui ne sont pas partis.",
@@ -2663,6 +2685,7 @@
       "WHO": "Qui"
     },
     "NAV_JOURNAL": "Journal d'audit",
+    "NAV_MESSAGES": "Messages de contact",
     "NAV_ENVOIS": "Envois SMS et e-mails",
     "COMPTES": {
       "ACTIVE": "Actif",

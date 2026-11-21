@@ -26,6 +26,7 @@ function valeur(table: Record<string, unknown>, clef: string): unknown {
 
 const LANGUES = ['fr', 'en'] as const;
 const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
+  { prefixe: 'ADMIN.MESSAGES.FILTRE_', valeurs: ['NON_LUS', 'TOUS', 'ARCHIVES'] },
   { prefixe: 'ADMIN.ENVOIS.STATUT_', valeurs: ['ENVOYE', 'ECHEC', 'ABANDONNE'] },
   { prefixe: 'ADMIN.ENVOIS.CANAL_', valeurs: ['SMS', 'EMAIL'] },
   { prefixe: 'LIVREUR.STATUT_', valeurs: ['APPEL_OFFRES', 'ATTRIBUEE', 'EN_COURS', 'LIVREE', 'SANS_MOTARD', 'ANNULEE'] },

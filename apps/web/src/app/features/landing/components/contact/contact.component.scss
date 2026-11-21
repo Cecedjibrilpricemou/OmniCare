@@ -121,3 +121,13 @@
   &:disabled { cursor: not-allowed; background: var(--bb-surface-2); color: var(--bb-text-muted); border-color: var(--bb-border); box-shadow: none; }
 }
 .w-full { width: 100%; }
+
+// Le champ piege : retire de l'ecran sans display:none, que certains robots
+// savent reconnaitre.
+.contact-piege { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+.contact-retour {
+  margin: 12px 0 0; font-size: 13.5px; text-align: center; color: var(--bb-text-secondary);
+  &--ok { color: var(--land-accent); font-weight: 600; }
+  &--erreur { color: var(--bb-danger); }
+}

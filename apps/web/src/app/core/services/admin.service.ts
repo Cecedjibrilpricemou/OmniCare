@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import type {
-  AnomalieView, CompteView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
+  AnomalieView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
@@ -312,6 +312,20 @@ export class AdminService {
   // Les criteres partent en chaine de requete et le schema cote API est
   // `.strict()` : un critere vide ne doit donc pas etre envoye, sinon il est
   // refuse en 400. On ne transmet que ce qui est renseigne.
+
+  /** La boite des messages du formulaire de contact de la page d'accueil. */
+  messagesContact(filtre: FiltreMessagesContact, page = 1): Observable<ApiResponse<PageMessagesContactView>> {
+    return this.api.get<ApiResponse<PageMessagesContactView>>('/contact/messages', { filtre, page: String(page) });
+  }
+
+  /** Ouvrir un message le marque lu cote serveur. */
+  lireMessageContact(id: string): Observable<ApiResponse<MessageContactView>> {
+    return this.api.get<ApiResponse<MessageContactView>>(`/contact/messages/${encodeURIComponent(id)}`);
+  }
+
+  modifierMessageContact(id: string, dto: ModifierMessageContactDto): Observable<ApiResponse<MessageContactView>> {
+    return this.api.patch<ApiResponse<MessageContactView>>(`/contact/messages/${encodeURIComponent(id)}`, dto);
+  }
 
   rechercherJournal(filtres: FiltreJournalDto): Observable<ApiResponse<PageJournalView>> {
     return this.api.get<ApiResponse<PageJournalView>>('/journal', enParametres(filtres));

@@ -42,7 +42,7 @@ type Couche = {
  */
 const FICHIERS = [
   'admin-structure', 'analytics', 'apparence', 'asc', 'assurance', 'auth', 'bris-de-glace',
-  'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'course', 'demande-agrement', 'envois',
+  'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'envois',
   'fhir', 'geographie', 'hopital',
   'identite', 'infirmier', 'journal', 'laboratoire', 'medecin', 'medicament', 'notification',
   'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy',
@@ -83,6 +83,9 @@ const PUBLIQUES: Record<string, string> = {
   // Le motard qui veut livrer n'a, comme l'etablissement, aucun compte pour
   // le demander : c'est justement ce qu'il sollicite.
   'candidature-livreur POST /': "depot d'une candidature de livreur par un motard sans compte ; dix par heure et par adresse, six pieces verifiees octet par octet, majeur, et aucun compte cree avant validation",
+  // Le visiteur qui ecrit depuis la page d'accueil n'a, par definition, pas
+  // de compte.
+  'contact POST /': "formulaire de contact de la page d'accueil ; cinq par heure et par adresse, champs bornes, champ piege anti-robot, aucun compte cree",
   'parametres GET /publics': "nom et logo de la plateforme, affichés sur l'écran de connexion",
   'stats GET /public': 'compteurs agrégés, aucune donnée nominative',
   'admin-structure GET /structures/publiques':
