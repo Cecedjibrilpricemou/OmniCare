@@ -2384,12 +2384,16 @@ model Notification {
   metadonnees Json?
   luLe        DateTime?
   creeLe      DateTime         @default(now())
+  // P9 : le repli par SMS d'une notification importante restee non lue est
+  // regle (un SMS est parti, ou n'avait pas lieu d'etre). Vide : a examiner.
+  repliSmsLe  DateTime?
 
   idUtilisateur String
   utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Cascade)
 
   @@index([idUtilisateur, luLe])
   @@index([idUtilisateur, creeLe(sort: Desc)])
+  @@index([luLe, repliSmsLe, creeLe])
   @@map("notifications")
 }
 

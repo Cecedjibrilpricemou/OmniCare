@@ -117,6 +117,14 @@ export function messagePatientInformation(nomCourt: string): string {
 }
 
 /**
+ * P9 : une notification importante est restee non lue dans l'application.
+ * Le SMS dit qu'il faut aller voir, jamais quoi.
+ */
+export function messageNotificationEnAttente(nomCourt: string): string {
+  return `${nomCourt}: un message important vous attend dans votre espace. Connectez-vous pour le lire.`;
+}
+
+/**
  * Rappel de rendez-vous.
  *
  * La date, l'heure et le lieu restent : le patient doit pouvoir se presenter.

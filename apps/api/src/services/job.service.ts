@@ -7,6 +7,7 @@ import { conclureCommandesExpirees, elargirCommandesEnAttente, expirerPropositio
 import { conclureCoursesExpirees, elargirCoursesEnAttente } from './course.service';
 import { getValeursParametres } from './parametres.service';
 import { purgerEnvois, relancerEnvois } from './relance-envois.service';
+import { envoyerReplisSms } from './repli-sms.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -81,6 +82,17 @@ export function startBackgroundJobs() {
     }).catch((error: unknown) => logger.error('[JOB] relance envois failed', { error }));
   };
 
+  // P9 : une notification importante non lue depuis 30 minutes est signalee
+  // par SMS - un seul, neutre, et au plus un toutes les six heures.
+  const runReplisSms = () => {
+    void withOptionalRedisLock('repli-sms', async () => {
+      const result = await envoyerReplisSms();
+      if (result.sms > 0 || isVerboseJobsEnabled()) {
+        logger.info('[JOB] replis SMS', result);
+      }
+    }).catch((error: unknown) => logger.error('[JOB] repli sms failed', { error }));
+  };
+
   // Le registre des envois ne garde rien au-dela de 90 jours.
   const runPurgeEnvois = () => {
     void withOptionalRedisLock('purge-envois', async () => {
@@ -138,6 +150,7 @@ export function startBackgroundJobs() {
   runElargissement();
   runEnvois();
   runPurgeEnvois();
+  runReplisSms();
   setInterval(runElargissement, 2 * 60 * 1000).unref();
   setInterval(runCritiques, 5 * 60 * 1000).unref();
   setInterval(runRappels, 60 * 60 * 1000).unref();
@@ -145,4 +158,5 @@ export function startBackgroundJobs() {
   setInterval(runUssdCleanup, 10 * 60 * 1000).unref();
   setInterval(runEnvois, 60 * 1000).unref();
   setInterval(runPurgeEnvois, 24 * 60 * 60 * 1000).unref();
+  setInterval(runReplisSms, 5 * 60 * 1000).unref();
 }

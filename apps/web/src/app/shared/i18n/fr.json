@@ -65,6 +65,7 @@
     "NOTIF_APP_AIDE": "La cloche, en haut de l'écran.",
     "NOTIF_TOUJOURS": "Toujours actif",
     "NOTIF_SMS": "Par SMS",
+    "NOTIF_SMS_REPLI": "Aussi quand un message important reste non lu pendant 30 minutes.",
     "NOTIF_EMAIL": "Par e-mail",
     "NOTIF_VERS": "Vers {{dest}}",
     "NOTIF_SANS_EMAIL": "Aucune adresse e-mail sur ce compte.",

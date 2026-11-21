@@ -74,6 +74,8 @@ describe('mon profil : mes notifications', () => {
     expect(canaux[0]!.textContent).toContain('PROFIL_MODAL.NOTIF_TOUJOURS');
     expect(canaux[0]!.querySelector('mat-slide-toggle')).toBeNull();
     expect(el.querySelector('.bb-profil-modal__note')!.textContent).toContain('PROFIL_MODAL.NOTIF_OBLIGATOIRES');
+    // Le SMS en repli d'un message important non lu est annonce sous le canal SMS.
+    expect(canaux[1]!.querySelector('.pref-sms-repli')!.textContent).toContain('PROFIL_MODAL.NOTIF_SMS_REPLI');
   });
 
   it("enregistre SMS, courriel et langue, et passe l'ecran dans la langue choisie", async () => {
