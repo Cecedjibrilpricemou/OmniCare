@@ -1,6 +1,6 @@
 import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
-import { messageRendezVous } from './message-sortant.service';
+import { formaterQuand, langueDe, messageRendezVous } from './message-sortant.service';
 import {
     ValiderConsultationDto,
     RepondreReferencementDto,
@@ -614,7 +614,7 @@ export async function fixerRendezVous(
     // Maintenant seulement le patient apprend une heure : elle est confirmee.
     const patientUser = await prisma.utilisateur.findFirst({
         where: { patientProfile: { id: episode.idPatient } },
-        select: { id: true, telephone: true },
+        select: { id: true, telephone: true, langue: true },
     });
     if (patientUser) {
         const quand = prevuLe.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -629,7 +629,9 @@ export async function fixerRendezVous(
         const { nomCourt } = await getIdentitePlateforme();
         // Par le constructeur : un nom d'etablissement revelateur est retire,
         // et le patient le retrouve dans son espace.
-        await envoyerSmsSimule(patientUser.telephone, messageRendezVous(nomCourt, quand, episode.structure.nom));
+        // P9 : dans la langue du patient, date comprise.
+        const langue = langueDe(patientUser);
+        await envoyerSmsSimule(patientUser.telephone, messageRendezVous(nomCourt, formaterQuand(prevuLe, langue), episode.structure.nom, langue));
     }
 
     // L'historique, au-dela de cette visite, demande l'accord du patient : la

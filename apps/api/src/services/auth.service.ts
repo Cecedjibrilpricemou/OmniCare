@@ -20,6 +20,7 @@ import {
 } from '../utils/app-error';
 import { logger } from '../config/logger';
 import { espaceDeLUtilisateur } from './apparence.service';
+import { langueDe } from './message-sortant.service';
 
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const OTP_TTL_MINUTES = 10;
@@ -232,6 +233,7 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
       prenomNom: `${utilisateur.prenom} ${utilisateur.nom}`,
       code,
       expireDansMinutes: OTP_TTL_MINUTES,
+      langue: langueDe(utilisateur),
     });
   } catch (error: unknown) {
     logger.error('[AUTH OTP] Envoi email echoue', {
@@ -484,6 +486,7 @@ export async function demanderResetMotDePasse(dto: ForgotPasswordDto): Promise<v
       prenomNom:          `${utilisateur.prenom} ${utilisateur.nom}`,
       lienReset,
       expireDansMinutes:  RESET_TOKEN_TTL_MINUTES,
+      langue:             langueDe(utilisateur),
     });
   } catch (error: unknown) {
     logger.error('[RESET PWD] Envoi email echoue', {

@@ -103,6 +103,12 @@ describe('le SMS', () => {
     expect(prisma.notification.updateMany.mock.calls[0][0].where.id.in).toEqual(['n1']);
   });
 
+  it('P9 : le SMS part dans la langue de la personne', async () => {
+    prisma.notification.findMany.mockResolvedValue([{ ...notif('n1', 'u1', 60), utilisateur: { telephone: '620000001', langue: 'en' } }]);
+    await envoyerReplisSms(T0);
+    expect(envoyerSmsSimule.mock.calls[0][1]).toBe('KENEYA: an important message is waiting in your account. Please sign in to read it.');
+  });
+
   it('un SMS il y a plus de six heures ne retient pas le repli', async () => {
     prisma.notification.findMany.mockResolvedValue([notif('n1', 'u1', 60)]);
     prisma.envoiSortant.findFirst.mockResolvedValue(null);

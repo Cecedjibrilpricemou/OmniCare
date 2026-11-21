@@ -8,6 +8,7 @@ import { env } from '../config/env';
 
 import { envoyerCourriel } from './courriel.service';
 import { getIdentitePlateforme } from './parametres.service';
+import type { Langue } from './message-sortant.service';
 
 /** Le lien de connexion depend du deploiement, jamais code en dur. */
 const lienConnexion = () => `${env.FRONTEND_URL.replace(/\/+$/, '')}/auth/login`;
@@ -17,13 +18,31 @@ export async function envoyerOtpConnexion(dto: {
     prenomNom: string;
     code: string;
     expireDansMinutes: number;
+    /** P9 : la langue du compte. */
+    langue?: Langue;
 }): Promise<void> {
     const identite = await getIdentitePlateforme();
     const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const t = en
+        ? {
+            sousTitre: 'Sign-in verification',
+            bonjour: `Hello ${dto.prenomNom},`,
+            intro: `Use the code below to complete your sign-in to ${nom}.`,
+            expire: `This code expires in ${dto.expireDansMinutes} minutes. If you did not try to sign in, ignore this email.`,
+            sujet: `${nom} verification code: ${dto.code}`,
+        }
+        : {
+            sousTitre: 'Verification de connexion',
+            bonjour: `Bonjour ${dto.prenomNom},`,
+            intro: `Utilisez le code ci-dessous pour finaliser votre connexion a ${nom}.`,
+            expire: `Ce code expire dans ${dto.expireDansMinutes} minutes. Si vous n'avez pas demande cette connexion, ignorez cet email.`,
+            sujet: `Code de verification ${nom}: ${dto.code}`,
+        };
 
     const html = `
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="${en ? 'en' : 'fr'}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;padding:32px 16px;">
@@ -33,14 +52,14 @@ export async function envoyerOtpConnexion(dto: {
           <tr>
             <td style="background:#1B5E35;color:#ffffff;padding:24px;text-align:center;">
               <h1 style="margin:0;font-size:22px;">${nom}</h1>
-              <p style="margin:6px 0 0;font-size:13px;color:#d1fae5;">Verification de connexion</p>
+              <p style="margin:6px 0 0;font-size:13px;color:#d1fae5;">${t.sousTitre}</p>
             </td>
           </tr>
           <tr>
             <td style="padding:28px;">
-              <p style="font-size:15px;color:#334155;margin:0 0 16px;">Bonjour ${dto.prenomNom},</p>
+              <p style="font-size:15px;color:#334155;margin:0 0 16px;">${t.bonjour}</p>
               <p style="font-size:15px;color:#334155;line-height:1.6;margin:0 0 20px;">
-                Utilisez le code ci-dessous pour finaliser votre connexion a ${nom}.
+                ${t.intro}
               </p>
               <div style="text-align:center;margin:24px 0;">
                 <span style="display:inline-block;background:#f0fdf4;border:1px solid #86efac;color:#14532d;font-size:34px;font-weight:800;letter-spacing:8px;padding:16px 24px;border-radius:8px;font-family:Consolas,monospace;">
@@ -48,7 +67,7 @@ export async function envoyerOtpConnexion(dto: {
                 </span>
               </div>
               <p style="font-size:14px;color:#64748b;line-height:1.6;margin:0;">
-                Ce code expire dans ${dto.expireDansMinutes} minutes. Si vous n'avez pas demande cette connexion, ignorez cet email.
+                ${t.expire}
               </p>
             </td>
           </tr>
@@ -63,7 +82,7 @@ export async function envoyerOtpConnexion(dto: {
     await envoyerCourriel({
         destinataire: dto.destinataire,
         nomDestinataire: dto.prenomNom,
-        sujet: `Code de verification ${nom}: ${dto.code}`,
+        sujet: t.sujet,
         html,
         sensible: true,
     });
@@ -75,13 +94,39 @@ export async function envoyerEmailResetMotDePasse(dto: {
     prenomNom: string;
     lienReset: string;
     expireDansMinutes: number;
+    /** P9 : la langue du compte. */
+    langue?: Langue;
 }): Promise<void> {
     const identite = await getIdentitePlateforme();
     const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const t = en
+        ? {
+            sousTitre: 'Password reset',
+            bonjour: `Hello ${dto.prenomNom},`,
+            intro: `You asked to reset your ${nom} password.
+                Click the button below to choose a new password.`,
+            bouton: 'Reset my password',
+            expire: `This link expires in <strong>${dto.expireDansMinutes} minutes</strong>.
+                If you did not ask for this reset, ignore this email — your password will stay the same.`,
+            copier: "If the button does not work, copy this link into your browser:",
+            sujet: `Reset your ${nom} password`,
+        }
+        : {
+            sousTitre: 'Réinitialisation de mot de passe',
+            bonjour: `Bonjour ${dto.prenomNom},`,
+            intro: `Vous avez demandé la réinitialisation de votre mot de passe ${nom}.
+                Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.`,
+            bouton: 'Réinitialiser mon mot de passe',
+            expire: `Ce lien expire dans <strong>${dto.expireDansMinutes} minutes</strong>.
+                Si vous n'avez pas demandé cette réinitialisation, ignorez cet email — votre mot de passe restera inchangé.`,
+            copier: 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :',
+            sujet: `Reinitialisation de votre mot de passe ${nom}`,
+        };
 
     const html = `
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="${en ? 'en' : 'fr'}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;padding:32px 16px;">
@@ -91,28 +136,26 @@ export async function envoyerEmailResetMotDePasse(dto: {
           <tr>
             <td style="background:linear-gradient(135deg,#0B2618 0%,#1B5E35 100%);color:#ffffff;padding:28px;text-align:center;">
               <h1 style="margin:0;font-size:22px;">${nom}</h1>
-              <p style="margin:6px 0 0;font-size:13px;color:#d1fae5;">Réinitialisation de mot de passe</p>
+              <p style="margin:6px 0 0;font-size:13px;color:#d1fae5;">${t.sousTitre}</p>
             </td>
           </tr>
           <tr>
             <td style="padding:32px;">
-              <p style="font-size:15px;color:#334155;margin:0 0 16px;">Bonjour ${dto.prenomNom},</p>
+              <p style="font-size:15px;color:#334155;margin:0 0 16px;">${t.bonjour}</p>
               <p style="font-size:15px;color:#334155;line-height:1.6;margin:0 0 24px;">
-                Vous avez demandé la réinitialisation de votre mot de passe ${nom}.
-                Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.
+                ${t.intro}
               </p>
               <div style="text-align:center;margin:28px 0;">
                 <a href="${dto.lienReset}"
                    style="display:inline-block;background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;">
-                  Réinitialiser mon mot de passe
+                  ${t.bouton}
                 </a>
               </div>
               <p style="font-size:13px;color:#64748b;line-height:1.6;margin:0 0 16px;">
-                Ce lien expire dans <strong>${dto.expireDansMinutes} minutes</strong>.
-                Si vous n'avez pas demandé cette réinitialisation, ignorez cet email — votre mot de passe restera inchangé.
+                ${t.expire}
               </p>
               <p style="font-size:12px;color:#94a3b8;margin:0;word-break:break-all;">
-                Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>
+                ${t.copier}<br>
                 ${dto.lienReset}
               </p>
             </td>
@@ -135,7 +178,7 @@ export async function envoyerEmailResetMotDePasse(dto: {
         nomDestinataire: dto.prenomNom,
         // Le sujet etait entre guillemets simples : les destinataires
         // recevaient « ${nom} » en toutes lettres dans l'objet du message.
-        sujet: `Reinitialisation de votre mot de passe ${nom}`,
+        sujet: t.sujet,
         html,
         sensible: true,
     });
@@ -269,10 +312,13 @@ function gabaritAgrement(dto: {
     titre: string;
     salutation: string;
     corps: string;
+    /** P9 : la langue du destinataire, francais par defaut. */
+    langue?: Langue;
 }): string {
+    const en = dto.langue === 'en';
     return `
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="${en ? 'en' : 'fr'}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -304,8 +350,11 @@ function gabaritAgrement(dto: {
           <tr>
             <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 40px;text-align:center;">
               <p style="margin:0;color:#94a3b8;font-size:12px;line-height:1.6;">
-                Ce message vous est adressé automatiquement par ${dto.nom}.<br>
-                Vous pouvez y répondre : votre réponse nous parviendra.
+                ${en
+                    ? `This message was sent to you automatically by ${dto.nom}.<br>
+                You can reply to it: your reply will reach us.`
+                    : `Ce message vous est adressé automatiquement par ${dto.nom}.<br>
+                Vous pouvez y répondre : votre réponse nous parviendra.`}
               </p>
             </td>
           </tr>
@@ -880,10 +929,51 @@ export async function envoyerDemandeAccesDossier(dto: {
     prenomNom: string;
     medecin: string;
     quand: string;
+    /** P9 : la langue du patient. */
+    langue?: Langue;
 }): Promise<void> {
     const identite = await getIdentitePlateforme();
     const nom = identite.nom;
     const lien = `${env.FRONTEND_URL.replace(/\/+$/, '')}/patient/acces-dossier`;
+    if (dto.langue === 'en') {
+        const html = gabaritAgrement({
+            nom,
+            slogan: identite.slogan,
+            langue: 'en',
+            titre: 'A doctor is asking to access your record',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+            corps: `
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">
+                You have an appointment on <strong>${echapperHtml(dto.quand)}</strong>
+                with <strong>${echapperHtml(dto.medecin)}</strong>.
+              </p>
+
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">
+                To care for you better, this doctor is asking to view your
+                history: past consultations, test reports, immunisations.
+                Without your consent, they only see the current visit.
+              </p>
+
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 24px;">
+                Access lasts until the end of your care, plus thirty days. You
+                can withdraw it at any time.
+              </p>
+
+              <div style="text-align:center;margin:0 0 8px;">
+                <a href="${lien}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  Answer the request
+                </a>
+              </div>`,
+        });
+        await envoyerCourriel({
+            destinataire: dto.destinataire,
+            nomDestinataire: dto.prenomNom,
+            sujet: `A doctor is asking to access your ${nom} record`,
+            html,
+        });
+        return;
+    }
     const html = gabaritAgrement({
         nom,
         slogan: identite.slogan,
@@ -931,9 +1021,46 @@ export async function envoyerReinitialisationAgent(dto: {
     prenomNom: string;
     nomStructure: string;
     motDePasseTemporaire: string;
+    /** P9 : la langue du compte de l'agent. */
+    langue?: Langue;
 }): Promise<void> {
     const identite = await getIdentitePlateforme();
     const nom = identite.nom;
+    if (dto.langue === 'en') {
+        const html = gabaritAgrement({
+            nom,
+            slogan: identite.slogan,
+            langue: 'en',
+            titre: 'Your password has been reset',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+            corps: `
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">
+                The administrator of <strong>${echapperHtml(dto.nomStructure)}</strong> has reset
+                your password. Here is your temporary password:
+              </p>
+              <p style="font-family:monospace;font-size:20px;font-weight:700;letter-spacing:1px;text-align:center;margin:0 0 16px;">
+                ${echapperHtml(dto.motDePasseTemporaire)}
+              </p>
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 24px;">
+                You must change it at your next sign-in. If you did not ask for
+                this, tell your administrator.
+              </p>
+              <div style="text-align:center;margin:0 0 8px;">
+                <a href="${lienConnexion()}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  Sign in
+                </a>
+              </div>`,
+        });
+        await envoyerCourriel({
+            destinataire: dto.destinataire,
+            nomDestinataire: dto.prenomNom,
+            sujet: `Your ${nom} password has been reset`,
+            html,
+            sensible: true,
+        });
+        return;
+    }
     const html = gabaritAgrement({
         nom,
         slogan: identite.slogan,

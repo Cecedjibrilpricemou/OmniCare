@@ -19,6 +19,7 @@ import { AppError, ConflictError, NotFoundError, UnauthorizedError, ValidationEr
 import { hashPassword, verifyPassword } from '../utils/password.utils';
 import { peutRenvoyerOtpEnClair } from '../utils/otp-developpement';
 import { envoyerSms, envoyerSmsSimule } from './notification.service';
+import { langueDe, messageCodeChangementNumero, messageNumeroRemplace } from './message-sortant.service';
 
 export const CODE_VALIDE_MINUTES = 10;
 const TENTATIVES_MAX = 5;
@@ -84,7 +85,8 @@ export async function demanderChangementTelephone(
   try {
     await envoyerSms({
       telephone: nouveau,
-      message: `Votre code de changement de numero : ${code}. Valable ${CODE_VALIDE_MINUTES} minutes. Ne le communiquez a personne.`,
+      // P9 : dans la langue du compte.
+      message: messageCodeChangementNumero(code, CODE_VALIDE_MINUTES, langueDe(utilisateur)),
     }, { sensible: true });
   } catch (error: unknown) {
     // Un code qu'on n'a pas pu envoyer ne doit pas rester valable.
@@ -129,7 +131,7 @@ export async function confirmerChangementTelephone(
     throw new ValidationError(`Code incorrect. Il vous reste ${restantes} tentative(s)`);
   }
 
-  const avant = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { telephone: true } });
+  const avant = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { telephone: true, langue: true } });
   if (!avant) throw new NotFoundError('Utilisateur non trouve');
 
   try {
@@ -154,8 +156,7 @@ export async function confirmerChangementTelephone(
   // est prevenu. Si ce n'etait pas lui, il sait qu'il doit reagir.
   await envoyerSmsSimule(
     avant.telephone,
-    `Le numero de votre compte vient d'etre remplace par ${masquerTelephone(demande.nouveauTelephone)}. ` +
-      "Si ce n'est pas vous, contactez votre structure de sante.",
+    messageNumeroRemplace(masquerTelephone(demande.nouveauTelephone), langueDe(avant)),
     // Securite : part meme si la personne a coupe les SMS.
     { obligatoire: true },
   );

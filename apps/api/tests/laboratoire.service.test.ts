@@ -119,6 +119,22 @@ describe('planifierPrelevement (EF-04-02)', () => {
     expect(data.creneauPrelevement).toBeInstanceOf(Date);
     expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'user-pat', type: 'PRELEVEMENT_PLANIFIE' }));
     expect(envoyerSmsSimule.mock.calls[0][1]).toContain('domicile');
+    // Le SMS disait « rendez-vous le le ... a a votre domicile » : la date et
+    // le lieu portaient deja leur preposition.
+    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/\ble le\b|\ba a\b/);
+  });
+
+  it('P9 : un patient anglophone recoit le SMS en anglais, date comprise', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', telephone: '625000000', langue: 'en' });
+    await planifierPrelevement(technicien, 'da-1', { lieu: 'DOMICILE', creneau: '2030-11-12T10:30:00.000Z' });
+    expect(envoyerSmsSimule.mock.calls[0][1]).toMatch(/appointment on 12 November at 10:30 at your home\./);
+  });
+
+  it('sans creneau, le SMS ne donne pas de date : seulement une information a lire', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
+    await planifierPrelevement(technicien, 'da-1', { lieu: 'DOMICILE' } as never);
+    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/rendez-vous/);
   });
 
   it('refuse un creneau passe', async () => {

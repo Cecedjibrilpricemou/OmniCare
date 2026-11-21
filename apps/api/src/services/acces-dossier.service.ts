@@ -32,6 +32,7 @@ import { envoyerDemandeAccesDossier } from './email.service';
 import { examensSuivisDuPatient } from './laboratoire.service';
 import { notifierSansBloquer } from './notification.service';
 import { estPraticien, nomDuPraticien } from '../utils/praticien.util';
+import { formaterQuand, langueDe } from './message-sortant.service';
 
 /** Apres la cloture de l'episode, l'accord court encore ce nombre de jours. */
 export const JOURS_APRES_CLOTURE = 30;
@@ -164,7 +165,7 @@ async function prevenirPatient(idAutorisation: string, prevuLe: Date): Promise<v
     where: { id: idAutorisation },
     select: {
       medecin: { select: { prenom: true, nom: true, role: true } },
-      patient: { select: { utilisateur: { select: { id: true, prenom: true, nom: true, email: true } } } },
+      patient: { select: { utilisateur: { select: { id: true, prenom: true, nom: true, email: true, langue: true } } } },
     },
   });
   const medecin = nomDuPraticien(a.medecin);
@@ -186,7 +187,9 @@ async function prevenirPatient(idAutorisation: string, prevuLe: Date): Promise<v
         destinataire: patient.email,
         prenomNom: `${patient.prenom} ${patient.nom}`,
         medecin,
-        quand: quand(prevuLe),
+        // P9 : dans la langue du patient, date comprise.
+        quand: formaterQuand(prevuLe, langueDe(patient)),
+        langue: langueDe(patient),
       });
     } catch (e) {
       logger.error('[ACCES] courriel de demande non envoye', {

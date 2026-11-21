@@ -19,6 +19,7 @@ import {
     validerIdentifiants, validerPieces,
     type FichierRecu, type IdentifiantsRecus,
 } from './piece-agrement.service';
+import { langueDe } from './message-sortant.service';
 
 const ROLES_AUTORISES: Role[] = [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.TECHNICIEN_LABO];
 
@@ -729,7 +730,7 @@ async function agentDeMaStructure(adminId: string, agentId: string) {
     }
     const agent = await prisma.utilisateur.findUnique({
         where: { id: agentId },
-        select: { id: true, idStructure: true, role: true, prenom: true, nom: true, email: true, numeroOrdre: true, estActif: true },
+        select: { id: true, idStructure: true, role: true, prenom: true, nom: true, email: true, numeroOrdre: true, estActif: true, langue: true },
     });
     // Ni un agent d'ailleurs, ni l'administrateur lui-meme, ni un role qu'il ne gere pas.
     if (!agent || agent.idStructure !== admin.idStructure || !ROLES_AUTORISES.includes(agent.role)) {
@@ -819,6 +820,7 @@ export async function reinitialiserMotDePasseAgent(adminId: string, agentId: str
                 prenomNom: `${agent.prenom} ${agent.nom}`,
                 nomStructure: admin.structure?.nom ?? 'votre structure',
                 motDePasseTemporaire,
+                langue: langueDe(agent),
             });
             emailEnvoye = agent.email;
         } catch (e) {

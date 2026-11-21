@@ -9,7 +9,7 @@
 import { Prisma, Role, StatutEpisode, Urgence } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { TYPES_RECEVEURS } from './plateau-technique.service';
-import { messagePatientInformation } from './message-sortant.service';
+import { langueDe, messagePatientInformation } from './message-sortant.service';
 import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { prochainNumero } from './numero.service';
@@ -631,7 +631,7 @@ export async function creerDemandeAnalyse(user: JwtPayload, idEpisode: string, d
   });
 
   // Le patient est informe du lieu et des conditions (EF-03-04), sans detail medical dans le SMS.
-  const patientUser = await prisma.utilisateur.findFirst({ where: { patientProfile: { id: episode.idPatient } }, select: { id: true, telephone: true } });
+  const patientUser = await prisma.utilisateur.findFirst({ where: { patientProfile: { id: episode.idPatient } }, select: { id: true, telephone: true, langue: true } });
   if (patientUser) {
     const lieu = [labo.nom, labo.adresse, labo.prefecture].filter(Boolean).join(', ');
     await notifierSansBloquer({
@@ -645,7 +645,7 @@ export async function creerDemandeAnalyse(user: JwtPayload, idEpisode: string, d
     const { nomCourt } = await getIdentitePlateforme();
     // EF-11-02 : le SMS ne dit pas qu'il s'agit d'analyses. Le detail, les
     // consignes et le laboratoire se lisent dans l'espace du patient.
-    await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt));
+    await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
   }
 
   return versDemandeView(demande);
