@@ -242,6 +242,28 @@
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
         <input matInput [placeholder]="'PHARMACIEN.STOCKS.SEARCH_PLACEHOLDER' | translate" [attr.aria-label]="'PHARMACIEN.STOCKS.SEARCH_ARIA' | translate" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
       </mat-form-field>
+      <!-- Le type de produit et la forme : pour retrouver « tous les sirops »
+           ou « toute l'hygiene » sans connaitre leurs noms. -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-ph-stocks__choix">
+        <mat-label>{{ 'PHARMACIEN.STOCKS.FILTRE_CATEGORIE' | translate }}</mat-label>
+        <mat-select class="filtre-categorie" [ngModel]="categorieFiltre()" (ngModelChange)="categorieFiltre.set($event)">
+          <mat-option value="">{{ 'PHARMACIEN.STOCKS.TOUTES' | translate }}</mat-option>
+          @for (c of categoriesPresentes(); track c) {
+            <mat-option [value]="c">{{ c | categorieProduit }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (formesPresentes().length > 0) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-ph-stocks__choix">
+          <mat-label>{{ 'PHARMACIEN.STOCKS.FILTRE_FORME' | translate }}</mat-label>
+          <mat-select class="filtre-forme" [ngModel]="formeFiltre()" (ngModelChange)="formeFiltre.set($event)">
+            <mat-option value="">{{ 'PHARMACIEN.STOCKS.TOUTES' | translate }}</mat-option>
+            @for (f of formesPresentes(); track f) {
+              <mat-option [value]="f">{{ f }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
   </div>
 
   <div class="bb-ph-stocks__filtres" role="group" [attr.aria-label]="'PHARMACIEN.STOCKS.FILTRE_ARIA' | translate">
@@ -254,7 +276,15 @@
         <span class="bb-ph-stocks__filtre-compte">{{ compteParFiltre()[f] }}</span>
       </button>
     }
+    <button type="button" class="bb-ph-stocks__filtre bb-ph-stocks__plus-vendus"
+            [class.bb-ph-stocks__filtre--actif]="tri().colonne === 'ventes' && tri().sens === 'desc'"
+            (click)="voirLesPlusVendus()">
+      <i class="pi pi-chart-bar" aria-hidden="true"></i> {{ 'PHARMACIEN.STOCKS.PLUS_VENDUS' | translate }}
+    </button>
   </div>
+  @if (filtreEtat() === 'A_COMMANDER' || filtreEtat() === 'SANS_VENTE') {
+    <p class="bb-ph-stocks__aide-filtre">{{ ('PHARMACIEN.STOCKS.AIDE_' + filtreEtat()) | translate: { jours: couvertureMin } }}</p>
+  }
 
   <!-- Tableau -->
   @if (isLoading()) {
@@ -310,6 +340,20 @@
                 <span class="bb-ph-stocks__valeur">
                 <strong>{{ s.quantite | quantiteUnite: s.unite }}</strong>
                 <span class="bb-ph-stocks__seuil">{{ 'PHARMACIEN.STOCKS.ALERT_THRESHOLD' | translate: { value: (s.seuilAlerte | quantiteUnite: s.unite) } }}</span>
+                </span>
+              </td>
+              <td class="bb-ph-stocks__num bb-ph-stocks__ventes" [attr.data-label]="'PHARMACIEN.STOCKS.COL_VENTES' | translate">
+                <span class="bb-ph-stocks__valeur">
+                  <strong>{{ s.vendus30j }}</strong>
+                  @if (couverture(s); as jours) {
+                    <span class="bb-ph-stocks__seuil" [class.bb-ph-stocks__couverture--courte]="jours < couvertureMin">
+                      {{ 'PHARMACIEN.STOCKS.COUVERTURE' | translate: { jours: jours } }}
+                    </span>
+                  } @else if (couverture(s) === 0) {
+                    <span class="bb-ph-stocks__seuil bb-ph-stocks__couverture--courte">{{ 'PHARMACIEN.STOCKS.COUVERTURE' | translate: { jours: 0 } }}</span>
+                  } @else if (s.quantite > 0 && s.vendus90j === 0) {
+                    <span class="bb-ph-stocks__seuil">{{ 'PHARMACIEN.STOCKS.DORT' | translate }}</span>
+                  }
                 </span>
               </td>
               <td [attr.data-label]="'PHARMACIEN.STOCKS.COL_ETAT' | translate">

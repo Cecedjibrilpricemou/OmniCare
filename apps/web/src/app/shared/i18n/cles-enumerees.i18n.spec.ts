@@ -26,6 +26,8 @@ function valeur(table: Record<string, unknown>, clef: string): unknown {
 
 const LANGUES = ['fr', 'en'] as const;
 const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
+  { prefixe: 'PHARMACIEN.STOCKS.FILTRE_', valeurs: ['TOUS', 'CRITIQUE', 'FAIBLE', 'NORMAL', 'PEREMPTION', 'A_COMMANDER', 'SANS_VENTE'] },
+  { prefixe: 'PHARMACIEN.STOCKS.AIDE_', valeurs: ['A_COMMANDER', 'SANS_VENTE'] },
   { prefixe: 'PHARMACIEN.APPRO.SCAN_LU_PAR_', valeurs: ['LOCAL', 'IA'] },
   { prefixe: 'PHARMACIEN.APPRO.SCAN_DOUTE_', valeurs: ['PRODUIT', 'QUANTITE', 'PRIX', 'PEREMPTION'] },
   { prefixe: 'PHARMACIEN.APPRO.SCAN_AVERT_', valeurs: ['AUCUNE_LIGNE', 'PDF_ILLISIBLE', 'IA_INDISPONIBLE', 'ENTETE_INCOMPLET'] },
