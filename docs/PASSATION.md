@@ -1,7 +1,7 @@
 # OmniCare — dossier de passation
 
 > Écrit le **2026-11-19** pour qu'une personne, ou une IA, reprenne ce projet
-> sans rien deviner. Mis à jour le **2026-11-21** : chaque chiffre a été
+> sans rien deviner. Mis à jour le **2026-11-22** : chaque chiffre a été
 > recompté dans le dépôt ce jour-là.
 >
 > **Si ce fichier et le code se contredisent, le code a raison** : corrigez ce
@@ -10,7 +10,7 @@
 > `docs/REPRISE-PROJET.md` reste la référence de fond — architecture, parcours
 > métier, feuille de route. Mais il date du **2026-10-02** et ses compteurs
 > sont périmés : il annonce 568 tests API et 21 tests web, il y en a
-> aujourd'hui 3110 et 862. Lisez-le pour le *pourquoi*, pas pour les chiffres.
+> aujourd'hui 3209 et 902. Lisez-le pour le *pourquoi*, pas pour les chiffres.
 
 ---
 
@@ -33,17 +33,17 @@ tests, ni dans les messages de commit.
 
 ---
 
-## 2. L'état au 2026-11-21
+## 2. L'état au 2026-11-22
 
 | | |
 |---|---|
 | Monorepo | npm workspaces : `apps/api`, `apps/web`, `packages/shared-types`. **Un seul `package-lock.json`, à la racine.** |
-| API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 43 fichiers de routes, 80 services |
-| Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 103 composants dans `features/` |
-| Modèle | **86 modèles Prisma, 52 enums, 95 migrations, 15 rôles** |
-| Tests API | **3110 tests, 142 suites** (Jest 30) |
-| Tests web | **862 tests, 109 fichiers** (Vitest 4) |
-| Feuille de route | **72 faites, 14 partielles, 12 restantes, 1 abandonnée sur 99** ; P0, P1, P3, P5 et P9 finis |
+| API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 44 fichiers de routes, 87 services |
+| Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 106 composants dans `features/` |
+| Modèle | **87 modèles Prisma, 53 enums, 98 migrations, 15 rôles** |
+| Tests API | **3209 tests, 146 suites** (Jest 30) |
+| Tests web | **902 tests, 114 fichiers** (Vitest 4) |
+| Feuille de route | **74 faites, 13 partielles, 11 restantes, 1 abandonnée sur 99** ; P0, P1, P3, P5 et P9 finis, P6 n'a plus qu'une case partielle |
 | Hébergement | VPS **Hostinger** piloté par **Dokploy**, tout en conteneurs Docker |
 
 Branche de référence : **`main`**. Le travail se fait sur une branche par sujet,
@@ -65,11 +65,11 @@ npm run dev                # API + web ensemble
 ```bash
 # API — depuis apps/api
 npx tsc --noEmit                                   # types
-npx jest --silent                                  # 2707 tests
+npx jest --silent                                  # 3209 tests
 npx jest tests/<fichier>.test.ts                   # une suite
 
 # Web — depuis apps/web
-npx ng test --watch=false                          # 606 tests
+npx ng test --watch=false                          # 902 tests
 npx ng test --include='**/features/x/*.spec.ts' --watch=false
 npx ng build                                       # doit passer sans erreur
 
@@ -138,6 +138,11 @@ pourquoi elle ne nous expose pas** — pas seulement qu'elle gêne.
 - `features/patient/dossier/`.
 - `npm audit fix --force` et Prisma 8 : interdits.
 - Les mots de passe ne s'affichent jamais, nulle part.
+- **Une dépendance npm nouvelle** s'installe en version exacte, publiée depuis
+  **au moins deux semaines** — ses dépendances transitives comprises. C'est
+  ce qui a fait écarter `read-excel-file` (une dépendance publiée cinq jours
+  plus tôt) : le `.xlsx` du catalogue se lit avec `fflate`, déjà présent, et
+  l'analyseur XML du navigateur (`shared/utils/tableur.ts`).
 
 ---
 
@@ -192,6 +197,28 @@ Ajoutez les champs à la main, alignés sur leurs voisins, puis
 --from-config-datasource --to-schema prisma/schema.prisma --script` contre une
 base jetable où toutes les migrations sont appliquées, puis retirez le
 `DROP INDEX` de l'index trigramme (ci-dessus).
+
+### Prisma : retirer le `DROP INDEX` par son texte, jamais par sa place
+
+Le `DROP INDEX "medicaments_recherche_trgm"` n'est **pas toujours en tête** du
+script généré. Le 2026-11-22, il a été coupé avec `sed '1,3d'` en supposant
+qu'il ouvrait le fichier : il était au milieu. La migration est partie à
+moitié sur la base locale et a **supprimé l'index**. Remède appliqué :
+recréer l'index (`CREATE INDEX IF NOT EXISTS "medicaments_recherche_trgm" ON
+"medicaments" USING gin ("rechercheTexte" gin_trgm_ops)`), marquer la
+migration `prisma migrate resolve --rolled-back <nom>`, la réécrire, la
+rejouer.
+
+D'où trois règles :
+
+- filtrez **la ligne qui porte ce texte**, ou écrivez la migration à la main
+  en relisant le script ligne par ligne ;
+- un ajout de valeur d'énumération s'écrit `ALTER TYPE … ADD VALUE IF NOT
+  EXISTS` : une migration interrompue peut l'avoir déjà ajoutée, et
+  `ADD VALUE` ne se défait pas ;
+- avant de pousser, **jouez toutes les migrations sur une base neuve**
+  (conteneur `postgres:16` jetable) et vérifiez que `migrate diff` ne montre
+  plus que l'écart connu de l'index trigramme.
 
 ### Commandes : le stock vérifié, et la prise partielle
 
@@ -724,6 +751,80 @@ reçoit la même réponse, rien n'est enregistré. La notification aux super
 admins ne reprend rien du texte du visiteur, et le message s'affiche en texte
 brut.
 
+### Le catalogue national des médicaments
+
+Une pharmacie ne vend que des produits **autorisés**, et le catalogue
+national (`Medicament` avec `idStructure` nul) en est la liste, pour tout le
+pays. À côté, chaque officine peut créer ses **articles propres**
+(`idStructure` renseigné, « Produits de mon officine »), visibles d'elle seule.
+
+- **Chargé depuis le registre officiel** : page « Catalogue national »
+  (`/admin/catalogue`, super admin et administration nationale). Excel ou
+  CSV, colonnes devinées d'après leurs intitulés, **vérification sans rien
+  écrire** obligatoire avant l'import, avec les mêmes colonnes. Les lignes
+  refusées portent leur numéro dans le tableur.
+- **Le numéro d'AMM est la clé** (`Medicament.numeroAmm`, unique) : un second
+  import du même registre met à jour, il ne double pas. Sans AMM, le produit
+  est reconnu par son libellé, sans casse. L'import ne cherche **que dans le
+  catalogue national** : il ne peut pas réécrire l'article d'une officine.
+- **Le registre n'est pas encore chargé** : le propriétaire du projet y aura
+  accès ; l'outil est prêt.
+
+### Les demandes d'ajout au catalogue
+
+Quand un produit autorisé manque, **le titulaire ou un pharmacien adjoint en
+demande l'ajout** (« Demandes d'ajout », aussi depuis les produits de
+l'officine dans Stocks). **Le super admin seul décide** (décision du
+2026-11-22), depuis « Demandes de produits » :
+
+- il **ajoute** le produit au catalogue national, en corrigeant au besoin ce
+  que la pharmacie a écrit ;
+- ou il le **rattache** à un produit déjà là — les produits qui ressemblent
+  lui sont montrés, même AMM en tête, puis par molécule et dosage, puis par
+  nom (`suggestionsPour`). Seul un produit national actif peut être choisi ;
+- ou il **refuse**, toujours avec un motif, que la pharmacie lit.
+
+La pharmacie se déduit du compte, jamais d'un paramètre. Une seconde demande
+du même produit encore en attente est refusée. Une AMM déjà au catalogue
+bloque la création d'un doublon. Deux décisions simultanées ne passent pas
+toutes les deux (`updateMany` conditionné au statut `EN_ATTENTE`). Les super
+admins sont prévenus de chaque demande, la pharmacie de chaque décision.
+
+### La facture du fournisseur scannée
+
+À l'approvisionnement, le pharmacien peut **photographier ou déposer en PDF**
+la facture de son fournisseur : fournisseur, date, numéro et lignes (produit,
+quantité, prix, péremption) remplissent le formulaire.
+
+- **Rien n'entre en stock sans relecture** (décision du 2026-11-21) : l'écran
+  propose, signale chaque doute ligne par ligne, et c'est le pharmacien qui
+  enregistre. Une quantité ou une péremption mal lue ne doit jamais entrer
+  seule en stock.
+- **Lecture gratuite par défaut**, sur le serveur
+  (`lecture-locale-facture.service.ts`, Tesseract en français) : deux passes
+  d'image, lignes de tableau effacées, quantité déduite du montant divisé par
+  le prix quand la colonne est illisible. L'analyse du texte est à part et se
+  teste sans image (`analyse-facture.service.ts`).
+- **L'IA Claude est prête mais éteinte** : renseigner `ANTHROPIC_API_KEY` la
+  branche (`ia.service.ts`, `lecteur-facture-ia.service.ts`), et la lecture
+  locale reprend la main si l'IA ne répond pas. La facture ne porte aucune
+  donnée de patient. C'est payant à l'usage.
+- Le produit lu est rapproché du catalogue (`rapprochement-produit.service.ts`)
+  : le nom pèse 1, la molécule 0,9 — sinon « Amoxicilline » proposait
+  Clamoxyl avant le générique.
+- La facture est gardée en justificatif dans
+  `stockage-prive/factures/<idStructure>/`, jamais dans le dossier public.
+
+### Le stock de l'officine
+
+La page Stocks se lit **au rythme des ventes** : quantités vendues sur 30 et
+90 jours par produit, recherche sans accents, filtres par catégorie et par
+forme. Deux filtres disent quoi faire :
+
+- **« À commander »** : moins de 15 jours de stock au rythme des 30 derniers
+  jours (`COUVERTURE_MIN_JOURS`) ;
+- **« Sans vente »** : en stock, et rien vendu depuis 90 jours.
+
 ### La géographie
 
 Le référentiel est **générique**, pour servir un autre pays sans toucher au
@@ -750,7 +851,7 @@ Quatre volumes portent tout ce qui doit survivre à un redéploiement :
 | Volume | Contenu |
 |---|---|
 | `postgres_data` | la base |
-| `api_stockage_prive` | les PDF du dossier réglementaire, et les pièces des livreurs (`livreurs/`) |
+| `api_stockage_prive` | les PDF du dossier réglementaire, les pièces des livreurs (`livreurs/`), les factures des fournisseurs (`factures/`) |
 | `api_uploads` | avatars, logos, photos — servis publiquement |
 | `redis_data` | sessions, codes à usage unique, cache |
 
@@ -758,16 +859,25 @@ Quatre volumes portent tout ce qui doit survivre à un redéploiement :
 type, leur taille et leur rattachement. Une base restaurée sans les volumes
 donne des dossiers qui pointent vers le vide.
 
-### Ce qui reste à faire côté sauvegarde
+### Les sauvegardes
 
-`scripts/backup-db.sh` existe (dump chiffré AES-256, rétention 14 jours) mais :
+**Tout est dans `docs/SAUVEGARDES.md`**, écrit pour la personne qui exploite le
+serveur. En bref : le service `sauvegarde` du fichier compose
+(`docker/sauvegarde/`) fait chaque nuit à 2 h, et à chaque déploiement, **une
+archive chiffrée** de la base **et** des fichiers déposés (`stockage-prive/`,
+`uploads/`). Chaque archive est relue avant d'être rangée ; 14 jours sont
+gardés, et toujours les 3 dernières. Le profil `restauration` vérifie une
+archive sans rien écrire, puis restaure avec `--oui`. Sauvegarde et
+restauration ont été éprouvées le 2026-11-21 sur un poste de développement
+(tables, lignes et fichiers identiques ; mauvaise clé et archive altérée
+refusées).
 
-1. il ne sauvegarde **que la base**, pas `stockage-prive/` — ni les PDF
-   d'agrément ni les cartes d'identité et permis des livreurs, que personne
-   ne peut redéposer après validation ;
-2. ses valeurs par défaut datent de l'ancienne configuration (`baobao_user`,
-   port 5433) et ne correspondent plus à la production ;
-3. rien ne prouve qu'un cron l'appelle sur le serveur.
+**Ce n'est pas encore en service en production** : il faut, une fois, créer
+`BACKUP_ENCRYPTION_KEY`, la ranger hors du serveur avec `DB_ENCRYPTION_KEY`,
+la poser dans Dokploy avec `SAUVEGARDE_DIR=/var/backups/omnicare`, et
+redéployer. Sans clé, le service s'arrête en le disant ; le reste tourne.
+
+`scripts/backup-db.sh` reste pour le **développement local seulement**.
 
 ---
 
@@ -775,6 +885,25 @@ donne des dossiers qui pointent vers le vide.
 
 Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
 
+- **Les demandes d'ajout au catalogue** (`feat/demande-ajout-produit`, PR
+  #166, section 6) : la pharmacie demande, le super admin ajoute, rattache ou
+  refuse. Nouvelle table `demandes_produit`, numéros `DP-AAAA-NNNNNN`.
+- **L'import du catalogue national depuis Excel** (`feat/catalogue-import`,
+  PR #165, section 6), avec le numéro d'AMM. Deux défauts de l'ancien import
+  par l'API corrigés : il pouvait réécrire l'article d'une officine en
+  produit national, et ne reconnaissait un produit que par son libellé exact.
+- **Le stock au rythme des ventes** (`feat/stocks-ventes`, PR #164,
+  section 6) : vendus sur 30 et 90 jours, « À commander », « Sans vente »,
+  recherche sans accents, filtres par catégorie et forme.
+- **La photo du responsable d'assurance** (`fix/photo-responsable-assurance`,
+  PR #163) : la création d'une compagnie répondait « Pièce introuvable » parce
+  que le nom de fichier et une contrainte SQL n'acceptaient que le PDF, alors
+  que la photo est une image.
+- **Les sauvegardes** (`feat/sauvegardes`, PR #162, section 7) — la base et les
+  fichiers, chaque nuit. **À mettre en service** côté serveur.
+- **La facture du fournisseur scannée** (`feat/facture-scan`, PR #161,
+  section 6) : lecture gratuite sur le serveur, IA Claude prête mais éteinte,
+  relecture toujours exigée.
 - **P9 fini** (section 6, « Les messages qui sortent de la plateforme ») :
   messages dans la langue du destinataire (`feat/messages-langue`), SMS en
   repli (`feat/sms-repli`), « Mes notifications » (`feat/mes-notifications`),
@@ -874,8 +1003,13 @@ Par ordre de risque décroissant.
 1. **Les deux index en SQL brut** (section 5) — l'index trigramme et
    `commandes_origine_par_ordonnance`. Une migration distraite fait tomber la
    recherche de médicaments, ou laisse doubler une commande.
-2. **Les sauvegardes** (section 7) — ni les PDF d'agrément ni les pièces des
-   livreurs ne sont sauvegardés nulle part.
+2. **Les sauvegardes ne tournent pas encore en production** (section 7) : la
+   clé `BACKUP_ENCRYPTION_KEY` et `SAUVEGARDE_DIR` sont à poser dans Dokploy,
+   puis à vérifier dans les journaux du service `sauvegarde`. Ensuite, copier
+   les archives hors du serveur chaque semaine, et faire un exercice de
+   restauration tous les trois mois. Une sauvegarde par nuit peut perdre
+   jusqu'à 24 h de saisies ; le cahier des charges en demande 15 min au plus
+   (ENF-02), ce qui suppose l'archivage continu des journaux PostgreSQL.
 3. **Les comptes déjà créés** gardent leur ancien rôle : un responsable
    d'assurance existant reste `ADMIN_STRUCTURE` tant qu'on ne le bascule pas.
    De même, les livreurs créés avant le 2026-11-20 n'ont **aucun dossier** :
@@ -901,7 +1035,22 @@ Par ordre de risque décroissant.
    un autre appareil, il repart en français.
 10. **Les messages de contact ne sont jamais purgés** : nom et adresse de
     visiteurs s'y accumulent. Une durée de conservation est à décider (RGPD).
-11. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
+11. **Le catalogue national est à charger** depuis le registre officiel des
+    médicaments, dès que le propriétaire du projet y a accès (section 6).
+    Tant qu'il ne l'est pas, les pharmacies passent par les demandes d'ajout.
+12. **Les factures scannées puis abandonnées** restent dans
+    `stockage-prive/factures/` : une lecture garde le fichier, et rien ne
+    l'efface si le pharmacien n'enregistre pas l'approvisionnement. Un ménage
+    des fichiers sans approvisionnement, au-delà de quelques jours, est à
+    écrire.
+13. **La lecture locale des factures** reste fragile sur une photo prise de
+    biais ou mal éclairée : c'est pour cela que l'IA est prévue, et que la
+    relecture est obligatoire.
+14. **Annoncé, pas commencé** : une discussion avec l'IA pour tous les
+    utilisateurs. À cadrer avant d'écrire une ligne : ce que l'IA peut voir
+    (jamais un dossier médical sans base légale), ce qu'elle peut dire (aucun
+    avis médical), qui paie, et ce qui est gardé des échanges.
+15. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
     Conakry, identité de la plateforme en production.
 
 ---

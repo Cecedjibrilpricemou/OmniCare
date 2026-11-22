@@ -2,13 +2,13 @@
 
 > Référence : *Cahier des charges Kènèya v2.0* du 13 septembre 2026 (exigences EF-01…EF-13, ENF-01…06, priorités M/S/C, lots V1→V4).
 > Ce fichier est le plan de travail vivant : on coche au fur et à mesure, on renumérote jamais.
-> Dernière mise à jour : **2026-11-21** (P9 fini ; recompte complet contre le code le même jour).
+> Dernière mise à jour : **2026-11-22** (P6 : import du catalogue et facture scannée ; demandes d'ajout au catalogue, sauvegardes).
 >
 > ⚠️ **Un addendum du 2026-09-28** (`ADDENDUM-CDC-2026-09-28.md`) ajoute huit points remontés par le chef de projet, dont **trois rouvraient du code livré** : le médecin fixe désormais les rendez-vous, le rôle biologiste disparaît, et les résultats d'analyse ne sont visibles du patient qu'après accord du médecin. **Six des huit blocs sont livrés** ; les blocs concernés portent la mention **🔁 rouvert**.
 >
 > Tout ce qui est coché ci-dessous est sur **`main`**, la seule branche de référence depuis le 2026-10-31 (l'ancienne branche `develop` y a été fusionnée).
 
-## Où nous en sommes — recompté le 2026-11-21, P9 fini le même jour
+## Où nous en sommes — recompté le 2026-11-21, P9 fini le même jour, P6 avancé le 2026-11-22
 
 Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), et non en reportant le chiffre précédent. `[~]` note une case livrée en partie : ce qui reste est écrit sur la case elle-même. `[-]` note une case **abandonnée par décision** : elle ne compte ni comme faite, ni comme restante.
 
@@ -20,7 +20,7 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 | **P3** Ordonnance + sécurité de prescription | 6 | — | — | ✅ **fini** |
 | **P4** Identité patient, consentement, accès | 8 | 1 | — | ⏳ l'accord du patient par praticien et par visite est livré ; reste la granularité par document (EF-02-05) |
 | **P5** Fil d'avancement du parcours | 2 | — | — | ✅ **fini** — le fil de chaque visite est livré ; la déclaration d'assurance par le patient est abandonnée par décision |
-| **P6** Commande pharmacie et gestion d'officine | 10 | 2 | 1 | ⏳ machine à états, panier, délivrance nominative, caisse, lots livrés ; restent l'import Excel, l'OCR et la pharmacie alternative automatique |
+| **P6** Commande pharmacie et gestion d'officine | 12 | 1 | — | ⏳ machine à états, panier, délivrance nominative, caisse, lots, import Excel du catalogue et facture scannée livrés ; reste la pharmacie alternative automatique |
 | **P7** Paiement | 4 | — | 1 | ⏳ passerelle réelle et reçu livrés ; restent les remboursements et le rapprochement |
 | **P8** Livraison, carte, annuaire | 4 | 5 | — | ⏳ adresse GPS, photo du livreur et carte des pharmacies livrées ; restent les créneaux, le suivi du trajet, le code de remise |
 | **P9** Notifications neutres | 2 | — | — | ✅ **fini** — registre et relance des envois, préférences de canaux et de langue, SMS en repli, messages en anglais |
@@ -28,17 +28,25 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 | **P11** Administration, audit, référentiels | 4 | 2 | 1 | ⏳ reste EF-12-02, les conventions des partenaires |
 | **P12** Interopérabilité | — | — | 3 | ❌ non commencé (l'export FHIR initial existe) |
 | **P13** Extension (lot V4) | 1 | — | 4 | ⏳ RDV à distance livré ; téléconsultation suspendue à D2 |
-| **Total** | **72** | **14** | **12** | **sur 99, dont 1 abandonnée** |
+| **Total** | **74** | **13** | **11** | **sur 99, dont 1 abandonnée** |
 
 > **Écart avec le décompte du 10/10** (55 faites sur 97) : P6, P8 et P10 avaient avancé sans que leurs cases soient cochées, et P4 comptait 7 cases sur une liste qui en porte 9. Le total compte désormais les lignes de la liste, une à une.
 
-**Cinq blocs sont finis : P0, P1, P3, P5 et P9.** P2 et P4 n'ont plus qu'une case chacun ; P6 à P8 et P10 sont tous entamés ; P12 n'est pas commencé.
+**Cinq blocs sont finis : P0, P1, P3, P5 et P9.** P2, P4 et P6 n'ont plus qu'une case chacun ; P7, P8 et P10 sont entamés ; P12 n'est pas commencé.
 
 > **Règle du 2026-11-21 : on ne traite que ce qui est sur la plateforme.** Tout se passe entre les acteurs **inscrits** — structures, professionnels, patients, compagnies d'assurance, livreurs. Un acteur sans compte n'a rien à faire dans les écrans ni dans les circuits : on ne prévoit pas de traitement « à sa place ». C'est ce qui a fait abandonner la déclaration d'assurance par le patient : un assuré voit sa couverture dans son compte, renseignée par sa compagnie inscrite.
 
 > **Écart avec le décompte du 06/11** (66 faites) : le compte rendu de consultation et le reçu de paiement s'impriment (06/11), l'adresse du patient porte point de repère et position GPS (11/11), la photo du livreur est vue au comptoir (06/11), la carte des pharmacies existe (14/11), et le patient donne son accord à chaque praticien pour son historique (20/11).
 
 ### Ce qui a été livré hors feuille de route, et qui compte
+
+**Les 21 et 22 novembre** (PR #160 à #166) :
+
+| Objet | Contenu |
+|---|---|
+| **Demandes d'ajout au catalogue** | Le titulaire ou l'adjoint d'une pharmacie demande l'ajout d'un médicament autorisé absent du catalogue national ; **le super admin décide** : il l'ajoute pour tout le pays, la rattache à un produit déjà là (produits ressemblants montrés, même AMM en tête) ou la refuse avec un motif. La pharmacie est prévenue |
+| **Sauvegardes** | Chaque nuit, une archive chiffrée de la base **et des fichiers déposés**, relue avant d'être rangée ; restauration éprouvée sur un poste de développement. **À mettre en service** sur le serveur (`docs/SAUVEGARDES.md`) |
+| Correctif | La création d'une compagnie d'assurance répondait « Pièce introuvable » : la photo du responsable est une image, le serveur n'acceptait que le PDF |
 
 **Du 6 au 21 novembre** (PR #53 à #159) :
 
@@ -211,7 +219,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 - [x] Tous les documents téléchargeables/imprimables (EF-06-02/03). ✅ **Vérifié le 2026-11-21** : bon d'examen, compte rendu d'analyses, ordonnance, **compte rendu de consultation** (tableau de bord) et **reçu de paiement** (« Mes paiements ») s'impriment depuis l'espace patient, à l'en-tête de la structure émettrice.
 - [-] Déclaration des informations d'assurance (EF-06-04). **Abandonnée par décision le 2026-11-21** : un assuré voit tout dans son compte (« Mes cartes »), renseigné par sa compagnie inscrite sur la plateforme ; le patient n'a rien à déclarer lui-même.
 
-### P6 — Commande pharmacie **et gestion d'officine** · L · EF-07 / §3.2 · ⏳ **10 faites + 2 partielles sur 13** (recompté le 2026-11-06)
+### P6 — Commande pharmacie **et gestion d'officine** · L · EF-07 / §3.2 · ⏳ **12 faites + 1 partielle sur 13** (recompté le 2026-11-22)
 
 > **Élargi le 2026-09-28** (addendum, point 1) : il ne s'agit plus seulement de servir des ordonnances, mais de **tenir une pharmacie**. S'ajoutent la vente au comptoir, l'import Excel du catalogue, l'approvisionnement par facture et les alertes de péremption.
 >
@@ -249,9 +257,11 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 - [x] **API + front livrés le 2026-09-30** — **`LotStock`** : quantité, date de péremption, facture d'origine, prix d'achat. Sortie au plus proche de la péremption (`consommerLots`), et délivrance d'un lot périmé bloquée. `Stock.datePeremption` a disparu ; `Stock.quantite` est la somme de ses lots.
 - [x] **API + front livres le 2026-10-02** — **Vente au comptoir** : modeles `VenteComptoir` et `LigneVente`, panier, remise plafonnee par parametre, mode de paiement, vendeur, client **facultatif** (un passant n'a pas de dossier), ordonnance exigee pour un produit reglemente (EF-05-12) — l'ecran le dit **avant** d'encaisser — et verifiee par les memes regles qu'au guichet. Sortie de stock par `consommerLots`. Annulation d'une erreur de saisie qui remet **exactement** les lots sortis ; ce n'est pas un retour client (EF-07-11). Le volet assurance (tiers payant à la caisse) est livré avec P10.
 - [x] **API + front livres le 2026-10-02** — **Tableau de bord officine** : chiffre du jour depuis minuit, panier moyen, encaissements par moyen de paiement, dix produits les plus vendus sur trente jours, ruptures et lots a perimer. Les ventes annulees sont exclues de tous les agregats.
-- [ ] **Import Excel du catalogue**, avec rapport ligne par ligne — un import qui échoue en silence sur trois lignes est pire que pas d'import.
-- [~] **Approvisionnement par facture** — **premier temps livré le 2026-09-30 (API + front)** : saisie assistée, une ligne par lot avec sa propre péremption, facture attachée en justificatif, total recalculé à la frappe. **Reste l'extraction automatique**, qui devra **toujours** être relue avant enregistrement : une erreur d'OCR sur une quantité ou une péremption ne doit jamais entrer seule en stock.
+- [x] ✅ **Livré le 2026-11-22 (API + front, PR #165)** — **Import Excel du catalogue**, avec rapport ligne par ligne — un import qui échoue en silence sur trois lignes est pire que pas d'import. Page « Catalogue national » (super admin, administration nationale) : Excel ou CSV, colonnes devinées puis corrigeables, vérification sans écriture exigée avant l'import, numéro de ligne du tableur sur chaque refus. Le **numéro d'AMM** devient la clé : un second import met à jour au lieu de doubler. Le catalogue est **national** : une pharmacie ne charge pas son propre fichier, elle **demande l'ajout** d'un produit manquant et le super admin décide (PR #166). **Le registre officiel reste à charger** quand il sera disponible.
+- [x] ✅ **Livré le 2026-11-21 (API + front, PR #161)** — **Approvisionnement par facture** — premier temps le 2026-09-30 : saisie assistée, une ligne par lot avec sa propre péremption, facture attachée en justificatif, total recalculé à la frappe. **L'extraction automatique** suit : la facture photographiée ou en PDF remplit le formulaire, lue gratuitement sur le serveur (Tesseract), ou par l'IA Claude si l'exploitant pose `ANTHROPIC_API_KEY`. Elle est **toujours** relue avant enregistrement, chaque doute signalé ligne par ligne : une erreur de lecture sur une quantité ou une péremption ne doit jamais entrer seule en stock.
 - [x] **API + front livrés le 2026-09-30** — **Alerte de péremption proche**, seuil paramétrable (`STOCK_PEREMPTION_ALERTE_JOURS`, 90 par défaut) et horizon choisi à l'écran (30/60/90/180). Les lots déjà périmés sont présentés à part : ils sont à retirer, pas à surveiller.
+
+> **Hors liste, livré le 2026-11-22 (PR #164)** — **le stock au rythme des ventes** : vendus sur 30 et 90 jours, « À commander » (moins de 15 jours de stock), « Sans vente » (rien depuis 90 jours), recherche sans accents, filtres par catégorie et par forme.
 
 ### P7 — Paiement · M · EF-08 · ⏳ **4 faites sur 5** — passerelle **réelle** livrée les 8 et 9/10, reçu le 06/11
 
@@ -324,7 +334,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
   - Format réel d'Excel en français : séparateur `;` ou `,` déduit de l'en-tête, guillemets avec échappement par doublement, champs sur plusieurs lignes, CRLF, BOM, lignes vides.
   - Les paires de DCI sont **normalisées et triées** avant écriture, parce que la détection d'interaction normalise et trie ses arguments : sans cela la règle serait en base et l'alerte ne sortirait jamais. Vérifié en rejouant la requête de la détection après un import réel.
   - **Le numéro de ligne rendu est celui du tableur de l'opérateur**, lignes vides et champs multilignes compris. La première version numérotait par position dans le tableau après filtrage : une seule ligne vide et l'opérateur était renvoyé à la ligne précédant la fautive, donc il corrigeait une ligne saine. Trouvé en interrogeant l'API réelle, pas par les 40 tests unitaires. Six sabotages verrouillent la correction.
-  - **Reste à faire** : CIM-10, ATC, zones de livraison, tarifs par acte et par analyse — et un écran d'administration ; aujourd'hui l'import se fait par l'API.
+  - **Reste à faire** : CIM-10, ATC, zones de livraison, tarifs par acte et par analyse. Le **catalogue produits a son écran** depuis le 2026-11-22 (« Catalogue national », Excel ou CSV, voir P6) ; les examens et les interactions s'importent encore par l'API.
 - [x] **API, Swagger et deux écrans livrés le 04/10** — **demandes d'exercice de droits** (EF-12-09). Le patient dépose depuis sa page de confidentialité ; l'administration traite depuis `/admin/demandes-rgpd`, avec un délai de 30 jours et les retards annoncés en tête.
   - **Rien n'est exécuté automatiquement.** Ni effacement, ni rectification d'un dossier de soins : ces actes ont des conséquences légales et se décident.
   - **L'effacement d'un dossier de soins n'est pas une suppression.** Le patient le lit avant d'envoyer sa demande, et l'agent le relit au moment de répondre : la loi impose la conservation, la trace des accès doit subsister, et ce qui est possible est une anonymisation de l'identité. Promettre une suppression qui ne viendra pas serait pire que de ne rien proposer.
@@ -416,7 +426,7 @@ Constatée et vérifiée le 2026-09-25. Rien ici n'est bloquant pour développer
 | CI | ~~`actions/checkout@v4` et `setup-node@v4` ciblent Node 20, déprécié.~~ ✅ **Réglé** : CI passée en Node 24 (PR #40). | — |
 | Redis | `REDIS_URL` est posé dans les deux fichiers `docker-compose` ; seul `npm run dev` tourne sans Redis (limitation en mémoire). **À vérifier sur le serveur de production.** | S |
 | E-mail | Gmail non configuré : l'OTP tombe en repli développement. Inacceptable en production. | S |
-| Référentiels | Interactions médicamenteuses **vides** en base : aucune donnée clinique n'a été inventée, et il faut une source médicale validée pour les remplir. L'import existe depuis le 03/10 (EF-12-03), mais seulement par l'API : pas encore d'écran d'administration. | import livré, **données et écran à venir** |
+| Référentiels | Interactions médicamenteuses **vides** en base : aucune donnée clinique n'a été inventée, et il faut une source médicale validée pour les remplir. L'import existe depuis le 03/10 (EF-12-03), par l'API ; seul le catalogue produits a son écran (22/11). | import livré, **données et écran des interactions à venir** |
 | Sync hors connexion | Ne couvre que l'ASC. Le laboratoire (EF-04-11) l'attend. | M |
 
 ### Ce qui n'est pas du code
@@ -425,7 +435,7 @@ C'est ici que se joue la date de mise en service, bien plus que dans les blocs P
 
 1. **Décisions externes** — six décisions du CDC conditionnent des blocs entiers : D1/D5 (livraison, statut du livreur), D2 (ordonnance numérique, téléconsultation), D4 (rejet d'assurance), D6 (base médicamenteuse), D7 (valeurs critiques), D8 (grille tarifaire). Toutes sont déjà des **paramètres ou référentiels administrables** : les trancher ne demandera pas de développement, seulement une saisie.
 2. **Hébergement agréé santé** (ENF-05) — agrément, localisation des données, coffre de clés (ENF-01-03), séparation dev/test/prod (ENF-01-09). Délai administratif, à lancer **au plus tôt**.
-3. **Sauvegardes et restauration** (ENF-02) — RPO 15 min, RTO 4 h, **testées chaque trimestre**. Une sauvegarde jamais restaurée n'est pas une sauvegarde.
+3. **Sauvegardes et restauration** (ENF-02) — RPO 15 min, RTO 4 h, **testées chaque trimestre**. Une sauvegarde jamais restaurée n'est pas une sauvegarde. **Livré le 2026-11-21, à mettre en service** : une archive chiffrée chaque nuit, base et fichiers, restauration éprouvée (`docs/SAUVEGARDES.md`). Une sauvegarde par nuit donne un **RPO de 24 h**, pas de 15 min : tenir 15 min demandera l'archivage continu des journaux PostgreSQL, à décider avec l'hébergeur.
 4. **Test d'intrusion** (ENF-01-07) — avant mise en service, par un tiers.
 5. **Supervision et alertes** (ENF-06-03).
 6. **Reprise de données** — patients, structures, professionnels existants. Volume et qualité inconnus à ce jour : à chiffrer dès que les fichiers sources sont disponibles.
@@ -469,6 +479,7 @@ Hébergeur agréé santé et localisation des données (ENF-05), sauvegardes RPO
 
 | Date | Bloc | Commit / note |
 |---|---|---|
+| 2026-11-22 | P6 | **P6 n'a plus qu'une case** : facture du fournisseur scannée, relue avant enregistrement (PR #161) ; import Excel du catalogue national avec l'AMM pour clé (PR #165). Hors liste : stock au rythme des ventes (PR #164), demandes d'ajout au catalogue tranchées par le super admin (PR #166), sauvegardes de la base et des fichiers (PR #162, à mettre en service). 74 faites, 13 partielles, 11 restantes, 1 abandonnée. |
 | 2026-11-21 | P5 | **P5 fini** : le fil de chaque visite (PR #150). La déclaration d'assurance par le patient est **abandonnée par décision**, avec une règle générale : on ne traite que les acteurs inscrits sur la plateforme. 71 faites, 14 partielles, 13 restantes, 1 abandonnée. |
 | 2026-11-21 | tous | **Feuille de route recomptée contre le code** : 70 faites, 16 partielles, 13 restantes sur 99. **P3 fini** (compte rendu imprimable) ; reçu de paiement (P7), adresse GPS, photo du livreur et carte des pharmacies (P8), accord du patient par praticien (P4). Livré hors feuille de route : agrément, candidatures des livreurs, géographie, recherche publique, sage-femme, infirmier, directeur dans l'espace de son établissement. |
 | 2026-11-06 | tous | **Feuille de route recomptée case par case contre le code** : 66 faites, 18 partielles, 15 restantes sur 99. P6, P8 et P10 avaient avancé sans être cochés. Application mobile Android (PR #48, #49, #52), logos et photos par chemin (PR #51). |
