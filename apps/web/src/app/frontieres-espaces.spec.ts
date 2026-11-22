@@ -132,12 +132,13 @@ describe('les frontieres entre les espaces', () => {
     expect(fautifs).toEqual([]);
   });
 
-  it('la regle voit bien les imports : la V1 mene aux trois espaces, le back-office a l administration', () => {
+  it('la regle voit bien les imports : la V1 mene aux trois espaces, chaque espace a ses ecrans', () => {
     // Sans cette verification, une expression mal ecrite ne trouverait aucun
     // import et les regles passeraient toujours.
     const espacesDe = (filtre: (i: Import) => boolean) =>
       [...new Set(versUnEcran.filter(filtre).map((i) => ESPACE_DES_ECRANS[i.dossierVers!]))].sort();
     expect(espacesDe((i) => i.depuis === 'app/app.routes.ts')).toEqual(['admin', 'commun', 'front', 'pro']);
     expect(espacesDe((i) => i.entree === 'admin')).toEqual(['admin', 'commun']);
+    expect(espacesDe((i) => i.entree === 'pro')).toEqual(['commun', 'pro']);
   });
 });
