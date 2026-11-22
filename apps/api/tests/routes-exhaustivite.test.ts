@@ -220,17 +220,16 @@ describe('toute route de l API est gardée, ou inscrite avec sa raison', () => {
     expect(sansRole).toEqual([]);
   });
 
-  // Le directeur d'un etablissement ne lit aucun contenu medical : les
-  // statistiques classent les maladies de tout le pays, et l'export rend les
-  // consultations avec le nom du patient et ses diagnostics (2026-11-22).
-  it("ferme les statistiques et l'export au directeur d'etablissement", () => {
+  // Les statistiques et l'export portent sur tout le pays et classent les
+  // maladies : ils sont a l'administration de la plateforme seule - ni le
+  // directeur d'un etablissement, ni les soignants (2026-11-22).
+  it("reserve les statistiques et l'export a l'administration de la plateforme", () => {
     const analytics = routes.filter((r) => r.clef.startsWith('analytics '));
     expect(analytics.map((r) => r.clef).sort()).toEqual([
       'analytics GET /alertes', 'analytics GET /dashboard', 'analytics GET /export',
       'analytics GET /heatmap', 'analytics GET /tendances', 'analytics GET /vaccinations/couverture',
     ]);
-    expect(analytics.filter((r) => r.roles.includes('ADMIN_STRUCTURE')).map((r) => r.clef)).toEqual([]);
-    expect(routes.find((r) => r.clef === 'analytics GET /export')?.roles).toEqual(['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']);
+    for (const r of analytics) expect([r.clef, r.roles]).toEqual([r.clef, ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']]);
   });
 
   it('reserve chaque route de course au role attendu', () => {
