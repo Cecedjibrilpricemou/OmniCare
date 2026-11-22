@@ -14,6 +14,7 @@
 import {
   analyserCsv,
   colonnesAttendues,
+  etatCatalogue,
   importerReferentiel,
 } from '../src/services/referentiel.service';
 import { ValidationError } from '../src/utils/app-error';
@@ -22,7 +23,7 @@ jest.mock('../src/config/prisma', () => ({
   prisma: {
     examen: { findUnique: jest.fn(), upsert: jest.fn() },
     interactionMedicament: { findUnique: jest.fn(), upsert: jest.fn() },
-    medicament: { findFirst: jest.fn(), update: jest.fn(), create: jest.fn() },
+    medicament: { findFirst: jest.fn(), update: jest.fn(), create: jest.fn(), count: jest.fn() },
   },
 }));
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
@@ -32,7 +33,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: {
     examen: { findUnique: M; upsert: M };
     interactionMedicament: { findUnique: M; upsert: M };
-    medicament: { findFirst: M; update: M; create: M };
+    medicament: { findFirst: M; update: M; create: M; count: M };
   };
 };
 
@@ -333,6 +334,75 @@ describe('import du catalogue', () => {
     const r = await importerReferentiel('medicaments', 'libelle;categorie;prixunitairegnf\nX;HYGIENE;-5');
     expect(r.refusees).toBe(1);
     expect(r.lignes[0]?.motif).toMatch(/negatif/);
+  });
+});
+
+// ── Le registre officiel : l'AMM, et le seul catalogue national ──────
+//
+// Le 2026-11-22, avant de charger le registre des medicaments autorises :
+// la recherche du produit existant portait sur tout le catalogue, articles
+// des officines compris, et sur le libelle exact seulement.
+
+describe('import du registre : AMM et catalogue national', () => {
+  const ENTETE = 'libelle;numeroamm;dci;forme;dosage';
+  const ligne = (libelle: string, amm = '') => `${libelle};${amm};Amoxicilline;gelule;500mg`;
+
+  it('cherche le produit existant par AMM, et le met a jour', async () => {
+    prisma.medicament.findFirst.mockResolvedValueOnce({ id: 'm-1', idStructure: null });
+    const r = await importerReferentiel('medicaments', `${ENTETE}
+${ligne('Amoxicilline 500 mg', 'gn-2024-0042')}`);
+    expect(prisma.medicament.findFirst.mock.calls[0][0]).toMatchObject({ where: { numeroAmm: 'GN-2024-0042' } });
+    expect(r.misesAJour).toBe(1);
+    expect(prisma.medicament.update).toHaveBeenCalledWith({ where: { id: 'm-1' }, data: expect.objectContaining({ numeroAmm: 'GN-2024-0042', libelle: 'Amoxicilline 500 mg' }) });
+  });
+
+  it("sans produit a cette AMM, retrouve par libelle - sans casse - un produit national qui n'en a pas encore, et lui donne la sienne", async () => {
+    prisma.medicament.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'm-2' });
+    const r = await importerReferentiel('medicaments', `${ENTETE}
+${ligne('AMOXICILLINE 500 MG', 'GN-1')}`);
+    expect(prisma.medicament.findFirst.mock.calls[1][0].where).toEqual({
+      idStructure: null, libelle: { equals: 'AMOXICILLINE 500 MG', mode: 'insensitive' }, numeroAmm: null,
+    });
+    expect(r.misesAJour).toBe(1);
+  });
+
+  it("ne cherche jamais parmi les articles des officines : un import ne reecrit pas l'article d'une pharmacie", async () => {
+    await importerReferentiel('medicaments', `${ENTETE}
+${ligne('Savon doux')}`);
+    expect(prisma.medicament.findFirst.mock.calls[0][0].where).toMatchObject({ idStructure: null });
+  });
+
+  it("refuse une AMM deja portee par un article d'officine", async () => {
+    prisma.medicament.findFirst.mockResolvedValueOnce({ id: 'loc', idStructure: 'ph-1' });
+    const r = await importerReferentiel('medicaments', `${ENTETE}
+${ligne('X', 'GN-9')}`);
+    expect(r.refusees).toBe(1);
+    expect(r.lignes[0]?.motif).toMatch(/article d'officine/);
+    expect(prisma.medicament.update).not.toHaveBeenCalled();
+  });
+
+  it('refuse un doublon dans le meme fichier, en citant la premiere ligne, simulation comprise', async () => {
+    const r = await importerReferentiel('medicaments',
+      `${ENTETE}
+${ligne('Amoxicilline 500 mg', 'GN-1')}
+${ligne('Amoxicilline gelules', 'gn-1')}
+${ligne('Paracetamol')}
+${ligne('PARACÉTAMOL')}`, true);
+    expect(r.creees).toBe(2);
+    expect(r.refusees).toBe(2);
+    expect(r.lignes[1]).toMatchObject({ ligne: 3, statut: 'REFUSEE' });
+    expect(r.lignes[1]?.motif).toMatch(/AMM GN-1 figure deja a la ligne 2/);
+    expect(r.lignes[3]?.motif).toMatch(/ligne 4/);
+  });
+
+  it("annonce le numero d'AMM parmi les colonnes facultatives", () => {
+    expect(colonnesAttendues('medicaments').facultatives).toContain('numeroAmm');
+  });
+
+  it("l'etat du catalogue ne compte que le national actif", async () => {
+    prisma.medicament.count.mockResolvedValueOnce(120).mockResolvedValueOnce(100).mockResolvedValueOnce(80).mockResolvedValueOnce(40).mockResolvedValueOnce(12);
+    expect(await etatCatalogue()).toEqual({ nationaux: 120, medicaments: 100, avecAmm: 80, essentiels: 40, reglementes: 12 });
+    expect(prisma.medicament.count.mock.calls[0][0]).toEqual({ where: { idStructure: null, estActif: true } });
   });
 });
 

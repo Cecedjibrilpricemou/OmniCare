@@ -120,6 +120,8 @@ export class AdminLayoutComponent {
       roles: ['SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_ENVOIS',    icon: 'pi-send',      route: '/admin/envois',
       roles: ['SUPER_ADMIN'] },
+    { labelKey: 'ADMIN.NAV_CATALOGUE', icon: 'pi-book',      route: '/admin/catalogue',
+      roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_GEO',       icon: 'pi-map',       route: '/admin/geographie',
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_BRIS',      icon: 'pi-unlock',    route: '/admin/bris-de-glace',

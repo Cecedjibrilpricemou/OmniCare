@@ -17,7 +17,7 @@ import { prisma } from '../config/prisma';
 import { ValidationError } from '../utils/app-error';
 import { empreinteCatalogue } from '../utils/catalogue';
 import { normaliser } from './prescription-securite.service';
-import type { LigneImportView, RapportImportView, TypeReferentiel } from '@baobaoheath/shared-types';
+import type { EtatCatalogueView, LigneImportView, RapportImportView, TypeReferentiel } from '@baobaoheath/shared-types';
 
 /** Ce qu'une ligne de CSV donne apres analyse : ses colonnes, par en-tete. */
 export type LigneCsv = Record<string, string>;
@@ -219,6 +219,10 @@ export async function importerReferentiel(
   const lignes: LigneImportView[] = [];
   let creees = 0;
   let misesAJour = 0;
+  // Les cles deja vues dans ce fichier : une seconde ligne pour le meme
+  // produit est refusee, sans quoi la simulation annoncerait deux creations
+  // la ou l'import reel en ferait une creation et une mise a jour.
+  const vues = new Map<string, number>();
 
   for (const enregistrement of csv.lignes) {
     // Le numero vient du decoupage, pas de la position dans le tableau : il
@@ -228,7 +232,7 @@ export async function importerReferentiel(
     const ligne = enregistrement.champs;
 
     try {
-      const resultat = await importerUneLigne(type, ligne, simulation);
+      const resultat = await importerUneLigne(type, ligne, simulation, { vues, numero });
       lignes.push({ ligne: numero, cle: resultat.cle, statut: resultat.statut });
       if (resultat.statut === 'CREEE') creees++;
       if (resultat.statut === 'MISE_A_JOUR') misesAJour++;
@@ -262,14 +266,18 @@ function cleLisible(type: TypeReferentiel, ligne: LigneCsv): string {
 
 type Resultat = { cle: string; statut: 'CREEE' | 'MISE_A_JOUR' };
 
+/** Ce qu'une ligne sait du reste du fichier : les produits deja vus, et son rang. */
+type ContexteImport = { vues: Map<string, number>; numero: number };
+
 async function importerUneLigne(
   type: TypeReferentiel,
   ligne: LigneCsv,
-  simulation: boolean
+  simulation: boolean,
+  contexte: ContexteImport,
 ): Promise<Resultat> {
   if (type === 'examens') return importerExamen(ligne, simulation);
   if (type === 'interactions') return importerInteraction(ligne, simulation);
-  return importerMedicament(ligne, simulation);
+  return importerMedicament(ligne, simulation, contexte);
 }
 
 const CATEGORIES_PRODUIT = new Set<string>(Object.values(CategorieProduit));
@@ -389,9 +397,18 @@ async function importerInteraction(ligne: LigneCsv, simulation: boolean): Promis
 
 // ── Catalogue de produits ────────────────────────────────────────────
 
-async function importerMedicament(ligne: LigneCsv, simulation: boolean): Promise<Resultat> {
+async function importerMedicament(ligne: LigneCsv, simulation: boolean, contexte: ContexteImport): Promise<Resultat> {
   const libelle = (ligne['libelle'] ?? '').trim();
   if (!libelle) throw new ValidationError('libelle manquant');
+  const numeroAmm = (ligne['numeroamm'] ?? '').trim().toUpperCase() || null;
+
+  // Une seule ligne par produit dans un meme fichier.
+  const cleFichier = numeroAmm ? `amm:${numeroAmm}` : `libelle:${normaliser(libelle)}`;
+  const dejaVue = contexte.vues.get(cleFichier);
+  if (dejaVue !== undefined) {
+    throw new ValidationError(`${numeroAmm ? `AMM ${numeroAmm}` : 'ce libelle'} figure deja a la ligne ${dejaVue} de ce fichier`);
+  }
+  contexte.vues.set(cleFichier, contexte.numero);
 
   const categorieBrute = (ligne['categorie'] ?? '').trim().toUpperCase().replace(/[\s-]+/g, '_');
   const categorie = (categorieBrute || 'MEDICAMENT') as CategorieProduit;
@@ -441,15 +458,60 @@ async function importerMedicament(ligne: LigneCsv, simulation: boolean): Promise
     rechercheTexte: empreinteCatalogue({ libelle, ...donnees }),
   };
 
-  const existant = await prisma.medicament.findFirst({ where: { libelle }, select: { id: true } });
-  if (simulation) return { cle: libelle, statut: existant ? 'MISE_A_JOUR' : 'CREEE' };
+  const existant = await produitNationalExistant(libelle, numeroAmm);
+  const cle = numeroAmm ? `${libelle} (AMM ${numeroAmm})` : libelle;
+  if (simulation) return { cle, statut: existant ? 'MISE_A_JOUR' : 'CREEE' };
 
+  const avecAmm = { ...avecRecherche, ...(numeroAmm ? { numeroAmm } : {}) };
   if (existant) {
-    await prisma.medicament.update({ where: { id: existant.id }, data: avecRecherche });
-    return { cle: libelle, statut: 'MISE_A_JOUR' };
+    await prisma.medicament.update({ where: { id: existant.id }, data: { libelle, ...avecAmm } });
+    return { cle, statut: 'MISE_A_JOUR' };
   }
-  await prisma.medicament.create({ data: { libelle, ...avecRecherche } });
-  return { cle: libelle, statut: 'CREEE' };
+  await prisma.medicament.create({ data: { libelle, ...avecAmm } });
+  return { cle, statut: 'CREEE' };
+}
+
+/**
+ * Le produit du catalogue **national** que cette ligne designe, s'il existe.
+ *
+ * D'abord par le numero d'AMM, cle du registre officiel. A defaut - un produit
+ * importe avant que le registre ne porte ses numeros -, par le libelle, sans
+ * tenir compte de la casse : la ligne lui donne alors son numero.
+ *
+ * **Jamais un article d'officine** (`idStructure` renseigne) : jusqu'au
+ * 2026-11-22 la recherche portait sur tout le catalogue, et un import pouvait
+ * reecrire l'article d'une pharmacie en produit national.
+ */
+async function produitNationalExistant(libelle: string, numeroAmm: string | null): Promise<{ id: string } | null> {
+  if (numeroAmm) {
+    const parAmm = await prisma.medicament.findFirst({ where: { numeroAmm }, select: { id: true, idStructure: true } });
+    if (parAmm) {
+      if (parAmm.idStructure !== null) throw new ValidationError(`l'AMM ${numeroAmm} est deja portee par un article d'officine`);
+      return { id: parAmm.id };
+    }
+  }
+  return prisma.medicament.findFirst({
+    where: {
+      idStructure: null,
+      libelle: { equals: libelle, mode: 'insensitive' },
+      // Un produit qui a deja une autre AMM est un autre produit.
+      ...(numeroAmm ? { numeroAmm: null } : {}),
+    },
+    select: { id: true },
+  });
+}
+
+/** L'etat du catalogue national : ce que l'ecran d'import montre avant et apres. */
+export async function etatCatalogue(): Promise<EtatCatalogueView> {
+  const national = { idStructure: null, estActif: true };
+  const [nationaux, medicaments, avecAmm, essentiels, reglementes] = await Promise.all([
+    prisma.medicament.count({ where: national }),
+    prisma.medicament.count({ where: { ...national, categorie: CategorieProduit.MEDICAMENT } }),
+    prisma.medicament.count({ where: { ...national, numeroAmm: { not: null } } }),
+    prisma.medicament.count({ where: { ...national, listeEssentielle: true } }),
+    prisma.medicament.count({ where: { ...national, estReglemente: true } }),
+  ]);
+  return { nationaux, medicaments, avecAmm, essentiels, reglementes };
 }
 
 /** Les colonnes attendues, pour qu'un operateur sache quoi preparer. */
@@ -457,7 +519,7 @@ export function colonnesAttendues(type: TypeReferentiel): { obligatoires: string
   const facultatives: Record<TypeReferentiel, string[]> = {
     examens: ['unite', 'aJeun', 'consignes', 'prixGnf', 'refMin', 'refMax', 'refTexte', 'critiqueMin', 'critiqueMax', 'actif'],
     interactions: ['conduite', 'source'],
-    medicaments: ['categorie', 'dci', 'nomCommercial', 'forme', 'dosage', 'classeTherapeutique', 'codeAtc', 'prixUnitaireGnf', 'estReglemente', 'listeEssentielle', 'contreIndications'],
+    medicaments: ['numeroAmm', 'categorie', 'dci', 'nomCommercial', 'forme', 'dosage', 'classeTherapeutique', 'codeAtc', 'prixUnitaireGnf', 'estReglemente', 'listeEssentielle', 'contreIndications'],
   };
   return { obligatoires: COLONNES[type].obligatoires, facultatives: facultatives[type] };
 }

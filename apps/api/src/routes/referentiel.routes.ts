@@ -36,6 +36,12 @@ router.use(requireRole('ADMIN_NATIONAL', 'SUPER_ADMIN'));
  * Les colonnes a preparer. Declaree avant `/:type/import` pour rester
  * lisible, et parce qu'un operateur la consulte avant d'importer.
  */
+/** L'etat du catalogue national : combien de produits, d'AMM, d'essentiels. */
+router.get('/medicaments/etat', async (_req: AuthRequest, res: Response) => {
+  const data = await referentiel.etatCatalogue();
+  res.json({ success: true, data });
+});
+
 router.get('/:type/colonnes', async (req: AuthRequest, res: Response) => {
   const type = typeValide(req.params['type'] as string);
   const { obligatoires, facultatives } = referentiel.colonnesAttendues(type);

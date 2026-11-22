@@ -1602,6 +1602,12 @@ model Medicament {
   // manquerait.
   codeAtc String?
 
+  /// Le numero d'autorisation de mise sur le marche, tel qu'il figure au
+  /// registre officiel du pays. La cle de l'import du catalogue national :
+  /// stable, quand un libelle change d'une majuscule a l'autre. Un article
+  /// propre a une officine n'en a pas.
+  numeroAmm String? @unique
+
   /// Produit a circuit reglemente : stupefiant, psychotrope (EF-05-12). Une
   /// ordonnance qui en contient n'est jamais renouvelable, sa validite est
   /// reduite, et elle exige la signature d'un medecin quelle que soit la
