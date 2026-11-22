@@ -1,4 +1,4 @@
-// features/hopital/hopital.utils.ts — classes de badge partagees par les pages Hopital et Parcours patient.
+// shared/utils/hopital.utils.ts — classes de badge partagees par les pages Hopital et Parcours patient.
 import type { StatutDemandeAnalyse, StatutEpisode, Urgence } from '@baobaoheath/shared-types';
 
 export function statutEpisodeClasse(statut: StatutEpisode): string {

@@ -9,7 +9,7 @@ import type { DemandeAnalyseView, TableauDeBordLaboView } from '@baobaoheath/sha
 import { LaboratoireService } from '../../../core/services/laboratoire.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
-import { statutDemandeClasse, urgenceClasse } from '../../hopital/hopital.utils';
+import { statutDemandeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
 import { RACINE_LABO } from '../../../core/navigation/racines';
 
 @Component({

@@ -9,7 +9,7 @@ import { LaboratoireService } from '../../../core/services/laboratoire.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
-import { interpretationClasse } from '../../laboratoire/laboratoire.utils';
+import { interpretationClasse } from '../../../shared/utils/laboratoire.utils';
 
 export type PointCourbe = { x: number; y: number; date: string; valeur: number; interpretation: InterpretationResultat; numero: string };
 

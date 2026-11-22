@@ -8,7 +8,7 @@ import type { TableauDeBordHopitalView } from '@baobaoheath/shared-types';
 import { HopitalService } from '../../../core/services/hopital.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
-import { statutEpisodeClasse } from '../hopital.utils';
+import { statutEpisodeClasse } from '../../../shared/utils/hopital.utils';
 import { RACINE_ACCUEIL } from '../../../core/navigation/racines';
 
 @Component({

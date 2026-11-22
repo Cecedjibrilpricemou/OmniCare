@@ -14,8 +14,8 @@ import { LaboratoireService } from '../../../core/services/laboratoire.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
-import { statutDemandeClasse, urgenceClasse } from '../../hopital/hopital.utils';
-import { nbResultatsSaisis } from '../laboratoire.utils';
+import { statutDemandeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
+import { nbResultatsSaisis } from '../../../shared/utils/laboratoire.utils';
 import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
 import { RACINE_LABO } from '../../../core/navigation/racines';
 
