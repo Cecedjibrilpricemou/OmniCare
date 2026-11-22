@@ -8,6 +8,8 @@
     "build": "ng build baobaoheath-web",
     "build:admin": "ng build omnicare-admin",
     "start:admin": "ng serve omnicare-admin",
+    "build:front": "ng build omnicare-front",
+    "start:front": "ng serve omnicare-front",
     "build:pro": "ng build omnicare-pro",
     "start:pro": "ng serve omnicare-pro",
     "watch": "ng build baobaoheath-web --watch --configuration development",

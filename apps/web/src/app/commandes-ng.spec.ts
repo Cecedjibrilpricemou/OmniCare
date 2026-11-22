@@ -27,6 +27,7 @@ describe('les commandes Angular', () => {
   it("l'espace de travail compte bien plusieurs projets", () => {
     expect(PROJETS).toContain('baobaoheath-web');
     expect(PROJETS).toContain('omnicare-admin');
+    expect(PROJETS).toContain('omnicare-front');
     expect(PROJETS).toContain('omnicare-pro');
   });
 

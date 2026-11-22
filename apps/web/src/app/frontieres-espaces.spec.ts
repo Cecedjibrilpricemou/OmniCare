@@ -143,5 +143,6 @@ describe('les frontieres entre les espaces', () => {
     expect(espacesDe((i) => i.depuis === 'app/app.routes.ts')).toEqual(['admin', 'commun', 'front', 'pro']);
     expect(espacesDe((i) => i.entree === 'admin')).toEqual(['admin', 'commun']);
     expect(espacesDe((i) => i.entree === 'pro')).toEqual(['commun', 'pro']);
+    expect(espacesDe((i) => i.entree === 'front')).toEqual(['commun', 'front']);
   });
 });
