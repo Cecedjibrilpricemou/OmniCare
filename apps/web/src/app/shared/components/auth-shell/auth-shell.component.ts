@@ -2,13 +2,15 @@
 // Coquille commune des pages d'authentification (connexion, inscription,
 // mot de passe oublie, reinitialisation) : en-tete marque + theme/langue,
 // formulaire projete a gauche, panneau visuel de marque a droite.
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../services/theme.service';
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { BrandComponent } from '../brand/brand.component';
 import { PlateformeService } from '../../services/plateforme.service';
+import { ESPACE_APPLICATION } from '../../../core/espace/espace-application';
+import { TEXTES_CONNEXION } from '../../../core/espace/textes-connexion';
 
 @Component({
   selector: 'app-auth-shell',
@@ -29,9 +31,22 @@ export class AuthShellComponent {
   /** Formulaire large (champs par deux) : inscription. */
   large = input(false);
 
-  readonly points = ['AUTH.VISUAL.POINT_1', 'AUTH.VISUAL.POINT_2', 'AUTH.VISUAL.POINT_3'];
+  /**
+   * V2 : le panneau dit dans quel espace on se trouve. L'espace pro et le
+   * back-office ont le leur, quelle que soit la page ; le front-office et la
+   * V1 gardent celui que la page demande (l'inscription a le sien).
+   */
+  private readonly textes = TEXTES_CONNEXION[inject(ESPACE_APPLICATION)];
+  private readonly panneauPropre = this.textes.panneauTitre !== TEXTES_CONNEXION.v1.panneauTitre;
+  readonly panneauTitre = computed(() => (this.panneauPropre ? this.textes.panneauTitre : this.titleKey()));
+  readonly panneauTexte = computed(() => (this.panneauPropre ? this.textes.panneauTexte : this.textKey()));
+  /** Le back-office : ni photo, ni pastilles, ni points. */
+  readonly sobre = this.textes.panneauSobre;
+  readonly points = this.textes.panneauPoints;
   /** Une icone par point, dans le meme ordre. Decoratif : `aria-hidden` sur le panneau. */
-  readonly icones = ['pi pi-folder-open', 'pi pi-shield', 'pi pi-wifi'];
+  readonly icones = this.panneauPropre
+    ? ['pi pi-th-large', 'pi pi-eye', 'pi pi-wifi']
+    : ['pi pi-folder-open', 'pi pi-shield', 'pi pi-wifi'];
 
   toggleTheme() { this.themeService.toggle(); }
   toggleLang()  { this.i18nService.toggle(); }
