@@ -107,16 +107,18 @@
         {{ isLoading() ? ('AUTH.LOGIN.LOADING' | translate) : ('AUTH.LOGIN.SUBMIT' | translate) }}
       </button>
 
-      <div class="form-separator">
-        <span class="form-separator__line"></span>
-        <span class="form-separator__text">{{ 'COMMON.OR' | translate }}</span>
-        <span class="form-separator__line"></span>
-      </div>
+      @if (inscription) {
+        <div class="form-separator">
+          <span class="form-separator__line"></span>
+          <span class="form-separator__text">{{ 'COMMON.OR' | translate }}</span>
+          <span class="form-separator__line"></span>
+        </div>
 
-      <a routerLink="/auth/register" class="bb-auth__alt">
-        <i class="pi pi-user-plus"></i>
-        {{ 'AUTH.LOGIN.REGISTER_LINK' | translate }}
-      </a>
+        <a routerLink="/auth/register" class="bb-auth__alt">
+          <i class="pi pi-user-plus"></i>
+          {{ 'AUTH.LOGIN.REGISTER_LINK' | translate }}
+        </a>
+      }
 
     </form>
   } @else {

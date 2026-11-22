@@ -119,6 +119,12 @@ jobs:
       - name: Build production
         run: npm run build -- --configuration=production
 
+      # V2 (docs/V2-TROIS-ESPACES.md) : chaque espace est une application a
+      # part. Elle se compile ici des sa creation, pour ne jamais casser en
+      # silence avant sa mise en ligne.
+      - name: Build back-office
+        run: npm run build:admin -- --configuration=production
+
   # ── Source-code security scan ────────────────────────────────────────
   semgrep:
     name: Semgrep — Code Scan (report only)

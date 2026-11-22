@@ -1,18 +1,21 @@
 // Les frontieres entre les trois espaces de la V2 (docs/V2-TROIS-ESPACES.md).
 //
-// Chaque espace - front-office, espace professionnel, back-office - aura sa
-// propre application, construite a partir de sa table de routes : un ecran
-// n'entre dans une application que si sa table de routes y mene. **Un import
-// direct passe outre** : si l'ecran d'un patient importait un fichier de
-// l'administration, ce fichier partirait dans le navigateur du patient.
+// Chaque espace - front-office, espace professionnel, back-office - a sa
+// propre application, construite a partir de sa table de routes
+// (src/espaces/<espace>/) : un ecran n'entre dans une application que si sa
+// table de routes y mene. **Un import direct passe outre** : si l'ecran d'un
+// patient importait un fichier de l'administration, ce fichier partirait dans
+// le navigateur du patient.
 //
-// Ce fichier tient donc deux regles, sur tout le code hors tests :
+// Ce fichier tient donc trois regles, sur tout le code hors tests :
 //   - le code commun (core/, shared/...) n'importe aucun ecran ;
 //   - un ecran n'importe pas un ecran d'un autre espace. Ce qui sert a
-//     plusieurs espaces va dans le code commun.
+//     plusieurs espaces va dans le code commun ;
+//   - le point d'entree d'un espace ne mene qu'aux ecrans de son espace, et
+//     jamais a la table de routes de la V1, qui mene a tout.
 //
-// Seules les tables de routes de la V1 (app.routes.ts) menent a tout : la V1
-// reste en ligne jusqu'a la bascule.
+// Seule la V1 (app.routes.ts, et app.config.ts qui l'importe) mene a tout :
+// elle reste en ligne jusqu'a la bascule.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, normalize, relative, sep } from 'node:path';
 
@@ -37,10 +40,13 @@ export const ESPACE_DES_ECRANS: Record<string, Espace> = {
   auth: 'commun',
 };
 
-/** Les fichiers qui menent a tout : la V1, jusqu'a la bascule. */
-const V1 = new Set(['app.routes.ts']);
+const SRC = join(process.cwd(), 'src');
+const APP = join(SRC, 'app');
+const ESPACES = join(SRC, 'espaces');
 
-const RACINE = join(process.cwd(), 'src', 'app');
+/** Les fichiers de la V1, qui menent a tout jusqu'a la bascule. */
+const V1 = new Set(['app/app.routes.ts', 'app/app.config.ts']);
+
 const IMPORT = /(?:import|export)[^'"]*?from\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 function fichiers(dossier: string): string[] {
@@ -51,63 +57,87 @@ function fichiers(dossier: string): string[] {
   });
 }
 
-/** Le dossier d'ecrans d'un chemin (`features/<dossier>/...`), ou null pour le code commun. */
+const versSrc = (chemin: string) => relative(SRC, chemin).split(sep).join('/');
+
+/** Le dossier d'ecrans d'un chemin (`app/features/<dossier>/...`), ou null. */
 function dossierEcran(chemin: string): string | null {
-  const morceaux = relative(RACINE, chemin).split(sep);
-  return morceaux[0] === 'features' ? morceaux[1]! : null;
+  const m = /^app\/features\/([^/]+)\//.exec(versSrc(chemin));
+  return m ? m[1]! : null;
 }
 
-interface Import { depuis: string; vers: string; dossierDepuis: string | null; dossierVers: string }
+/** L'espace d'un point d'entree (`espaces/<espace>/...`), ou null. */
+function espaceDuPointDEntree(chemin: string): string | null {
+  const m = /^espaces\/([^/]+)\//.exec(versSrc(chemin));
+  return m ? m[1]! : null;
+}
 
-function importsVersDesEcrans(): Import[] {
-  return fichiers(RACINE).flatMap((f) => {
+interface Import { depuis: string; vers: string; cible: string; dossierDepuis: string | null; dossierVers: string | null; entree: string | null }
+
+function tousLesImports(): Import[] {
+  const sources = [...fichiers(APP), ...fichiers(ESPACES)];
+  return sources.flatMap((f) => {
     const texte = readFileSync(f, 'utf8');
     const trouves: Import[] = [];
     for (const m of texte.matchAll(IMPORT)) {
-      const cible = m[1] ?? m[2]!;
-      if (!cible.startsWith('.')) continue;
-      const absolu = normalize(join(dirname(f), cible));
-      const dossierVers = dossierEcran(absolu);
-      if (!dossierVers) continue;
-      trouves.push({ depuis: relative(RACINE, f).split(sep).join('/'), vers: cible, dossierDepuis: dossierEcran(f), dossierVers });
+      const vers = m[1] ?? m[2]!;
+      if (!vers.startsWith('.')) continue;
+      const absolu = normalize(join(dirname(f), vers));
+      trouves.push({
+        depuis: versSrc(f), vers, cible: versSrc(absolu),
+        dossierDepuis: dossierEcran(f), dossierVers: dossierEcran(absolu), entree: espaceDuPointDEntree(f),
+      });
     }
     return trouves;
   });
 }
 
 describe('les frontieres entre les espaces', () => {
-  const imports = importsVersDesEcrans();
+  const imports = tousLesImports();
+  const versUnEcran = imports.filter((i) => i.dossierVers !== null);
 
   it('chaque dossier d ecrans est range dans un espace', () => {
-    const dossiers = readdirSync(join(RACINE, 'features')).filter((d) => statSync(join(RACINE, 'features', d)).isDirectory());
+    const dossiers = readdirSync(join(APP, 'features')).filter((d) => statSync(join(APP, 'features', d)).isDirectory());
     expect(dossiers.filter((d) => !(d in ESPACE_DES_ECRANS))).toEqual([]);
   });
 
   it("le code commun n'importe aucun ecran", () => {
-    const fautifs = imports
-      .filter((i) => i.dossierDepuis === null && !V1.has(i.depuis))
+    const fautifs = versUnEcran
+      .filter((i) => i.dossierDepuis === null && i.entree === null && !V1.has(i.depuis))
       .map((i) => `${i.depuis} -> ${i.vers}`);
     expect(fautifs).toEqual([]);
   });
 
   it("un ecran n'importe pas un ecran d'un autre espace", () => {
-    const fautifs = imports
+    const fautifs = versUnEcran
       .filter((i) => i.dossierDepuis !== null && i.dossierDepuis !== i.dossierVers)
       .filter((i) => {
         const de = ESPACE_DES_ECRANS[i.dossierDepuis!];
-        const vers = ESPACE_DES_ECRANS[i.dossierVers];
+        const vers = ESPACE_DES_ECRANS[i.dossierVers!];
         return vers !== 'commun' && de !== vers;
       })
       .map((i) => `${i.depuis} -> ${i.vers}`);
     expect(fautifs).toEqual([]);
   });
 
-  it('la regle voit bien les imports : la V1 mene aux trois espaces', () => {
+  it("le point d'entree d'un espace ne mene qu'a ses ecrans, jamais a la V1", () => {
+    const fautifs = imports
+      .filter((i) => i.entree !== null)
+      .filter((i) => {
+        if (V1.has(i.cible.replace(/\.ts$/, '') + '.ts')) return true;
+        if (i.dossierVers === null) return false;
+        const vers = ESPACE_DES_ECRANS[i.dossierVers];
+        return vers !== 'commun' && vers !== i.entree;
+      })
+      .map((i) => `${i.depuis} -> ${i.vers}`);
+    expect(fautifs).toEqual([]);
+  });
+
+  it('la regle voit bien les imports : la V1 mene aux trois espaces, le back-office a l administration', () => {
     // Sans cette verification, une expression mal ecrite ne trouverait aucun
-    // import et les deux regles passeraient toujours.
-    const espacesV1 = new Set(
-      imports.filter((i) => V1.has(i.depuis)).map((i) => ESPACE_DES_ECRANS[i.dossierVers]),
-    );
-    expect([...espacesV1].sort()).toEqual(['admin', 'commun', 'front', 'pro']);
+    // import et les regles passeraient toujours.
+    const espacesDe = (filtre: (i: Import) => boolean) =>
+      [...new Set(versUnEcran.filter(filtre).map((i) => ESPACE_DES_ECRANS[i.dossierVers!]))].sort();
+    expect(espacesDe((i) => i.depuis === 'app/app.routes.ts')).toEqual(['admin', 'commun', 'front', 'pro']);
+    expect(espacesDe((i) => i.entree === 'admin')).toEqual(['admin', 'commun']);
   });
 });

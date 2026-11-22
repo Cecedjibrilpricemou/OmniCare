@@ -18,6 +18,7 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-shell.component';
 import { ToastrService } from 'ngx-toastr';
 import { accueilDuRole } from '../../../core/navigation/accueil-par-role';
+import { ESPACE_APPLICATION, inscriptionOuverte, roleDansLEspace } from '../../../core/espace/espace-application';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
 
 
@@ -65,6 +66,9 @@ export class LoginComponent implements OnDestroy {
   private route         = inject(ActivatedRoute);
   private i18nService   = inject(I18nService);
   private toastr        = inject(ToastrService);
+  private espace        = inject(ESPACE_APPLICATION);
+  /** V2 : l'inscription d'un patient n'apparait pas dans l'espace pro ni au back-office. */
+  readonly inscription   = inscriptionOuverte(this.espace);
 
   // identifiant = téléphone ou email — détection automatique côté backend
   formData: LoginPayload = { identifiant: '', motDePasse: '' };
@@ -278,6 +282,19 @@ export class LoginComponent implements OnDestroy {
   }
 
   private redirectAfterLogin(role: string | null | undefined) {
+    // V2 : un compte ne se connecte que dans son espace. L'API le refuse
+    // aussi ; l'ecran le dit sans laisser entrer.
+    if (!roleDansLEspace(this.espace, role)) {
+      this.toastr.error(
+        this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE'),
+        this.i18nService.t('COMMON.ERROR_TITLE'),
+        { timeOut: 8000 }
+      );
+      this.authService.logout();
+      // Retour a la saisie de l'identifiant : le code, deja utilise, ne sert plus.
+      this.cancelOtp();
+      return;
+    }
     const destination = accueilDuRole(role);
     if (!destination) {
       this.toastr.error(

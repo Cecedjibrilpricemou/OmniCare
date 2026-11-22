@@ -5427,3 +5427,34 @@ export interface ReponseAssistantView {
   reponse: string;
   restantes: number;
 }
+
+// --- V2 : les trois espaces (docs/V2-TROIS-ESPACES.md) -----------------------
+//
+// Un compte n'appartient qu'a un espace : il ne se connecte que la. La meme
+// table sert a l'ecran (qui refuse un compte hors de son espace) et a l'API
+// (qui refuse sa connexion et ses demandes depuis un autre espace).
+
+export type EspacePlateforme = 'front' | 'pro' | 'admin';
+
+export const ESPACE_DU_ROLE: Readonly<Record<Role, EspacePlateforme>> = {
+  PATIENT: 'front',
+  ASC: 'pro',
+  ASC_SUPERVISOR: 'pro',
+  MEDECIN: 'pro',
+  SAGE_FEMME: 'pro',
+  INFIRMIER: 'pro',
+  PHARMACIEN: 'pro',
+  AGENT_ACCUEIL: 'pro',
+  TECHNICIEN_LABO: 'pro',
+  ASSUREUR: 'pro',
+  LIVREUR: 'pro',
+  ADMIN_STRUCTURE: 'pro',
+  ADMIN_REGIONAL: 'admin',
+  ADMIN_NATIONAL: 'admin',
+  SUPER_ADMIN: 'admin',
+};
+
+/** Les roles d'un espace, dans l'ordre de la table. */
+export function rolesDeLEspace(espace: EspacePlateforme): Role[] {
+  return (Object.keys(ESPACE_DU_ROLE) as Role[]).filter((r) => ESPACE_DU_ROLE[r] === espace);
+}

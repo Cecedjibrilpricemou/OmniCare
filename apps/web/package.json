@@ -6,6 +6,8 @@
     "start": "ng serve",
     "start:lan": "ng serve --host 0.0.0.0",
     "build": "ng build",
+    "build:admin": "ng build omnicare-admin",
+    "start:admin": "ng serve omnicare-admin",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "playwright test",

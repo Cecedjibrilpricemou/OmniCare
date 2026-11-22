@@ -36,7 +36,8 @@ describe('service worker', () => {
   });
 
   it('est enregistré hors développement seulement', () => {
-    const config = readFileSync(join(web, 'src', 'app', 'app.config.ts'), 'utf8');
+    // La configuration commune a toutes les applications (V1 et espaces de la V2).
+    const config = readFileSync(join(web, 'src', 'app', 'configuration-application.ts'), 'utf8');
     expect(config).toMatch(/provideServiceWorker\(\s*'ngsw-worker\.js'/);
     expect(config).toMatch(/enabled:\s*!isDevMode\(\)/);
   });
