@@ -122,6 +122,10 @@ export const envSchema = z.object({
 
   // ─── Frontend URL (pour les liens dans les emails) ──
   FRONTEND_URL: z.string().default('http://localhost:4200'),
+  // V2 : l'espace professionnel et le back-office (docs/V2-TROIS-ESPACES.md).
+  // Vides tant qu'ils ne sont pas en ligne : les liens vont a FRONTEND_URL.
+  PRO_URL: videCommeAbsent(z.string().url().optional()),
+  ADMIN_URL: videCommeAbsent(z.string().url().optional()),
 
   // ─── Sentry (optionnel) ─────────────────────────────
   // `.env.example` promet « Vide = desactivee » depuis toujours ; le schema

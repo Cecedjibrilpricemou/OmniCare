@@ -1,4 +1,6 @@
 import { randomBytes, randomInt, randomUUID, createHash, createHmac } from 'crypto';
+import type { EspacePlateforme } from '@baobaoheath/shared-types';
+import { adresseDeLEspaceDuRole, HorsEspaceError, roleDansLEspace, verifierEspace } from '../utils/espace';
 import { Role, TypeEvenementConnexion } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';
@@ -29,6 +31,8 @@ const OTP_MAX_ATTEMPTS = 5;
 export interface ContexteConnexion {
   ipAdresse?: string | null;
   userAgent?: string | null;
+  /** V2 : l'espace d'ou vient la demande ; absent en V1. */
+  espace?: EspacePlateforme | null;
 }
 
 type UtilisateurConnexion = { id: string; idStructure?: string | null };
@@ -173,6 +177,14 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
     throw new UnauthorizedError('Identifiants invalides');
   }
 
+  // V2 : un compte ne se connecte que dans son espace. Le controle vient
+  // apres le mot de passe - il ne revele rien a qui ne le connait pas - et
+  // avant tout code envoye.
+  if (!roleDansLEspace(contexte.espace ?? null, utilisateur.role)) {
+    await enregistrerEvenementConnexion(TypeEvenementConnexion.ECHEC_AUTHENTIFICATION, contexte, utilisateur, identifiant);
+    throw new HorsEspaceError(utilisateur.role);
+  }
+
   // Les livreurs de Conakry n'ont pas toujours d'adresse professionnelle :
   // leur telephone + mot de passe suffit, comme pour les patients. Le mot de
   // passe temporaire doit etre change a la premiere connexion, leur compte
@@ -280,6 +292,8 @@ export async function verifyLoginOtp(
     throw new NotFoundError('Compte introuvable ou desactive');
   }
 
+  verifierEspace(contexte.espace ?? null, utilisateur.role);
+
   if (utilisateur.role === Role.PATIENT) {
     throw new ValidationError('La verification OTP n est pas requise pour les patients');
   }
@@ -363,7 +377,7 @@ export async function logout(
   });
 }
 
-export async function refreshTokens(refreshToken: string): Promise<TokenPair> {
+export async function refreshTokens(refreshToken: string, espace: EspacePlateforme | null = null): Promise<TokenPair> {
   // Signature et type d'abord : la recherche en base seule ne prouvait pas
   // que le jeton soumis etait un jeton de rafraichissement.
   verifyRefreshToken(refreshToken);
@@ -376,6 +390,7 @@ export async function refreshTokens(refreshToken: string): Promise<TokenPair> {
   if (!session.utilisateur.estActif) throw new UnauthorizedError('Utilisateur desactive');
 
   const sessionId = randomUUID();
+  verifierEspace(espace, session.utilisateur.role);
   const tokenPair = generateTokenPair({
     userId: session.utilisateur.id,
     role: session.utilisateur.role,
@@ -478,7 +493,8 @@ export async function demanderResetMotDePasse(dto: ForgotPasswordDto): Promise<v
     data: { idUtilisateur: utilisateur.id, tokenHash, expireLe },
   });
 
-  const lienReset = `${env.FRONTEND_URL}/auth/reset-password?token=${token}`;
+  // Le lien mene a l'espace de la personne (V2).
+  const lienReset = `${adresseDeLEspaceDuRole(utilisateur.role)}/auth/reset-password?token=${token}`;
 
   try {
     await envoyerEmailResetMotDePasse({

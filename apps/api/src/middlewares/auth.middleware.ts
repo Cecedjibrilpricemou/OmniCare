@@ -1,3 +1,4 @@
+import { espaceDeLaDemande, HorsEspaceError, roleDansLEspace } from '../utils/espace';
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/jwt.utils';
 import { JwtPayload } from '../types/auth.types';
@@ -59,6 +60,13 @@ export async function authenticate(
     setContextUserId(req.user.userId);
   } catch {
     next(new UnauthorizedError('Token expiré ou invalide'));
+    return;
+  }
+
+  // V2 : un jeton n'ouvre que l'espace de son compte. Un jeton
+  // d'administrateur presente au site public est refuse, et inversement.
+  if (!roleDansLEspace(espaceDeLaDemande(req.headers), req.user.role)) {
+    next(new HorsEspaceError(req.user.role));
     return;
   }
 

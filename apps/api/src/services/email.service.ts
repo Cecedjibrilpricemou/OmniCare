@@ -11,7 +11,10 @@ import { getIdentitePlateforme } from './parametres.service';
 import type { Langue } from './message-sortant.service';
 
 /** Le lien de connexion depend du deploiement, jamais code en dur. */
-const lienConnexion = () => `${env.FRONTEND_URL.replace(/\/+$/, '')}/auth/login`;
+// Ces courriels vont tous a des professionnels (responsable de structure,
+// agent, livreur) : leur lien mene a l'espace professionnel (V2), ou au site
+// unique tant que PRO_URL n'est pas posee.
+const lienConnexion = () => `${(env.PRO_URL || env.FRONTEND_URL).replace(/\/+$/, '')}/auth/login`;
 
 export async function envoyerOtpConnexion(dto: {
     destinataire: string;

@@ -160,6 +160,14 @@ export class LoginComponent implements OnDestroy {
    * message par defaut. Le message envoyait chercher l'erreur du mauvais cote.
    */
   private messageErreur(err: unknown, cleParDefaut: string): string {
+    // V2 : le serveur refuse un compte hors de son espace (code HORS_ESPACE).
+    // Il dit l'espace d'un professionnel, jamais celui d'un administrateur.
+    const corps = (err as { error?: { code?: string; espace?: string } })?.error;
+    if (corps?.code === 'HORS_ESPACE') {
+      return this.espace === 'front' && corps.espace === 'pro'
+        ? this.i18nService.t('AUTH.LOGIN.ERR_ESPACE_PRO', { adresse: adresseDeLEspace('pro', this.document.location) })
+        : this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE');
+    }
     return messageErreurConnexion((cle) => this.i18nService.t(cle), err, cleParDefaut);
   }
 

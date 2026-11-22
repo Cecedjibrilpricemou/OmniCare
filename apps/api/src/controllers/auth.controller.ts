@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { espaceDeLaDemande } from '../utils/espace';
 import * as authService from '../services/auth.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { TokenPair } from '../types/auth.types';
@@ -18,6 +19,7 @@ export async function loginController(req: Request, res: Response): Promise<void
   const result = await authService.login(req.body, {
     ipAdresse: req.ip,
     userAgent: req.get('user-agent'),
+    espace: espaceDeLaDemande(req.headers),
   });
   if ('accessToken' in result && 'refreshToken' in result) {
     sendTokens(res, 200, result);
@@ -30,6 +32,7 @@ export async function verifyLoginOtpController(req: Request, res: Response): Pro
   const tokenPair = await authService.verifyLoginOtp(req.body, {
     ipAdresse: req.ip,
     userAgent: req.get('user-agent'),
+    espace: espaceDeLaDemande(req.headers),
   });
   sendTokens(res, 200, tokenPair);
 }
@@ -53,7 +56,7 @@ export async function refreshController(req: Request, res: Response): Promise<vo
     return;
   }
 
-  const tokenPair = await authService.refreshTokens(refreshToken);
+  const tokenPair = await authService.refreshTokens(refreshToken, espaceDeLaDemande(req.headers));
   sendTokens(res, 200, tokenPair);
 }
 

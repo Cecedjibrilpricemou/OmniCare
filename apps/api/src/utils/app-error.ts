@@ -5,11 +5,14 @@
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly isOperational: boolean;
+  /** Des champs a joindre a la reponse, a cote du message (un code, par exemple). */
+  public readonly details?: Record<string, unknown>;
 
-  constructor(message: string, statusCode: number, isOperational = true) {
+  constructor(message: string, statusCode: number, isOperational = true, details?: Record<string, unknown>) {
     super(message);
     this.statusCode = statusCode;
     this.isOperational = isOperational;
+    this.details = details;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }

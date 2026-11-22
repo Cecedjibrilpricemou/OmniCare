@@ -92,6 +92,8 @@ services:
       DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY obligatoire}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS obligatoire (https://...)}
       FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL obligatoire (https://...)}
+      PRO_URL: ${PRO_URL:-}
+      ADMIN_URL: ${ADMIN_URL:-}
       # Deux mandataires devant l'API : le proxy du serveur, puis le nginx du
       # service web. Sans ce compte, `req.ip` vaut la meme adresse pour tous
       # les visiteurs : la limite de debit devient commune a tous, et les

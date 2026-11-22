@@ -1,3 +1,4 @@
+import { espaceDeLaDemande, roleDansLEspace } from '../utils/espace';
 import type { Server as HttpServer } from 'http';
 import { Server as SocketIoServer, Socket } from 'socket.io';
 import { env } from '../config/env';
@@ -46,7 +47,13 @@ export function initSocketServer(httpServer: HttpServer): SocketIoServer {
     }
 
     try {
-      (socket as AuthenticatedSocket).data.user = await verifySessionFromToken(token);
+      const user = await verifySessionFromToken(token);
+      // V2 : le temps reel, comme chaque demande, reste dans l'espace du compte.
+      if (!roleDansLEspace(espaceDeLaDemande(socket.handshake.headers), user.role)) {
+        next(new Error('Compte hors de cet espace'));
+        return;
+      }
+      (socket as AuthenticatedSocket).data.user = user;
       next();
     } catch {
       next(new Error('Token expiré ou invalide'));
