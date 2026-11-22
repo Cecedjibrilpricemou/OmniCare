@@ -1,5 +1,6 @@
 import { login, verifyLoginOtp, logout, register } from '../src/services/auth.service';
 import { ConflictError, UnauthorizedError, ValidationError } from '../src/utils/app-error';
+import { HorsEspaceError } from '../src/utils/espace';
 import { createHmac } from 'crypto';
 
 jest.mock('../src/config/prisma', () => ({
@@ -75,6 +76,42 @@ afterEach(() => jest.resetAllMocks());
 
 // ── login ─────────────────────────────────────────────────────────────────────
 describe('login', () => {
+  // V2 : un compte ne se connecte que dans son espace - apres le mot de
+  // passe, avant tout code envoye.
+  it("refuse un compte hors de l'espace de la demande, sans envoyer de code", async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({
+      id: 'admin-1', role: 'SUPER_ADMIN', email: 'admin@exemple.gn', estActif: true, motDePasseHash: '$hashed',
+    });
+    verifyPassword.mockResolvedValue(true);
+
+    await expect(login({ identifiant: 'admin@exemple.gn', motDePasse: 'secret' }, { espace: 'front' }))
+      .rejects.toBeInstanceOf(HorsEspaceError);
+    expect(prisma.authOtp.create).not.toHaveBeenCalled();
+    expect(prisma.session.create).not.toHaveBeenCalled();
+    expect(prisma.evenementConnexion.create).toHaveBeenCalled();
+  });
+
+  it("un mauvais mot de passe reste « identifiants invalides », meme hors de l'espace", async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({
+      id: 'admin-1', role: 'SUPER_ADMIN', email: 'admin@exemple.gn', estActif: true, motDePasseHash: '$hashed',
+    });
+    verifyPassword.mockResolvedValue(false);
+
+    await expect(login({ identifiant: 'admin@exemple.gn', motDePasse: 'faux' }, { espace: 'front' }))
+      .rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('un patient entre au front-office', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({
+      id: 'user-1', role: 'PATIENT', email: null, estActif: true, motDePasseHash: '$hashed',
+    });
+    verifyPassword.mockResolvedValue(true);
+    prisma.session.create.mockResolvedValue({});
+    prisma.utilisateur.update.mockResolvedValue({});
+
+    await expect(login({ identifiant: '620000001', motDePasse: 'secret' }, { espace: 'front' })).resolves.toHaveProperty('accessToken');
+  });
+
   it('PATIENT gets tokens directly without OTP', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue({
       id: 'user-1',

@@ -97,6 +97,23 @@ describe("le renvoi d'une ancienne adresse", () => {
 });
 
 describe('la connexion au front-office', () => {
+  function monterSeul() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: ESPACE_APPLICATION, useValue: 'front' },
+        { provide: AuthService, useValue: { userRole: signal(null), isAuthenticated: signal(false), currentUser: signal(null), doitChangerMotDePasse: signal(false), logout: vi.fn() } },
+        { provide: ToastrService, useValue: { error: vi.fn(), warning: vi.fn() } },
+        { provide: I18nService, useClass: I18nMaquette },
+      ],
+    });
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    return { c: fixture.componentInstance };
+  }
+
   function monter(role: string) {
     const toastr = { error: vi.fn(), warning: vi.fn() };
     const auth = { userRole: signal(role), isAuthenticated: signal(true), currentUser: signal({ role }), doitChangerMotDePasse: signal(false), logout: vi.fn() };
@@ -128,6 +145,14 @@ describe('la connexion au front-office', () => {
   it("un administrateur ne l'apprend pas : le message general", () => {
     const { toastr } = monter('SUPER_ADMIN');
     expect(toastr.error.mock.calls[0][0]).toBe('AUTH.LOGIN.ERR_HORS_ESPACE');
+  });
+
+  it("le refus du serveur (HORS_ESPACE) donne l'adresse au professionnel, rien a l'administrateur", () => {
+    const { c } = monterSeul();
+    const message = (corps: object) => (c as unknown as { messageErreur(e: unknown, d: string): string }).messageErreur({ status: 403, error: corps }, 'X');
+    expect(message({ code: 'HORS_ESPACE', espace: 'pro' })).toMatch(/^AUTH\.LOGIN\.ERR_ESPACE_PRO .*adresse/);
+    expect(message({ code: 'HORS_ESPACE' })).toBe('AUTH.LOGIN.ERR_HORS_ESPACE');
+    expect(message({ error: 'Identifiants invalides' })).toBe('Identifiants invalides');
   });
 
   it("l'inscription des patients est proposee", () => {
