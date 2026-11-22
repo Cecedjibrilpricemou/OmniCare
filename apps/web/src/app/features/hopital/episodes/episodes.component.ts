@@ -13,7 +13,7 @@ import { HopitalService } from '../../../core/services/hopital.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
-import { statutEpisodeClasse } from '../hopital.utils';
+import { statutEpisodeClasse } from '../../../shared/utils/hopital.utils';
 import { RACINE_ACCUEIL } from '../../../core/navigation/racines';
 import { NomPraticienPipe } from '../../../shared/pipes/nom-praticien.pipe';
 

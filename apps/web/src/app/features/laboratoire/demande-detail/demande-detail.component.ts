@@ -19,8 +19,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { dateLocaleParDefaut, statutDemandeClasse, urgenceClasse } from '../../hopital/hopital.utils';
-import { ETAPES_DEMANDE, apercuInterpretation, indexEtape, interpretationClasse, referenceLisible } from '../laboratoire.utils';
+import { dateLocaleParDefaut, statutDemandeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
+import { ETAPES_DEMANDE, apercuInterpretation, indexEtape, interpretationClasse, referenceLisible } from '../../../shared/utils/laboratoire.utils';
 import { RACINE_LABO } from '../../../core/navigation/racines';
 
 type Panneau = 'aucun' | 'planifier' | 'prelever' | 'valider';

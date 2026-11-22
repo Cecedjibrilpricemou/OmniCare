@@ -9,9 +9,9 @@ import type { DemandeAnalyseView, EpisodePatientView, EtapeFilView, TypeEtapeFil
 import { HopitalService } from '../../../core/services/hopital.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
-import { statutDemandeClasse, statutEpisodeClasse, urgenceClasse } from '../../hopital/hopital.utils';
+import { statutDemandeClasse, statutEpisodeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
 import { LaboratoireService } from '../../../core/services/laboratoire.service';
-import { interpretationClasse, referenceLisible } from '../../laboratoire/laboratoire.utils';
+import { interpretationClasse, referenceLisible } from '../../../shared/utils/laboratoire.utils';
 import { RouterLink } from '@angular/router';
 import { NomPraticienPipe } from '../../../shared/pipes/nom-praticien.pipe';
 

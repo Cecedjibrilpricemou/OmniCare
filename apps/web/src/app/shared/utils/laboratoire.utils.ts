@@ -1,4 +1,4 @@
-// features/laboratoire/laboratoire.utils.ts — lecture des resultats et etapes
+// shared/utils/laboratoire.utils.ts — lecture des resultats et etapes
 // du cycle laboratoire, partagees avec l'accueil et le parcours patient.
 import type { DemandeAnalyseView, InterpretationResultat, LigneDemandeAnalyseView, StatutDemandeAnalyse } from '@baobaoheath/shared-types';
 
