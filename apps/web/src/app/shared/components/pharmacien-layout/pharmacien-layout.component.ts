@@ -96,6 +96,9 @@ export class PharmacienLayoutComponent {
     { labelKey: 'PHARMACIEN.NAV_COMMANDES', icon: 'pi-inbox', route: '/pharmacien/commandes', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_ORDONNANCES', icon: 'pi-file', route: '/pharmacien/ordonnances', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_STOCKS', icon: 'pi-box', route: '/pharmacien/stocks', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
+    // Demander l'ajout d'un medicament au catalogue national : le titulaire
+    // et ses adjoints, comme l'API.
+    { labelKey: 'PHARMACIEN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/pharmacien/demandes-produits', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_APPROVISIONNEMENTS', icon: 'pi-truck', route: '/pharmacien/approvisionnements', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_PEREMPTIONS', icon: 'pi-clock', route: '/pharmacien/peremptions', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_HORAIRES', icon: 'pi-clock', route: '/pharmacien/horaires', roles: ['TITULAIRE'] },

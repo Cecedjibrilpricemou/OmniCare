@@ -33,6 +33,8 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'PHARMACIEN.APPRO.SCAN_DOUTE_', valeurs: ['PRODUIT', 'QUANTITE', 'PRIX', 'PEREMPTION'] },
   { prefixe: 'PHARMACIEN.APPRO.SCAN_AVERT_', valeurs: ['AUCUNE_LIGNE', 'PDF_ILLISIBLE', 'IA_INDISPONIBLE', 'ENTETE_INCOMPLET'] },
   { prefixe: 'ADMIN.MESSAGES.FILTRE_', valeurs: ['NON_LUS', 'TOUS', 'ARCHIVES'] },
+  { prefixe: 'ADMIN.DEMANDES_PRODUIT.FILTRE_', valeurs: ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE'] },
+  { prefixe: 'PHARMACIEN.DEMANDES_PRODUIT.STATUT_', valeurs: ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE'] },
   { prefixe: 'ADMIN.ENVOIS.STATUT_', valeurs: ['ENVOYE', 'ECHEC', 'ABANDONNE'] },
   { prefixe: 'ADMIN.ENVOIS.CANAL_', valeurs: ['SMS', 'EMAIL'] },
   { prefixe: 'LIVREUR.STATUT_', valeurs: ['APPEL_OFFRES', 'ATTRIBUEE', 'EN_COURS', 'LIVREE', 'SANS_MOTARD', 'ANNULEE'] },

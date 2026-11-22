@@ -55,6 +55,11 @@ export const PHARMACIEN_ROUTES: Routes = [
           import('./stocks/stocks.component').then(m => m.PharmacienStocksComponent)
       },
       {
+        path: 'demandes-produits',
+        loadComponent: () =>
+          import('./demandes-produits/demandes-produits.component').then(m => m.DemandesProduitsComponent)
+      },
+      {
         path: 'connexions',
         loadComponent: () =>
           import('./connexions/connexions.component').then(m => m.ConnexionsComponent)

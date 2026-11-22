@@ -1,0 +1,90 @@
+<div class="bb-dp">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-plus-circle" aria-hidden="true"></i> {{ 'PHARMACIEN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PHARMACIEN.DEMANDES_PRODUIT.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PHARMACIEN.DEMANDES_PRODUIT.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  <mat-card class="dp-carte">
+    <h2>{{ 'PHARMACIEN.DEMANDES_PRODUIT.NOUVELLE' | translate }}</h2>
+    <p class="dp-aide">{{ 'PHARMACIEN.DEMANDES_PRODUIT.AIDE' | translate }}</p>
+    <form class="dp-form" (ngSubmit)="envoyer()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dp-form__large">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.LIBELLE' | translate }}</mat-label>
+        <input matInput name="libelle" required maxlength="160" [(ngModel)]="form.libelle" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.DCI' | translate }}</mat-label>
+        <input matInput name="dci" required maxlength="160" [(ngModel)]="form.dci" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.FORME' | translate }}</mat-label>
+        <input matInput name="forme" required maxlength="80" [(ngModel)]="form.forme" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.DOSAGE' | translate }}</mat-label>
+        <input matInput name="dosage" required maxlength="80" [(ngModel)]="form.dosage" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.NOM_COMMERCIAL' | translate }}</mat-label>
+        <input matInput name="nomCommercial" maxlength="160" [(ngModel)]="form.nomCommercial" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.AMM' | translate }}</mat-label>
+        <input matInput name="numeroAmm" maxlength="60" [(ngModel)]="form.numeroAmm" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.LABORATOIRE' | translate }}</mat-label>
+        <input matInput name="laboratoire" maxlength="160" [(ngModel)]="form.laboratoire" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dp-form__large">
+        <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.COMMENTAIRE' | translate }}</mat-label>
+        <textarea matInput name="commentaire" rows="2" maxlength="1000" [(ngModel)]="form.commentaire"></textarea>
+      </mat-form-field>
+      @if (erreur()) {
+        <p class="dp-erreur dp-form__large" role="alert">{{ erreur() }}</p>
+      }
+      <div class="dp-actions dp-form__large">
+        <button mat-flat-button color="primary" type="submit" class="dp-envoyer" [disabled]="!peutEnvoyer()">
+          @if (envoi()) { <mat-spinner diameter="16"></mat-spinner> }
+          {{ 'PHARMACIEN.DEMANDES_PRODUIT.ENVOYER' | translate }}
+        </button>
+      </div>
+    </form>
+  </mat-card>
+
+  <mat-card class="dp-carte">
+    <h2>{{ 'PHARMACIEN.DEMANDES_PRODUIT.MES_DEMANDES' | translate }}</h2>
+    @if (chargement()) {
+      <div class="bb-empty" role="status">
+        <mat-spinner diameter="28"></mat-spinner>
+        <p>{{ 'COMMON.LOADING' | translate }}</p>
+      </div>
+    } @else if (demandes().length === 0) {
+      <p class="dp-aide">{{ 'PHARMACIEN.DEMANDES_PRODUIT.VIDE' | translate }}</p>
+    } @else {
+      <ul class="dp-liste">
+        @for (d of demandes(); track d.id) {
+          <li class="dp-demande">
+            <div class="dp-demande__tete">
+              <span class="dp-demande__nom">{{ d.libelle }}</span>
+              <span class="dp-statut" [attr.data-statut]="d.statut">{{ 'PHARMACIEN.DEMANDES_PRODUIT.STATUT_' + d.statut | translate }}</span>
+            </div>
+            <span class="dp-demande__detail">
+              {{ d.numero }} · {{ d.dci }} · {{ d.forme }} · {{ d.dosage }} · {{ d.creeLe | date:'short' }}
+            </span>
+            @if (d.statut === 'ACCEPTEE' && d.medicament) {
+              <span class="dp-demande__reponse">{{ 'PHARMACIEN.DEMANDES_PRODUIT.AU_CATALOGUE' | translate: { libelle: d.medicament.libelle } }}</span>
+            }
+            @if (d.statut === 'REFUSEE' && d.motifRefus) {
+              <span class="dp-demande__reponse dp-demande__reponse--refus">{{ 'PHARMACIEN.DEMANDES_PRODUIT.MOTIF' | translate: { motif: d.motifRefus } }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </mat-card>
+</div>

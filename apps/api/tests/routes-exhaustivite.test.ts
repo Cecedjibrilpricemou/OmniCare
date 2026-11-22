@@ -42,7 +42,7 @@ type Couche = {
  */
 const FICHIERS = [
   'admin-structure', 'analytics', 'apparence', 'asc', 'assurance', 'auth', 'bris-de-glace',
-  'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'envois',
+  'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
   'fhir', 'geographie', 'hopital',
   'identite', 'infirmier', 'journal', 'laboratoire', 'medecin', 'medicament', 'notification',
   'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy',

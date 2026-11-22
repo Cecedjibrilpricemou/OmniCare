@@ -1,5 +1,6 @@
 // features/pharmacien/stocks/stocks.component.ts
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ListeRechercheComponent, OptionListe, normaliser } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pipe';
 import { SeveriteVariantePipe } from '../../../shared/pipes/severite-variante.pipe';
@@ -44,7 +45,7 @@ const ORDRE_CATEGORIES: CategorieProduit[] = [
   standalone: true,
   imports: [ListeRechercheComponent, QuantiteUnitePipe, 
     CategorieProduitPipe, SeveriteVariantePipe,
-    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, TranslatePipe, ExportListeComponent],
+    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent],
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss'
 })

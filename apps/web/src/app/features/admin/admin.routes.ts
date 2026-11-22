@@ -123,6 +123,15 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./catalogue/catalogue.component').then(m => m.CatalogueNationalComponent)
       },
+      // Les demandes d'ajout au catalogue venues des pharmacies : le super
+      // admin seul decide, comme l'API.
+      {
+        path: 'demandes-produits',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./demandes-produits/demandes-produits.component').then(m => m.DemandesProduitsAdminComponent)
+      },
       // M1 : le referentiel geographique vaut pour toute l'installation ;
       // l'API ne l'ouvre en ecriture qu'a l'administration nationale.
       {
