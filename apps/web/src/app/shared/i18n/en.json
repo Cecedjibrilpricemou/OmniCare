@@ -55,6 +55,21 @@
     "REFRESH": "Refresh",
     "AUCUN_RESULTAT": "No results"
   },
+  "ASSISTANT": {
+    "OUVRIR": "Open the assistant",
+    "FERMER": "Close the assistant",
+    "TITRE": "Assistant",
+    "NOUVELLE": "New conversation",
+    "AVERTISSEMENT": "I help you use the platform. I cannot see your file and I give no medical advice: for your health, please ask a professional. Do not write any health information, password or code here. The conversation is not kept.",
+    "BIENVENUE": "Hello! Ask me a question about the platform: where to find a screen, how to do something, what a message means.",
+    "PLACEHOLDER": "Your question…",
+    "EPUISE": "No more questions today. See you tomorrow!",
+    "ENVOYER": "Send",
+    "EN_COURS": "The assistant is writing…",
+    "VOUS": "You",
+    "RESTANTES": "Questions left today: {{n}}",
+    "ERR": "The assistant is not answering right now. Please try again later."
+  },
   "PROFIL_MODAL": {
     "CLOSE_ARIA": "Close",
     "FORCED_CHANGE_MSG": "You must change your temporary password before continuing.",

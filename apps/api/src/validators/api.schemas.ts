@@ -1703,6 +1703,24 @@ export const refuserDemandeProduitSchema = z.object({
   motif: z.string().trim().min(5).max(1000),
 }).strict();
 
+// L'assistant IA : la conversation renvoyee a chaque question, bornee pour
+// tenir le cout. Elle commence et finit par une question de la personne.
+export const ASSISTANT_MESSAGES_MAX = 20;
+export const ASSISTANT_MESSAGE_LONGUEUR_MAX = 2000;
+export const questionAssistantSchema = z.object({
+  messages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    contenu: z.string().trim().min(1).max(ASSISTANT_MESSAGE_LONGUEUR_MAX),
+  }).strict()).min(1).max(ASSISTANT_MESSAGES_MAX)
+    .refine((m) => m[0]!.role === 'user' && m[m.length - 1]!.role === 'user', {
+      message: 'La conversation commence et finit par une question',
+    })
+    .refine((m) => m.every((x, i) => i === 0 || x.role !== m[i - 1]!.role), {
+      message: 'Les questions et les reponses alternent',
+    }),
+  langue: z.enum(['fr', 'en']).optional(),
+}).strict();
+
 export const filtreDemandesProduitSchema = z.object({
   statut: z.enum(['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE']).optional(),
 }).strict();

@@ -55,6 +55,21 @@
     "REFRESH": "Actualiser",
     "AUCUN_RESULTAT": "Aucun résultat"
   },
+  "ASSISTANT": {
+    "OUVRIR": "Ouvrir l'assistant",
+    "FERMER": "Fermer l'assistant",
+    "TITRE": "Assistant",
+    "NOUVELLE": "Nouvelle conversation",
+    "AVERTISSEMENT": "Je vous aide à utiliser la plateforme. Je ne vois pas votre dossier et je ne donne aucun avis médical : pour votre santé, adressez-vous à un professionnel. N'écrivez ici ni information de santé, ni mot de passe, ni code reçu. La conversation n'est pas gardée.",
+    "BIENVENUE": "Bonjour ! Posez-moi une question sur la plateforme : où trouver un écran, comment faire une démarche, ce que veut dire un message.",
+    "PLACEHOLDER": "Votre question…",
+    "EPUISE": "Plus de question possible aujourd'hui. À demain !",
+    "ENVOYER": "Envoyer",
+    "EN_COURS": "L'assistant écrit…",
+    "VOUS": "Vous",
+    "RESTANTES": "Questions restantes aujourd'hui : {{n}}",
+    "ERR": "L'assistant ne répond pas pour le moment. Réessayez plus tard."
+  },
   "PROFIL_MODAL": {
     "CLOSE_ARIA": "Fermer",
     "FORCED_CHANGE_MSG": "Vous devez changer votre mot de passe temporaire avant de continuer.",
