@@ -19,6 +19,9 @@ import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-s
 import { ToastrService } from 'ngx-toastr';
 import { accueilDuRole } from '../../../core/navigation/accueil-par-role';
 import { ESPACE_APPLICATION, inscriptionOuverte, roleDansLEspace } from '../../../core/espace/espace-application';
+import { adresseDeLEspace } from '../../../core/espace/adresses-espaces';
+import { ESPACE_DU_ROLE, type Role } from '@baobaoheath/shared-types';
+import { DOCUMENT } from '@angular/common';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
 
 
@@ -67,6 +70,7 @@ export class LoginComponent implements OnDestroy {
   private i18nService   = inject(I18nService);
   private toastr        = inject(ToastrService);
   private espace        = inject(ESPACE_APPLICATION);
+  private document      = inject(DOCUMENT);
   /** V2 : l'inscription d'un patient n'apparait pas dans l'espace pro ni au back-office. */
   readonly inscription   = inscriptionOuverte(this.espace);
 
@@ -285,8 +289,13 @@ export class LoginComponent implements OnDestroy {
     // V2 : un compte ne se connecte que dans son espace. L'API le refuse
     // aussi ; l'ecran le dit sans laisser entrer.
     if (!roleDansLEspace(this.espace, role)) {
+      // Un professionnel venu au site public apprend l'adresse de son espace.
+      // Un administrateur, non : le site public ne devoile pas le back-office.
+      const versPro = this.espace === 'front' && ESPACE_DU_ROLE[role as Role] === 'pro';
       this.toastr.error(
-        this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE'),
+        versPro
+          ? this.i18nService.t('AUTH.LOGIN.ERR_ESPACE_PRO', { adresse: adresseDeLEspace('pro', this.document.location) })
+          : this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE'),
         this.i18nService.t('COMMON.ERROR_TITLE'),
         { timeOut: 8000 }
       );
