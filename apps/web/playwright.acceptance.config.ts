@@ -51,7 +51,7 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `npx ng serve --configuration=acceptance --port ${WEB_PORT} --host localhost`,
+      command: `npx ng serve baobaoheath-web --configuration=acceptance --port ${WEB_PORT} --host localhost`,
       cwd: __dirname,
       url: `http://localhost:${WEB_PORT}`,
       timeout: 240_000,

@@ -79,7 +79,7 @@ export default defineConfig({
     },
     {
       // prebundle: false est regle dans angular.json (verrous Vite sous Windows).
-      command: `npx ng serve --port ${WEB_PORT} --host localhost`,
+      command: `npx ng serve baobaoheath-web --port ${WEB_PORT} --host localhost`,
       cwd: __dirname,
       url: `http://localhost:${WEB_PORT}`,
       timeout: 240_000,
