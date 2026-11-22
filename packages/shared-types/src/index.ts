@@ -5395,3 +5395,35 @@ export interface AccepterDemandeProduitDto {
 export interface RefuserDemandeProduitDto {
   motif: string;
 }
+
+// --- L'assistant IA (decision du 2026-11-22) ---------------------------------
+//
+// Ouvert a tous les comptes. Il aide a utiliser la plateforme ; il ne lit
+// aucun dossier et ne donne aucun avis medical. La conversation vit dans
+// l'ecran : le serveur ne la garde pas, il ne compte que les questions.
+
+/** Ce que l'ecran doit savoir pour montrer, ou non, l'assistant. */
+export interface EtatAssistantView {
+  /** Faux sans cle d'IA configuree : l'assistant n'apparait pas. */
+  disponible: boolean;
+  /** Les questions qu'il reste a poser aujourd'hui. */
+  restantes: number;
+  limiteParJour: number;
+}
+
+export interface MessageAssistant {
+  role: 'user' | 'assistant';
+  contenu: string;
+}
+
+/** La conversation entiere, renvoyee a chaque question : le serveur n'en garde rien. */
+export interface QuestionAssistantDto {
+  messages: MessageAssistant[];
+  /** La langue de l'ecran : celle des menus que l'assistant nomme. */
+  langue?: 'fr' | 'en';
+}
+
+export interface ReponseAssistantView {
+  reponse: string;
+  restantes: number;
+}

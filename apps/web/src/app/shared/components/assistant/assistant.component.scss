@@ -1,0 +1,142 @@
+// L'assistant IA - un bouton rond en bas a droite, une fenetre au-dessus.
+// Memes jetons de couleur que le reste de l'interface, clair et sombre.
+:host {
+  --asst-accent: var(--bb-primary);
+}
+
+:host-context([data-theme="dark"]) {
+  --asst-accent: var(--bb-bright);
+}
+
+.asst-bouton {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--asst-accent);
+  color: #fff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+}
+
+.asst {
+  position: fixed;
+  right: 20px;
+  bottom: 84px;
+  z-index: 1000;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--bb-radius-sm);
+  border: 1px solid var(--bb-border-light);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+
+  @media (max-width: 480px) { right: 16px; }
+
+  &__tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--bb-border-light);
+  }
+
+  &__titre { display: flex; align-items: center; gap: 8px; font-family: var(--bb-font-display); font-weight: 800; font-size: 0.95rem; i { color: var(--asst-accent); } }
+  &__actions { display: flex; align-items: center; gap: 0.4rem; }
+
+  &__lien {
+    border: 0; background: transparent; color: var(--asst-accent); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    &:hover, &:focus-visible { text-decoration: underline; }
+  }
+
+  &__fermer {
+    width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--bb-text-secondary); cursor: pointer;
+    &:hover { background: var(--bb-surface-1); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__fil {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.8rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  &__avertissement {
+    margin: 0;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    border-radius: var(--bb-radius-sm);
+    background: var(--bb-surface-1);
+    color: var(--bb-text-muted);
+  }
+
+  &__bulle {
+    margin: 0;
+    max-width: 88%;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    &--assistant { align-self: flex-start; background: var(--bb-surface-1); color: var(--bb-text-primary); }
+    &--vous { align-self: flex-end; background: var(--asst-accent); color: #fff; }
+  }
+
+  &__attente { color: var(--bb-text-muted); }
+
+  &__erreur { margin: 0 0.9rem 0.5rem; font-size: 0.75rem; color: var(--bb-danger); }
+
+  &__saisie {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    padding: 0.6rem 0.9rem 0.3rem;
+    border-top: 1px solid var(--bb-border-light);
+
+    textarea {
+      flex: 1;
+      resize: none;
+      min-height: 40px;
+      max-height: 120px;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--bb-border);
+      border-radius: var(--bb-radius-sm);
+      background: var(--bb-surface-card);
+      color: var(--bb-text-primary);
+      font: inherit;
+      font-size: 0.8125rem;
+      &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+    }
+  }
+
+  &__envoyer {
+    width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%;
+    background: var(--asst-accent); color: #fff; cursor: pointer;
+    &:disabled { opacity: 0.45; cursor: default; }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__compteur { margin: 0; padding: 0 0.9rem 0.6rem; font-size: 0.6875rem; color: var(--bb-text-muted); text-align: right; }
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
+}

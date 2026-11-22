@@ -41,7 +41,7 @@ type Couche = {
  * le trou que ce test est censé fermer.
  */
 const FICHIERS = [
-  'admin-structure', 'analytics', 'apparence', 'asc', 'assurance', 'auth', 'bris-de-glace',
+  'admin-structure', 'analytics', 'apparence', 'asc', 'assistant', 'assurance', 'auth', 'bris-de-glace',
   'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
   'fhir', 'geographie', 'hopital',
   'identite', 'infirmier', 'journal', 'laboratoire', 'medecin', 'medicament', 'notification',
@@ -108,6 +108,9 @@ const PUBLIQUES: Record<string, string> = {
  * recevoir un `requireRole`.
  */
 const TOUS_ROLES_CONNECTES: Record<string, string> = {
+  // ── L'assistant IA, ouvert a tous les comptes (decision du 2026-11-22).
+  'assistant GET /etat': 'ses propres questions restantes du jour, comptees par le porteur du jeton',
+  'assistant POST /questions': 'aide a utiliser la plateforme ; ne lit aucun dossier, aucun identifiant de cible en entree',
   // ── Son propre compte. Le périmètre, c'est le porteur du jeton.
   'auth GET /me': 'lit le jeton de l’appelant, rien d’autre',
   'auth POST /logout': 'efface ses propres cookies',

@@ -467,6 +467,7 @@ model Utilisateur {
   autorisationsAccesMedecin AutorisationAccesDossier[] @relation("AutorisationsAccesMedecin")
   demandesProduit         DemandeProduit[] @relation("DemandesProduitDemandeur")
   demandesProduitTraitees DemandeProduit[] @relation("DemandesProduitTraitees")
+  usagesAssistant         UsageAssistant[]
 
   @@map("utilisateurs")
 }
@@ -3925,4 +3926,21 @@ model DemandeProduit {
   @@index([statut, creeLe])
   @@index([idStructure, creeLe])
   @@map("demandes_produit")
+}
+
+// Une question posee a l'assistant IA (decision du 2026-11-22). **Ni la
+// question ni la reponse ne sont gardees** : seulement qui, quand et combien,
+// pour suivre le cout et tenir la limite par jour.
+model UsageAssistant {
+  id            String      @id @default(cuid())
+  idUtilisateur String
+  utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Cascade)
+  creeLe        DateTime    @default(now())
+  /// Les jetons factures par l'API, entree et sortie.
+  jetonsEntree  Int         @default(0)
+  jetonsSortie  Int         @default(0)
+
+  @@index([idUtilisateur, creeLe])
+  @@index([creeLe])
+  @@map("usages_assistant")
 }

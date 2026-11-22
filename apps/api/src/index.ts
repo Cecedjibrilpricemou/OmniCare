@@ -45,6 +45,7 @@ import journalRoutes from './routes/journal.routes';
 import envoisRoutes from './routes/envois.routes';
 import contactRoutes from './routes/contact.routes';
 import demandeProduitRoutes from './routes/demande-produit.routes';
+import assistantRoutes from './routes/assistant.routes';
 import rechercheRoutes from './routes/recherche.routes';
 import compteRoutes from './routes/compte.routes';
 import rgpdRoutes from './routes/rgpd.routes';
@@ -211,6 +212,27 @@ const contactLimiter = rateLimit({
   }),
 });
 
+/**
+ * L'assistant IA : chaque question est payante. La limite par personne et
+ * par jour est tenue par le service ; celle-ci retient les rafales.
+ */
+const assistantLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'Trop de questions en peu de temps. Patientez une minute.',
+  },
+  ...(redisClient && {
+    store: new RedisStore({
+      prefix: 'rl:assistant:',
+      sendCommand: async (...args: string[]) => redisClient!.call(args[0], ...args.slice(1)) as any,
+    }),
+  }),
+});
+
 app.use(helmet());
 
 const corsOptions = {
@@ -342,8 +364,10 @@ app.use('/api/v1/journal', journalRoutes);
 app.use('/api/v1/envois', envoisRoutes);
 // Le limiteur serre ne couvre que l'envoi public, pas la lecture par l'admin.
 app.post('/api/v1/contact', contactLimiter);
+app.post('/api/v1/assistant/questions', assistantLimiter);
 app.use('/api/v1/contact', contactRoutes);
 app.use('/api/v1/demandes-produits', demandeProduitRoutes);
+app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/comptes', compteRoutes);
 app.use('/api/v1/demandes-rgpd', rgpdRoutes);
 // Le limiteur serre ne couvre que le depot public, poste sur ce chemin exact.

@@ -67,6 +67,9 @@ export const envSchema = z.object({
   // facture (fournisseur, produits, prix - aucune donnee de patient) est lue
   // par Claude, qui lit mieux les photos (decision du 2026-11-21).
   ANTHROPIC_API_KEY: z.string().optional(),
+  // L'assistant IA ouvert a tous les comptes : questions par personne et par
+  // jour, pour tenir le cout. Sans cle, l'assistant n'apparait pas.
+  ASSISTANT_QUESTIONS_PAR_JOUR: z.coerce.number().int().positive().max(1000).default(30),
   // Adresse d'expedition par defaut. Brevo refuse d'expedier depuis une
   // adresse qu'on n'a pas validee chez lui. Les reglages de la plateforme
   // passent devant, pour en changer sans redeployer.

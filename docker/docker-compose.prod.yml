@@ -105,6 +105,7 @@ services:
       BREVO_API_KEY: ${BREVO_API_KEY:?BREVO_API_KEY obligatoire}
       # Optionnelle : vide, aucune IA n'est appelee.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASSISTANT_QUESTIONS_PAR_JOUR: ${ASSISTANT_QUESTIONS_PAR_JOUR:-30}
       # Doit etre une adresse validee chez Brevo, sur un domaine authentifie :
       # Brevo refuse d'expedier depuis une adresse qu'il ne connait pas.
       EMAIL_EXPEDITEUR: ${EMAIL_EXPEDITEUR:?EMAIL_EXPEDITEUR obligatoire}

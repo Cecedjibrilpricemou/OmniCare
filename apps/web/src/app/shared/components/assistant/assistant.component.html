@@ -1,0 +1,56 @@
+@if (disponible()) {
+  @if (ouvert()) {
+    <section class="asst" role="dialog" aria-modal="false" [attr.aria-label]="'ASSISTANT.TITRE' | translate">
+      <header class="asst__tete">
+        <span class="asst__titre"><i class="pi pi-comments" aria-hidden="true"></i> {{ 'ASSISTANT.TITRE' | translate }}</span>
+        <span class="asst__actions">
+          @if (messages().length) {
+            <button type="button" class="asst__lien asst-nouvelle" (click)="nouvelle()">{{ 'ASSISTANT.NOUVELLE' | translate }}</button>
+          }
+          <button type="button" class="asst__fermer" (click)="basculer()" [attr.aria-label]="'ASSISTANT.FERMER' | translate">
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </span>
+      </header>
+
+      <div class="asst__fil" #fil aria-live="polite">
+        <p class="asst__avertissement">{{ 'ASSISTANT.AVERTISSEMENT' | translate }}</p>
+        @if (!messages().length) {
+          <p class="asst__bulle asst__bulle--assistant">{{ 'ASSISTANT.BIENVENUE' | translate }}</p>
+        }
+        @for (m of messages(); track $index) {
+          <p class="asst__bulle" [class.asst__bulle--assistant]="m.role === 'assistant'" [class.asst__bulle--vous]="m.role === 'user'">
+            <span class="sr-only">{{ (m.role === 'user' ? 'ASSISTANT.VOUS' : 'ASSISTANT.TITRE') | translate }} :</span>{{ m.contenu }}
+          </p>
+        }
+        @if (enCours()) {
+          <p class="asst__bulle asst__bulle--assistant asst__attente" role="status">
+            <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'ASSISTANT.EN_COURS' | translate }}
+          </p>
+        }
+      </div>
+
+      @if (erreur()) {
+        <p class="asst__erreur" role="alert">{{ erreur() }}</p>
+      }
+
+      <form class="asst__saisie" (ngSubmit)="envoyer()">
+        <textarea #zone name="saisie" rows="2" [maxlength]="longueurMax" [(ngModel)]="saisie" (keydown)="touche($event)"
+                  [disabled]="restantes() === 0"
+                  [placeholder]="(restantes() === 0 ? 'ASSISTANT.EPUISE' : 'ASSISTANT.PLACEHOLDER') | translate"
+                  [attr.aria-label]="'ASSISTANT.PLACEHOLDER' | translate"></textarea>
+        <button type="submit" class="asst__envoyer" [disabled]="!peutEnvoyer()" [attr.aria-label]="'ASSISTANT.ENVOYER' | translate">
+          <i class="pi pi-send" aria-hidden="true"></i>
+        </button>
+      </form>
+      @if (restantes(); as n) {
+        <p class="asst__compteur">{{ 'ASSISTANT.RESTANTES' | translate: { n: n } }}</p>
+      }
+    </section>
+  }
+
+  <button type="button" class="asst-bouton" [class.asst-bouton--ouvert]="ouvert()" (click)="basculer()"
+          [attr.aria-expanded]="ouvert()" [attr.aria-label]="(ouvert() ? 'ASSISTANT.FERMER' : 'ASSISTANT.OUVRIR') | translate">
+    <i [class]="ouvert() ? 'pi pi-times' : 'pi pi-comments'" aria-hidden="true"></i>
+  </button>
+}
