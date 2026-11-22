@@ -160,26 +160,56 @@ V2, chaque lien pointe vers **l'espace du destinataire**. Trois variables :
 
 ## 6. L'organisation du code
 
+**Les écrans ne changent pas de dossier.** Ils restent dans
+`apps/web/src/app/features/`, avec le code commun (`core/`, `shared/`). Ce qui
+s'ajoute, ce sont **trois points d'entrée**, un par espace, chacun avec sa
+propre table de routes (précisé le 2026-11-22 : déplacer des centaines de
+fichiers aurait rendu chaque PR illisible, sans rien apporter à la sécurité) :
+
 ```
 apps/
-  api/        le serveur, inchangé, plus la séparation par espace (section 5)
-  web/        l'espace de travail Angular, avec trois applications :
-    projects/front/   le front-office
-    projects/pro/     l'espace professionnel
-    projects/admin/   le back-office
-    + le code commun (mise en page, composants, services, traductions)
+  api/          le serveur, plus la séparation par espace (section 5)
+  web/
+    src/app/      le code actuel : features/, core/, shared/ — inchangé ;
+                  app.ts et app.routes.ts y restent : c'est la V1 (toutes les
+                  routes), en ligne jusqu'à la bascule
+    espaces/
+      front/      point d'entrée et routes du front-office
+      pro/        point d'entrée et routes de l'espace professionnel
+      admin/      point d'entrée et routes du back-office
 packages/
-  shared-types/  inchangé
+  shared-types/  plus la correspondance rôle → espace, partagée par l'API et le web
 ```
 
-Chaque application a ses propres routes : **le code d'un espace n'est pas
-compilé dans les deux autres**. C'est ce qui empêche le code d'administration
-d'arriver dans le navigateur d'un patient. La compilation le vérifie : un test
-contrôle qu'aucun écran d'administration ne figure dans le front-office.
+Les écrans sont chargés à la demande, depuis la table de routes : **un écran
+absent des routes d'un espace n'est pas compilé dans cet espace**. C'est ce
+qui empêche le code d'administration d'arriver dans le navigateur d'un
+patient. Deux contrôles le tiennent :
 
-L'**application mobile** (Capacitor, `apps/web/android`) emballe le
-front-office : c'est l'application des patients. Le cas des professionnels sur
-mobile est à décider (section 10).
+- **une règle d'imports**, vérifiée par un test : le code commun n'importe
+  aucun écran, et un écran n'importe pas l'écran d'un autre espace (un écran
+  partagé, comme les trois du directeur, passe par le code commun) ;
+- **la compilation** : un test lit le résultat de la compilation du
+  front-office et échoue s'il y trouve un écran d'administration.
+
+**La V1 reste compilée et en ligne** à côté, sans changement, jusqu'à la
+bascule. Elle est retirée ensuite.
+
+**Les applications mobiles** (Capacitor, décision du 2026-11-22) : **deux
+applications distinctes**, faites **après** la bascule de la V2 web :
+
+| Application | Pour qui | Contenu |
+|---|---|---|
+| Application patients | Le public et les patients | Le front-office |
+| Application professionnels | Les structures, les assurances, les livreurs | L'espace professionnel, avec verrouillage par empreinte ou code à l'ouverture |
+
+Le back-office **n'a pas d'application mobile** : il reste sur ordinateur,
+derrière le VPN (section 8). D'abord l'application patients, puis
+l'application professionnels. Celle-ci peut être distribuée en privé aux
+structures plutôt que publiquement sur le Play Store. Le Play Store refusant
+parfois une application qui ne fait qu'afficher un site, chacune s'appuiera
+sur des fonctions du téléphone : notifications, appareil photo pour les QR
+codes et les factures.
 
 ## 7. Le déploiement
 
@@ -209,8 +239,14 @@ tout le monde :
 - **Sessions plus courtes**, et déconnexion après inactivité ;
 - **Pas d'indexation** par les moteurs de recherche (`X-Robots-Tag: noindex`),
   aucun lien depuis le site public ;
-- **Accès limité à certaines adresses IP** (bureaux, VPN), si le propriétaire
-  le souhaite : un réglage du domaine dans Dokploy (Traefik), sans code ;
+- **Accès par un VPN seulement** (décision du 2026-11-22) : un VPN WireGuard,
+  gratuit, installé sur le serveur ; chaque administrateur l'active sur son
+  ordinateur avant d'ouvrir le back-office, qui n'accepte que les connexions
+  venues du VPN (règle Traefik dans Dokploy). Une simple liste d'adresses IP
+  ne convient pas : en Guinée, les connexions 4G et beaucoup de box changent
+  d'adresse, et une même adresse est souvent partagée entre abonnés. **Un
+  accès de secours** est documenté (tunnel SSH depuis le serveur, réservé au
+  propriétaire). Le VPN s'active **à l'étape 8**, une fois tout en place ;
 - **Alerte** à chaque connexion d'administrateur depuis une adresse inconnue ;
 - **En-têtes de sécurité** stricts (politique de contenu, cadres interdits).
 
@@ -241,18 +277,18 @@ l'API et du web, audit des dépendances, analyse Semgrep, parcours E2E.
 Côté GitHub, du ressort du propriétaire : **dépôt en privé** (prévu),
 protection de la branche `main` (fusion seulement par PR, CI au vert exigée).
 
-## 10. À décider
+## 10. Décidé le 2026-11-22
 
-1. **Les anciennes adresses** des professionnels (`omnicare.pariso.tech/medecin`…)
-   après la bascule : les rediriger vers `pro.` pour ne pas perdre les
-   favoris ? Proposition : **oui pour l'espace professionnel**, et **rien pour
-   l'administration** (une page introuvable, sans indiquer l'adresse du
-   back-office).
-2. **L'accès par adresse IP** au back-office : à activer tout de suite, plus
-   tard, ou jamais ?
-3. **Les professionnels sur mobile** : l'espace professionnel dans le
-   navigateur du téléphone suffit-il ? Proposition : **oui pour commencer**,
-   une seconde application mobile plus tard si le besoin apparaît.
+1. **Les anciennes adresses des professionnels** (`omnicare.pariso.tech/medecin`,
+   `/pharmacien`…) **renvoient vers la même page de `pro.`**, pour ne pas
+   perdre les favoris, pendant **six mois environ**, puis les renvois sont
+   retirés. Les anciennes adresses d'administration **ne renvoient nulle part**
+   (page introuvable) : le site public ne dévoile pas l'adresse du back-office.
+2. **Le back-office n'est joignable que par un VPN**, avec un accès de secours
+   (section 8). Activé à l'étape 8.
+3. **Les professionnels sur mobile** : le navigateur du téléphone dès la
+   bascule, puis **une application professionnels**, distincte de
+   l'application patients (section 6), faite après la V2 web.
 
 ## 11. Les étapes
 
