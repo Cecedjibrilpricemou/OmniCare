@@ -7,6 +7,7 @@ import {
     AlerteEpidemique,
     ExportFilters,
 } from '../types/analytics.types';
+import type { LigneExportAgregee } from '@baobaoheath/shared-types';
 import { withCache } from '../utils/cache';
 import { getValeursParametres } from './parametres.service';
 
@@ -347,99 +348,133 @@ export async function getTendances(filters: AnalyticsFilters) {
     return tendances;
 }
 
-const EXPORT_MAX_LIMIT = 5_000;
+// ─── Export DHIS2 / CSV : des chiffres agreges, jamais un patient ──────
+//
+// **L'export rendait les consultations une a une** : nom et prenom du
+// patient, motif et diagnostics tapes par le medecin, temperature, SpO2 - et
+// le format JSON, celui de l'ecran, la fiche du patient entiere. DHIS2 attend
+// des chiffres agreges ; un fichier de patients nommes n'a rien a faire hors
+// du dossier (decision du 2026-11-22).
+//
+// Desormais : par mois et par prefecture du patient, le nombre de
+// consultations, de vaccinations, de referencements, et de cas par
+// diagnostic. Le diagnostic est designe par son code CIM-11, ou a defaut par
+// son libelle. Ni nom, ni identifiant, ni motif, ni constante.
 
-// ─── Export données DHIS2 / CSV ───────────────────────────
-export async function exporterDonnees(filters: ExportFilters) {
-    const page = filters.page ?? 1;
-    const limit = Math.min(filters.limit ?? 1_000, EXPORT_MAX_LIMIT);
-    const skip = (page - 1) * limit;
+export const INDICATEURS_EXPORT = {
+    CONSULTATIONS: 'CONSULTATIONS',
+    VACCINATIONS: 'VACCINATIONS',
+    REFERENCEMENTS: 'REFERENCEMENTS',
+} as const;
 
-    const where = {
-        ...(filters.prefecture && {
-            patient: { prefecture: filters.prefecture },
-        }),
-        ...(filters.debut || filters.fin
-            ? { consulteeLE: buildPeriodFilter(filters) }
-            : {}),
+const PREFECTURE_INCONNUE = 'INCONNUE';
+
+/** AAAAMM : la periode mensuelle de DHIS2. */
+export function periodeMensuelle(d: Date): string {
+    return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Le nom d'un diagnostic dans l'export : son code s'il en a un, son libelle sinon. */
+export function indicateurDiagnostic(d: { codeIcd11: string | null; libelle: string }): string {
+    const code = d.codeIcd11?.trim();
+    return `DIAGNOSTIC:${code || d.libelle.trim().replace(/\s+/g, ' ')}`;
+}
+
+/** Les faits a compter, sans rien qui designe une personne. */
+export interface FaitsExport {
+    consultations: { date: Date; prefecture: string | null; diagnostics: { codeIcd11: string | null; libelle: string }[] }[];
+    vaccinations: { date: Date; prefecture: string | null }[];
+    referencements: { date: Date; prefecture: string | null }[];
+}
+
+/** Compte les faits par mois, prefecture et indicateur. Fonction pure. */
+export function agregerExport(faits: FaitsExport): LigneExportAgregee[] {
+    const comptes = new Map<string, LigneExportAgregee>();
+    const compter = (date: Date, prefecture: string | null, indicateur: string) => {
+        const ligne = { periode: periodeMensuelle(date), prefecture: prefecture || PREFECTURE_INCONNUE, indicateur };
+        const cle = `${ligne.periode}|${ligne.prefecture}|${ligne.indicateur}`;
+        const deja = comptes.get(cle);
+        if (deja) deja.valeur += 1;
+        else comptes.set(cle, { ...ligne, valeur: 1 });
     };
+    for (const c of faits.consultations) {
+        compter(c.date, c.prefecture, INDICATEURS_EXPORT.CONSULTATIONS);
+        // Un diagnostic repete dans la meme consultation ne compte qu'une fois.
+        for (const ind of new Set(c.diagnostics.map(indicateurDiagnostic))) compter(c.date, c.prefecture, ind);
+    }
+    for (const v of faits.vaccinations) compter(v.date, v.prefecture, INDICATEURS_EXPORT.VACCINATIONS);
+    for (const r of faits.referencements) compter(r.date, r.prefecture, INDICATEURS_EXPORT.REFERENCEMENTS);
+    return [...comptes.values()].sort((a, b) =>
+        a.periode.localeCompare(b.periode) || a.prefecture.localeCompare(b.prefecture) || a.indicateur.localeCompare(b.indicateur));
+}
 
-    const [consultations, total] = await Promise.all([
+export async function exporterDonnees(filters: ExportFilters) {
+    const periode = filters.debut || filters.fin ? buildPeriodFilter(filters) : undefined;
+    const parPrefecture = filters.prefecture ? { prefecture: filters.prefecture } : undefined;
+
+    // Seuls les champs a compter sont lus : ni nom, ni identifiant de patient.
+    const [consultations, vaccinations, referencements] = await Promise.all([
         prisma.consultation.findMany({
-            where,
-            skip,
-            take: limit,
-            include: {
-                patient: {
-                    include: {
-                        utilisateur: { select: { prenom: true, nom: true } },
-                    },
-                },
-                diagnostics: true,
-                constantes: true,
+            where: { ...(periode && { consulteeLE: periode }), ...(parPrefecture && { patient: parPrefecture }) },
+            select: {
+                consulteeLE: true,
+                patient: { select: { prefecture: true } },
+                diagnostics: { select: { codeIcd11: true, libelle: true } },
             },
-            orderBy: { consulteeLE: 'desc' },
         }),
-        prisma.consultation.count({ where }),
+        prisma.vaccination.findMany({
+            where: { ...(periode && { administreLe: periode }), ...(parPrefecture && { patient: parPrefecture }) },
+            select: { administreLe: true, patient: { select: { prefecture: true } } },
+        }),
+        prisma.referencement.findMany({
+            where: { ...(periode && { creeLe: periode }), ...(parPrefecture && { consultation: { patient: parPrefecture } }) },
+            select: { creeLe: true, consultation: { select: { patient: { select: { prefecture: true } } } } },
+        }),
     ]);
 
-    const meta = { total, page, limit, totalPages: Math.ceil(total / limit) };
+    const lignes = agregerExport({
+        consultations: consultations.map((c) => ({ date: c.consulteeLE, prefecture: c.patient.prefecture, diagnostics: c.diagnostics })),
+        vaccinations: vaccinations.map((v) => ({ date: v.administreLe, prefecture: v.patient.prefecture })),
+        referencements: referencements.map((r) => ({ date: r.creeLe, prefecture: r.consultation.patient.prefecture })),
+    });
+    const meta = {
+        consultations: consultations.length,
+        vaccinations: vaccinations.length,
+        referencements: referencements.length,
+        lignes: lignes.length,
+        debut: filters.debut ?? null,
+        fin: filters.fin ?? null,
+    };
 
     if (filters.format === 'CSV') {
-        // Cet export joignait les champs sur une virgule, sans guillemets ni
-        // echappement : un motif de consultation comme « Fievre, toux »
-        // decalait toutes les colonnes suivantes — et le fichier s'ouvrait
-        // quand meme, donc personne ne le voyait. Il n'avait pas non plus de
-        // BOM, et Excel en francais affichait « PrÃ©fecture ».
-        //
         // `enCsv` echappe, pose le BOM et separe par des points-virgules, ce
-        // qu'attend Excel en francais. Trouve le 2026-10-03 en ecrivant
-        // l'export du journal d'audit (EF-12-05).
+        // qu'attend Excel en francais.
         const contenu = enCsv(
-            ['Date', 'Patient', 'Prefecture', 'Motif', 'Diagnostics', 'Temperature', 'SpO2', 'Statut'],
-            consultations.map((c) => [
-                c.consulteeLE.toISOString().split('T')[0],
-                `${c.patient.utilisateur.prenom} ${c.patient.utilisateur.nom}`,
-                c.patient.prefecture,
-                c.motifPrincipal,
-                c.diagnostics.map((d) => d.libelle).join(' | '),
-                c.constantes?.temperature ?? '',
-                c.constantes?.spo2 ?? '',
-                c.statut,
-            ])
+            ['Periode', 'Prefecture', 'Indicateur', 'Valeur'],
+            lignes.map((l) => [l.periode, l.prefecture, l.indicateur, l.valeur]),
         );
-
-        return { format: 'CSV', contenu, meta };
+        return { format: 'CSV' as const, contenu, meta };
     }
 
     if (filters.format === 'DHIS2') {
-        const dataValues = consultations.flatMap((c) =>
-            c.diagnostics.map((diagnostic) => ({
-                dataElement: diagnostic.codeIcd11 ?? diagnostic.libelle,
-                orgUnit: c.patient.prefecture,
-                period: c.consulteeLE.toISOString().slice(0, 10).replace(/-/g, ''),
-                value: 1,
-                categoryOptionCombo: 'default',
-                comment: c.motifPrincipal,
-            }))
-        );
-
         return {
-            format: 'DHIS2',
+            format: 'DHIS2' as const,
             contenu: {
                 dataSet: 'BAOBAOHEALTH_MORBIDITE',
                 completeDate: new Date().toISOString().slice(0, 10),
-                dataValues,
+                dataValues: lignes.map((l) => ({
+                    dataElement: l.indicateur,
+                    orgUnit: l.prefecture,
+                    period: l.periode,
+                    value: l.valeur,
+                    categoryOptionCombo: 'default',
+                })),
             },
             meta,
         };
     }
 
-    return {
-        format: 'JSON',
-        contenu: consultations,
-        meta,
-    };
+    return { format: 'JSON' as const, contenu: lignes, meta };
 }
 
 // ─── Helpers ──────────────────────────────────────────────

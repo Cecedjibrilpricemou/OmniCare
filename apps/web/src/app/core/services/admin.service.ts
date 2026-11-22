@@ -305,6 +305,14 @@ export class AdminService {
     return this.api.get<ApiResponse<unknown[]>>('/analytics/vaccinations/couverture');
   }
 
+  /**
+   * Le CSV de l'export agrege, en fichier : la reponse est du texte, pas du
+   * JSON, et le nom du fichier vient du serveur.
+   */
+  exporterAnalyticsCsv(periode: string): Observable<HttpResponse<Blob>> {
+    return this.api.getFichier('/analytics/export', { format: 'CSV', periode });
+  }
+
   exportAnalytics(format: string, periode: string): Observable<unknown> {
     return this.api.get<unknown>('/analytics/export', { format, periode });
   }

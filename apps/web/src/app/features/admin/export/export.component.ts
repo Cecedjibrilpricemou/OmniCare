@@ -24,9 +24,11 @@ export class ExportComponent {
   successMsg   = signal('');
   errorMsg     = signal('');
 
+  // L'export ne porte que des chiffres agreges (decision du 2026-11-22).
   formatOptions = [
     { label: 'JSON', value: 'json' },
-    { label: 'CSV',  value: 'csv'  }
+    { label: 'CSV',  value: 'csv'  },
+    { label: 'DHIS2', value: 'dhis2' }
   ];
 
   get periodeOptions() {
@@ -46,30 +48,43 @@ export class ExportComponent {
     this.successMsg.set('');
     this.errorMsg.set('');
 
+    const jour = new Date().toISOString().split('T')[0];
+    const erreur = (err: { error?: { error?: string; message?: string } }) => {
+      this.isExporting.set(false);
+      this.errorMsg.set(err?.error?.error ?? err?.error?.message ?? this.i18n.t('ADMIN.EXPORT.ERR_EXPORT'));
+    };
+
+    // Le CSV arrive en texte : il se telecharge tel quel. Il etait lu comme
+    // du JSON, et ne fonctionnait pas.
+    if (this.formatSelectionne === 'csv') {
+      this.adminService.exporterAnalyticsCsv(this.periodeSelectionnee).subscribe({
+        next: (r) => this.telecharger(r.body ?? new Blob([]), `export-agrege-${jour}.csv`),
+        error: erreur,
+      });
+      return;
+    }
+
     this.adminService.exportAnalytics(this.formatSelectionne, this.periodeSelectionnee).subscribe({
       next: (response) => {
-        const raw = response as { data?: unknown };
-        const content = this.formatSelectionne === 'csv'
-          ? String(response)
-          : JSON.stringify(raw?.data ?? response, null, 2);
-
-        const mimeType = this.formatSelectionne === 'csv' ? 'text/csv' : 'application/json';
-        const blob = new Blob([content], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `baobaoheath-export-${new Date().toISOString().split('T')[0]}.${this.formatSelectionne}`;
-        a.click();
-        URL.revokeObjectURL(url);
-
-        this.isExporting.set(false);
-        this.successMsg.set(this.i18n.t('ADMIN.EXPORT.SUCCESS_EXPORT'));
-        setTimeout(() => this.successMsg.set(''), 3000);
+        const data = (response as { data?: { contenu?: unknown } })?.data;
+        // DHIS2 : le jeu de valeurs seul, pret a importer. JSON : les lignes et leur bilan.
+        const contenu = this.formatSelectionne === 'dhis2' ? data?.contenu : data;
+        const blob = new Blob([JSON.stringify(contenu ?? null, null, 2)], { type: 'application/json' });
+        this.telecharger(blob, `export-agrege-${this.formatSelectionne}-${jour}.json`);
       },
-      error: (err) => {
-        this.isExporting.set(false);
-        this.errorMsg.set(err?.error?.error ?? err?.error?.message ?? err?.error?.error ?? this.i18n.t('ADMIN.EXPORT.ERR_EXPORT'));
-      }
+      error: erreur,
     });
+  }
+
+  private telecharger(blob: Blob, nom: string) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nom;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.isExporting.set(false);
+    this.successMsg.set(this.i18n.t('ADMIN.EXPORT.SUCCESS_EXPORT'));
+    setTimeout(() => this.successMsg.set(''), 3000);
   }
 }

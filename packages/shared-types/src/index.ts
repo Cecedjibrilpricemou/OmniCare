@@ -1212,8 +1212,19 @@ export interface ExportFilters {
   debut?: string;
   fin?: string;
   prefecture?: string;
-  page?: number;
-  limit?: number;
+}
+
+/**
+ * Une ligne de l'export : **un chiffre agrege**, jamais un patient
+ * (decision du 2026-11-22). Par mois (AAAAMM, la periode mensuelle de DHIS2)
+ * et par prefecture du patient.
+ */
+export interface LigneExportAgregee {
+  periode: string;
+  prefecture: string;
+  /** CONSULTATIONS, VACCINATIONS, REFERENCEMENTS ou DIAGNOSTIC:<code ou libelle>. */
+  indicateur: string;
+  valeur: number;
 }
 
 // ─── Analytics — vues renvoyees par l'API ─────────────────────────────────────
