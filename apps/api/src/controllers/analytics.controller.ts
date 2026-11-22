@@ -85,26 +85,33 @@ export async function exporterDonneesController(
   req: AuthRequest,
   res: Response
 ): Promise<void> {
+  // L'ecran envoie le format en minuscules et une periode (« 30j ») : le
+  // format n'etait jamais reconnu, la periode jamais lue, et l'ecran recevait
+  // toujours tout, en JSON.
+  const format = String(req.query.format ?? 'JSON').toUpperCase();
   const filters = {
-      format: (req.query.format as 'JSON' | 'CSV' | 'DHIS2') ?? 'JSON',
-      debut: req.query.debut as string | undefined,
+      format: (['JSON', 'CSV', 'DHIS2'].includes(format) ? format : 'JSON') as 'JSON' | 'CSV' | 'DHIS2',
+      debut: (req.query.debut as string | undefined) ?? debutDeLaPeriode(req.query.periode as string | undefined),
       fin: req.query.fin as string | undefined,
       prefecture: req.query.prefecture as string | undefined,
-      page: req.query.page ? parseInt(req.query.page as string) : undefined,
-      limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
     };
 
     const data = await analyticsService.exporterDonnees(filters);
 
     if (filters.format === 'CSV') {
       res.setHeader('Content-Type', 'text/csv');
-      res.setHeader(
-        'Content-Disposition',
-        'attachment; filename=baobaoheath-export.csv'
-      );
+      res.setHeader('Content-Disposition', 'attachment; filename=export-agrege.csv');
       res.status(200).send(data.contenu);
       return;
     }
 
     res.status(200).json({ success: true, data });
+}
+
+/** Le debut d'une periode choisie a l'ecran (7j, 30j, 3m), ou rien pour « tout ». */
+export function debutDeLaPeriode(periode: string | undefined, maintenant = new Date()): string | undefined {
+  const jours: Record<string, number> = { '7j': 7, '30j': 30, '3m': 91 };
+  const n = periode ? jours[periode] : undefined;
+  if (!n) return undefined;
+  return new Date(maintenant.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
 }
