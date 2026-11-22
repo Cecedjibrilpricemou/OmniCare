@@ -152,6 +152,13 @@ services:
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
+      # V2 (docs/V2-TROIS-ESPACES.md, docs/DEPLOIEMENT-V2.md) : par defaut la
+      # V1, l'application unique. **La bascule** : WEB_APPLI=omnicare-front et
+      # WEB_ESPACE=front dans Dokploy, puis redeployer. Le retour en arriere :
+      # retirer ces deux variables, puis redeployer.
+      args:
+        APPLI: ${WEB_APPLI:-baobaoheath-web}
+        ESPACE: ${WEB_ESPACE:-}
     restart: unless-stopped
     # Le seul point d'entree. Un terminal TLS doit se trouver devant : les
     # cookies `Secure` de la production exigent HTTPS. Avec Dokploy, c'est
@@ -164,6 +171,40 @@ services:
     # ne sert qu'a verifier depuis le serveur meme, ou par un tunnel SSH.
     ports:
       - '127.0.0.1:${WEB_PORT:-8080}:8080'
+    expose:
+      - '8080'
+    depends_on:
+      - api
+
+  # V2 : l'espace professionnel (pro.omnicare...) et le back-office
+  # (admin.omnicare...). Construits a chaque deploiement, ils ne sont
+  # joignables qu'une fois leur domaine declare dans Dokploy. Memes regles que
+  # `web` : publies sur 127.0.0.1 seulement, Traefik les joint par le reseau.
+  web-pro:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        APPLI: omnicare-pro
+        ESPACE: pro
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${WEB_PRO_PORT:-8081}:8080'
+    expose:
+      - '8080'
+    depends_on:
+      - api
+
+  web-admin:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        APPLI: omnicare-admin
+        ESPACE: admin
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${WEB_ADMIN_PORT:-8082}:8080'
     expose:
       - '8080'
     depends_on:

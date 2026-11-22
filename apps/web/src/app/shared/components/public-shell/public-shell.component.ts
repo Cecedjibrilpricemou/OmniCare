@@ -3,6 +3,7 @@
 // securite, professionnels, a propos) : navigation commune (PublicNav) et
 // pied de page dans le langage de la page d'accueil, contenu projete entre
 // les deux. Styles : styles/_public.scss.
+import { lienConnexionPro } from '../../../core/espace/lien-espace-pro';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -18,4 +19,6 @@ import { PlateformeService } from '../../services/plateforme.service';
 })
 export class PublicShellComponent {
   readonly plateforme = inject(PlateformeService);
+  /** Au front-office, la connexion des professionnels est dans leur espace (V2). */
+  readonly connexionPro = lienConnexionPro();
 }
