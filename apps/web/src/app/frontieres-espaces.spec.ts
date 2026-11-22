@@ -38,6 +38,9 @@ export const ESPACE_DES_ECRANS: Record<string, Espace> = {
   admin: 'admin',
   // La connexion existe dans chaque espace.
   auth: 'commun',
+  // Les ecrans de plus d'un espace : la relecture des acces d'urgence sert
+  // l'administration de la plateforme et le directeur d'etablissement.
+  commun: 'commun',
 };
 
 const SRC = join(process.cwd(), 'src');

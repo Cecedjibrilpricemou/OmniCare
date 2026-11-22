@@ -22,6 +22,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import type { BrisDeGlaceView } from '@baobaoheath/shared-types';
 import { BrisDeGlaceService } from '../../../core/services/bris-de-glace.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
@@ -40,6 +41,14 @@ const AVIS_MIN = 20;
   styleUrl: './bris-de-glace-revue.component.scss',
 })
 export class BrisDeGlaceRevueComponent implements OnInit {
+  /**
+   * L'etiquette de la page : le directeur relit les acces de son
+   * etablissement, l'administration ceux de toute la plateforme.
+   */
+  private readonly auth = inject(AuthService);
+  readonly etiquette = computed(() =>
+    this.auth.currentUser()?.role === 'ADMIN_STRUCTURE' ? 'ADMIN_STRUCTURE.ROLE' : 'ADMIN.ROLE');
+
   private service = inject(BrisDeGlaceService);
   private i18n = inject(I18nService);
 

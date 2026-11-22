@@ -78,6 +78,8 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
   }
 
   const equipe: EntreeNav[] = [{ labelKey: 'ADMIN_STRUCTURE.NAV_AGENTS', icon: 'pi-users', route: `${R}/agents` }];
+  // Relire les acces d'urgence pris par son personnel, dans son etablissement.
+  equipe.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ACCES_URGENCE', icon: 'pi-unlock', route: `${R}/acces-urgence` });
   if (type && TYPES_AVEC_SERVICES.includes(type)) {
     equipe.push({ labelKey: 'ADMIN_STRUCTURE.NAV_SERVICES', icon: 'pi-sitemap', route: `${R}/services` });
   }
