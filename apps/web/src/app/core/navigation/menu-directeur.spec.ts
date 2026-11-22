@@ -32,7 +32,7 @@ describe('le menu du directeur', () => {
     for (const attendu of [
       '/hopital/pilotage', '/hopital/admission', '/hopital/episodes', '/hopital/presences',
       '/hopital/laboratoire/demandes', '/hopital/laboratoire/plateau-technique',
-      '/hopital/agents', '/hopital/services', '/hopital/pharmacies', '/hopital/assurances',
+      '/hopital/agents', '/hopital/acces-urgence', '/hopital/services', '/hopital/pharmacies', '/hopital/assurances',
       '/hopital/identites', '/hopital/dossier', '/hopital/apparence',
     ]) expect(r).toContain(attendu);
   });
@@ -51,7 +51,7 @@ describe('le menu du directeur', () => {
   it('un laboratoire : ses ecrans, dans /laboratoire, sans accueil, ni identites, ni conseilles', () => {
     expect(titres('LABORATOIRE')).toEqual(['PILOTAGE', 'LABO', 'EQUIPE', 'ETABLISSEMENT']);
     const r = routes('LABORATOIRE');
-    for (const attendu of ['/laboratoire/pilotage', '/laboratoire/demandes', '/laboratoire/agents', '/laboratoire/dossier', '/laboratoire/apparence']) {
+    for (const attendu of ['/laboratoire/pilotage', '/laboratoire/demandes', '/laboratoire/agents', '/laboratoire/acces-urgence', '/laboratoire/dossier', '/laboratoire/apparence']) {
       expect(r).toContain(attendu);
     }
     expect(r.some((x) => x.startsWith('/hopital'))).toBe(false);

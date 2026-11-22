@@ -17,6 +17,9 @@ export const PAGES_DIRECTEUR: Routes = [
   // ancien, et remplacer un agrement renouvele.
   { path: 'dossier', ...DIRECTEUR, loadComponent: () => import('./dossier/dossier.component').then(m => m.AdminStructureDossierComponent) },
   { path: 'apparence', ...DIRECTEUR, loadComponent: () => import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent) },
+  // La relecture des acces d'urgence pris dans son etablissement, et eux
+  // seuls : l'API limite au sien ce qu'elle lui montre.
+  { path: 'acces-urgence', ...DIRECTEUR, loadComponent: () => import('../commun/bris-de-glace/bris-de-glace-revue.component').then(m => m.BrisDeGlaceRevueComponent) },
 ];
 
 /** Les pages d'un etablissement qui recoit des patients. */

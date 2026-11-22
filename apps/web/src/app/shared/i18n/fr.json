@@ -3182,6 +3182,7 @@
     "NAV_PLATEAU": "Plateau technique",
     "NAV_ANALYSES": "Demandes d'analyse",
     "NAV_AGENTS": "Mes Agents",
+    "NAV_ACCES_URGENCE": "Accès d'urgence",
     "NAV_PHARMACIES": "Pharmacies",
     "NAV_ASSURANCES": "Assurances",
     "NAV_LOAD_ERROR": "Navigation indisponible : vérifiez votre connexion.",

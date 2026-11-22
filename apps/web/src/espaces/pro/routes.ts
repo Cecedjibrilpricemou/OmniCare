@@ -5,11 +5,11 @@
 // Aucune page publique, aucune inscription, aucun ecran de patient ni
 // d'administration de la plateforme (docs/V2-TROIS-ESPACES.md, sections 3 et 4).
 //
-// **Les trois ecrans d'administration ouverts au directeur en V1**
-// (statistiques, export DHIS2, acces d'urgence) ne sont pas repris ici : son
-// menu n'y menait pas, et l'API ne limite pas encore a son etablissement ce
-// qu'ils montrent - les acces d'urgence de toute la plateforme, noms des
-// patients compris. Ils viendront une fois ce perimetre corrige cote API.
+// **Les ecrans d'administration ouverts au directeur en V1** : la relecture
+// des acces d'urgence est dans son espace (`{espace}/acces-urgence`, menu
+// Equipe), l'API la limitant a son etablissement. Les statistiques et
+// l'export restent a l'administration de la plateforme (decision du
+// 2026-11-22) : ils portent sur tout le pays.
 //
 // Chaque route garde les roles qu'elle a en V1. La garde d'espace passe
 // d'abord : un patient ou un administrateur de la plateforme est deconnecte

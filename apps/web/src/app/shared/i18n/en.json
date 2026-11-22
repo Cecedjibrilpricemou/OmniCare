@@ -3182,6 +3182,7 @@
     "NAV_PLATEAU": "Test catalogue",
     "NAV_ANALYSES": "Test requests",
     "NAV_AGENTS": "My Agents",
+    "NAV_ACCES_URGENCE": "Emergency access",
     "NAV_PHARMACIES": "Pharmacies",
     "NAV_ASSURANCES": "Insurance",
     "NAV_LOAD_ERROR": "Navigation unavailable: check your connection.",

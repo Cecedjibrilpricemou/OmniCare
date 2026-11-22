@@ -146,7 +146,7 @@ export const ADMIN_ROUTES: Routes = [
         canActivate: [roleGuard],
         data: { roles: ['ADMIN_STRUCTURE', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },
         loadComponent: () =>
-          import('./bris-de-glace/bris-de-glace-revue.component').then(m => m.BrisDeGlaceRevueComponent)
+          import('../commun/bris-de-glace/bris-de-glace-revue.component').then(m => m.BrisDeGlaceRevueComponent)
       },
       {
         path: 'settings',
