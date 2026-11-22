@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import type {
   EtatCatalogueView, RapportImportView,
+  AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
   AnomalieView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuspensionView,
   TypeDemandeRgpd,
@@ -326,6 +327,20 @@ export class AdminService {
 
   modifierMessageContact(id: string, dto: ModifierMessageContactDto): Observable<ApiResponse<MessageContactView>> {
     return this.api.patch<ApiResponse<MessageContactView>>(`/contact/messages/${encodeURIComponent(id)}`, dto);
+  }
+
+  /** Les demandes d'ajout au catalogue venues des pharmacies. */
+  demandesProduit(statut: StatutDemandeProduit): Observable<ApiResponse<DemandeProduitView[]>> {
+    return this.api.get<ApiResponse<DemandeProduitView[]>>('/demandes-produits', { statut });
+  }
+
+  /** Ajoute le produit au catalogue national, ou rattache la demande a un produit deja la. */
+  accepterDemandeProduit(id: string, dto: AccepterDemandeProduitDto): Observable<ApiResponse<DemandeProduitView>> {
+    return this.api.post<ApiResponse<DemandeProduitView>>(`/demandes-produits/${encodeURIComponent(id)}/accepter`, dto);
+  }
+
+  refuserDemandeProduit(id: string, motif: string): Observable<ApiResponse<DemandeProduitView>> {
+    return this.api.post<ApiResponse<DemandeProduitView>>(`/demandes-produits/${encodeURIComponent(id)}/refuser`, { motif });
   }
 
   /** L'etat du catalogue national des medicaments. */

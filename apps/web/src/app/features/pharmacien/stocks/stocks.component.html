@@ -99,6 +99,11 @@
         }
       </div>
       <p class="bb-ph-stocks__catalogue-aide">{{ 'PHARMACIEN.STOCKS.CATALOGUE_LOCAL_AIDE' | translate }}</p>
+      <p class="bb-ph-stocks__catalogue-aide">
+        <a routerLink="/pharmacien/demandes-produits" class="bb-ph-stocks__lien-demande">
+          <i class="pi pi-plus-circle" aria-hidden="true"></i> {{ 'PHARMACIEN.DEMANDES_PRODUIT.LIEN_STOCKS' | translate }}
+        </a>
+      </p>
 
       @if (showProduitForm()) {
         <div class="bb-ph-stocks__form-grid">

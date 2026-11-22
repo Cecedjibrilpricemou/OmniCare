@@ -44,6 +44,7 @@ import geographieRoutes from './routes/geographie.routes';
 import journalRoutes from './routes/journal.routes';
 import envoisRoutes from './routes/envois.routes';
 import contactRoutes from './routes/contact.routes';
+import demandeProduitRoutes from './routes/demande-produit.routes';
 import rechercheRoutes from './routes/recherche.routes';
 import compteRoutes from './routes/compte.routes';
 import rgpdRoutes from './routes/rgpd.routes';
@@ -342,6 +343,7 @@ app.use('/api/v1/envois', envoisRoutes);
 // Le limiteur serre ne couvre que l'envoi public, pas la lecture par l'admin.
 app.post('/api/v1/contact', contactLimiter);
 app.use('/api/v1/contact', contactRoutes);
+app.use('/api/v1/demandes-produits', demandeProduitRoutes);
 app.use('/api/v1/comptes', compteRoutes);
 app.use('/api/v1/demandes-rgpd', rgpdRoutes);
 // Le limiteur serre ne couvre que le depot public, poste sur ce chemin exact.

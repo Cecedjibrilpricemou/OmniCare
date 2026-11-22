@@ -145,7 +145,9 @@ export type TypeNotification =
   | 'COURSE_SANS_MOTARD'
   | 'IDENTITE_DEMANDE_TRAITEE'
   | 'ACCES_DOSSIER_DEMANDE'
-  | 'ACCES_DOSSIER_ACCORDE';
+  | 'ACCES_DOSSIER_ACCORDE'
+  | 'DEMANDE_PRODUIT'
+  | 'DEMANDE_PRODUIT_TRAITEE';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -5316,4 +5318,80 @@ export interface EtatCatalogueView {
   avecAmm: number;
   essentiels: number;
   reglementes: number;
+}
+
+// ── Les demandes d'ajout au catalogue national ───────────────────────
+
+export type StatutDemandeProduit = 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE';
+
+/** Ce que la pharmacie decrit du medicament qui manque au catalogue. */
+export interface CreerDemandeProduitDto {
+  libelle: string;
+  dci: string;
+  forme: string;
+  dosage: string;
+  nomCommercial?: string;
+  numeroAmm?: string;
+  laboratoire?: string;
+  commentaire?: string;
+}
+
+/** Un produit du catalogue qui ressemble a la demande : un doublon possible. */
+export interface SuggestionProduitView {
+  id: string;
+  libelle: string;
+  dci: string | null;
+  forme: string | null;
+  dosage: string | null;
+  numeroAmm: string | null;
+  /** De 0 a 1. */
+  ressemblance: number;
+  /** Le meme numero d'AMM : c'est le meme produit. */
+  memeAmm: boolean;
+}
+
+export interface DemandeProduitView {
+  id: string;
+  numero: string;
+  libelle: string;
+  dci: string;
+  forme: string;
+  dosage: string;
+  nomCommercial: string | null;
+  numeroAmm: string | null;
+  laboratoire: string | null;
+  commentaire: string | null;
+  statut: StatutDemandeProduit;
+  motifRefus: string | null;
+  creeLe: string;
+  traiteLe: string | null;
+  /** Le produit du catalogue auquel la demande a abouti. */
+  medicament: { id: string; libelle: string } | null;
+  /** Pour le super admin : qui demande. */
+  structure?: { id: string; nom: string };
+  demandeur?: { prenom: string; nom: string };
+  /** Pour le super admin : les produits deja au catalogue qui y ressemblent. */
+  suggestions?: SuggestionProduitView[];
+}
+
+/**
+ * Accepter une demande : soit le medicament entre au catalogue (champs
+ * corriges au besoin), soit la demande est rattachee a un produit deja la.
+ */
+export interface AccepterDemandeProduitDto {
+  idMedicamentExistant?: string;
+  libelle?: string;
+  dci?: string;
+  forme?: string;
+  dosage?: string;
+  nomCommercial?: string;
+  numeroAmm?: string;
+  classeTherapeutique?: string;
+  prixUnitaireGnf?: number;
+  listeEssentielle?: boolean;
+  estReglemente?: boolean;
+}
+
+export interface RefuserDemandeProduitDto {
+  motif: string;
 }

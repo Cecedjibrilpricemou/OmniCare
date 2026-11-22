@@ -1,0 +1,180 @@
+<div class="bb-dp-admin">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-plus-circle" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN.DEMANDES_PRODUIT.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.DEMANDES_PRODUIT.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  <div class="dpa-filtres" role="tablist">
+    @for (f of filtres; track f) {
+      <button type="button" role="tab" class="dpa-filtre" [class.dpa-filtre--actif]="filtre() === f"
+              [attr.aria-selected]="filtre() === f" (click)="choisirFiltre(f)">
+        {{ 'ADMIN.DEMANDES_PRODUIT.FILTRE_' + f | translate }}
+        @if (f === 'EN_ATTENTE' && filtre() === f && demandes().length > 0) {
+          <span class="dpa-filtre__nombre">{{ demandes().length }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  @if (erreur()) {
+    <div class="dpa-erreur" role="alert">
+      <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+      <span>{{ erreur() }}</span>
+    </div>
+  }
+
+  <div class="dpa-grille">
+    <mat-card class="dpa-liste">
+      @if (chargement()) {
+        <div class="bb-empty" role="status">
+          <mat-spinner diameter="28"></mat-spinner>
+          <p>{{ 'COMMON.LOADING' | translate }}</p>
+        </div>
+      } @else if (demandes().length === 0) {
+        <div class="bb-empty">
+          <mat-icon fontSet="pi" fontIcon="pi-inbox" aria-hidden="true"></mat-icon>
+          <p>{{ 'ADMIN.DEMANDES_PRODUIT.VIDE' | translate }}</p>
+        </div>
+      } @else {
+        <ul>
+          @for (d of demandes(); track d.id) {
+            <li>
+              <button type="button" class="dpa-item" [class.dpa-item--ouvert]="ouverte()?.id === d.id" (click)="ouvrir(d)">
+                <span class="dpa-item__tete">
+                  <span class="dpa-item__nom">{{ d.libelle }}</span>
+                  <span class="dpa-item__date">{{ d.creeLe | date:'short' }}</span>
+                </span>
+                <span class="dpa-item__extrait">{{ d.structure?.nom }} · {{ d.numero }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </mat-card>
+
+    <mat-card class="dpa-detail">
+      @if (ouverte(); as d) {
+        <div class="dpa-detail__tete">
+          <h2>{{ d.libelle }}</h2>
+          <p class="dpa-detail__de">
+            <strong>{{ d.structure?.nom }}</strong>
+            @if (d.demandeur) { · {{ d.demandeur.prenom }} {{ d.demandeur.nom }} }
+          </p>
+          <p class="dpa-detail__date">{{ d.numero }} · {{ d.creeLe | date:'medium' }}</p>
+        </div>
+
+        <dl class="dpa-fiche">
+          <dt>{{ 'PHARMACIEN.DEMANDES_PRODUIT.DCI' | translate }}</dt><dd>{{ d.dci }}</dd>
+          <dt>{{ 'PHARMACIEN.DEMANDES_PRODUIT.FORME' | translate }}</dt><dd>{{ d.forme }}</dd>
+          <dt>{{ 'PHARMACIEN.DEMANDES_PRODUIT.DOSAGE' | translate }}</dt><dd>{{ d.dosage }}</dd>
+          @if (d.nomCommercial) { <dt>{{ 'PHARMACIEN.DEMANDES_PRODUIT.NOM_COMMERCIAL' | translate }}</dt><dd>{{ d.nomCommercial }}</dd> }
+          @if (d.numeroAmm) { <dt>{{ 'PHARMACIEN.DEMANDES_PRODUIT.AMM' | translate }}</dt><dd>{{ d.numeroAmm }}</dd> }
+          @if (d.laboratoire) { <dt>{{ 'PHARMACIEN.DEMANDES_PRODUIT.LABORATOIRE' | translate }}</dt><dd>{{ d.laboratoire }}</dd> }
+          @if (d.commentaire) { <dt>{{ 'PHARMACIEN.DEMANDES_PRODUIT.COMMENTAIRE' | translate }}</dt><dd class="dpa-fiche__texte">{{ d.commentaire }}</dd> }
+        </dl>
+
+        @if (d.statut === 'ACCEPTEE') {
+          <p class="dpa-decision">{{ 'ADMIN.DEMANDES_PRODUIT.DECISION_ACCEPTEE' | translate: { libelle: d.medicament?.libelle ?? '' } }}
+            @if (d.traiteLe) { · {{ d.traiteLe | date:'short' }} }</p>
+        } @else if (d.statut === 'REFUSEE') {
+          <p class="dpa-decision dpa-decision--refus">{{ 'PHARMACIEN.DEMANDES_PRODUIT.MOTIF' | translate: { motif: d.motifRefus ?? '' } }}
+            @if (d.traiteLe) { · {{ d.traiteLe | date:'short' }} }</p>
+        } @else {
+          <section class="dpa-bloc">
+            <h3>{{ 'ADMIN.DEMANDES_PRODUIT.DEJA_LA' | translate }}</h3>
+            @if (!d.suggestions?.length) {
+              <p class="dpa-aide">{{ 'ADMIN.DEMANDES_PRODUIT.AUCUNE_SUGGESTION' | translate }}</p>
+            } @else {
+              <p class="dpa-aide">{{ 'ADMIN.DEMANDES_PRODUIT.AIDE_SUGGESTIONS' | translate }}</p>
+              <ul class="dpa-suggestions">
+                @for (s of d.suggestions; track s.id) {
+                  <li class="dpa-suggestion" [class.dpa-suggestion--amm]="s.memeAmm">
+                    <span class="dpa-suggestion__texte">
+                      <strong>{{ s.libelle }}</strong>
+                      <span>{{ s.dci }} · {{ s.forme }} · {{ s.dosage }}@if (s.numeroAmm) { · {{ s.numeroAmm }} }</span>
+                      @if (s.memeAmm) { <span class="dpa-suggestion__amm">{{ 'ADMIN.DEMANDES_PRODUIT.MEME_AMM' | translate }}</span> }
+                    </span>
+                    <button mat-stroked-button type="button" class="dpa-rattacher" [disabled]="enCours()" (click)="rattacher(s)">
+                      {{ 'ADMIN.DEMANDES_PRODUIT.RATTACHER' | translate }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          @if (fiche; as f) {
+            <section class="dpa-bloc">
+              <h3>{{ 'ADMIN.DEMANDES_PRODUIT.AJOUTER_TITRE' | translate }}</h3>
+              <p class="dpa-aide">{{ 'ADMIN.DEMANDES_PRODUIT.AIDE_AJOUT' | translate }}</p>
+              <div class="dpa-form">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dpa-form__large">
+                  <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.LIBELLE' | translate }}</mat-label>
+                  <input matInput name="libelle" maxlength="160" [(ngModel)]="f.libelle" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.DCI' | translate }}</mat-label>
+                  <input matInput name="dci" maxlength="160" [(ngModel)]="f.dci" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.FORME' | translate }}</mat-label>
+                  <input matInput name="forme" maxlength="80" [(ngModel)]="f.forme" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.DOSAGE' | translate }}</mat-label>
+                  <input matInput name="dosage" maxlength="80" [(ngModel)]="f.dosage" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.NOM_COMMERCIAL' | translate }}</mat-label>
+                  <input matInput name="nomCommercial" maxlength="160" [(ngModel)]="f.nomCommercial" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'PHARMACIEN.DEMANDES_PRODUIT.AMM' | translate }}</mat-label>
+                  <input matInput name="numeroAmm" maxlength="60" [(ngModel)]="f.numeroAmm" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'ADMIN.DEMANDES_PRODUIT.CLASSE' | translate }}</mat-label>
+                  <input matInput name="classeTherapeutique" maxlength="120" [(ngModel)]="f.classeTherapeutique" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'ADMIN.DEMANDES_PRODUIT.PRIX' | translate }}</mat-label>
+                  <input matInput name="prixUnitaireGnf" type="number" min="0" step="1" [(ngModel)]="f.prixUnitaireGnf" />
+                </mat-form-field>
+                <label class="dpa-case"><input type="checkbox" name="listeEssentielle" [(ngModel)]="f.listeEssentielle" /> {{ 'ADMIN.DEMANDES_PRODUIT.ESSENTIEL' | translate }}</label>
+                <label class="dpa-case"><input type="checkbox" name="estReglemente" [(ngModel)]="f.estReglemente" /> {{ 'ADMIN.DEMANDES_PRODUIT.REGLEMENTE' | translate }}</label>
+              </div>
+              <div class="dpa-actions">
+                <button mat-flat-button color="primary" type="button" class="dpa-ajouter" [disabled]="!peutAjouter()" (click)="ajouterAuCatalogue()">
+                  @if (enCours()) { <mat-spinner diameter="16"></mat-spinner> }
+                  {{ 'ADMIN.DEMANDES_PRODUIT.AJOUTER' | translate }}
+                </button>
+              </div>
+            </section>
+          }
+
+          <section class="dpa-bloc">
+            <h3>{{ 'ADMIN.DEMANDES_PRODUIT.REFUSER_TITRE' | translate }}</h3>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dpa-motif">
+              <mat-label>{{ 'ADMIN.DEMANDES_PRODUIT.MOTIF_LABEL' | translate }}</mat-label>
+              <textarea matInput name="motif" rows="2" maxlength="1000" [(ngModel)]="motif"></textarea>
+            </mat-form-field>
+            <div class="dpa-actions">
+              <button mat-stroked-button type="button" class="dpa-refuser" [disabled]="!peutRefuser()" (click)="refuser()">
+                {{ 'ADMIN.DEMANDES_PRODUIT.REFUSER' | translate }}
+              </button>
+            </div>
+          </section>
+        }
+      } @else {
+        <div class="bb-empty">
+          <mat-icon fontSet="pi" fontIcon="pi-plus-circle" aria-hidden="true"></mat-icon>
+          <p>{{ 'ADMIN.DEMANDES_PRODUIT.CHOISIR' | translate }}</p>
+        </div>
+      }
+    </mat-card>
+  </div>
+</div>

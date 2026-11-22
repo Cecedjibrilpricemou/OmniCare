@@ -1670,6 +1670,43 @@ export const modifierPreferencesNotificationSchema = z.object({
   langue: z.enum(['fr', 'en']).optional(),
 }).strict().refine((d) => Object.keys(d).length > 0, { message: 'Rien a modifier' });
 
+// ── Les demandes d'ajout au catalogue national ───────────────────────
+const texteProduit = (max: number) => z.string().trim().min(1).max(max);
+const texteFacultatif = (max: number) => z.string().trim().max(max).optional();
+
+export const creerDemandeProduitSchema = z.object({
+  libelle: texteProduit(160),
+  dci: texteProduit(160),
+  forme: texteProduit(80),
+  dosage: texteProduit(80),
+  nomCommercial: texteFacultatif(160),
+  numeroAmm: texteFacultatif(60),
+  laboratoire: texteFacultatif(160),
+  commentaire: texteFacultatif(1000),
+}).strict();
+
+export const accepterDemandeProduitSchema = z.object({
+  idMedicamentExistant: id.optional(),
+  libelle: texteProduit(160).optional(),
+  dci: texteProduit(160).optional(),
+  forme: texteProduit(80).optional(),
+  dosage: texteProduit(80).optional(),
+  nomCommercial: texteFacultatif(160),
+  numeroAmm: texteFacultatif(60),
+  classeTherapeutique: texteFacultatif(120),
+  prixUnitaireGnf: nonNegativeInt.max(2_000_000_000).optional(),
+  listeEssentielle: z.boolean().optional(),
+  estReglemente: z.boolean().optional(),
+}).strict();
+
+export const refuserDemandeProduitSchema = z.object({
+  motif: z.string().trim().min(5).max(1000),
+}).strict();
+
+export const filtreDemandesProduitSchema = z.object({
+  statut: z.enum(['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE']).optional(),
+}).strict();
+
 export const importerReferentielSchema = z.object({
   contenu: z.string().min(1).max(2_000_000),
   simulation: z.boolean().optional(),

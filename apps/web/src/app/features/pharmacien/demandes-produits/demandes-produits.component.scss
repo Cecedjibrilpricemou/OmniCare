@@ -1,0 +1,73 @@
+// Demandes d'ajout au catalogue - meme vocabulaire visuel que le catalogue
+// national du super admin.
+:host {
+  display: block;
+  --dp-accent: var(--bb-primary);
+}
+
+:host-context([data-theme="dark"]) {
+  --dp-accent: var(--bb-bright);
+}
+
+.dp-carte {
+  margin-bottom: 1rem;
+  padding: 1rem 1.15rem 1.15rem;
+
+  h2 {
+    margin: 0 0 0.4rem; font-size: 1rem;
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--bb-font-display); font-weight: 800; letter-spacing: -.2px;
+    &::before { content: ''; width: 4px; height: 18px; border-radius: 4px; background: var(--dp-accent); flex-shrink: 0; }
+  }
+}
+
+.dp-aide { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--bb-text-muted); line-height: 1.5; }
+
+.dp-erreur { margin: 0; font-size: 0.8125rem; color: var(--bb-danger); }
+
+.dp-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem 1rem;
+
+  &__large { grid-column: 1 / -1; }
+}
+
+.dp-actions {
+  display: flex;
+  justify-content: flex-end;
+  mat-spinner { display: inline-block; margin-right: 6px; }
+}
+
+.dp-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dp-demande {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0.7rem 0;
+
+  & + & { border-top: 1px solid var(--bb-border-light); }
+
+  &__tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  &__nom { font-weight: 700; color: var(--bb-text-primary); }
+  &__detail { font-size: 0.8125rem; color: var(--bb-text-muted); }
+  &__reponse { font-size: 0.8125rem; color: var(--dp-accent); }
+  &__reponse--refus { color: var(--bb-danger); }
+}
+
+.dp-statut {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--bb-surface-1);
+  color: var(--bb-text-secondary);
+
+  &[data-statut="ACCEPTEE"] { color: var(--dp-accent); background: color-mix(in srgb, var(--dp-accent) 12%, transparent); }
+  &[data-statut="REFUSEE"] { color: var(--bb-danger); background: color-mix(in srgb, var(--bb-danger) 10%, transparent); }
+}

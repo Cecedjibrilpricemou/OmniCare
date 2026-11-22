@@ -32,6 +32,8 @@ import type {
   AjusterLotStockDto,
   AjustementLotStockView,
   MouvementStockView,
+  CreerDemandeProduitDto,
+  DemandeProduitView,
 } from '@baobaoheath/shared-types';
 
 @Injectable({ providedIn: 'root' })
@@ -98,6 +100,15 @@ export class PharmacienService {
    * methode annoncait `PharmacieStock[]` jusqu'au 2026-09-30, et tout
    * appelant qui lisait `m.medicament` recevait `undefined` sans erreur.
    */
+  /** Demander l'ajout d'un medicament absent du catalogue national ; le super admin decide. */
+  demanderAjoutProduit(dto: CreerDemandeProduitDto): Observable<ApiResponse<DemandeProduitView>> {
+    return this.api.post<ApiResponse<DemandeProduitView>>('/demandes-produits', dto);
+  }
+
+  mesDemandesProduit(): Observable<ApiResponse<DemandeProduitView[]>> {
+    return this.api.get<ApiResponse<DemandeProduitView[]>>('/demandes-produits/miennes');
+  }
+
   getMedicaments(): Observable<ApiResponse<MedicamentInfo[]>> {
     return this.api.get<ApiResponse<MedicamentInfo[]>>('/pharmacien/medicaments');
   }
