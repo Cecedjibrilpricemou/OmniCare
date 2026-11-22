@@ -12,7 +12,7 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'analytics',
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN_STRUCTURE', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },
+        data: { roles: ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },
         loadComponent: () =>
           import('./analytics/analytics.component').then(m => m.AnalyticsComponent)
       },
@@ -34,7 +34,7 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'export',
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN_STRUCTURE', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },
+        data: { roles: ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },
         loadComponent: () =>
           import('./export/export.component').then(m => m.ExportComponent)
       },
