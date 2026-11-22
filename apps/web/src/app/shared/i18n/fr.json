@@ -4367,6 +4367,7 @@
     }
   },
   "PUBLIC": {
+    "ESPACE_PRO": "Espace professionnel",
     "NAV_PROS": "Professionnels",
     "NAV_SECURITY": "Sécurité",
     "MENU_OPEN": "Ouvrir le menu",

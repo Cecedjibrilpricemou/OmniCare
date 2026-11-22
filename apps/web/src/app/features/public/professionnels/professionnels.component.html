@@ -6,7 +6,11 @@
     <h1 class="pub-hero__title">{{ 'PUBLIC.PROS.TITLE_A' | translate }} <span class="pub-hero__accent">{{ 'PUBLIC.PROS.TITLE_B' | translate }}</span></h1>
     <p class="pub-hero__lead">{{ 'PUBLIC.PROS.LEAD' | translate: params() }}</p>
     <div class="pub-hero__actions">
-      <a routerLink="/auth/login" class="pub-btn pub-btn--primary pub-btn--lg"><i class="pi pi-sign-in" aria-hidden="true"></i> {{ 'PUBLIC.PROS.CTA_LOGIN' | translate }}</a>
+      @if (connexionPro) {
+        <a [href]="connexionPro" class="pub-btn pub-btn--primary pub-btn--lg"><i class="pi pi-sign-in" aria-hidden="true"></i> {{ 'PUBLIC.PROS.CTA_LOGIN' | translate }}</a>
+      } @else {
+        <a routerLink="/auth/login" class="pub-btn pub-btn--primary pub-btn--lg"><i class="pi pi-sign-in" aria-hidden="true"></i> {{ 'PUBLIC.PROS.CTA_LOGIN' | translate }}</a>
+      }
       @if (plateforme.emailContact()) {
         <a [href]="'mailto:' + plateforme.emailContact()" class="pub-btn pub-btn--ghost pub-btn--lg"><i class="pi pi-building" aria-hidden="true"></i> {{ 'PUBLIC.PROS.CTA_JOIN' | translate }}</a>
       }
@@ -49,7 +53,11 @@
       </div>
       <div class="pub-panel__actions">
         <a routerLink="/securite" class="pub-btn pub-btn--white"><i class="pi pi-shield" aria-hidden="true"></i> {{ 'PUBLIC.LINK_SECURITY' | translate }}</a>
-        <a routerLink="/auth/login" class="pub-btn pub-btn--ghost-white">{{ 'PUBLIC.PROS.CTA_LOGIN' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+        @if (connexionPro) {
+          <a [href]="connexionPro" class="pub-btn pub-btn--ghost-white">{{ 'PUBLIC.PROS.CTA_LOGIN' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+        } @else {
+          <a routerLink="/auth/login" class="pub-btn pub-btn--ghost-white">{{ 'PUBLIC.PROS.CTA_LOGIN' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+        }
       </div>
     </div>
   </section>

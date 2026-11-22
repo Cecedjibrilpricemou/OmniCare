@@ -32,6 +32,9 @@
         <div class="pub-footer__col-title">{{ 'LANDING.FOOTER_ACCOUNT' | translate }}</div>
         <a routerLink="/auth/login" class="pub-footer__link">{{ 'LANDING.NAV_LOGIN' | translate }}</a>
         <a routerLink="/auth/register" class="pub-footer__link">{{ 'LANDING.NAV_REGISTER' | translate }}</a>
+        @if (connexionPro) {
+          <a [href]="connexionPro" class="pub-footer__link">{{ 'PUBLIC.ESPACE_PRO' | translate }}</a>
+        }
       </div>
 
       <div class="pub-footer__col">

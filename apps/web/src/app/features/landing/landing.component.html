@@ -180,6 +180,9 @@
         <div class="lfooter__col-title">{{ 'LANDING.FOOTER_ACCOUNT' | translate }}</div>
         <a routerLink="/auth/login" class="lfooter__link">{{ 'LANDING.NAV_LOGIN' | translate }}</a>
         <a routerLink="/auth/register" class="lfooter__link">{{ 'LANDING.NAV_REGISTER' | translate }}</a>
+        @if (connexionPro) {
+          <a [href]="connexionPro" class="lfooter__link">{{ 'PUBLIC.ESPACE_PRO' | translate }}</a>
+        }
       </div>
 
       <div class="lfooter__col">
