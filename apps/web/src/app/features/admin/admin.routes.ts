@@ -114,6 +114,15 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./envois/envois.component').then(m => m.EnvoisComponent)
       },
+      // Le catalogue national des medicaments, charge depuis le registre
+      // officiel : l'administration nationale et le super admin, comme l'API.
+      {
+        path: 'catalogue',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./catalogue/catalogue.component').then(m => m.CatalogueNationalComponent)
+      },
       // M1 : le referentiel geographique vaut pour toute l'installation ;
       // l'API ne l'ouvre en ecriture qu'a l'administration nationale.
       {

@@ -1,0 +1,131 @@
+// Catalogue national - meme vocabulaire visuel que le registre des envois.
+:host {
+  display: block;
+  --cat-accent: var(--bb-primary);
+}
+
+:host-context([data-theme="dark"]) {
+  --cat-accent: var(--bb-bright);
+}
+
+.cat-etat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  &__case {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--bb-radius-sm);
+    border: 1px solid var(--bb-border-light);
+    background: var(--bb-surface-1);
+    font-size: 0.8125rem;
+    color: var(--bb-text-secondary);
+  }
+
+  &__nombre { font-family: var(--bb-font-display); font-size: 1.15rem; font-weight: 800; color: var(--cat-accent); }
+}
+
+.cat-carte {
+  margin-bottom: 1rem;
+  padding: 1rem 1.15rem 1.15rem;
+
+  h2 {
+    margin: 0 0 0.4rem; font-size: 1rem;
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--bb-font-display); font-weight: 800; letter-spacing: -.2px;
+    &::before { content: ''; width: 4px; height: 18px; border-radius: 4px; background: var(--cat-accent); flex-shrink: 0; }
+  }
+
+  &--fait { border-left: 3px solid var(--cat-accent); }
+}
+
+.cat-aide { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--bb-text-muted); line-height: 1.5; }
+
+.cat-fichier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+
+  &__bouton {
+    position: relative; display: inline-flex; align-items: center; gap: 8px;
+    padding: 0.55rem 1.1rem; border-radius: var(--bb-radius-pill);
+    background: var(--cat-accent); color: #fff; font-weight: 700; font-size: 0.8125rem; cursor: pointer;
+    input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+    &:focus-within { box-shadow: var(--bb-focus-ring); }
+    &--occupe { opacity: .7; cursor: progress; }
+  }
+
+  &__nom { font-size: 0.8125rem; color: var(--bb-text-secondary); }
+}
+
+.cat-erreur { margin: 0.75rem 0 0; font-size: 0.8125rem; color: var(--bb-danger); }
+
+.cat-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.cat-colonne {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__champ { font-size: 12px; font-weight: 600; color: var(--bb-text-secondary); }
+
+  select {
+    min-height: 38px;
+    padding: 0 8px;
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius-sm);
+    background: var(--bb-surface-card);
+    color: var(--bb-text-primary);
+    font: inherit;
+    font-size: 13px;
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &--manque select { border-color: var(--bb-danger); }
+}
+
+.cat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+
+  .cat-aide { flex: 1 1 300px; margin: 0; }
+  mat-spinner { display: inline-block; margin-right: 6px; }
+}
+
+.cat-bilan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+
+  span { padding: 3px 10px; border-radius: 999px; background: var(--bb-surface-1); }
+  &__ok { color: var(--cat-accent); }
+  &__refus { color: var(--bb-danger); }
+}
+
+.cat-table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; margin-bottom: 0.9rem; }
+
+.cat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--bb-border-light); vertical-align: top; }
+  th { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bb-text-muted); position: sticky; top: 0; background: var(--bb-surface-card); }
+  &__motif { color: var(--bb-danger); }
+}

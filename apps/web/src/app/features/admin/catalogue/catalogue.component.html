@@ -1,0 +1,107 @@
+<div class="bb-catalogue">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-book" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN.CATALOGUE.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.CATALOGUE.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  @if (etat(); as e) {
+    <div class="cat-etat">
+      <div class="cat-etat__case"><span class="cat-etat__nombre">{{ e.medicaments }}</span><span>{{ 'ADMIN.CATALOGUE.ETAT_MEDICAMENTS' | translate }}</span></div>
+      <div class="cat-etat__case"><span class="cat-etat__nombre">{{ e.avecAmm }}</span><span>{{ 'ADMIN.CATALOGUE.ETAT_AMM' | translate }}</span></div>
+      <div class="cat-etat__case"><span class="cat-etat__nombre">{{ e.essentiels }}</span><span>{{ 'ADMIN.CATALOGUE.ETAT_ESSENTIELS' | translate }}</span></div>
+      <div class="cat-etat__case"><span class="cat-etat__nombre">{{ e.reglementes }}</span><span>{{ 'ADMIN.CATALOGUE.ETAT_REGLEMENTES' | translate }}</span></div>
+      <div class="cat-etat__case"><span class="cat-etat__nombre">{{ e.nationaux - e.medicaments }}</span><span>{{ 'ADMIN.CATALOGUE.ETAT_AUTRES' | translate }}</span></div>
+    </div>
+  }
+
+  <mat-card class="cat-carte">
+    <h2>{{ 'ADMIN.CATALOGUE.ETAPE_FICHIER' | translate }}</h2>
+    <p class="cat-aide">{{ 'ADMIN.CATALOGUE.AIDE_FICHIER' | translate }}</p>
+    <div class="cat-fichier">
+      <label class="cat-fichier__bouton" [class.cat-fichier__bouton--occupe]="lecture()">
+        <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+               [disabled]="lecture() || enCours()" (change)="choisirFichier($event)" />
+        <i [class]="lecture() ? 'pi pi-spinner pi-spin' : 'pi pi-upload'" aria-hidden="true"></i>
+        {{ 'ADMIN.CATALOGUE.CHOISIR' | translate }}
+      </label>
+      @if (nomFichier()) {
+        <span class="cat-fichier__nom">
+          {{ nomFichier() }} · {{ 'ADMIN.CATALOGUE.LIGNES_LUES' | translate: { n: nombreLignes(), entete: indexEntete() + 1 } }}
+        </span>
+      }
+    </div>
+    @if (erreurFichier()) {
+      <p class="cat-erreur" role="alert">{{ erreurFichier() }}</p>
+    }
+  </mat-card>
+
+  @if (correspondance(); as corr) {
+    <mat-card class="cat-carte">
+      <h2>{{ 'ADMIN.CATALOGUE.ETAPE_COLONNES' | translate }}</h2>
+      <p class="cat-aide">{{ 'ADMIN.CATALOGUE.AIDE_COLONNES' | translate }}</p>
+      <div class="cat-colonnes">
+        @for (champ of champs; track champ) {
+          <label class="cat-colonne" [class.cat-colonne--manque]="champ === obligatoire && corr[champ] < 0">
+            <span class="cat-colonne__champ">
+              {{ 'ADMIN.CATALOGUE.CHAMP_' + champ | translate }}@if (champ === obligatoire) { * }
+            </span>
+            <select [attr.data-champ]="champ" [ngModel]="corr[champ]" (ngModelChange)="choisirColonne(champ, $event)">
+              <option [ngValue]="-1">{{ 'ADMIN.CATALOGUE.AUCUNE_COLONNE' | translate }}</option>
+              @for (entete of entetes(); track $index) {
+                <option [ngValue]="$index">{{ entete || ('ADMIN.CATALOGUE.COLONNE_SANS_NOM' | translate: { n: $index + 1 }) }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+      <p class="cat-aide">{{ 'ADMIN.CATALOGUE.AIDE_REGLES' | translate }}</p>
+      <div class="cat-actions">
+        <button mat-stroked-button type="button" (click)="recommencer()" [disabled]="enCours()">{{ 'ADMIN.CATALOGUE.RECOMMENCER' | translate }}</button>
+        <button mat-flat-button color="primary" type="button" class="cat-verifier" (click)="verifier()" [disabled]="!peutVerifier()">
+          @if (enCours()) { <mat-spinner diameter="16"></mat-spinner> }
+          {{ 'ADMIN.CATALOGUE.VERIFIER' | translate }}
+        </button>
+      </div>
+    </mat-card>
+  }
+
+  @if (rapport(); as r) {
+    <mat-card class="cat-carte" [class.cat-carte--fait]="!r.simulation">
+      <h2>{{ (r.simulation ? 'ADMIN.CATALOGUE.RAPPORT_ESSAI' : 'ADMIN.CATALOGUE.RAPPORT_FAIT') | translate }}</h2>
+      <div class="cat-bilan">
+        <span class="cat-bilan__ok">{{ (r.simulation ? 'ADMIN.CATALOGUE.CREEES' : 'ADMIN.CATALOGUE.CREEES_FAIT') | translate: { n: r.creees } }}</span>
+        <span class="cat-bilan__ok">{{ (r.simulation ? 'ADMIN.CATALOGUE.MISES_A_JOUR' : 'ADMIN.CATALOGUE.MISES_A_JOUR_FAIT') | translate: { n: r.misesAJour } }}</span>
+        <span class="cat-bilan__refus">{{ 'ADMIN.CATALOGUE.REFUSEES' | translate: { n: r.refusees } }}</span>
+      </div>
+      @if (lignesRefusees().length) {
+        <p class="cat-aide">{{ 'ADMIN.CATALOGUE.AIDE_REFUS' | translate }}</p>
+        <div class="cat-table-wrap">
+          <table class="cat-table">
+            <thead><tr>
+              <th>{{ 'ADMIN.CATALOGUE.COL_LIGNE' | translate }}</th>
+              <th>{{ 'ADMIN.CATALOGUE.COL_PRODUIT' | translate }}</th>
+              <th>{{ 'ADMIN.CATALOGUE.COL_MOTIF' | translate }}</th>
+            </tr></thead>
+            <tbody>
+              @for (l of lignesRefusees(); track l.ligne) {
+                <tr><td>{{ l.ligne }}</td><td>{{ l.cle }}</td><td class="cat-table__motif">{{ l.motif }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (r.simulation) {
+        <div class="cat-actions">
+          <p class="cat-aide">{{ 'ADMIN.CATALOGUE.AIDE_IMPORT' | translate }}</p>
+          <button mat-flat-button color="primary" type="button" class="cat-importer" (click)="importer()" [disabled]="!peutImporter()">
+            {{ 'ADMIN.CATALOGUE.IMPORTER' | translate: { n: r.creees + r.misesAJour } }}
+          </button>
+        </div>
+      }
+    </mat-card>
+  }
+</div>

@@ -2,6 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import type {
+  EtatCatalogueView, RapportImportView,
   AnomalieView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuspensionView,
   TypeDemandeRgpd,
@@ -325,6 +326,16 @@ export class AdminService {
 
   modifierMessageContact(id: string, dto: ModifierMessageContactDto): Observable<ApiResponse<MessageContactView>> {
     return this.api.patch<ApiResponse<MessageContactView>>(`/contact/messages/${encodeURIComponent(id)}`, dto);
+  }
+
+  /** L'etat du catalogue national des medicaments. */
+  etatCatalogue(): Observable<ApiResponse<EtatCatalogueView>> {
+    return this.api.get<ApiResponse<EtatCatalogueView>>('/referentiels/medicaments/etat');
+  }
+
+  /** Import du registre : `simulation` verifie tout sans rien ecrire. */
+  importerCatalogue(contenu: string, simulation: boolean): Observable<ApiResponse<RapportImportView>> {
+    return this.api.post<ApiResponse<RapportImportView>>('/referentiels/medicaments/import', { contenu, simulation });
   }
 
   rechercherJournal(filtres: FiltreJournalDto): Observable<ApiResponse<PageJournalView>> {

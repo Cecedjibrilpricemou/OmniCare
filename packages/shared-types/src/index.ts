@@ -5305,3 +5305,15 @@ export interface LectureFactureView {
   justificatif: string;
   avertissements: AvertissementLectureFacture[];
 }
+
+// ── Le catalogue national des medicaments ────────────────────────────
+
+/** L'etat du catalogue national, avant et apres un import. */
+export interface EtatCatalogueView {
+  /** Les produits du catalogue national (hors articles propres aux officines). */
+  nationaux: number;
+  medicaments: number;
+  avecAmm: number;
+  essentiels: number;
+  reglementes: number;
+}
