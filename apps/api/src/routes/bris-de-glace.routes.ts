@@ -103,9 +103,10 @@ router.post(
 /**
  * La liste.
  *
- * Un soignant ne voit que les siens ; l'administration voit tout, parce que
- * c'est elle qui relit. **Un garde-fou que personne ne relit n'est pas un
- * garde-fou.**
+ * Un soignant ne voit que les siens ; l'administration de la plateforme voit
+ * tout, parce que c'est elle qui relit, et le directeur d'un etablissement
+ * relit ceux de son etablissement (`perimetreDeRevue`). **Un garde-fou que
+ * personne ne relit n'est pas un garde-fou.**
  */
 router.get(
   '/',
@@ -119,6 +120,8 @@ router.get(
       // Un soignant ne voit que ses propres acces : la liste complete est un
       // outil de controle, pas un annuaire des urgences des autres.
       idAuteur: relecteur ? undefined : req.user!.userId,
+      // Le directeur ne relit que son etablissement.
+      perimetre: relecteur ? await bris.perimetreDeRevue(req.user!) : undefined,
       idPatient: q.idPatient,
       aRevoirSeulement: q.aRevoirSeulement === 'true',
     });

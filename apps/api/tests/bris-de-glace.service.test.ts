@@ -34,7 +34,7 @@ const { notifierSansBloquer } = jest.requireMock('../src/services/notification.s
 
 import {
   declarer, dossiersOuvertsPour, DUREE_HEURES, estOuvert, EXPLICATION_MIN,
-  motifDeRefus, refermer, reviser, ROLES_AUTORISES,
+  lister, motifDeRefus, perimetreDeRevue, refermer, reviser, ROLES_AUTORISES,
 } from '../src/services/bris-de-glace.service';
 
 const EXPL = 'Patient inconscient aux urgences, allergies à vérifier avant perfusion';
@@ -305,5 +305,62 @@ describe('reviser', () => {
     prisma.brisDeGlace.findUnique.mockResolvedValue({ idAuteur: 'u-medecin', statutRevue: 'JUSTIFIE' });
     expect(await reviser({ userId: 'u-admin' }, 'b1', { statut: 'INJUSTIFIE', avis: AVIS }))
       .toEqual({ refus: 'DEJA_REVU' });
+  });
+});
+
+// ── Le perimetre du directeur ──────────────────────────────────────
+//
+// Le directeur d'un etablissement etait compte avec l'administration de la
+// plateforme : il lisait les acces d'urgence de tout le pays (nom du patient,
+// motif, explication) et pouvait rendre un avis sur ceux d'un autre hopital.
+
+describe('le perimetre de relecture', () => {
+  const AVIS = 'Accès fondé : le patient était bien inconscient à son arrivée.';
+  const DIRECTEUR = { userId: 'u-dir', role: 'ADMIN_STRUCTURE' };
+
+  it("l'administration de la plateforme relit tout, sans lire la base", async () => {
+    await expect(perimetreDeRevue({ userId: 'u-sa', role: 'SUPER_ADMIN' })).resolves.toEqual({ tout: true });
+    await expect(perimetreDeRevue({ userId: 'u-nat', role: 'ADMIN_NATIONAL' })).resolves.toEqual({ tout: true });
+    expect(prisma.utilisateur.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('le directeur relit son etablissement, et rien sans etablissement', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValueOnce({ idStructure: 'chu-1' });
+    await expect(perimetreDeRevue(DIRECTEUR)).resolves.toEqual({ idStructure: 'chu-1' });
+    prisma.utilisateur.findUnique.mockResolvedValueOnce({ idStructure: null });
+    await expect(perimetreDeRevue(DIRECTEUR)).resolves.toEqual({ rien: true });
+  });
+
+  it("la liste du directeur ne porte que les acces de son etablissement", async () => {
+    prisma.brisDeGlace.findMany.mockResolvedValue([]);
+    await lister({ perimetre: { idStructure: 'chu-1' } });
+    expect(prisma.brisDeGlace.findMany.mock.calls[0][0].where).toEqual({ idStructure: 'chu-1' });
+  });
+
+  it("un directeur sans etablissement ne voit rien, sans meme interroger la base", async () => {
+    await expect(lister({ perimetre: { rien: true } })).resolves.toEqual([]);
+    expect(prisma.brisDeGlace.findMany).not.toHaveBeenCalled();
+  });
+
+  it("l'administration de la plateforme garde la liste complete", async () => {
+    prisma.brisDeGlace.findMany.mockResolvedValue([]);
+    await lister({ perimetre: { tout: true } });
+    expect(prisma.brisDeGlace.findMany.mock.calls[0][0].where).toEqual({});
+  });
+
+  it("le directeur ne relit pas l'acces d'un autre etablissement, qui lui reste introuvable", async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'chu-1' });
+    prisma.brisDeGlace.findUnique.mockResolvedValue({ idAuteur: 'u-medecin', statutRevue: 'A_REVOIR', idStructure: 'clinique-2' });
+    expect(await reviser(DIRECTEUR, 'b1', { statut: 'JUSTIFIE', avis: AVIS })).toEqual({ refus: 'BRIS_INTROUVABLE' });
+    expect(prisma.brisDeGlace.update).not.toHaveBeenCalled();
+  });
+
+  it("le directeur relit l'acces pris dans son etablissement", async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'chu-1' });
+    prisma.brisDeGlace.findUnique.mockResolvedValue({ idAuteur: 'u-medecin', statutRevue: 'A_REVOIR', idStructure: 'chu-1' });
+    prisma.brisDeGlace.update.mockResolvedValue(BRUT);
+    const r = await reviser(DIRECTEUR, 'b1', { statut: 'JUSTIFIE', avis: AVIS });
+    expect('refus' in r).toBe(false);
+    expect(prisma.brisDeGlace.update).toHaveBeenCalled();
   });
 });
