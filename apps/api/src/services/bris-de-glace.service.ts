@@ -246,12 +246,32 @@ export async function dossiersOuvertsPour(
 }
 
 /** La liste pour l'administration, ou pour un soignant sur ses propres acces. */
+/**
+ * Ce qu'un relecteur peut relire.
+ *
+ * **Le directeur d'un etablissement relit les acces pris dans son
+ * etablissement, et eux seuls.** Il etait compte avec l'administration de la
+ * plateforme, qui voit tout : il lisait donc les acces d'urgence de tout le
+ * pays - nom du patient, motif, explication - et pouvait rendre un avis sur
+ * ceux d'un autre hopital. Un directeur sans etablissement ne relit rien.
+ */
+export type PerimetreRevue = { tout: true } | { idStructure: string } | { rien: true };
+
+export async function perimetreDeRevue(relecteur: { userId: string; role?: string }): Promise<PerimetreRevue> {
+  if (relecteur.role !== 'ADMIN_STRUCTURE') return { tout: true };
+  const u = await prisma.utilisateur.findUnique({ where: { id: relecteur.userId }, select: { idStructure: true } });
+  return u?.idStructure ? { idStructure: u.idStructure } : { rien: true };
+}
+
 export async function lister(
-  filtres: { idAuteur?: string; idPatient?: string; aRevoirSeulement?: boolean },
+  filtres: { idAuteur?: string; idPatient?: string; aRevoirSeulement?: boolean; perimetre?: PerimetreRevue },
   limite = 100
 ): Promise<BrisDeGlaceView[]> {
+  if (filtres.perimetre && 'rien' in filtres.perimetre) return [];
+  const idStructure = filtres.perimetre && 'idStructure' in filtres.perimetre ? filtres.perimetre.idStructure : undefined;
   const bs = await prisma.brisDeGlace.findMany({
     where: {
+      ...(idStructure ? { idStructure } : {}),
       ...(filtres.idAuteur ? { idAuteur: filtres.idAuteur } : {}),
       ...(filtres.idPatient ? { idPatient: filtres.idPatient } : {}),
       ...(filtres.aRevoirSeulement ? { statutRevue: 'A_REVOIR' } : {}),
@@ -271,7 +291,7 @@ export async function lister(
  * cochee sans phrase ne permet pas de savoir si quelqu'un a reellement regarde.
  */
 export async function reviser(
-  relecteur: { userId: string },
+  relecteur: { userId: string; role?: string },
   id: string,
   dto: { statut: 'JUSTIFIE' | 'INJUSTIFIE'; avis: string }
 ): Promise<{ bris: BrisDeGlaceView } | { refus: MotifRefusBrisDeGlace }> {
@@ -279,9 +299,14 @@ export async function reviser(
 
   const b = await prisma.brisDeGlace.findUnique({
     where: { id },
-    select: { idAuteur: true, statutRevue: true },
+    select: { idAuteur: true, statutRevue: true, idStructure: true },
   });
   if (!b) return { refus: 'BRIS_INTROUVABLE' };
+  // Hors de son perimetre, l'acces est introuvable : on ne confirme pas
+  // meme qu'il existe.
+  const perimetre = await perimetreDeRevue(relecteur);
+  if ('rien' in perimetre) return { refus: 'BRIS_INTROUVABLE' };
+  if ('idStructure' in perimetre && b.idStructure !== perimetre.idStructure) return { refus: 'BRIS_INTROUVABLE' };
   // **On ne relit pas son propre acces.** Un garde-fou qu'on s'applique a
   // soi-meme n'en est pas un.
   if (b.idAuteur === relecteur.userId) return { refus: 'PAS_SON_PROPRE_ACCES' };
