@@ -1,6 +1,6 @@
 // features/pharmacien/stocks/stocks.component.ts
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
-import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
+import { ListeRechercheComponent, OptionListe, normaliser } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pipe';
 import { SeveriteVariantePipe } from '../../../shared/pipes/severite-variante.pipe';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,8 +24,20 @@ import type {
 } from '@baobaoheath/shared-types';
 import { QuantiteUnitePipe } from '../../../shared/pipes/quantite-unite.pipe';
 
-type FiltreEtat = 'TOUS' | 'CRITIQUE' | 'FAIBLE' | 'NORMAL' | 'PEREMPTION';
-type ColonneTri = 'produit' | 'quantite' | 'etat' | 'prix' | 'peremption';
+type FiltreEtat = 'TOUS' | 'CRITIQUE' | 'FAIBLE' | 'NORMAL' | 'PEREMPTION' | 'A_COMMANDER' | 'SANS_VENTE';
+type ColonneTri = 'produit' | 'quantite' | 'ventes' | 'etat' | 'prix' | 'peremption';
+
+/**
+ * Moins de jours de ventes que cela en rayon : a commander. Le seuil d'alerte
+ * fixe (10 par defaut pour tout produit) ne dit pas qu'un produit qui part a
+ * 20 boites par jour sera vide demain (decision du 2026-11-22).
+ */
+export const COUVERTURE_MIN_JOURS = 15;
+
+/** L'ordre des categories dans la liste de choix : celui du catalogue. */
+const ORDRE_CATEGORIES: CategorieProduit[] = [
+  'MEDICAMENT', 'LAIT_INFANTILE', 'COMPLEMENT_ALIMENTAIRE', 'COSMETIQUE', 'HYGIENE', 'PARAPHARMACIE', 'DISPOSITIF_MEDICAL', 'AUTRE',
+];
 
 @Component({
   selector: 'app-pharmacien-stocks',
@@ -96,6 +108,8 @@ export class PharmacienStocksComponent implements OnInit {
     // Ce qu'on vient chercher quand on imprime : ce qu'il faut commander.
     { titre: 'EXPORT.COL.ETAT', valeur: (s) => (s.quantite === 0 ? 'Rupture' : s.quantite <= s.seuilAlerte ? 'À commander' : 'Suffisant') },
     { titre: 'EXPORT.COL.PEREMPTION_PROCHE', valeur: (s) => (s.peremptionLaPlusProche ? new Date(s.peremptionLaPlusProche) : null) },
+    { titre: 'EXPORT.COL.VENDUS_30J', valeur: (s) => s.vendus30j, nombre: true },
+    { titre: 'EXPORT.COL.COUVERTURE_JOURS', valeur: (s) => this.couverture(s), nombre: true },
   ];
 
   ngOnInit() {
@@ -245,32 +259,76 @@ export class PharmacienStocksComponent implements OnInit {
   readonly colonnesTableau: { id: ColonneTri; titre: string; num?: boolean }[] = [
     { id: 'produit', titre: 'PHARMACIEN.STOCKS.COL_PRODUIT' },
     { id: 'quantite', titre: 'PHARMACIEN.STOCKS.COL_QUANTITE', num: true },
+    { id: 'ventes', titre: 'PHARMACIEN.STOCKS.COL_VENTES', num: true },
     { id: 'etat', titre: 'PHARMACIEN.STOCKS.COL_ETAT' },
     { id: 'prix', titre: 'PHARMACIEN.STOCKS.COL_PRIX', num: true },
     { id: 'peremption', titre: 'PHARMACIEN.STOCKS.COL_PEREMPTION' },
   ];
 
-  /** Filtres d'etat : ce que le pharmacien vient chercher sur cet ecran. */
-  readonly filtresEtat: FiltreEtat[] = ['TOUS', 'CRITIQUE', 'FAIBLE', 'NORMAL', 'PEREMPTION'];
+  /**
+   * Filtres : ce que le pharmacien vient chercher sur cet ecran. Les deux
+   * derniers viennent du rythme des ventes : ce qui va manquer, et ce qui
+   * dort en rayon (de l'argent immobilise, et des peremptions a venir).
+   */
+  readonly filtresEtat: FiltreEtat[] = ['TOUS', 'CRITIQUE', 'FAIBLE', 'NORMAL', 'PEREMPTION', 'A_COMMANDER', 'SANS_VENTE'];
+  readonly couvertureMin = COUVERTURE_MIN_JOURS;
+
+  /** Filtrer par type de produit, et par forme (comprime, sirop...). */
+  readonly categorieFiltre = signal<CategorieProduit | ''>('');
+  readonly formeFiltre = signal('');
+
+  /** Les categories presentes dans le stock, dans l'ordre du catalogue. */
+  readonly categoriesPresentes = computed<CategorieProduit[]>(() => {
+    const presentes = new Set(this.stocks().map((s) => s.medicament.categorie));
+    return ORDRE_CATEGORIES.filter((c) => presentes.has(c));
+  });
+
+  /** Les formes presentes, une seule fois chacune malgre les accents et la casse. */
+  readonly formesPresentes = computed<string[]>(() => {
+    const parCle = new Map<string, string>();
+    for (const s of this.stocks()) {
+      const f = s.medicament.forme?.trim();
+      if (f && !parCle.has(normaliser(f))) parCle.set(normaliser(f), f);
+    }
+    return [...parCle.values()].sort((a, b) => a.localeCompare(b, 'fr'));
+  });
+
+  /** Pour combien de jours de ventes il reste du stock, au rythme des 30 derniers jours. */
+  couverture(s: StockPharmacieView): number | null {
+    if (!s.vendus30j) return null;
+    return Math.floor(s.quantite / (s.vendus30j / 30));
+  }
+
+  /** Les plus vendus d'abord, sur tout le stock. */
+  voirLesPlusVendus(): void {
+    this.filtreEtat.set('TOUS');
+    this.tri.set({ colonne: 'ventes', sens: 'desc' });
+  }
   readonly filtreEtat = signal<FiltreEtat>('TOUS');
   /** Par defaut : ce qu'il faut commander d'abord. */
   readonly tri = signal<{ colonne: ColonneTri; sens: 'asc' | 'desc' }>({ colonne: 'etat', sens: 'asc' });
 
-  /** Recherche seule : sert aussi a compter les produits de chaque filtre. */
+  /**
+   * Recherche, categorie et forme : sert aussi a compter les produits de
+   * chaque filtre. **Sans accents ni casse** : « paracetamol » trouvait
+   * jusqu'au 2026-11-22 tout sauf « Paracétamol ».
+   */
   private readonly stocksRecherches = computed<StockPharmacieView[]>(() => {
-    const q = this.searchQuery().toLowerCase();
-    if (!q) return this.stocks();
-    return this.stocks().filter(s =>
-      s.medicament.libelle.toLowerCase().includes(q) ||
-      s.medicament.dci?.toLowerCase().includes(q) ||
-      s.medicament.nomCommercial?.toLowerCase().includes(q) ||
-      s.medicament.classeTherapeutique?.toLowerCase().includes(q)
-    );
+    const q = normaliser(this.searchQuery() ?? '');
+    const categorie = this.categorieFiltre();
+    const forme = normaliser(this.formeFiltre());
+    return this.stocks().filter((s) => {
+      const m = s.medicament;
+      if (categorie && m.categorie !== categorie) return false;
+      if (forme && normaliser(m.forme ?? '') !== forme) return false;
+      if (!q) return true;
+      return [m.libelle, m.dci, m.nomCommercial, m.classeTherapeutique].some((t) => !!t && normaliser(t).includes(q));
+    });
   });
 
   readonly compteParFiltre = computed<Record<FiltreEtat, number>>(() => {
     const liste = this.stocksRecherches();
-    const compte = { TOUS: 0, CRITIQUE: 0, FAIBLE: 0, NORMAL: 0, PEREMPTION: 0 } as Record<FiltreEtat, number>;
+    const compte = { TOUS: 0, CRITIQUE: 0, FAIBLE: 0, NORMAL: 0, PEREMPTION: 0, A_COMMANDER: 0, SANS_VENTE: 0 } as Record<FiltreEtat, number>;
     for (const f of this.filtresEtat) compte[f] = liste.filter((s) => this.correspondAuFiltre(s, f)).length;
     return compte;
   });
@@ -279,7 +337,8 @@ export class PharmacienStocksComponent implements OnInit {
     const actuel = this.tri();
     this.tri.set(actuel.colonne === colonne
       ? { colonne, sens: actuel.sens === 'asc' ? 'desc' : 'asc' }
-      : { colonne, sens: 'asc' });
+      // Les ventes se lisent des plus fortes aux plus faibles.
+      : { colonne, sens: colonne === 'ventes' ? 'desc' : 'asc' });
   }
 
   ariaSort(colonne: ColonneTri): 'ascending' | 'descending' | 'none' {
@@ -300,6 +359,13 @@ export class PharmacienStocksComponent implements OnInit {
       case 'FAIBLE': return this.rangNiveau(s) === 1;
       case 'NORMAL': return this.rangNiveau(s) === 2;
       case 'PEREMPTION': return this.isExpireSoon(s);
+      // Ce qui se vend, et qui manquera avant deux semaines a ce rythme.
+      case 'A_COMMANDER': {
+        const jours = this.couverture(s);
+        return jours !== null && jours < COUVERTURE_MIN_JOURS;
+      }
+      // En rayon, et pas une sortie en 90 jours.
+      case 'SANS_VENTE': return s.quantite > 0 && s.vendus90j === 0;
       default: return true;
     }
   }
@@ -308,6 +374,7 @@ export class PharmacienStocksComponent implements OnInit {
     switch (colonne) {
       case 'produit': return a.medicament.libelle.localeCompare(b.medicament.libelle, 'fr');
       case 'quantite': return a.quantite - b.quantite;
+      case 'ventes': return a.vendus30j - b.vendus30j;
       case 'prix': return this.getPrixVente(a) - this.getPrixVente(b);
       case 'peremption': {
         // Sans date de peremption : toujours en dernier en tri croissant.

@@ -1638,6 +1638,13 @@ export interface StockPharmacieView {
   peremptionLaPlusProche?: HorodatageApi | null;
   margeGnf: number;
   medicament: MedicamentTarifeView;
+  /**
+   * Ce qui est sorti du rayon sur 30 et 90 jours : ventes au comptoir et
+   * delivrances d'ordonnances, ventes annulees deduites. Dit quoi commander,
+   * et ce qui dort.
+   */
+  vendus30j: number;
+  vendus90j: number;
 }
 
 export type MouvementStockType = 'ENTREE' | 'SORTIE' | 'AJUSTEMENT' | 'CORRECTION';

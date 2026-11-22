@@ -5,6 +5,7 @@
 import {
   delivrerLigneOrdonnance,
   getMedicaments,
+  getStocksPharmacie,
   getMedicamentsPrescriptibles,
   getOrdonnances,
   reapprovisionnerStock,
@@ -27,11 +28,11 @@ jest.mock('../src/config/prisma', () => ({
     ordonnance: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     ligneOrdonnance: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     medicament: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), findMany: jest.fn(), create: jest.fn(), updateMany: jest.fn(), findFirst: jest.fn() },
-    stock: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    stock: { findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     lotStock: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     // P6-b : l'acte de delivrance, nominatif, qui porte la quantite remise.
     acteDelivrance: { create: jest.fn(), aggregate: jest.fn() },
-    mouvementStock: { create: jest.fn() },
+    mouvementStock: { create: jest.fn(), groupBy: jest.fn() },
     structureSante: { findUniqueOrThrow: jest.fn(), update: jest.fn() },
     $transaction: jest.fn(),
   },
@@ -46,10 +47,10 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     ordonnance: { findUnique: jest.Mock; findMany: jest.Mock; update: jest.Mock };
     ligneOrdonnance: { findUnique: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
     medicament: { findUnique: jest.Mock; findUniqueOrThrow: jest.Mock; findMany: jest.Mock; create: jest.Mock; updateMany: jest.Mock; findFirst: jest.Mock };
-    stock: { findFirst: jest.Mock; create: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
+    stock: { findFirst: jest.Mock; findMany: jest.Mock; create: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
     lotStock: { findMany: jest.Mock; findFirst: jest.Mock; create: jest.Mock; update: jest.Mock };
     acteDelivrance: { create: jest.Mock; aggregate: jest.Mock };
-    mouvementStock: { create: jest.Mock };
+    mouvementStock: { create: jest.Mock; groupBy: jest.Mock };
     structureSante: { findUniqueOrThrow: jest.Mock; update: jest.Mock };
     $transaction: jest.Mock;
   };
@@ -554,6 +555,40 @@ describe('getOrdonnances — perimetre', () => {
     })]);
     expect(res[0].medicaments).toEqual([expect.objectContaining({ dci: 'Paracetamol' })]);
     expect(JSON.stringify(res)).not.toContain('telephone');
+  });
+});
+
+describe('le stock et le rythme des ventes', () => {
+  const MAINTENANT = new Date('2026-11-22T12:00:00Z');
+  const stock = (idMedicament: string) => ({ id: `s-${idMedicament}`, idMedicament, quantite: 40, seuilAlerte: 10, unite: 'boite', margeGnf: 0, medicament: { id: idMedicament }, lots: [] });
+
+  it('compte ce qui est sorti sur 30 et 90 jours, ventes annulees deduites, et zero pour ce qui dort', async () => {
+    pharmacienValide();
+    prisma.stock.findMany.mockResolvedValue([stock('m-1'), stock('m-2')]);
+    prisma.mouvementStock.groupBy
+      // 30 jours : 12 sorties, dont 2 rendues par une vente annulee (CORRECTION +2).
+      .mockResolvedValueOnce([{ idMedicament: 'm-1', _sum: { quantite: -10 } }])
+      .mockResolvedValueOnce([{ idMedicament: 'm-1', _sum: { quantite: -25 } }]);
+    const vue = await getStocksPharmacie('ph-u', MAINTENANT);
+    expect(vue.map((s) => [s.medicament.id, s.vendus30j, s.vendus90j])).toEqual([['m-1', 10, 25], ['m-2', 0, 0]]);
+  });
+
+  it('ne compte que les sorties et les annulations de vente, de cette pharmacie, depuis la bonne date', async () => {
+    pharmacienValide();
+    prisma.stock.findMany.mockResolvedValue([]);
+    prisma.mouvementStock.groupBy.mockResolvedValue([]);
+    await getStocksPharmacie('ph-u', MAINTENANT);
+    const [trente, quatreVingtDix] = prisma.mouvementStock.groupBy.mock.calls.map((c) => c[0].where);
+    expect(trente).toEqual({ idStructure: 'pharma-1', type: { in: ['SORTIE', 'CORRECTION'] }, creeLe: { gte: new Date('2026-10-23T12:00:00Z') }, idMedicament: { not: null } });
+    expect(quatreVingtDix.creeLe).toEqual({ gte: new Date('2026-08-24T12:00:00Z') });
+  });
+
+  it("un solde positif (plus d'annulations que de ventes sur la periode) ne fait pas de ventes negatives", async () => {
+    pharmacienValide();
+    prisma.stock.findMany.mockResolvedValue([stock('m-1')]);
+    prisma.mouvementStock.groupBy.mockResolvedValue([{ idMedicament: 'm-1', _sum: { quantite: 3 } }]);
+    const [s] = await getStocksPharmacie('ph-u', MAINTENANT);
+    expect(s!.vendus30j).toBe(0);
   });
 });
 

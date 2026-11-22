@@ -695,22 +695,53 @@ export async function renouvelerAuComptoir(pharmacienId: string, idOrdonnance: s
   };
 }
 
-export async function getStocksPharmacie(pharmacienId: string): Promise<StockPharmacieView[]> {
-  const pharmacien = await getPharmacienAvecStructure(pharmacienId);
-
-  const stocks = await prisma.stock.findMany({
-    where: { idStructure: pharmacien.idStructure, medicament: { estActif: true } },
-    include: {
-      medicament: true,
-      // La peremption appartient aux lots depuis le 2026-09-30.
-      lots: { select: { quantite: true, datePeremption: true } },
-    },
-    orderBy: { quantite: 'asc' },
+/**
+ * Ce qui est sorti de la pharmacie depuis une date, produit par produit :
+ * ventes au comptoir et delivrances d'ordonnances (mouvements `SORTIE`,
+ * negatifs), moins les ventes annulees (mouvements `CORRECTION`, positifs).
+ *
+ * Le registre des mouvements plutot que les tickets de caisse : il compte
+ * tous les canaux, et c'est lui qui dit ce qui a reellement quitte le rayon.
+ */
+export async function quantitesVendues(idStructure: string, depuis: Date): Promise<Map<string, number>> {
+  const lignes = await prisma.mouvementStock.groupBy({
+    by: ['idMedicament'],
+    where: { idStructure, type: { in: ['SORTIE', 'CORRECTION'] }, creeLe: { gte: depuis }, idMedicament: { not: null } },
+    _sum: { quantite: true },
   });
+  const vendues = new Map<string, number>();
+  for (const l of lignes) {
+    if (l.idMedicament) vendues.set(l.idMedicament, Math.max(0, -(l._sum.quantite ?? 0)));
+  }
+  return vendues;
+}
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+
+export async function getStocksPharmacie(pharmacienId: string, maintenant = new Date()): Promise<StockPharmacieView[]> {
+  const pharmacien = await getPharmacienAvecStructure(pharmacienId);
+  const idStructure = pharmacien.idStructure!;
+
+  const [stocks, vendus30, vendus90] = await Promise.all([
+    prisma.stock.findMany({
+      where: { idStructure, medicament: { estActif: true } },
+      include: {
+        medicament: true,
+        // La peremption appartient aux lots depuis le 2026-09-30.
+        lots: { select: { quantite: true, datePeremption: true } },
+      },
+      orderBy: { quantite: 'asc' },
+    }),
+    // Le rythme des ventes : ce qui dit quoi commander, et ce qui dort.
+    quantitesVendues(idStructure, new Date(maintenant.getTime() - 30 * JOUR_MS)),
+    quantitesVendues(idStructure, new Date(maintenant.getTime() - 90 * JOUR_MS)),
+  ]);
 
   return stocks.map(({ lots, ...s }) => ({
     ...s,
     peremptionLaPlusProche: peremptionLaPlusProche(lots),
+    vendus30j: vendus30.get(s.idMedicament) ?? 0,
+    vendus90j: vendus90.get(s.idMedicament) ?? 0,
   }));
 }
 
