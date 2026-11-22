@@ -2,8 +2,8 @@
 <app-auth-shell titleKey="AUTH.VISUAL.TITLE" textKey="AUTH.VISUAL.TEXT">
 
   @if (!requiresOtp()) {
-    <h1 class="bb-auth__title">{{ 'AUTH.LOGIN.TITLE' | translate }}</h1>
-    <p class="bb-auth__sub">{{ 'AUTH.LOGIN.SUBTITLE' | translate }}</p>
+    <h1 class="bb-auth__title">{{ textes.titre | translate }}</h1>
+    <p class="bb-auth__sub">{{ textes.sousTitre | translate }}</p>
   } @else {
     <div class="otp-header">
       <div class="otp-header__icon">
@@ -30,7 +30,7 @@
       <!-- Téléphone OU Email — détection automatique -->
       <div class="form-field-wrap">
         <label class="form-label" for="identifiant">
-          {{ 'AUTH.LOGIN.IDENTIFIANT' | translate }}
+          {{ textes.identifiant | translate }}
         </label>
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
           <i matPrefix [class]="identifiantIcon"></i>
@@ -38,7 +38,7 @@
             matInput
             id="identifiant"
             type="text"
-            placeholder="{{ 'AUTH.LOGIN.IDENTIFIANT_PLACEHOLDER' | translate }}"
+            placeholder="{{ textes.identifiantExemple | translate }}"
             [(ngModel)]="formData.identifiant"
             name="identifiant"
             required
@@ -52,7 +52,7 @@
           <small id="identifiant-msg" class="bb-error-text" role="alert">{{ 'AUTH.LOGIN.IDENTIFIANT_REQUIRED' | translate }}</small>
         }
         @if (!(identifiantInput.invalid && (identifiantInput.dirty || identifiantInput.touched))) {
-          <small id="identifiant-msg" class="form-hint">{{ 'AUTH.LOGIN.IDENTIFIANT_HINT' | translate }}</small>
+          <small id="identifiant-msg" class="form-hint">{{ textes.identifiantAide | translate }}</small>
         }
       </div>
 

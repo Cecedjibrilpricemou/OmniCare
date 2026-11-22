@@ -20,6 +20,7 @@ import { ToastrService } from 'ngx-toastr';
 import { accueilDuRole } from '../../../core/navigation/accueil-par-role';
 import { ESPACE_APPLICATION, inscriptionOuverte, roleDansLEspace } from '../../../core/espace/espace-application';
 import { adresseDeLEspace } from '../../../core/espace/adresses-espaces';
+import { TEXTES_CONNEXION } from '../../../core/espace/textes-connexion';
 import { ESPACE_DU_ROLE, type Role } from '@baobaoheath/shared-types';
 import { DOCUMENT } from '@angular/common';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
@@ -73,6 +74,8 @@ export class LoginComponent implements OnDestroy {
   private document      = inject(DOCUMENT);
   /** V2 : l'inscription d'un patient n'apparait pas dans l'espace pro ni au back-office. */
   readonly inscription   = inscriptionOuverte(this.espace);
+  /** V2 : le titre et le champ d'identifiant disent dans quel espace on se trouve. */
+  readonly textes        = TEXTES_CONNEXION[this.espace];
 
   // identifiant = téléphone ou email — détection automatique côté backend
   formData: LoginPayload = { identifiant: '', motDePasse: '' };
@@ -94,6 +97,11 @@ export class LoginComponent implements OnDestroy {
   @ViewChildren('otpInput') otpInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
   get identifiantIcon(): string {
+    // Champ vide : l'icone de l'identifiant attendu dans cet espace - un
+    // e-mail pour les professionnels et l'administration, un telephone ailleurs.
+    if (!this.formData.identifiant) {
+      return this.espace === 'pro' || this.espace === 'admin' ? 'pi pi-envelope' : 'pi pi-phone';
+    }
     return this.formData.identifiant.includes('@') ? 'pi pi-envelope' : 'pi pi-phone';
   }
 

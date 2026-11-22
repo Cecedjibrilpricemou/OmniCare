@@ -26,7 +26,8 @@
   </div>
 
   <!-- ── VISUEL ─────────────────────────────────────────────────── -->
-  <aside class="bb-auth__visual" aria-hidden="true">
+  <aside class="bb-auth__visual" [class.bb-auth__visual--sobre]="sobre" aria-hidden="true">
+    @if (!sobre) {
     <div class="bb-auth__visual-card">
       <div class="bb-auth__visual-photo">
         @if (plateforme.image('CONNEXION'); as img) {
@@ -41,15 +42,18 @@
         <i class="pi pi-wifi"></i> {{ 'LANDING.TRUST_OFFLINE' | translate }}
       </span>
     </div>
+    }
 
     <div class="bb-auth__visual-quote">
-      <p class="bb-auth__visual-title">{{ titleKey() | translate }}</p>
-      <p class="bb-auth__visual-text">{{ textKey() | translate }}</p>
-      <ul class="bb-auth__visual-points">
-        @for (p of points; track p; let i = $index) {
-          <li><i [class]="icones[i]"></i> {{ p | translate }}</li>
-        }
-      </ul>
+      <p class="bb-auth__visual-title">{{ panneauTitre() | translate }}</p>
+      <p class="bb-auth__visual-text">{{ panneauTexte() | translate }}</p>
+      @if (points.length) {
+        <ul class="bb-auth__visual-points">
+          @for (p of points; track p; let i = $index) {
+            <li><i [class]="icones[i]"></i> {{ p | translate }}</li>
+          }
+        </ul>
+      }
     </div>
 
     <p class="bb-auth__visual-foot">{{ 'LANDING.TRUST_MADE' | translate }}</p>
