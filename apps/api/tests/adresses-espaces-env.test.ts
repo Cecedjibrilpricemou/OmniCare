@@ -8,6 +8,7 @@
 //   - une adresse invalide est ignoree avec un avertissement, sans jamais
 //     empecher le demarrage ;
 //   - une ligne vide ou absente ne dit rien.
+import { z } from 'zod';
 import { adresseFacultative } from '../src/config/adresse-facultative';
 
 const PRO = adresseFacultative('PRO_URL');
@@ -32,6 +33,16 @@ describe('les adresses facultatives des espaces', () => {
     expect(PRO.parse('ftp://pro.omnicare.pariso.tech')).toBeUndefined();
     expect(avertir).toHaveBeenCalledTimes(2);
     expect(avertir.mock.calls[0][0]).toMatch(/PRO_URL ignoree/);
+  });
+
+  // Comme dans env.ts : dans l'objet de configuration, la variable peut
+  // manquer tout a fait. La premiere version la refusait, et toute la CI
+  // tombait faute de PRO_URL.
+  it("dans la configuration, une variable absente est permise", () => {
+    const schema = z.object({ PRO_URL: adresseFacultative('PRO_URL'), ADMIN_URL: adresseFacultative('ADMIN_URL') });
+    expect(schema.parse({})).toEqual({ PRO_URL: undefined, ADMIN_URL: undefined });
+    expect(schema.parse({ PRO_URL: 'nimporte quoi', ADMIN_URL: 'https://admin.omnicare.pariso.tech' }))
+      .toEqual({ PRO_URL: undefined, ADMIN_URL: 'https://admin.omnicare.pariso.tech' });
   });
 
   it('une ligne vide ou absente ne dit rien', () => {

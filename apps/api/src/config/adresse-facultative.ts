@@ -13,8 +13,11 @@
 import { z } from 'zod';
 
 export function adresseFacultative(nom: string) {
-  return z.unknown().transform((v): string | undefined => {
-    if (typeof v !== 'string') return undefined;
+  // `.optional()` : une variable absente de l'environnement est permise. Sans
+  // lui, zod la refusait dans l'objet de configuration (« expected
+  // nonoptional »), et l'API ne demarrait plus du tout sans PRO_URL.
+  return z.string().optional().transform((v): string | undefined => {
+    if (v === undefined) return undefined;
     const t = v.trim().replace(/^["']+|["']+$/g, '').trim().replace(/\/+$/, '');
     if (!t) return undefined;
     try {
