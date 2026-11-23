@@ -1,13 +1,8 @@
 <div class="bb-auth" [class]="'bb-auth--' + habillage">
 
-  <!-- ── FOND (espace pro : la photo ; back-office : l'arc lumineux) ── -->
+  <!-- ── FOND (espace pro : rubans bleus ; back-office : l'arc lumineux) ── -->
   @if (habillage === 'verre') {
-    <div class="bb-auth__fond" aria-hidden="true">
-      @if (plateforme.image('CONNEXION'); as img) {
-        <img [src]="img.src" [attr.srcset]="img.srcset || null" sizes="100vw"
-             alt="" width="736" height="1051" decoding="async" />
-      }
-    </div>
+    <div class="bb-auth__fond" aria-hidden="true"></div>
   } @else if (habillage === 'nuit') {
     <div class="bb-auth__arc" aria-hidden="true"></div>
   }
@@ -21,10 +16,13 @@
         <app-brand class="bb-auth__brand-name"></app-brand>
       </a>
       <div class="bb-auth__controls">
+        <!-- L'espace pro est toujours sombre : le bouton n'y changerait rien. -->
+        @if (habillage !== 'verre') {
         <button type="button" class="bb-auth__ctrl" (click)="toggleTheme()"
           [attr.aria-label]="(themeService.isDark() ? 'COMMON.ENABLE_LIGHT_MODE' : 'COMMON.ENABLE_DARK_MODE') | translate">
           <i [class]="themeService.isDark() ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
         </button>
+        }
         <button type="button" class="bb-auth__ctrl" (click)="toggleLang()">
           <i class="pi pi-globe" aria-hidden="true"></i>
           <span>{{ 'COMMON.LANG_TOGGLE' | translate }}</span>
