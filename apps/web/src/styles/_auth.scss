@@ -417,6 +417,16 @@
     }
     &.mat-focused .mat-mdc-text-field-wrapper { box-shadow: 0 0 0 4px var(--auth-glow); }
     &.mat-focused .mat-mdc-form-field-icon-prefix > i { color: var(--auth-accent); }
+
+    // Le remplissage automatique du navigateur peignait un rectangle d'une
+    // autre couleur derriere l'adresse et le mot de passe : le champ garde
+    // sa couleur, quel que soit le theme ou l'espace.
+    input:-webkit-autofill {
+      -webkit-text-fill-color: var(--bb-text-primary);
+      caret-color: var(--auth-accent);
+      box-shadow: 0 0 0 1000px var(--bb-surface-card) inset;
+      transition: background-color 9999s;
+    }
   }
 
   // Champ Material : icone de prefixe aeree, suffixe compact.
@@ -719,11 +729,14 @@
   }
 }
 
-// ── ESPACE PRO : nuit bleue, rubans de lumiere, carte de verre sombre ──
-// (2026-11-23, sur le modele fourni par le proprietaire.) Toujours sombre,
-// quel que soit le theme : les jetons de couleur sont redefinis ici, pour
-// que le formulaire, les cases du code et les liens suivent. Les jetons des
-// champs Material sont resolus sur <html> : il faut les reposer ici aussi.
+// ── ESPACE PRO : nuit bleue, carte sobre ───────────────────────────
+// (2026-11-23.) Meme construction que le back-office - titre a gauche,
+// champs et bouton ordinaires, carte sobre a halo, message court sous la
+// carte - en bleu, sur les rubans de lumiere du modele fourni par le
+// proprietaire. Toujours sombre, quel que soit le theme : les jetons de
+// couleur sont redefinis ici, pour que le formulaire, les cases du code et
+// les liens suivent. Les jetons des champs Material sont resolus sur
+// <html> : il faut les reposer ici aussi.
 .bb-auth.bb-auth--verre {
   --pro-bleu: #2f7bff;
   --pro-bleu-vif: #5aa2ff;
@@ -732,17 +745,17 @@
   --bb-text-primary: #f2f6ff;
   --bb-text-secondary: #b6c3e2;
   --bb-text-muted: #8492b4;
-  --bb-surface-card: color-mix(in srgb, #fff 7%, transparent);
-  --bb-surface-2: color-mix(in srgb, #fff 4%, transparent);
-  --bb-border: color-mix(in srgb, #9db8ff 24%, transparent);
-  --bb-border-strong: color-mix(in srgb, #9db8ff 42%, transparent);
+  --bb-surface-card: #111a33;
+  --bb-surface-2: #0d1529;
+  --bb-border: color-mix(in srgb, #9db8ff 22%, transparent);
+  --bb-border-strong: color-mix(in srgb, #9db8ff 40%, transparent);
   --bb-border-light: color-mix(in srgb, #9db8ff 14%, transparent);
   --bb-focus-ring: 0 0 0 3px color-mix(in srgb, var(--pro-bleu-vif) 45%, transparent);
   --auth-accent: var(--pro-bleu-vif);
   --auth-accent-soft: color-mix(in srgb, var(--pro-bleu) 18%, transparent);
-  --auth-glow: color-mix(in srgb, var(--pro-bleu) 35%, transparent);
-  --auth-glass: color-mix(in srgb, #0b1530 82%, transparent);
-  --auth-glass-border: color-mix(in srgb, #8fb0ff 26%, transparent);
+  --auth-glow: color-mix(in srgb, var(--pro-bleu) 32%, transparent);
+  --auth-glass: color-mix(in srgb, #0a1226 90%, transparent);
+  --auth-glass-border: color-mix(in srgb, var(--pro-bleu-vif) 30%, transparent);
   --mat-form-field-outlined-input-text-color: var(--bb-text-primary);
   --mat-form-field-outlined-input-text-placeholder-color: var(--bb-text-muted);
   --mat-form-field-outlined-caret-color: var(--pro-bleu-vif);
@@ -763,75 +776,49 @@
         linear-gradient(62deg, transparent 0 55%, color-mix(in srgb, #0b2bb8 45%, transparent) 62%, transparent 70%);
       filter: blur(6px);
     }
-    // Les bords s'enfoncent dans le noir ; le centre, la ou se pose la
-    // carte, garde un peu de lumiere.
+    // Les bords s'enfoncent dans le noir ; le centre garde un peu de lumiere.
     &::after {
       content: ''; position: absolute; inset: 0;
       background:
-        radial-gradient(45% 40% at 50% 42%, color-mix(in srgb, var(--pro-bleu) 16%, transparent), transparent 70%),
+        radial-gradient(45% 40% at 50% 42%, color-mix(in srgb, var(--pro-bleu) 14%, transparent), transparent 70%),
         radial-gradient(120% 90% at 50% 50%, transparent 40%, color-mix(in srgb, var(--pro-nuit) 85%, transparent) 100%);
     }
   }
 
-  // La carte : verre sombre, eclairee par le haut
+  // La carte : sobre, un liseré bleu et un halo, comme celle du back-office
   .bb-auth__inner {
-    border-radius: 32px;
-    background:
-      radial-gradient(75% 42% at 50% 0%, color-mix(in srgb, var(--pro-bleu) 55%, transparent), transparent 72%),
-      linear-gradient(180deg, color-mix(in srgb, #10215a 80%, transparent), color-mix(in srgb, #040916 88%, transparent));
+    border-radius: 24px;
+    background: var(--auth-glass);
     border: 1px solid var(--auth-glass-border);
-    backdrop-filter: saturate(160%) blur(22px); -webkit-backdrop-filter: saturate(160%) blur(22px);
+    backdrop-filter: saturate(140%) blur(18px); -webkit-backdrop-filter: saturate(140%) blur(18px);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #a9c6ff 45%, transparent),
-      0 -8px 50px -12px color-mix(in srgb, var(--pro-bleu) 65%, transparent),
-      0 40px 90px -30px #000;
+      0 0 0 1px color-mix(in srgb, var(--pro-bleu) 12%, transparent),
+      0 30px 80px -30px #000,
+      0 0 60px -20px color-mix(in srgb, var(--pro-bleu) 50%, transparent);
   }
 
-  .bb-auth__title, .bb-auth__sub { text-align: center; }
   .bb-auth__title { color: #fff; }
 
-  // Champs en pilule, fond translucide.
-  // Pas 999px pour le champ : Material donne au debut du contour la largeur
-  // de l'arrondi, et le champ debordait de la carte. La moitie de la hauteur
-  // suffit.
-  .mat-mdc-form-field {
-    --mat-form-field-outlined-container-shape: 26px;
-    .mat-mdc-text-field-wrapper { border-radius: 26px; }
-
-    // Le remplissage automatique du navigateur ne repeint pas le champ en clair
-    input:-webkit-autofill {
-      -webkit-text-fill-color: var(--bb-text-primary);
-      caret-color: var(--pro-bleu-vif);
-      box-shadow: 0 0 0 1000px #121c38 inset;
-      transition: background-color 9999s;
-    }
-  }
-
-  // Bouton principal : bleu lumineux, en pilule
+  // Bouton principal : bleu
   .bb-auth__submit {
-    border-radius: 999px;
-    border-color: color-mix(in srgb, #8fb8ff 55%, transparent);
+    border-color: color-mix(in srgb, #8fb8ff 50%, transparent);
     --mat-button-filled-container-color: var(--pro-bleu);
     --mat-button-filled-disabled-container-color: var(--pro-bleu);
     --mdc-filled-button-container-color: var(--pro-bleu);
-    background: linear-gradient(180deg, var(--pro-bleu-vif), #1f5ee6);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent),
-      0 12px 30px -10px color-mix(in srgb, var(--pro-bleu) 75%, transparent);
+    background: linear-gradient(180deg, #4d92ff, #2563eb);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
 
     &:hover:not(:disabled) {
-      background: linear-gradient(180deg, #6eb0ff, #2a6cf0);
+      background: linear-gradient(180deg, #5aa2ff, #2f6cf2);
       box-shadow:
-        inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent),
-        0 16px 36px -10px color-mix(in srgb, var(--pro-bleu) 85%, transparent),
-        0 0 0 4px var(--auth-glow);
+        inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+        0 0 28px -4px color-mix(in srgb, var(--pro-bleu) 75%, transparent);
     }
     &:disabled { background: color-mix(in srgb, var(--pro-bleu) 45%, #0b1530); color: color-mix(in srgb, #fff 75%, transparent); }
   }
-  .bb-auth__alt { border-radius: 999px; }
 
-  // Legende sous la carte : pastilles bleutees
-  .bb-auth__legende-points i { color: var(--pro-bleu-vif); }
+  .bb-auth__legende-titre i { color: var(--pro-bleu-vif); font-size: .95rem; }
+  .bb-auth__legende-texte { color: color-mix(in srgb, #fff 62%, transparent); }
 }
 
 // ── BACK-OFFICE : nuit et arc lumineux ──────────────────────────────

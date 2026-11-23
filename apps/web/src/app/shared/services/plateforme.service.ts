@@ -15,6 +15,16 @@ import { ApiService } from '../../core/services/api.service';
 import { urlMedia } from '../utils/url-media';
 import { ImagePublique, imagePublique } from '../utils/visuels-publics';
 
+/**
+ * La derniere identite lue, gardee dans le navigateur. Une page ouverte
+ * pendant que l'API redemarre (un deploiement) affichait « Plateforme »,
+ * sans logo, jusqu'au rechargement : elle reprend maintenant la derniere
+ * identite connue, et l'API est relancee en arriere-plan.
+ */
+const CLE_MEMOIRE = 'bb-plateforme';
+/** Les relances apres un premier echec, sans jamais bloquer la page. */
+export const RELANCES_MS = [3_000, 10_000, 30_000] as const;
+
 /** Valeurs affichees tant que l'API n'a pas repondu (ou si elle est injoignable). */
 export const IDENTITE_PAR_DEFAUT: IdentitePlateformeView = {
   nom: 'Plateforme',
@@ -67,17 +77,52 @@ export class PlateformeService {
   readonly emailContact = computed(() => this.identiteSignal().emailContact);
   readonly telephone    = computed(() => this.identiteSignal().telephone);
 
-  /** Appele au demarrage (app.config) ; ne bloque jamais l'application si l'API est absente. */
+  /**
+   * Appele au demarrage (app.config) ; ne bloque jamais l'application si l'API
+   * est absente. Un seul essai attendu : en cas d'echec, la derniere identite
+   * connue s'affiche, et les relances se font en arriere-plan.
+   */
   async charger(): Promise<void> {
+    if (await this.essayer()) return;
+    this.reprendreMemoire();
+    this.relancer(0);
+  }
+
+  private async essayer(): Promise<boolean> {
     const reponse = await firstValueFrom(
       this.api.get<{ success: boolean; data: ParametresPublicsView }>('/parametres/publics')
         .pipe(catchError(() => of(null)))
     );
-    if (reponse?.data) {
-      const { visuels, ...identite } = reponse.data;
-      this.appliquer(identite);
+    if (!reponse?.data) return false;
+    const { visuels, ...identite } = reponse.data;
+    this.appliquer(identite);
+    if (visuels) this.visuelsSignal.set(visuels);
+    this.memoriser(reponse.data);
+    return true;
+  }
+
+  private relancer(rang: number): void {
+    if (rang >= RELANCES_MS.length) return;
+    setTimeout(() => {
+      void this.essayer().then((ok) => { if (!ok) this.relancer(rang + 1); });
+    }, RELANCES_MS[rang]);
+  }
+
+  /** Des donnees publiques seulement : nom, logo, coordonnees, images. */
+  private memoriser(donnees: ParametresPublicsView): void {
+    try { localStorage.setItem(CLE_MEMOIRE, JSON.stringify(donnees)); } catch { /* stockage indisponible */ }
+  }
+
+  private reprendreMemoire(): void {
+    try {
+      const brut = localStorage.getItem(CLE_MEMOIRE);
+      if (!brut) return;
+      const donnees = JSON.parse(brut) as Partial<ParametresPublicsView>;
+      if (typeof donnees?.nom !== 'string' || typeof donnees.logoUrl !== 'string') return;
+      const { visuels, ...identite } = donnees as ParametresPublicsView;
+      this.appliquer({ ...IDENTITE_PAR_DEFAUT, ...identite, copyright: identite.copyright ?? '' });
       if (visuels) this.visuelsSignal.set(visuels);
-    }
+    } catch { /* memoire illisible : on garde les valeurs de repli */ }
   }
 
   /**
