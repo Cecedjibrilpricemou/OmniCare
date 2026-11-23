@@ -60,13 +60,18 @@ describe('courriels : objet du message', () => {
     await envoyerEmailResetMotDePasse({
       destinataire: 'pro@exemple.gn',
       prenomNom: 'Awa Diallo',
-      lienReset: 'https://sante.exemple.gn/auth/reset?jeton=abc',
-      expireDansMinutes: 30,
+      code: '123456',
+      expireDansMinutes: 15,
     });
 
-    const { sujet } = dernierEnvoi();
+    const { sujet, html } = dernierEnvoi();
     expect(sujet).toContain('Lead Health');
     expect(sujet).not.toContain('${nom}');
+    // Le code est dans le message, pas dans l'objet (ecran verrouille), et
+    // le message ne porte plus de lien.
+    expect(sujet).not.toContain('123456');
+    expect(html).toContain('123456');
+    expect(html).not.toMatch(/href=/);
   });
 
   it("met le code dans l'objet du courriel de connexion", async () => {
@@ -124,7 +129,7 @@ describe('courriels : ceux qui portent un secret sont sensibles', () => {
 
   it.each([
     ['le code de connexion', () => envoyerOtpConnexion({ ...base, code: SECRET, expireDansMinutes: 10 })],
-    ['la reinitialisation', () => envoyerEmailResetMotDePasse({ ...base, lienReset: `https://x/r?jeton=${SECRET}`, expireDansMinutes: 30 })],
+    ['la reinitialisation', () => envoyerEmailResetMotDePasse({ ...base, code: SECRET, expireDansMinutes: 15 })],
     ["les identifiants d'un admin", () => envoyerEmailAdminStructure({ ...base, nomStructure: 'P', telephone: '6', motDePasseTemporaire: SECRET })],
     ["les identifiants d'un agent", () => envoyerEmailAgent({ ...base, role: 'PHARMACIEN', nomStructure: 'P', telephone: '6', motDePasseTemporaire: SECRET })],
     ["l'acceptation d'un dossier", () => envoyerValidationDemandeAgrement({ ...base, nomStructure: 'P', numero: 'D-1', motif: 'ok', telephone: '6', motDePasseTemporaire: SECRET })],

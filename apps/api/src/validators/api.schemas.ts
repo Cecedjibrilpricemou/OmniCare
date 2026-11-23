@@ -64,6 +64,12 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().email(),
 }).strict();
 
+// Mot de passe oublie : le code a 6 chiffres recu par courriel.
+export const verifierCodeResetSchema = z.object({
+  email: z.string().trim().email(),
+  code: z.string().trim().regex(/^\d{6}$/),
+}).strict();
+
 export const resetPasswordSchema = z.object({
   token: z.string().trim().min(64).max(64),
   nouveauMotDePasse: z.string().min(6).max(128),

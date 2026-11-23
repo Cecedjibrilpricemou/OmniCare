@@ -10,6 +10,7 @@ import {
   updateProfilController,
   forgotPasswordController,
   resetPasswordController,
+  verifierCodeResetController,
 } from '../controllers/auth.controller';
 import { Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
@@ -25,6 +26,7 @@ import {
   refreshSchema,
   registerSchema,
   resetPasswordSchema,
+  verifierCodeResetSchema,
   updateProfileSchema,
   verifyLoginOtpSchema,
 } from '../validators/api.schemas';
@@ -51,5 +53,8 @@ router.post('/telephone/confirmer', authenticate, validateBody(confirmerChangeme
 });
 router.post('/forgot-password', validateBody(forgotPasswordSchema), forgotPasswordController);
 router.post('/reset-password', validateBody(resetPasswordSchema), resetPasswordController);
+// Le code recu par courriel ; limite comme /reset-password, dont il partage
+// le prefixe (voir ROUTES_SENSIBLES dans index.ts).
+router.post('/reset-password/verify-code', validateBody(verifierCodeResetSchema), verifierCodeResetController);
 
 export default router;

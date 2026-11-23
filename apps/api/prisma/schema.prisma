@@ -522,12 +522,21 @@ model AuthOtp {
   @@map("auth_otp")
 }
 
+/// Mot de passe oublie, en deux temps (2026-11-23) :
+///   1. un code a 6 chiffres part par courriel (`codeHash`, 15 minutes,
+///      5 essais) ;
+///   2. le bon code ouvre un jeton de courte duree (`tokenHash`, 10 minutes)
+///      qui permet de choisir le nouveau mot de passe.
+/// `tokenHash` reste vide tant que le code n'est pas verifie. Les demandes
+/// faites avant le 2026-11-23 (lien par courriel) n'ont que `tokenHash`.
 model MotDePasseReset {
-  id        String    @id @default(cuid())
-  tokenHash String    @unique
-  expireLe  DateTime
-  utiliseLe DateTime?
-  creeLe    DateTime  @default(now())
+  id         String    @id @default(cuid())
+  tokenHash  String?   @unique
+  codeHash   String?
+  tentatives Int       @default(0)
+  expireLe   DateTime
+  utiliseLe  DateTime?
+  creeLe     DateTime  @default(now())
 
   idUtilisateur String
   utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Cascade)

@@ -64,7 +64,8 @@ const PUBLIQUES: Record<string, string> = {
   'auth POST /refresh': 'ne vaut que porteur du cookie de rafraîchissement',
   'auth POST /register': 'création de compte patient',
   'auth POST /forgot-password': 'par définition hors session',
-  'auth POST /reset-password': 'vaut par le jeton reçu par courriel, pas par la session',
+  'auth POST /reset-password': 'vaut par le jeton obtenu avec le code reçu par courriel, pas par la session',
+  'auth POST /reset-password/verify-code': 'vaut par le code reçu par courriel ; 5 essais par code, quota anti-force brute',
 
   // ── Inscription d'un patient par lui-même : la route crée le compte **et**
   // pose les cookies de session. Sans elle, personne ne peut entrer.
