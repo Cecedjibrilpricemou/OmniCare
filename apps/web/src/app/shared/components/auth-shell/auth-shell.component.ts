@@ -2,8 +2,8 @@
 // Coquille commune des pages d'authentification (connexion, inscription,
 // mot de passe oublie, reinitialisation) : en-tete marque + theme/langue,
 // formulaire projete. L'habillage depend de l'espace (textes-connexion.ts) :
-// panneau de marque a droite (front-office, V1), nuit bleue et carte de
-// verre sombre (espace pro), fond de nuit a arc lumineux (back-office).
+// panneau de marque a droite (front-office, V1), fond de nuit a arc
+// lumineux (espace pro en bleu, back-office en vert).
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../services/theme.service';
@@ -42,8 +42,11 @@ export class AuthShellComponent {
   private readonly panneauPropre = this.textes.panneauTitre !== TEXTES_CONNEXION.v1.panneauTitre;
   readonly panneauTitre = computed(() => (this.panneauPropre ? this.textes.panneauTitre : this.titleKey()));
   readonly panneauTexte = computed(() => (this.panneauPropre ? this.textes.panneauTexte : this.textKey()));
-  /** partage, verre ou nuit : la classe `bb-auth--<habillage>` pose le reste. */
+  /** partage ou nuit : la classe `bb-auth--<habillage>` pose le reste. */
   readonly habillage = this.textes.habillage;
+  /** `bb-auth--bleu` pour l'espace pro, `bb-auth--vert` ailleurs. */
+  readonly classes = `bb-auth--${this.textes.habillage} bb-auth--${this.textes.teinte}`;
+  readonly panneauIcone = this.textes.panneauIcone;
   readonly points = this.textes.panneauPoints;
   /** Une icone par point, dans le meme ordre. Decoratif : `aria-hidden` sur le panneau. */
   readonly icones = this.panneauPropre

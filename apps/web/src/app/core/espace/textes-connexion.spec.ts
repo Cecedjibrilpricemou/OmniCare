@@ -2,9 +2,8 @@
 //
 // Ce que ce fichier tient :
 //   - chaque espace a son titre et son champ d'identifiant ; la V1 garde les siens ;
-//   - chaque espace a son habillage : partage (front-office, V1), verre
-//     sombre sans photo et sans bouton de theme (espace pro), nuit sans photo
-//     (back-office) ;
+//   - chaque espace a son habillage : partage (front-office, V1) ; nuit sans
+//     photo, en bleu pour l'espace pro et en vert pour le back-office ;
 //   - l'espace pro a son propre message, quelle que soit la page d'authentification ;
 //   - chaque cle existe en francais et en anglais.
 import { provideZonelessChangeDetection, signal } from '@angular/core';
@@ -72,6 +71,8 @@ describe("l'habillage de chaque espace", () => {
     const el = monter('admin');
     const racine = el.querySelector('.bb-auth')!;
     expect(racine.classList).toContain('bb-auth--nuit');
+    expect(racine.classList).toContain('bb-auth--vert');
+    expect(el.querySelector('.bb-auth__legende-titre .pi-lock')).not.toBeNull();
     expect(el.querySelector('.bb-auth__arc')).not.toBeNull();
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('.bb-auth__visual')).toBeNull();
@@ -79,13 +80,15 @@ describe("l'habillage de chaque espace", () => {
     expect(el.querySelector('.bb-auth__legende-titre')!.textContent).toContain('AUTH.ESPACE.ADMIN_PANNEAU_TITRE');
   });
 
-  it("l'espace pro : le verre sombre, son propre message quelle que soit la page", () => {
+  it("l'espace pro : le meme habillage que le back-office, en bleu, son propre message", () => {
     const el = monter('pro');
-    expect(el.querySelector('.bb-auth')!.classList).toContain('bb-auth--verre');
-    expect(el.querySelector('.bb-auth__fond')).not.toBeNull();
+    const racine = el.querySelector('.bb-auth')!;
+    expect(racine.classList).toContain('bb-auth--nuit');
+    expect(racine.classList).toContain('bb-auth--bleu');
+    expect(el.querySelector('.bb-auth__arc')).not.toBeNull();
     expect(el.querySelector('img')).toBeNull();
-    // Toujours sombre : pas de bouton clair/sombre, la langue reste.
-    expect(el.querySelectorAll('.bb-auth__ctrl')).toHaveLength(1);
+    // Comme le back-office : theme et langue.
+    expect(el.querySelectorAll('.bb-auth__ctrl')).toHaveLength(2);
     expect(el.querySelector('.bb-auth__visual')).toBeNull();
     expect(el.querySelector('.bb-auth__legende-titre')!.textContent).toContain('AUTH.ESPACE.PRO_PANNEAU_TITRE');
     // Un message court, sans pastilles, comme le back-office.
@@ -97,6 +100,7 @@ describe("l'habillage de chaque espace", () => {
     for (const espace of ['front', 'v1'] as const) {
       const el = monter(espace);
       expect(el.querySelector('.bb-auth')!.classList).toContain('bb-auth--partage');
+      expect(el.querySelector('.bb-auth')!.classList).toContain('bb-auth--vert');
       expect(el.querySelector('.bb-auth__visual-photo')).not.toBeNull();
       expect(el.querySelector('.bb-auth__visual-title')!.textContent).toContain('AUTH.REGISTER.WELCOME_TITLE');
       expect(el.querySelector('.bb-auth__legende')).toBeNull();

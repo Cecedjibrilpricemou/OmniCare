@@ -5,10 +5,9 @@
 // d'oeil, avant meme de lire.
 //   - partage : le front-office et la V1, formulaire a gauche, panneau vert
 //     et photo a droite ;
-//   - verre : l'espace pro, toujours sombre, rubans de lumiere bleue et
-//     carte sobre, construite comme celle du back-office ;
-//   - nuit : le back-office, fond presque noir et arc lumineux, ni photo ni
-//     slogan.
+//   - nuit : l'espace pro et le back-office, fond presque noir et arc
+//     lumineux, ni photo ni slogan ; en bleu pour l'espace pro, en vert pour
+//     le back-office (la teinte).
 // La V1 garde ses textes jusqu'a la bascule.
 //
 // Les cles sont ecrites en entier : les gardes de traduction les retrouvent.
@@ -27,9 +26,13 @@ export interface TextesConnexion {
   panneauPoints: readonly string[];
   /** La mise en page de l'ecran : voir l'en-tete. */
   habillage: HabillageConnexion;
+  /** Les couleurs : le vert de la marque, ou le bleu de l'espace pro. */
+  teinte: 'vert' | 'bleu';
+  /** L'icone devant le message sous la carte (habillage nuit). */
+  panneauIcone: string | null;
 }
 
-export type HabillageConnexion = 'partage' | 'verre' | 'nuit';
+export type HabillageConnexion = 'partage' | 'nuit';
 
 const V1: TextesConnexion = {
   titre: 'AUTH.LOGIN.TITLE',
@@ -41,6 +44,8 @@ const V1: TextesConnexion = {
   panneauTexte: 'AUTH.VISUAL.TEXT',
   panneauPoints: ['AUTH.VISUAL.POINT_1', 'AUTH.VISUAL.POINT_2', 'AUTH.VISUAL.POINT_3'],
   habillage: 'partage',
+  teinte: 'vert',
+  panneauIcone: null,
 };
 
 export const TEXTES_CONNEXION: Readonly<Record<EspaceApplication, TextesConnexion>> = {
@@ -63,7 +68,9 @@ export const TEXTES_CONNEXION: Readonly<Record<EspaceApplication, TextesConnexio
     panneauTexte: 'AUTH.ESPACE.PRO_PANNEAU_TEXTE',
     // Un message court, sans pastilles, comme le back-office (2026-11-23).
     panneauPoints: [],
-    habillage: 'verre',
+    habillage: 'nuit',
+    teinte: 'bleu',
+    panneauIcone: 'pi pi-briefcase',
   },
   admin: {
     titre: 'AUTH.ESPACE.ADMIN_TITRE',
@@ -75,5 +82,7 @@ export const TEXTES_CONNEXION: Readonly<Record<EspaceApplication, TextesConnexio
     panneauTexte: 'AUTH.ESPACE.ADMIN_PANNEAU_TEXTE',
     panneauPoints: [],
     habillage: 'nuit',
+    teinte: 'vert',
+    panneauIcone: 'pi pi-lock',
   },
 };
