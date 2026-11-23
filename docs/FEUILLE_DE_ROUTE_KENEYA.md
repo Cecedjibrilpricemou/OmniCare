@@ -2,7 +2,7 @@
 
 > Référence : *Cahier des charges Kènèya v2.0* du 13 septembre 2026 (exigences EF-01…EF-13, ENF-01…06, priorités M/S/C, lots V1→V4).
 > Ce fichier est le plan de travail vivant : on coche au fur et à mesure, on renumérote jamais.
-> Dernière mise à jour : **2026-11-23** (la V2 en trois espaces, `pro.` et `admin.` en ligne ; assistant IA ; trois défauts de confidentialité corrigés).
+> Dernière mise à jour : **2026-11-23 au soir** (répartition des examens entre laboratoires ; mot de passe oublié par code ; une page de connexion par espace). Ce qui reste à faire, en bref : **`docs/PASSATION.md`, section 9**.
 >
 > ⚠️ **Un addendum du 2026-09-28** (`ADDENDUM-CDC-2026-09-28.md`) ajoute huit points remontés par le chef de projet, dont **trois rouvraient du code livré** : le médecin fixe désormais les rendez-vous, le rôle biologiste disparaît, et les résultats d'analyse ne sont visibles du patient qu'après accord du médecin. **Six des huit blocs sont livrés** ; les blocs concernés portent la mention **🔁 rouvert**.
 >
@@ -39,6 +39,15 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 > **Écart avec le décompte du 06/11** (66 faites) : le compte rendu de consultation et le reçu de paiement s'impriment (06/11), l'adresse du patient porte point de repère et position GPS (11/11), la photo du livreur est vue au comptoir (06/11), la carte des pharmacies existe (14/11), et le patient donne son accord à chaque praticien pour son historique (20/11).
 
 ### Ce qui a été livré hors feuille de route, et qui compte
+
+**Le 23 novembre, suite** (PR #184 à #191) :
+
+| Objet | Contenu |
+|---|---|
+| **Répartition entre laboratoires** | Quand le laboratoire choisi ne fait pas tous les examens, le prescripteur envoie les manquants à un autre laboratoire **de la plateforme** ; une demande par laboratoire, dans le même épisode. Lié à P2, sans case propre. **Suite validée** : un laboratoire pourra renvoyer une demande reçue vers un autre |
+| **Mot de passe oublié** | Un code à 6 chiffres par courriel, sans lien : 15 minutes, 5 essais, puis le nouveau mot de passe deux fois. **Suite annoncée** : le code par SMS pour les patients sans adresse e-mail |
+| Pages de connexion | Une par espace : écran partagé pour le public, nuit verte pour le back-office, nuit bleue à anneaux pour l'espace pro. La marque ne retombe plus sur « Plateforme » quand l'API redémarre |
+| Exploitation | La CI vérifie l'accord du schéma et des migrations, et construit les images Docker à chaque PR |
 
 **Les 22 et 23 novembre** (PR #167 à #183) :
 
@@ -488,6 +497,7 @@ Hébergeur agréé santé et localisation des données (ENF-05), sauvegardes RPO
 
 | Date | Bloc | Commit / note |
 |---|---|---|
+| 2026-11-23 | P2, V2 | **Répartition des examens entre laboratoires de la plateforme** (PR #189) ; **mot de passe oublié par code à 6 chiffres** (PR #187) ; une page de connexion par espace (PR #186 à #191) ; CI de la V2 (PR #184). Hors des cases du cahier des charges : les compteurs ne changent pas. Suites prévues : redirection d'une demande par le laboratoire, code de réinitialisation par SMS. |
 | 2026-11-23 | V2 | **La V2 en trois espaces** (PR #169 à #183) : `pro.omnicare.pariso.tech` et `admin.omnicare.pariso.tech` en ligne, le site public encore en V1 jusqu'à la bascule. Assistant IA (PR #168). Trois défauts de confidentialité corrigés en chemin (PR #174 à #177). Hors des blocs du cahier des charges : les compteurs ne changent pas. |
 | 2026-11-22 | P6 | **P6 n'a plus qu'une case** : facture du fournisseur scannée, relue avant enregistrement (PR #161) ; import Excel du catalogue national avec l'AMM pour clé (PR #165). Hors liste : stock au rythme des ventes (PR #164), demandes d'ajout au catalogue tranchées par le super admin (PR #166), sauvegardes de la base et des fichiers (PR #162, à mettre en service). 74 faites, 13 partielles, 11 restantes, 1 abandonnée. |
 | 2026-11-21 | P5 | **P5 fini** : le fil de chaque visite (PR #150). La déclaration d'assurance par le patient est **abandonnée par décision**, avec une règle générale : on ne traite que les acteurs inscrits sur la plateforme. 71 faites, 14 partielles, 13 restantes, 1 abandonnée. |

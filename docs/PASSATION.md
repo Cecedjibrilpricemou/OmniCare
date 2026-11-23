@@ -1,8 +1,12 @@
 # OmniCare — dossier de passation
 
 > Écrit le **2026-11-19** pour qu'une personne, ou une IA, reprenne ce projet
-> sans rien deviner. Mis à jour le **2026-11-23** : chaque chiffre a été
-> recompté dans le dépôt ce jour-là.
+> sans rien deviner. Mis à jour le **2026-11-23 au soir** (PR #191) : chaque
+> chiffre a été recompté dans le dépôt ce jour-là.
+>
+> **Pour savoir ce qui reste à faire, allez directement à la section 9** : elle
+> commence par la liste courte, en séparant ce qui revient au propriétaire et ce
+> qui reste à développer.
 >
 > **Si ce fichier et le code se contredisent, le code a raison** : corrigez ce
 > fichier.
@@ -10,7 +14,7 @@
 > `docs/REPRISE-PROJET.md` reste la référence de fond — architecture, parcours
 > métier, feuille de route. Mais il date du **2026-10-02** et ses compteurs
 > sont périmés : il annonce 568 tests API et 21 tests web, il y en a
-> aujourd'hui 3253 et 956. Lisez-le pour le *pourquoi*, pas pour les chiffres.
+> aujourd'hui 3274 et 978. Lisez-le pour le *pourquoi*, pas pour les chiffres.
 
 ---
 
@@ -40,9 +44,9 @@ tests, ni dans les messages de commit.
 | Monorepo | npm workspaces : `apps/api`, `apps/web`, `packages/shared-types`. **Un seul `package-lock.json`, à la racine.** |
 | API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 45 fichiers de routes, 89 services |
 | Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 106 composants dans `features/`, **quatre applications** (la V1 et les trois espaces de la V2, section 6) |
-| Modèle | **88 modèles Prisma, 53 enums, 99 migrations, 15 rôles** |
-| Tests API | **3253 tests, 150 suites** (Jest 30) |
-| Tests web | **956 tests, 123 fichiers** (Vitest 4) |
+| Modèle | **88 modèles Prisma, 53 enums, 100 migrations, 15 rôles** |
+| Tests API | **3274 tests, 152 suites** (Jest 30) |
+| Tests web | **978 tests, 125 fichiers** (Vitest 4) |
 | Feuille de route | **74 faites, 13 partielles, 11 restantes, 1 abandonnée sur 99** ; P0, P1, P3, P5 et P9 finis, P6 n'a plus qu'une case partielle |
 | Hébergement | VPS **Hostinger** piloté par **Dokploy**, tout en conteneurs Docker. Domaine `pariso.tech` chez Hostinger |
 | En ligne | `omnicare.pariso.tech` (**encore la V1**, ouverte à tous), `pro.omnicare.pariso.tech` et `admin.omnicare.pariso.tech` (V2, depuis le 2026-11-22) |
@@ -305,6 +309,22 @@ dit la vérité.
 ligne modifiée, et tout le fichier passe en LF (constaté deux fois le
 2026-11-21, sur un service et sur la feuille de route). Git le signale par
 « LF will be replaced by CRLF ». Même remède : Python, ou l'outil d'édition.
+
+### Une API locale restée ouverte fausse les essais
+
+Arrêter une tâche de fond (`npx tsx src/index.ts`) ne ferme pas toujours le
+processus Node qu'elle a lancé : il garde le port 3000, et la nouvelle API
+s'arrête sur `EADDRINUSE` sans que rien ne le signale à l'écran. **Les essais
+partent alors vers l'ancien code.**
+
+> Vécu le 2026-11-23 : l'essai du mot de passe oublié a d'abord tourné contre
+> l'API de l'après-midi ; le code de développement n'apparaissait pas. Avant
+> un essai, vérifier qui tient le port (`netstat -ano | findstr :3000`) et
+> fermer le processus `tsx` resté ouvert.
+
+De même, **Docker Desktop arrêté** (base et Redis locaux) : l'API démarre, ses
+tâches planifiées échouent, et elle s'arrête au bout de quelques secondes sur
+`unhandledRejection`. Les pages de connexion, elles, s'affichent sans API.
 
 ### Le message « Identifiants invalides » ne dit pas lequel
 
@@ -891,8 +911,22 @@ cadrage) et `docs/DEPLOIEMENT-V2.md` (la mise en ligne).
   (`/medecin`...) renvoient vers la même page de `pro.` ; celles de
   l'administration tombent sur la page introuvable. Le lien « Espace
   professionnel » mène à la connexion de `pro.`.
-- **Chaque espace a sa page de connexion** (`core/espace/textes-connexion.ts`) :
-  le back-office est sobre, sans photo ni slogan.
+- **Chaque espace a sa page de connexion** (`core/espace/textes-connexion.ts`,
+  styles dans `styles/_auth.scss`), choisie par le propriétaire le 2026-11-23 :
+  - front-office et V1 : l'écran partagé, formulaire à gauche, panneau vert et
+    photo à droite ;
+  - back-office : habillage `nuit`, teinte verte — fond presque noir, trame de
+    points, arc lumineux en bas, carte qui suit le thème, cadenas sous la
+    carte ;
+  - espace pro : **le même habillage, en bleu** (`bb-auth--bleu`), avec deux
+    anneaux lumineux autour de la carte au lieu de l'arc, et une mallette sous
+    la carte. Le propriétaire veut « à peu près le même design que l'admin,
+    pas la même chose » : ne pas les fusionner.
+- **La marque survit à un redémarrage de l'API** : le nom et le logo lus sont
+  gardés dans le navigateur (`bb-plateforme`) et repris si l'API ne répond pas
+  au démarrage, puis l'API est relancée en arrière-plan (3 s, 10 s, 30 s).
+  Avant, une page ouverte pendant un déploiement affichait « Plateforme » sans
+  logo jusqu'au rechargement.
 
 ### L'assistant IA
 
@@ -921,6 +955,48 @@ demandait, sans qu'aucun écran n'y mène :
 - **Le directeur relit les accès d'urgence de son établissement, et eux
   seuls** (`perimetreDeRevue`) : il lisait ceux de tout le pays. L'écran est
   dans son menu Équipe (`{espace}/acces-urgence`).
+
+### Le mot de passe oublié
+
+Depuis le 2026-11-23 (PR #187), **un code à 6 chiffres par courriel, sans
+lien** : la personne lit le courriel sur son téléphone et tape le code sur
+l'ordinateur, et une messagerie qui ouvre les liens d'elle-même ne peut rien en
+faire. Trois écrans : l'adresse, le code (six cases, `SaisieCodeComponent`),
+le nouveau mot de passe deux fois, puis la connexion.
+
+- Code valable **15 minutes, 5 essais**, gardé haché ; un nouveau code remplace
+  l'ancien ; chaque essai est compté d'une seule écriture conditionnelle.
+- **Un seul message pour tout échec** (`code: CODE_RESET_INVALIDE`) : rien ne
+  dit si l'adresse a un compte.
+- Le bon code ouvre un **jeton de 10 minutes**, passé à l'écran suivant par
+  l'état de navigation, jamais dans l'adresse. Un jeton refusé porte
+  `JETON_RESET_INVALIDE` : l'écran le distingue d'un mot de passe refusé par la
+  règle (12 caractères pour un professionnel), qui affiche sa raison.
+- Le code n'est pas dans l'objet du courriel (écran verrouillé).
+- **Les patients sans adresse e-mail ne peuvent pas encore s'en servir** : le
+  code par SMS est la suite prévue (section 9).
+
+### Le choix du laboratoire, et la répartition
+
+Le prescripteur (médecin, ou accueil) choisit le laboratoire dans une liste en
+trois groupes (`plateau-technique.service#laboratoiresPour`) : **chez nous**
+(le laboratoire de l'établissement), **conseillés** (déclarés par la
+direction), **les autres** de la préfecture, ou du pays sur demande. **Seuls des
+laboratoires actifs de la plateforme** : le serveur refuse tout autre
+destinataire. Chaque laboratoire montre combien des examens cochés il réalise.
+
+- **Un laboratoire qui n'a rien déclaré est réputé tout faire** (menu « Plateau
+  technique »). Tant que les laboratoires n'ont pas déclaré leurs examens, la
+  liste ne signale aucun manque.
+- **La répartition** (PR #189) : quand le laboratoire choisi ne fait pas tout,
+  une fenêtre propose d'envoyer les examens manquants à un autre laboratoire
+  de la plateforme ; le premier garde les autres. **Une demande par
+  laboratoire**, créées ensemble dans une transaction et dans le même épisode
+  (`POST /hopital/episodes/:id/demandes-analyse/reparties`) ; une notification
+  par laboratoire au patient, un seul SMS. « Tout envoyer » garde l'ancien
+  comportement.
+- **Un laboratoire ne peut pas encore renvoyer une demande reçue** vers un
+  autre : il ne peut que l'annuler. C'est la suite prévue (section 9).
 
 ### La géographie
 
@@ -1002,6 +1078,19 @@ valeur inconnue arrête la construction. Marche à suivre complète :
 ## 8. Ce qui a été livré récemment
 
 Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
+
+- **Le 2026-11-23, PR #184 à #191** :
+  - **la répartition des examens entre laboratoires** (PR #189, section 6) ;
+  - **le mot de passe oublié par code à 6 chiffres** (PR #187, section 6),
+    avec une migration (`20261123120000_reset_par_code`) ; au passage, un
+    professionnel au mot de passe trop court ne voit plus « lien invalide » ;
+  - **une page de connexion par espace** (PR #186, #188, #190, #191, section
+    6), essayée en quatre versions avec le propriétaire jusqu'à la dernière ;
+    le remplissage automatique du navigateur ne peint plus de rectangle dans
+    les champs ; la marque survit à un redémarrage de l'API ;
+  - **la CI de la V2** (PR #184) : accord du schéma et des migrations, images
+    Docker construites à chaque PR ;
+  - la passation de la V2 (PR #185).
 
 - **La V2 en trois espaces** (section 6), PR #169 à #183 : cadrage et
   décisions, frontières entre espaces, back-office, espace professionnel,
@@ -1129,7 +1218,43 @@ Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
 
 ## 9. Ce qui reste ouvert
 
-Par ordre de risque décroissant.
+### En bref : la suite
+
+**À faire par le propriétaire** (rien à développer) :
+
+1. **Tester en ligne** ce qui vient d'être fusionné : le mot de passe oublié
+   (le courriel arrive-t-il avec le code ?), les pages de connexion de `pro.` et
+   `admin.`, le remplissage automatique des champs.
+2. **Faire déclarer leurs examens aux laboratoires** (menu « Plateau
+   technique »), Donka en tête : sans cela, la répartition ne s'ouvre jamais.
+3. **Mettre les sauvegardes en service** dans Dokploy (point 2 ci-dessous).
+4. **Prévenir les professionnels** de leur adresse `pro.`, puis **faire la
+   bascule** du site public (point 15).
+5. **GitHub** : dépôt en privé, protection de `main`, détection des secrets
+   (point 17).
+6. Poser `ANTHROPIC_API_KEY` et essayer l'assistant (point 14) ; charger le
+   catalogue national dès qu'il est disponible (point 11).
+
+**À développer, dans l'ordre proposé** :
+
+1. **Rediriger une demande d'analyse vers un autre laboratoire**, côté
+   laboratoire : motif obligatoire, seulement vers la plateforme et avant le
+   prélèvement, prescripteur prévenu, historique gardé dans la fiche. Validé
+   par le propriétaire le 2026-11-23.
+2. **Le mot de passe oublié par SMS** pour les patients sans adresse e-mail.
+   Annoncé au propriétaire, à lui expliquer avant de commencer.
+3. **Les parcours E2E par espace** (point 17), puis le **VPN du back-office**
+   (point 16).
+4. Les petits restes : la clé `REGLES_COMPAGNIE` en double (point 19), la purge
+   des messages de contact (point 10) et des factures abandonnées (point 12),
+   les notifications en anglais (point 9).
+5. **La feuille de route** (`docs/FEUILLE_DE_ROUTE_KENEYA.md`) : 74 cases
+   faites sur 99. Les blocs ouverts — saisie hors connexion du laboratoire
+   (P2), granularité du consentement (P4), pharmacie alternative (P6),
+   remboursements (P7), livraison (P8), assurance (P10), interopérabilité
+   (P12) — attendent pour plusieurs des décisions externes (D1 à D8).
+
+### Le détail, par ordre de risque décroissant
 
 1. **Les deux index en SQL brut** (section 5) — l'index trigramme et
    `commandes_origine_par_ordonnance`. Une migration distraite fait tomber la
@@ -1187,8 +1312,10 @@ Par ordre de risque décroissant.
 16. **Le VPN du back-office** (`docs/V2-TROIS-ESPACES.md`, section 8) : décidé,
     pas installé. D'ici là, `admin.` est joignable de partout, protégé par le
     mot de passe et le code par courriel.
-17. **La CI de la V2 est incomplète** : pas de parcours E2E par espace (le
-    parcours existant tourne sur la V1) ; Semgrep reste un rapport. Côté
+17. **La CI de la V2 est incomplète** : l'accord schéma ↔ migrations et la
+    construction des images sont en place (PR #184), mais il n'y a pas de
+    parcours E2E par espace (le parcours existant tourne sur la V1) ; Semgrep
+    reste un rapport. Côté
     GitHub, du ressort du propriétaire : **dépôt en privé**, protection de
     `main` (fusion par PR, CI au vert exigée), détection des secrets.
 18. **Deux accès d'urgence fictifs** restent dans la base **locale** de
@@ -1197,7 +1324,14 @@ Par ordre de risque décroissant.
 19. **La clé `REGLES_COMPAGNIE` est en double** dans `fr.json` et `en.json`
     (bloc assurance) : la seconde valeur écrase la première, et la compilation
     le signale.
-20. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
+20. **Les laboratoires n'ont pas déclaré leurs examens**, en local comme en
+    ligne : tous sont « réputés tout faire », et la répartition ne se propose
+    pas. Deux demandes d'essai de la répartition (`DA-2026-000002` et `-000003`)
+    restent dans la base **locale**.
+21. **Le mot de passe oublié n'a jamais envoyé de vrai courriel** : essayé en
+    local, où le code s'affiche à l'écran faute d'expéditeur. À vérifier en
+    ligne.
+22. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
     Conakry, identité de la plateforme en production.
 
 ---
