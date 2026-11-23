@@ -3,6 +3,7 @@
 import {
   annulerDemandeAnalyse,
   creerDemandeAnalyse,
+  creerDemandesReparties,
   creerEpisode,
   getEpisode,
   orienter,
@@ -359,6 +360,93 @@ describe('creerDemandeAnalyse (EF-03-03 / EF-03-04)', () => {
     expect(notif.contenu).toContain('Labo Kindia');
     expect(notif.contenu).not.toMatch(/glyc/i);
     expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/ECBU|glyc/i);
+  });
+});
+
+// A Donka, le laboratoire de l'hopital ne fait pas un des examens : il fait
+// les autres, un laboratoire de la plateforme fait celui-la (2026-11-23).
+describe('creerDemandesReparties : une prescription, plusieurs laboratoires', () => {
+  const ligne = (id: string, numero: string, idLabo: string, nomLabo: string) => ({
+    id, numero, urgence: 'ROUTINE', statut: 'TRANSMISE', indicationClinique: 'Fievre', consignesPatient: 'x',
+    creeLe: new Date(), transmiseLe: new Date(), annuleeLe: null, motifAnnulation: null, idEpisode: 'ep-1',
+    episode: { numero: 'EP-2026-000001' }, patient: { id: 'pat-1', utilisateur: { prenom: 'Awa', nom: 'Diallo' } },
+    prescripteur: { id: 'med-1', prenom: 'K', nom: 'T', role: 'MEDECIN' },
+    laboratoire: { id: idLabo, nom: nomLabo, type: 'LABORATOIRE', prefecture: 'Conakry' },
+    lignes: [], echantillons: [], valideur: null, _count: { alertesCritiques: 0 },
+  });
+  const LABOS: Record<string, unknown> = {
+    donka: { id: 'donka', nom: 'CHU Donka', adresse: null, prefecture: 'Conakry', telephone: null },
+    prive: { id: 'prive', nom: 'Labo Prive Ratoma', adresse: 'Ratoma', prefecture: 'Conakry', telephone: '621' },
+  };
+  const DTO = {
+    indicationClinique: 'Fievre',
+    envois: [
+      { idLaboratoire: 'donka', examens: [{ idExamen: 'e-nfs' }, { idExamen: 'e-gly' }] },
+      { idLaboratoire: 'prive', examens: [{ idExamen: 'e-pcr', commentaire: 'urgent' }] },
+    ],
+  };
+
+  beforeEach(() => {
+    prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
+    prisma.structureSante.findFirst.mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(LABOS[where.id] ?? null));
+    prisma.examen.findMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
+      Promise.resolve(where.id.in.map((id) => ({ id, aJeun: id === 'e-gly', consignes: null, specimen: 'SANG' }))));
+    prisma.demandeAnalyse.create
+      .mockResolvedValueOnce(ligne('da-1', 'DA-2026-000007', 'donka', 'CHU Donka'))
+      .mockResolvedValueOnce(ligne('da-2', 'DA-2026-000008', 'prive', 'Labo Prive Ratoma'));
+    prisma.episodeSoins.update.mockResolvedValue(episodeRow);
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620000000' });
+  });
+
+  it('une demande par laboratoire, chacune avec ses examens, dans le meme episode', async () => {
+    const r = await creerDemandesReparties(docteur, 'ep-1', DTO);
+
+    expect(r.map((d) => d.numero)).toEqual(['DA-2026-000007', 'DA-2026-000008']);
+    const [donka, prive] = prisma.demandeAnalyse.create.mock.calls.map((c) => c[0].data);
+    expect(donka.idLaboratoire).toBe('donka');
+    expect(donka.lignes.create.map((l: { idExamen: string }) => l.idExamen)).toEqual(['e-nfs', 'e-gly']);
+    expect(prive.idLaboratoire).toBe('prive');
+    expect(prive.lignes.create).toEqual([{ idExamen: 'e-pcr', commentaire: 'urgent' }]);
+    for (const d of [donka, prive]) {
+      expect(d.idEpisode).toBe('ep-1');
+      expect(d.idPrescripteur).toBe('med-1');
+      expect(d.indicationClinique).toBe('Fievre');
+    }
+    // Les consignes suivent les examens de chaque laboratoire
+    expect(donka.consignesPatient).toMatch(/a jeun/i);
+    expect(prive.consignesPatient).not.toMatch(/a jeun/i);
+    // Tout dans une seule transaction
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('le patient apprend ou aller pour chaque laboratoire, et recoit un seul SMS', async () => {
+    await creerDemandesReparties(docteur, 'ep-1', DTO);
+    const lieux = notifierSansBloquer.mock.calls.map((c) => c[0].contenu as string);
+    expect(lieux).toHaveLength(2);
+    expect(lieux[0]).toContain('CHU Donka');
+    expect(lieux[1]).toContain('Labo Prive Ratoma');
+    expect(envoyerSmsSimule).toHaveBeenCalledTimes(1);
+  });
+
+  it("un laboratoire hors plateforme ou inactif : rien n'est cree", async () => {
+    const dto = { envois: [DTO.envois[0], { idLaboratoire: 'inconnu', examens: [{ idExamen: 'e-pcr' }] }] };
+    await expect(creerDemandesReparties(docteur, 'ep-1', dto)).rejects.toBeInstanceOf(ValidationError);
+    expect(prisma.demandeAnalyse.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse un examen envoye deux fois, un laboratoire repete, ou un seul envoi', async () => {
+    const double = { envois: [DTO.envois[0], { idLaboratoire: 'prive', examens: [{ idExamen: 'e-nfs' }] }] };
+    const repete = { envois: [DTO.envois[0], { idLaboratoire: 'donka', examens: [{ idExamen: 'e-pcr' }] }] };
+    const seul = { envois: [DTO.envois[0]] };
+    for (const dto of [double, repete, seul]) {
+      await expect(creerDemandesReparties(docteur, 'ep-1', dto)).rejects.toBeInstanceOf(ValidationError);
+    }
+    expect(prisma.demandeAnalyse.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse un episode termine', async () => {
+    prisma.episodeSoins.findFirst.mockResolvedValue({ ...episodeRow, statut: 'CLOS' });
+    await expect(creerDemandesReparties(docteur, 'ep-1', DTO)).rejects.toBeInstanceOf(ConflictError);
   });
 });
 

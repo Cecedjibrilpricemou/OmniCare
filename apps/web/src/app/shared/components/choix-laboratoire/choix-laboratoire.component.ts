@@ -25,6 +25,9 @@ export interface ChoixLaboratoire {
   nonCouverts: ExamenNonCouvertView[];
 }
 
+/** Compteur des listes ouvertes : chacune son groupe de boutons radio. */
+let instances = 0;
+
 @Component({
   selector: 'app-choix-laboratoire',
   standalone: true,
@@ -34,6 +37,12 @@ export interface ChoixLaboratoire {
 })
 export class ChoixLaboratoireComponent {
   private readonly hopital = inject(HopitalService);
+  /**
+   * Le nom du groupe de boutons radio. Deux listes ouvertes a la fois - la
+   * prescription et la fenetre de repartition - partageaient le meme : cocher
+   * dans l'une decochait l'autre.
+   */
+  readonly groupeRadio = `bb-labo-choix-${++instances}`;
 
   /** Les examens cochés par le prescripteur. La couverture s'y rapporte. */
   readonly examens = input.required<string[]>();

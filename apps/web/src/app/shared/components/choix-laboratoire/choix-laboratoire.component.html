@@ -36,7 +36,7 @@
         <label class="bb-labo-choix__row"
                [class.bb-labo-choix__row--on]="idChoisi() === l.id"
                [class.bb-labo-choix__row--partiel]="!complet(l)">
-          <input type="radio" name="bb-labo-choix" [value]="l.id"
+          <input type="radio" [name]="groupeRadio" [value]="l.id"
                  [checked]="idChoisi() === l.id" (change)="choisir(l.id)" />
 
           <span class="bb-labo-choix__nom">

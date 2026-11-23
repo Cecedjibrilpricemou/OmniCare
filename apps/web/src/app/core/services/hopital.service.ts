@@ -20,6 +20,7 @@ import type {
   DemandeCorrectionIdentiteView,
   PresenceDuJourView,
   CreateDemandeAnalyseDto,
+  CreateDemandesRepartiesDto,
   CreateEpisodeDto,
   DemandeAnalyseView,
   EpisodePatientView,
@@ -125,6 +126,11 @@ export class HopitalService {
 
   creerDemandeAnalyse(idEpisode: string, dto: CreateDemandeAnalyseDto): Observable<ApiResponse<DemandeAnalyseView>> {
     return this.api.post<ApiResponse<DemandeAnalyseView>>(`/hopital/episodes/${idEpisode}/demandes-analyse`, dto);
+  }
+
+  /** Une prescription repartie entre plusieurs laboratoires de la plateforme. */
+  creerDemandesReparties(idEpisode: string, dto: CreateDemandesRepartiesDto): Observable<ApiResponse<DemandeAnalyseView[]>> {
+    return this.api.post<ApiResponse<DemandeAnalyseView[]>>(`/hopital/episodes/${idEpisode}/demandes-analyse/reparties`, dto);
   }
 
   annulerDemande(id: string, motif: string): Observable<ApiResponse<DemandeAnalyseView>> {

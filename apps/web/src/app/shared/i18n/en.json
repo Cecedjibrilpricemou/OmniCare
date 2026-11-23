@@ -3571,6 +3571,7 @@
       "DA_CONSIGNES_HINT": "“Fasting”, “urine sample” and “QR Code” instructions are added automatically based on the tests.",
       "DA_SUBMIT": "Send to the laboratory",
       "DA_SUCCESS": "Request {{numero}} sent. The patient has been notified.",
+      "DA_SUCCESS_REPARTIE": "{{n}} requests sent ({{numeros}}), one per laboratory. The patient has been notified.",
       "DEMANDE_ANNULEE": "Request cancelled.",
       "EPISODE_CLOS": "Episode closed.",
       "EPISODE_ANNULE": "Episode cancelled.",
@@ -3895,10 +3896,17 @@
       "ICI": "on site",
       "NON_DECLARE": "test menu not declared",
       "NON_DECLARE_AIDE": "This laboratory has not declared its tests yet: it is assumed to perform all of them.",
-      "MANQUENT": "does not perform:",
-      "PARTIEL_TITRE": "This laboratory does not do everything",
-      "PARTIEL_TEXTE": "{{labo}} does not perform: {{examens}}. The request will still be sent, but those tests will have to be ordered elsewhere. Send?",
-      "PARTIEL_OK": "Send anyway"
+      "MANQUENT": "does not perform:"
+    },
+    "REPARTITION": {
+      "TITRE": "Split between two laboratories",
+      "INTRO": "{{labo}} does not perform: {{examens}}. Choose a laboratory on the platform for these tests; {{labo}} keeps the others.",
+      "GARDE": "{{labo}} will do the other {{n}} tests.",
+      "VERS_AUTRE": "To another laboratory: {{examens}}.",
+      "MEME_LABO": "This is the same laboratory: {{labo}} does not perform these tests. Choose another one.",
+      "AUTRE_PARTIEL": "{{labo}} does not perform these either: {{examens}}. You can still send it, or choose another laboratory.",
+      "TOUT": "Send everything to {{labo}}",
+      "OK": "Split and send"
     },
     "NAV_PLATEAU": "Test menu",
     "PLATEAU": {
