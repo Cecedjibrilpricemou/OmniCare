@@ -628,6 +628,204 @@
   .bb-auth__visual-chip { border-color: color-mix(in srgb, #fff 12%, transparent); }
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// Habillages par espace (V2, 2026-11-23) — voir core/espace/textes-connexion.ts
+//
+// Le front-office et la V1 gardent l'ecran partage ci-dessus. L'espace pro et
+// le back-office posent le formulaire seul, au centre, sur un fond qui leur
+// est propre ; le message passe sous la carte (.bb-auth__legende).
+//
+// La carte suit toujours le theme (clair ou sombre) : seuls le fond, la
+// marque et la legende sont forces en blanc, parce qu'ils sont poses sur une
+// photo ou sur la nuit. Selecteurs `.bb-auth.bb-auth--x` : ils passent
+// devant `[data-theme="dark"] .bb-auth` ci-dessus.
+// ═══════════════════════════════════════════════════════════════════
+
+.bb-auth.bb-auth--verre,
+.bb-auth.bb-auth--nuit {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr);
+
+  .bb-auth__panel {
+    // Plus de halo ni de trame : le fond fait le decor.
+    &::before, &::after { content: none; }
+  }
+
+  // Marque et controles poses sur le fond sombre
+  .bb-auth__brand {
+    color: #fff;
+    i { color: color-mix(in srgb, #fff 70%, transparent); }
+    &:hover i { color: #fff; }
+  }
+  .bb-auth__ctrl {
+    background: color-mix(in srgb, #fff 12%, transparent);
+    border-color: color-mix(in srgb, #fff 24%, transparent);
+    color: #fff;
+    &:hover { background: color-mix(in srgb, #fff 22%, transparent); border-color: color-mix(in srgb, #fff 45%, transparent); color: #fff; }
+  }
+
+  // La carte et sa legende forment un bloc centre verticalement.
+  .bb-auth__inner {
+    margin: auto auto 0;
+
+    // Sur mobile la carte reste une carte : sans elle, le texte se lirait
+    // directement sur la photo.
+    @media (max-width: 560px) {
+      padding: 1.75rem 1.25rem 1.5rem;
+      border-radius: 24px;
+      background: var(--auth-glass);
+      border: 1px solid var(--auth-glass-border);
+      backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px);
+    }
+  }
+
+  .bb-auth__legende {
+    width: 100%;
+    max-width: 460px;
+    margin: 1.5rem auto auto;
+    text-align: center;
+    color: #fff;
+  }
+  .bb-auth__legende-titre {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin: 0 0 .35rem;
+    font-family: var(--bb-font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  .bb-auth__legende-texte {
+    margin: 0;
+    font-size: .85rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, #fff 78%, transparent);
+    text-wrap: pretty;
+  }
+  .bb-auth__legende-points {
+    list-style: none;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    margin: .9rem 0 0; padding: 0;
+    font-size: 12px; font-weight: 600;
+
+    li {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: var(--bb-radius-pill);
+      background: color-mix(in srgb, #fff 12%, transparent);
+      border: 1px solid color-mix(in srgb, #fff 22%, transparent);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    i { color: color-mix(in srgb, var(--bb-bright) 55%, #fff); font-size: 12px; }
+  }
+}
+
+// ── ESPACE PRO : verre depoli sur photo ─────────────────────────────
+.bb-auth.bb-auth--verre {
+  --auth-glass: color-mix(in srgb, var(--bb-surface-card) 80%, transparent);
+  --auth-glass-border: color-mix(in srgb, #fff 55%, transparent);
+  background: var(--bb-deep);
+
+  .bb-auth__fond {
+    position: absolute; inset: 0; z-index: -1; overflow: hidden;
+
+    img {
+      width: 100%; height: 100%; display: block;
+      object-fit: cover; object-position: center 20%;
+      // La photo se devine sans voler la vedette au formulaire
+      filter: saturate(110%);
+      transform: scale(1.04);
+    }
+    // Voile vert de marque : plus dense en bas, la ou se lit la legende
+    &::after {
+      content: ''; position: absolute; inset: 0;
+      background:
+        radial-gradient(70% 55% at 50% 45%, transparent, color-mix(in srgb, var(--bb-deep) 55%, transparent)),
+        linear-gradient(180deg,
+          color-mix(in srgb, var(--bb-deep) 55%, transparent) 0%,
+          color-mix(in srgb, var(--bb-mid) 35%, transparent) 45%,
+          color-mix(in srgb, var(--bb-deep) 88%, transparent) 100%);
+    }
+  }
+
+  .bb-auth__inner {
+    border-radius: 32px;
+    backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, #fff 60%, transparent) inset,
+      0 40px 90px -30px color-mix(in srgb, #000 70%, transparent);
+  }
+
+  // Champs et bouton en pilule, comme les cartes de verre de reference.
+  // Pas 999px pour le champ : Material donne au debut du contour la largeur
+  // de l'arrondi, et le champ debordait de la carte. La moitie de la hauteur
+  // suffit.
+  .mat-mdc-form-field {
+    --mat-form-field-outlined-container-shape: 26px;
+    .mat-mdc-text-field-wrapper { border-radius: 26px; }
+  }
+  .bb-auth__submit, .bb-auth__alt { border-radius: 999px; }
+}
+
+[data-theme="dark"] .bb-auth.bb-auth--verre {
+  --auth-glass: color-mix(in srgb, var(--bb-surface-card) 74%, transparent);
+  --auth-glass-border: color-mix(in srgb, #fff 16%, transparent);
+}
+
+// ── BACK-OFFICE : nuit et arc lumineux ──────────────────────────────
+// Ni photo ni slogan : l'administrateur sait d'un coup d'oeil qu'il est
+// dans l'espace protege.
+.bb-auth.bb-auth--nuit {
+  --auth-glass: color-mix(in srgb, var(--bb-surface-card) 94%, transparent);
+  // L'arc deborde largement : sur mobile il ne doit ni elargir ni allonger
+  // la page.
+  overflow: clip;
+  --auth-glass-border: color-mix(in srgb, var(--bb-bright) 30%, transparent);
+  background:
+    radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--bb-bright) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bb-deep) 45%, #000);
+
+  // L'arc : le bord superieur d'un tres grand cercle, qui s'allume
+  .bb-auth__arc {
+    position: absolute; z-index: -1; pointer-events: none;
+    left: 50%; top: 62%;
+    width: max(160vw, 1400px); aspect-ratio: 1;
+    translate: -50% 0;
+    border-radius: 50%;
+    border-top: 2px solid color-mix(in srgb, var(--bb-bright) 85%, #fff);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--bb-deep) 60%, #000) 96%, transparent);
+    box-shadow:
+      0 -6px 24px color-mix(in srgb, var(--bb-bright) 70%, transparent),
+      0 -30px 90px color-mix(in srgb, var(--bb-bright) 35%, transparent),
+      inset 0 14px 40px color-mix(in srgb, var(--bb-bright) 30%, transparent);
+  }
+  // Fine trame de points, effacee au centre
+  &::before {
+    content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+    background: radial-gradient(color-mix(in srgb, #fff 10%, transparent) 1px, transparent 1px) 0 0 / 26px 26px;
+    mask-image: radial-gradient(70% 60% at 50% 40%, transparent 35%, #000 100%);
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 40%, transparent 35%, #000 100%);
+  }
+
+  .bb-auth__inner {
+    border-radius: 24px;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--bb-bright) 12%, transparent),
+      0 30px 80px -30px #000,
+      0 0 60px -20px color-mix(in srgb, var(--bb-bright) 45%, transparent);
+  }
+  .bb-auth__submit:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+      0 0 28px -4px color-mix(in srgb, var(--bb-bright) 70%, transparent);
+  }
+  .bb-auth__legende-titre i { color: var(--bb-bright); font-size: .95rem; }
+  .bb-auth__legende-texte { color: color-mix(in srgb, #fff 62%, transparent); }
+}
+
+[data-theme="dark"] .bb-auth.bb-auth--nuit {
+  --auth-glass: color-mix(in srgb, var(--bb-surface-card) 78%, transparent);
+}
+
 // ✦ Refonte UI : animations propres aux ecrans d'authentification
 // Lisible des la premiere image : un leger glissement, jamais d'opacite
 // nulle ni de flou. Partir de `opacity: 0` cachait l'en-tete pres d'une

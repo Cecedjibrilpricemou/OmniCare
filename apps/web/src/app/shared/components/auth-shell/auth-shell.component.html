@@ -1,4 +1,16 @@
-<div class="bb-auth">
+<div class="bb-auth" [class]="'bb-auth--' + habillage">
+
+  <!-- ── FOND (espace pro : la photo ; back-office : l'arc lumineux) ── -->
+  @if (habillage === 'verre') {
+    <div class="bb-auth__fond" aria-hidden="true">
+      @if (plateforme.image('CONNEXION'); as img) {
+        <img [src]="img.src" [attr.srcset]="img.srcset || null" sizes="100vw"
+             alt="" width="736" height="1051" decoding="async" />
+      }
+    </div>
+  } @else if (habillage === 'nuit') {
+    <div class="bb-auth__arc" aria-hidden="true"></div>
+  }
 
   <!-- ── FORMULAIRE ─────────────────────────────────────────────── -->
   <div class="bb-auth__panel">
@@ -23,11 +35,29 @@
     <div class="bb-auth__inner" [class.bb-auth__inner--large]="large()">
       <ng-content></ng-content>
     </div>
+
+    <!-- Espace pro et back-office : le message passe sous la carte. -->
+    @if (habillage !== 'partage') {
+      <div class="bb-auth__legende" aria-hidden="true">
+        <p class="bb-auth__legende-titre">
+          @if (habillage === 'nuit') { <i class="pi pi-lock"></i> }
+          {{ panneauTitre() | translate }}
+        </p>
+        <p class="bb-auth__legende-texte">{{ panneauTexte() | translate }}</p>
+        @if (points.length) {
+          <ul class="bb-auth__legende-points">
+            @for (p of points; track p; let i = $index) {
+              <li><i [class]="icones[i]"></i> {{ p | translate }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
   </div>
 
-  <!-- ── VISUEL ─────────────────────────────────────────────────── -->
-  <aside class="bb-auth__visual" [class.bb-auth__visual--sobre]="sobre" aria-hidden="true">
-    @if (!sobre) {
+  <!-- ── VISUEL (front-office et V1) ─────────────────────────────── -->
+  @if (habillage === 'partage') {
+  <aside class="bb-auth__visual" aria-hidden="true">
     <div class="bb-auth__visual-card">
       <div class="bb-auth__visual-photo">
         @if (plateforme.image('CONNEXION'); as img) {
@@ -42,7 +72,6 @@
         <i class="pi pi-wifi"></i> {{ 'LANDING.TRUST_OFFLINE' | translate }}
       </span>
     </div>
-    }
 
     <div class="bb-auth__visual-quote">
       <p class="bb-auth__visual-title">{{ panneauTitre() | translate }}</p>
@@ -58,5 +87,6 @@
 
     <p class="bb-auth__visual-foot">{{ 'LANDING.TRUST_MADE' | translate }}</p>
   </aside>
+  }
 
 </div>

@@ -1,7 +1,9 @@
 // shared/components/auth-shell/auth-shell.component.ts
 // Coquille commune des pages d'authentification (connexion, inscription,
 // mot de passe oublie, reinitialisation) : en-tete marque + theme/langue,
-// formulaire projete a gauche, panneau visuel de marque a droite.
+// formulaire projete. L'habillage depend de l'espace (textes-connexion.ts) :
+// panneau de marque a droite (front-office, V1), photo en plein ecran sous
+// une carte de verre (espace pro), fond de nuit a arc lumineux (back-office).
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../services/theme.service';
@@ -40,8 +42,8 @@ export class AuthShellComponent {
   private readonly panneauPropre = this.textes.panneauTitre !== TEXTES_CONNEXION.v1.panneauTitre;
   readonly panneauTitre = computed(() => (this.panneauPropre ? this.textes.panneauTitre : this.titleKey()));
   readonly panneauTexte = computed(() => (this.panneauPropre ? this.textes.panneauTexte : this.textKey()));
-  /** Le back-office : ni photo, ni pastilles, ni points. */
-  readonly sobre = this.textes.panneauSobre;
+  /** partage, verre ou nuit : la classe `bb-auth--<habillage>` pose le reste. */
+  readonly habillage = this.textes.habillage;
   readonly points = this.textes.panneauPoints;
   /** Une icone par point, dans le meme ordre. Decoratif : `aria-hidden` sur le panneau. */
   readonly icones = this.panneauPropre
