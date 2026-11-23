@@ -1,9 +1,7 @@
-<div class="bb-auth" [class]="'bb-auth--' + habillage">
+<div class="bb-auth" [class]="classes">
 
-  <!-- ── FOND (espace pro : rubans bleus ; back-office : l'arc lumineux) ── -->
-  @if (habillage === 'verre') {
-    <div class="bb-auth__fond" aria-hidden="true"></div>
-  } @else if (habillage === 'nuit') {
+  <!-- ── FOND (espace pro et back-office : l'arc lumineux) ── -->
+  @if (habillage === 'nuit') {
     <div class="bb-auth__arc" aria-hidden="true"></div>
   }
 
@@ -16,13 +14,10 @@
         <app-brand class="bb-auth__brand-name"></app-brand>
       </a>
       <div class="bb-auth__controls">
-        <!-- L'espace pro est toujours sombre : le bouton n'y changerait rien. -->
-        @if (habillage !== 'verre') {
         <button type="button" class="bb-auth__ctrl" (click)="toggleTheme()"
           [attr.aria-label]="(themeService.isDark() ? 'COMMON.ENABLE_LIGHT_MODE' : 'COMMON.ENABLE_DARK_MODE') | translate">
           <i [class]="themeService.isDark() ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
         </button>
-        }
         <button type="button" class="bb-auth__ctrl" (click)="toggleLang()">
           <i class="pi pi-globe" aria-hidden="true"></i>
           <span>{{ 'COMMON.LANG_TOGGLE' | translate }}</span>
@@ -38,7 +33,7 @@
     @if (habillage !== 'partage') {
       <div class="bb-auth__legende" aria-hidden="true">
         <p class="bb-auth__legende-titre">
-          <i [class]="habillage === 'nuit' ? 'pi pi-lock' : 'pi pi-briefcase'"></i>
+          @if (panneauIcone) { <i [class]="panneauIcone"></i> }
           {{ panneauTitre() | translate }}
         </p>
         <p class="bb-auth__legende-texte">{{ panneauTexte() | translate }}</p>
