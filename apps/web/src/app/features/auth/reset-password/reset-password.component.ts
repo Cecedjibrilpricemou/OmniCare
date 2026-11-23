@@ -1,4 +1,8 @@
 // features/auth/reset-password/reset-password.component.ts
+// Mot de passe oublie, etape 3 : le nouveau mot de passe, deux fois, puis la
+// connexion. Le jeton arrive de l'etape du code par l'etat de navigation
+// (forgot-password) ; `?token=` reste lu pour les liens envoyes avant le
+// 2026-11-23, valables une heure.
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -45,8 +49,9 @@ export class ResetPasswordComponent implements OnInit {
   toggleConfirm()  { this.showConfirm.update(v => !v); }
 
   ngOnInit() {
-    const token = this.route.snapshot.queryParamMap.get('token');
-    if (!token || token.length !== 64) {
+    const etat = (history.state ?? {}) as { jeton?: unknown };
+    const token = typeof etat.jeton === 'string' ? etat.jeton : this.route.snapshot.queryParamMap.get('token');
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) {
       this.tokenInvalid.set(true);
       return;
     }
@@ -68,11 +73,14 @@ export class ResetPasswordComponent implements OnInit {
       next: () => {
         this.isLoading.set(false);
         this.success.set(true);
-        setTimeout(() => this.router.navigate(['/auth/login']), 3000);
+        setTimeout(() => this.router.navigate(['/auth/login'], { replaceUrl: true }), 3000);
       },
       error: (err) => {
         this.isLoading.set(false);
-        if (err?.status === 400 || err?.status === 404) {
+        // Seule une demande perimee renvoie a « mot de passe oublie » ; un mot
+        // de passe refuse par la regle (12 caracteres pour un professionnel)
+        // affiche la raison, et la personne corrige sans tout recommencer.
+        if (err?.error?.code === 'JETON_RESET_INVALIDE' || err?.status === 404) {
           this.tokenInvalid.set(true);
         } else {
           this.toastr.error(

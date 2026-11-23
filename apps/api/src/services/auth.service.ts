@@ -1,6 +1,6 @@
 import { randomBytes, randomInt, randomUUID, createHash, createHmac } from 'crypto';
 import type { EspacePlateforme } from '@baobaoheath/shared-types';
-import { adresseDeLEspaceDuRole, HorsEspaceError, roleDansLEspace, verifierEspace } from '../utils/espace';
+import { HorsEspaceError, roleDansLEspace, verifierEspace } from '../utils/espace';
 import { Role, TypeEvenementConnexion } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';
@@ -468,40 +468,71 @@ export async function changerMotDePasse(userId: string, dto: {
   });
 }
 
-const RESET_TOKEN_TTL_MINUTES = 60;
+// ── Mot de passe oublie (2026-11-23) ──────────────────────────────
+// Un code a 6 chiffres part par courriel, sans lien. Le bon code ouvre un
+// jeton de courte duree, qui sert a choisir le nouveau mot de passe
+// (`reinitialiserMotDePasse`, inchangee). Le code prouve l'acces a la boite
+// aux lettres, comme le lien d'avant ; mais il se tape sur n'importe quel
+// appareil, et une messagerie qui ouvre les liens d'elle-meme ne peut pas le
+// consommer.
+const RESET_CODE_TTL_MINUTES = 15;
+const RESET_CODE_MAX_TENTATIVES = 5;
+const RESET_JETON_TTL_MINUTES = 10;
 
 function hashResetToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export async function demanderResetMotDePasse(dto: ForgotPasswordDto): Promise<void> {
+/**
+ * Un seul message pour tout echec du code : compte inconnu, pas de demande,
+ * code faux, expire ou trop essaye. Rien ne dit si l'adresse a un compte.
+ */
+function codeResetInvalide(): AppError {
+  return new AppError(
+    'Code incorrect ou expire. Verifiez le code recu, ou demandez-en un nouveau.',
+    400,
+    true,
+    { code: 'CODE_RESET_INVALIDE' },
+  );
+}
+
+function jetonResetInvalide(message: string): AppError {
+  return new AppError(message, 400, true, { code: 'JETON_RESET_INVALIDE' });
+}
+
+export interface DemandeResetResultat {
+  expireDansMinutes: number;
+  /** En developpement seulement, quand le courriel n'a pas pu partir. */
+  devCode?: string;
+}
+
+export async function demanderResetMotDePasse(dto: ForgotPasswordDto): Promise<DemandeResetResultat> {
+  const reponse: DemandeResetResultat = { expireDansMinutes: RESET_CODE_TTL_MINUTES };
   const utilisateur = await prisma.utilisateur.findUnique({
-    where: { email: dto.email.toLowerCase() },
+    where: { email: dto.email.trim().toLowerCase() },
   });
 
-  // Ne jamais révéler si l'email existe — retourner silencieusement
-  if (!utilisateur || !utilisateur.estActif || !utilisateur.email) return;
+  // Ne jamais révéler si l'email existe — même réponse dans tous les cas
+  if (!utilisateur || !utilisateur.estActif || !utilisateur.email) return reponse;
 
-  // Supprimer les anciens tokens de reset pour cet utilisateur
+  // Une seule demande en cours par compte : un nouveau code remplace l'ancien
   await prisma.motDePasseReset.deleteMany({ where: { idUtilisateur: utilisateur.id } });
 
-  const token     = randomBytes(32).toString('hex');
-  const tokenHash = hashResetToken(token);
-  const expireLe  = new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000);
-
+  const code = generateOtpCode();
   await prisma.motDePasseReset.create({
-    data: { idUtilisateur: utilisateur.id, tokenHash, expireLe },
+    data: {
+      idUtilisateur: utilisateur.id,
+      codeHash: await hashPassword(code),
+      expireLe: new Date(Date.now() + RESET_CODE_TTL_MINUTES * 60 * 1000),
+    },
   });
-
-  // Le lien mene a l'espace de la personne (V2).
-  const lienReset = `${adresseDeLEspaceDuRole(utilisateur.role)}/auth/reset-password?token=${token}`;
 
   try {
     await envoyerEmailResetMotDePasse({
       destinataire:       utilisateur.email,
       prenomNom:          `${utilisateur.prenom} ${utilisateur.nom}`,
-      lienReset,
-      expireDansMinutes:  RESET_TOKEN_TTL_MINUTES,
+      code,
+      expireDansMinutes:  RESET_CODE_TTL_MINUTES,
       langue:             langueDe(utilisateur),
     });
   } catch (error: unknown) {
@@ -509,8 +540,63 @@ export async function demanderResetMotDePasse(dto: ForgotPasswordDto): Promise<v
       email: utilisateur.email,
       error: error instanceof Error ? error.message : error,
     });
-    // On ne re-throw pas — on ne veut pas révéler l'échec à l'appelant
+    // On ne re-throw pas — on ne veut pas révéler l'échec à l'appelant.
+    // En developpement, le code revient a l'ecran, comme pour la connexion.
+    if (canUseDevOtpFallback()) return { ...reponse, devCode: code };
   }
+  return reponse;
+}
+
+export interface CodeResetVerifie {
+  /** A presenter a `reinitialiserMotDePasse`. */
+  jeton: string;
+  expireDansMinutes: number;
+}
+
+export async function verifierCodeReset(dto: { email: string; code: string }): Promise<CodeResetVerifie> {
+  const utilisateur = await prisma.utilisateur.findUnique({
+    where: { email: dto.email.trim().toLowerCase() },
+    select: { id: true, estActif: true },
+  });
+  if (!utilisateur || !utilisateur.estActif) throw codeResetInvalide();
+
+  const demande = await prisma.motDePasseReset.findFirst({
+    where: { idUtilisateur: utilisateur.id, utiliseLe: null, tokenHash: null, codeHash: { not: null } },
+    orderBy: { creeLe: 'desc' },
+  });
+  if (!demande?.codeHash) throw codeResetInvalide();
+
+  if (demande.expireLe < new Date()) {
+    await prisma.motDePasseReset.update({ where: { id: demande.id }, data: { utiliseLe: new Date() } });
+    throw codeResetInvalide();
+  }
+
+  // L'essai est compte avant la verification, et en une seule ecriture
+  // conditionnelle : deux essais simultanes ne depassent pas la limite.
+  const reserve = await prisma.motDePasseReset.updateMany({
+    where: { id: demande.id, utiliseLe: null, tentatives: { lt: RESET_CODE_MAX_TENTATIVES } },
+    data: { tentatives: { increment: 1 } },
+  });
+  if (reserve.count === 0) throw codeResetInvalide();
+
+  if (!(await verifyPassword(dto.code, demande.codeHash))) {
+    if (demande.tentatives + 1 >= RESET_CODE_MAX_TENTATIVES) {
+      await prisma.motDePasseReset.update({ where: { id: demande.id }, data: { utiliseLe: new Date() } });
+    }
+    throw codeResetInvalide();
+  }
+
+  // Le code ne sert qu'une fois : il cede la place au jeton.
+  const jeton = randomBytes(32).toString('hex');
+  await prisma.motDePasseReset.update({
+    where: { id: demande.id },
+    data: {
+      codeHash: null,
+      tokenHash: hashResetToken(jeton),
+      expireLe: new Date(Date.now() + RESET_JETON_TTL_MINUTES * 60 * 1000),
+    },
+  });
+  return { jeton, expireDansMinutes: RESET_JETON_TTL_MINUTES };
 }
 
 export async function reinitialiserMotDePasse(dto: ResetPasswordDto): Promise<void> {
@@ -518,12 +604,14 @@ export async function reinitialiserMotDePasse(dto: ResetPasswordDto): Promise<vo
 
   const resetRecord = await prisma.motDePasseReset.findUnique({ where: { tokenHash } });
 
+  // Un code propre a ces erreurs : l'ecran distingue « recommencez la
+  // demande » d'un mot de passe refuse par la regle (meme statut 400).
   if (!resetRecord || resetRecord.utiliseLe !== null) {
-    throw new ValidationError('Lien de réinitialisation invalide ou déjà utilisé');
+    throw jetonResetInvalide('Demande de réinitialisation invalide ou déjà utilisée');
   }
 
   if (resetRecord.expireLe < new Date()) {
-    throw new ValidationError('Lien de réinitialisation expiré. Veuillez en faire un nouveau.');
+    throw jetonResetInvalide('Demande de réinitialisation expirée. Veuillez en faire une nouvelle.');
   }
 
   // La regle depend du compte : le lien ne dit pas a qui il appartient.
@@ -531,7 +619,7 @@ export async function reinitialiserMotDePasse(dto: ResetPasswordDto): Promise<vo
     where: { id: resetRecord.idUtilisateur },
     select: { role: true },
   });
-  if (!titulaire) throw new ValidationError('Lien de réinitialisation invalide ou déjà utilisé');
+  if (!titulaire) throw jetonResetInvalide('Demande de réinitialisation invalide ou déjà utilisée');
   assertMotDePasseConforme(dto.nouveauMotDePasse, titulaire.role);
 
   const motDePasseHash = await hashPassword(dto.nouveauMotDePasse);

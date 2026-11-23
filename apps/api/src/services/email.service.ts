@@ -92,10 +92,19 @@ export async function envoyerOtpConnexion(dto: {
 }
 
 // ── Email de réinitialisation de mot de passe ────────────────────
+/**
+ * Mot de passe oublie : le code a 6 chiffres, sans lien (2026-11-23).
+ *
+ * Pas de lien : la personne lit le courriel sur son telephone et tape le code
+ * sur l'ordinateur, et les messageries qui ouvrent les liens d'elles-memes
+ * (antivirus, apercus) ne peuvent rien en faire. Le code n'est pas dans
+ * l'objet, contrairement a celui de la connexion : l'objet s'affiche sur
+ * l'ecran verrouille, et ce code-ci change le mot de passe.
+ */
 export async function envoyerEmailResetMotDePasse(dto: {
     destinataire: string;
     prenomNom: string;
-    lienReset: string;
+    code: string;
     expireDansMinutes: number;
     /** P9 : la langue du compte. */
     langue?: Langue;
@@ -107,23 +116,19 @@ export async function envoyerEmailResetMotDePasse(dto: {
         ? {
             sousTitre: 'Password reset',
             bonjour: `Hello ${dto.prenomNom},`,
-            intro: `You asked to reset your ${nom} password.
-                Click the button below to choose a new password.`,
-            bouton: 'Reset my password',
-            expire: `This link expires in <strong>${dto.expireDansMinutes} minutes</strong>.
+            intro: `You asked to reset your ${nom} password. Enter this code on the page where you made the request:`,
+            expire: `This code expires in <strong>${dto.expireDansMinutes} minutes</strong> and can be tried 5 times.
                 If you did not ask for this reset, ignore this email — your password will stay the same.`,
-            copier: "If the button does not work, copy this link into your browser:",
+            prudence: `${nom} will never ask you for this code by phone or message.`,
             sujet: `Reset your ${nom} password`,
         }
         : {
             sousTitre: 'Réinitialisation de mot de passe',
             bonjour: `Bonjour ${dto.prenomNom},`,
-            intro: `Vous avez demandé la réinitialisation de votre mot de passe ${nom}.
-                Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.`,
-            bouton: 'Réinitialiser mon mot de passe',
-            expire: `Ce lien expire dans <strong>${dto.expireDansMinutes} minutes</strong>.
+            intro: `Vous avez demandé la réinitialisation de votre mot de passe ${nom}. Saisissez ce code sur la page où vous avez fait la demande :`,
+            expire: `Ce code expire dans <strong>${dto.expireDansMinutes} minutes</strong> et peut être essayé 5 fois.
                 Si vous n'avez pas demandé cette réinitialisation, ignorez cet email — votre mot de passe restera inchangé.`,
-            copier: 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :',
+            prudence: `${nom} ne vous demandera jamais ce code par téléphone ou par message.`,
             sujet: `Reinitialisation de votre mot de passe ${nom}`,
         };
 
@@ -145,21 +150,19 @@ export async function envoyerEmailResetMotDePasse(dto: {
           <tr>
             <td style="padding:32px;">
               <p style="font-size:15px;color:#334155;margin:0 0 16px;">${t.bonjour}</p>
-              <p style="font-size:15px;color:#334155;line-height:1.6;margin:0 0 24px;">
+              <p style="font-size:15px;color:#334155;line-height:1.6;margin:0 0 20px;">
                 ${t.intro}
               </p>
-              <div style="text-align:center;margin:28px 0;">
-                <a href="${dto.lienReset}"
-                   style="display:inline-block;background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;">
-                  ${t.bouton}
-                </a>
+              <div style="text-align:center;margin:24px 0;">
+                <span style="display:inline-block;background:#f0fdf4;border:1px solid #86efac;color:#14532d;font-size:34px;font-weight:800;letter-spacing:8px;padding:16px 24px;border-radius:8px;font-family:Consolas,monospace;">
+                  ${dto.code}
+                </span>
               </div>
-              <p style="font-size:13px;color:#64748b;line-height:1.6;margin:0 0 16px;">
+              <p style="font-size:13px;color:#64748b;line-height:1.6;margin:0 0 12px;">
                 ${t.expire}
               </p>
-              <p style="font-size:12px;color:#94a3b8;margin:0;word-break:break-all;">
-                ${t.copier}<br>
-                ${dto.lienReset}
+              <p style="font-size:12px;color:#94a3b8;line-height:1.6;margin:0;">
+                ${t.prudence}
               </p>
             </td>
           </tr>
@@ -179,8 +182,6 @@ export async function envoyerEmailResetMotDePasse(dto: {
     await envoyerCourriel({
         destinataire: dto.destinataire,
         nomDestinataire: dto.prenomNom,
-        // Le sujet etait entre guillemets simples : les destinataires
-        // recevaient « ${nom} » en toutes lettres dans l'objet du message.
         sujet: t.sujet,
         html,
         sensible: true,

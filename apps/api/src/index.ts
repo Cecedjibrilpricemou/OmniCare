@@ -317,6 +317,7 @@ const ROUTES_SENSIBLES = [
   '/api/v1/auth/register',
   '/api/v1/auth/verify-otp',
   '/api/v1/auth/forgot-password',
+  // Couvre aussi /reset-password/verify-code : app.use agit par prefixe.
   '/api/v1/auth/reset-password',
   '/api/v1/auth/change-password',
   '/api/v1/pharmacien/ventes/:id/annuler',

@@ -619,6 +619,25 @@ export interface ResetPasswordDto {
   nouveauMotDePasse: string;
 }
 
+/** Mot de passe oublie, etape 1 : la reponse, la meme que le compte existe ou non. */
+export interface DemandeResetReponse {
+  expireDansMinutes: number;
+  /** En developpement seulement, quand le courriel n'a pas pu partir. */
+  devCode?: string;
+}
+
+/** Mot de passe oublie, etape 2 : le code recu par courriel. */
+export interface VerifierCodeResetDto {
+  email: string;
+  code: string;
+}
+
+/** Le bon code ouvre ce jeton : il sert a choisir le nouveau mot de passe. */
+export interface CodeResetVerifie {
+  jeton: string;
+  expireDansMinutes: number;
+}
+
 export interface OtpLoginChallenge {
   requiresOtp: true;
   email: string;

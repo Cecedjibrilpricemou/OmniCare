@@ -77,11 +77,17 @@ export async function updateProfilController(req: AuthRequest, res: Response): P
 }
 
 export async function forgotPasswordController(req: Request, res: Response): Promise<void> {
-  await authService.demanderResetMotDePasse(req.body);
+  const data = await authService.demanderResetMotDePasse(req.body);
   res.status(200).json({
     success: true,
-    message: 'Si ce compte existe, un email de réinitialisation a été envoyé.',
+    message: 'Si ce compte existe, un code de réinitialisation a été envoyé par email.',
+    data,
   });
+}
+
+export async function verifierCodeResetController(req: Request, res: Response): Promise<void> {
+  const data = await authService.verifierCodeReset(req.body);
+  res.status(200).json({ success: true, data });
 }
 
 export async function resetPasswordController(req: Request, res: Response): Promise<void> {

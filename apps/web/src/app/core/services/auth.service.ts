@@ -6,8 +6,8 @@ import { tap, map, switchMap } from 'rxjs/operators';
 import { ApiService } from './api.service';
 import { User, LoginPayload, RegisterPayload } from '../models/user.model';
 import type {
-  DemandeChangementTelephoneView, ModifierPreferencesNotificationDto, OtpLoginChallenge, PaletteStructure,
-  PreferencesNotificationView,
+  CodeResetVerifie, DemandeChangementTelephoneView, DemandeResetReponse, ModifierPreferencesNotificationDto,
+  OtpLoginChallenge, PaletteStructure, PreferencesNotificationView,
 } from '@baobaoheath/shared-types';
 import { ApiResponse } from '../models/api.model';
 
@@ -96,8 +96,18 @@ export class AuthService {
     );
   }
 
-  forgotPassword(email: string): Observable<void> {
-    return this.api.post<void>('/auth/forgot-password', { email });
+  /** Mot de passe oublie, etape 1 : un code a 6 chiffres part par courriel. */
+  forgotPassword(email: string): Observable<DemandeResetReponse> {
+    return this.api.post<ApiResponse<DemandeResetReponse>>('/auth/forgot-password', { email }).pipe(
+      map((r) => r.data as DemandeResetReponse),
+    );
+  }
+
+  /** Etape 2 : le bon code donne le jeton de l'etape 3 (choisir le mot de passe). */
+  verifierCodeReset(email: string, code: string): Observable<CodeResetVerifie> {
+    return this.api.post<ApiResponse<CodeResetVerifie>>('/auth/reset-password/verify-code', { email, code }).pipe(
+      map((r) => r.data as CodeResetVerifie),
+    );
   }
 
   resetPassword(token: string, nouveauMotDePasse: string): Observable<void> {

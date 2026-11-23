@@ -113,10 +113,11 @@ describe('les courriels a un compte existant, dans sa langue', () => {
   });
 
   it('le mot de passe oublie', async () => {
-    await envoyerEmailResetMotDePasse({ ...base, lienReset: 'https://sante.exemple.gn/r?jeton=abc', expireDansMinutes: 30, langue: 'en' });
+    await envoyerEmailResetMotDePasse({ ...base, code: '482913', expireDansMinutes: 15, langue: 'en' });
     expect(dernier().sujet).toBe('Reset your KENEYA password');
-    expect(dernier().html).toContain('Reset my password');
-    expect(dernier().html).not.toMatch(/Bonjour|Réinitialiser mon mot de passe/);
+    expect(dernier().html).toContain('482913');
+    expect(dernier().html).toContain('Enter this code');
+    expect(dernier().html).not.toMatch(/Bonjour|Saisissez ce code/);
     expect(dernier().sensible).toBe(true);
   });
 
