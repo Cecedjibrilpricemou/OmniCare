@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Title } from '@angular/platform-browser';
-import { IDENTITE_PAR_DEFAUT, PlateformeService } from './plateforme.service';
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+import { IDENTITE_PAR_DEFAUT, PlateformeService, RELANCES_MS } from './plateforme.service';
 import { ApiService } from '../../core/services/api.service';
 import { urlMedia } from '../utils/url-media';
 
@@ -61,5 +63,75 @@ describe('PlateformeService : icones du navigateur', () => {
     service.appliquer({ ...IDENTITE_PAR_DEFAUT, logoUrl: '   ' });
     expect(icone('icon')?.getAttribute('href')).toBe('favicon.ico');
     expect(icone('apple-touch-icon')).toBeNull();
+  });
+});
+
+// Une page ouverte pendant que l'API redemarre (un deploiement) affichait
+// « Plateforme », sans logo, jusqu'au rechargement (constate le 2026-11-23).
+describe('PlateformeService : API absente au demarrage', () => {
+  const PUBLICS = { ...IDENTITE_PAR_DEFAUT, nom: 'OmniCare', logoUrl: '/uploads/logos/logo.png' };
+  let get: ReturnType<typeof vi.fn>;
+
+  function creer() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: ApiService, useValue: { get } },
+        { provide: Title, useValue: { setTitle() {} } },
+      ],
+    });
+    return TestBed.inject(PlateformeService);
+  }
+
+  beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
+
+  it('garde la derniere identite lue', async () => {
+    get = vi.fn(() => of({ success: true, data: PUBLICS }));
+    await creer().charger();
+    expect(JSON.parse(localStorage.getItem('bb-plateforme')!).nom).toBe('OmniCare');
+  });
+
+  it("API absente : reprend la derniere identite connue, puis relance l'API sans bloquer", async () => {
+    localStorage.setItem('bb-plateforme', JSON.stringify(PUBLICS));
+    get = vi.fn()
+      .mockReturnValueOnce(throwError(() => new Error('502')))
+      .mockReturnValueOnce(throwError(() => new Error('502')))
+      .mockReturnValue(of({ success: true, data: { ...PUBLICS, nom: 'OmniCare Guinee' } }));
+    const service = creer();
+
+    await service.charger();
+    expect(service.nom()).toBe('OmniCare');
+    expect(get).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(RELANCES_MS[0]);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(service.nom()).toBe('OmniCare');
+
+    await vi.advanceTimersByTimeAsync(RELANCES_MS[1]);
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(service.nom()).toBe('OmniCare Guinee');
+
+    // Plus de relance une fois l'API revenue
+    await vi.advanceTimersByTimeAsync(RELANCES_MS[2] * 2);
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  it('sans memoire ni API : les valeurs de repli, et trois relances au plus', async () => {
+    get = vi.fn(() => throwError(() => new Error('502')));
+    const service = creer();
+    await service.charger();
+    expect(service.nom()).toBe(IDENTITE_PAR_DEFAUT.nom);
+    await vi.advanceTimersByTimeAsync(RELANCES_MS.reduce((a, b) => a + b, 0) * 2);
+    expect(get).toHaveBeenCalledTimes(1 + RELANCES_MS.length);
+  });
+
+  it('une memoire abimee est ignoree', async () => {
+    localStorage.setItem('bb-plateforme', '{pas du json');
+    get = vi.fn(() => throwError(() => new Error('502')));
+    const service = creer();
+    await service.charger();
+    expect(service.nom()).toBe(IDENTITE_PAR_DEFAUT.nom);
   });
 });

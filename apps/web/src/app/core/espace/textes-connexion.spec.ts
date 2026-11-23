@@ -88,7 +88,9 @@ describe("l'habillage de chaque espace", () => {
     expect(el.querySelectorAll('.bb-auth__ctrl')).toHaveLength(1);
     expect(el.querySelector('.bb-auth__visual')).toBeNull();
     expect(el.querySelector('.bb-auth__legende-titre')!.textContent).toContain('AUTH.ESPACE.PRO_PANNEAU_TITRE');
-    expect(el.querySelectorAll('.bb-auth__legende-points li')).toHaveLength(3);
+    // Un message court, sans pastilles, comme le back-office.
+    expect(el.querySelector('.bb-auth__legende-points')).toBeNull();
+    expect(el.querySelector('.bb-auth__legende-titre .pi-briefcase')).not.toBeNull();
   });
 
   it("le front-office et la V1 : l'ecran partage, avec le message que la page demande", () => {

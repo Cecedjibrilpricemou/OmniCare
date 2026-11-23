@@ -38,7 +38,7 @@
     @if (habillage !== 'partage') {
       <div class="bb-auth__legende" aria-hidden="true">
         <p class="bb-auth__legende-titre">
-          @if (habillage === 'nuit') { <i class="pi pi-lock"></i> }
+          <i [class]="habillage === 'nuit' ? 'pi pi-lock' : 'pi pi-briefcase'"></i>
           {{ panneauTitre() | translate }}
         </p>
         <p class="bb-auth__legende-texte">{{ panneauTexte() | translate }}</p>

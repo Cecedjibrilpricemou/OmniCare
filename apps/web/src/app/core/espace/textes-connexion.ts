@@ -6,7 +6,7 @@
 //   - partage : le front-office et la V1, formulaire a gauche, panneau vert
 //     et photo a droite ;
 //   - verre : l'espace pro, toujours sombre, rubans de lumiere bleue et
-//     carte de verre eclairee par le haut ;
+//     carte sobre, construite comme celle du back-office ;
 //   - nuit : le back-office, fond presque noir et arc lumineux, ni photo ni
 //     slogan.
 // La V1 garde ses textes jusqu'a la bascule.
@@ -61,7 +61,8 @@ export const TEXTES_CONNEXION: Readonly<Record<EspaceApplication, TextesConnexio
     identifiantAide: 'AUTH.ESPACE.PRO_IDENTIFIANT_AIDE',
     panneauTitre: 'AUTH.ESPACE.PRO_PANNEAU_TITRE',
     panneauTexte: 'AUTH.ESPACE.PRO_PANNEAU_TEXTE',
-    panneauPoints: ['AUTH.ESPACE.PRO_POINT_1', 'AUTH.ESPACE.PRO_POINT_2', 'AUTH.ESPACE.PRO_POINT_3'],
+    // Un message court, sans pastilles, comme le back-office (2026-11-23).
+    panneauPoints: [],
     habillage: 'verre',
   },
   admin: {
