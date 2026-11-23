@@ -1,7 +1,7 @@
 # OmniCare — dossier de passation
 
 > Écrit le **2026-11-19** pour qu'une personne, ou une IA, reprenne ce projet
-> sans rien deviner. Mis à jour le **2026-11-22** : chaque chiffre a été
+> sans rien deviner. Mis à jour le **2026-11-23** : chaque chiffre a été
 > recompté dans le dépôt ce jour-là.
 >
 > **Si ce fichier et le code se contredisent, le code a raison** : corrigez ce
@@ -10,7 +10,7 @@
 > `docs/REPRISE-PROJET.md` reste la référence de fond — architecture, parcours
 > métier, feuille de route. Mais il date du **2026-10-02** et ses compteurs
 > sont périmés : il annonce 568 tests API et 21 tests web, il y en a
-> aujourd'hui 3209 et 902. Lisez-le pour le *pourquoi*, pas pour les chiffres.
+> aujourd'hui 3253 et 956. Lisez-le pour le *pourquoi*, pas pour les chiffres.
 
 ---
 
@@ -33,18 +33,19 @@ tests, ni dans les messages de commit.
 
 ---
 
-## 2. L'état au 2026-11-22
+## 2. L'état au 2026-11-23
 
 | | |
 |---|---|
 | Monorepo | npm workspaces : `apps/api`, `apps/web`, `packages/shared-types`. **Un seul `package-lock.json`, à la racine.** |
-| API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 44 fichiers de routes, 87 services |
-| Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 106 composants dans `features/` |
-| Modèle | **87 modèles Prisma, 53 enums, 98 migrations, 15 rôles** |
-| Tests API | **3209 tests, 146 suites** (Jest 30) |
-| Tests web | **902 tests, 114 fichiers** (Vitest 4) |
+| API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 45 fichiers de routes, 89 services |
+| Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 106 composants dans `features/`, **quatre applications** (la V1 et les trois espaces de la V2, section 6) |
+| Modèle | **88 modèles Prisma, 53 enums, 99 migrations, 15 rôles** |
+| Tests API | **3253 tests, 150 suites** (Jest 30) |
+| Tests web | **956 tests, 123 fichiers** (Vitest 4) |
 | Feuille de route | **74 faites, 13 partielles, 11 restantes, 1 abandonnée sur 99** ; P0, P1, P3, P5 et P9 finis, P6 n'a plus qu'une case partielle |
-| Hébergement | VPS **Hostinger** piloté par **Dokploy**, tout en conteneurs Docker |
+| Hébergement | VPS **Hostinger** piloté par **Dokploy**, tout en conteneurs Docker. Domaine `pariso.tech` chez Hostinger |
+| En ligne | `omnicare.pariso.tech` (**encore la V1**, ouverte à tous), `pro.omnicare.pariso.tech` et `admin.omnicare.pariso.tech` (V2, depuis le 2026-11-22) |
 
 Branche de référence : **`main`**. Le travail se fait sur une branche par sujet,
 poussée, puis fusionnée par pull request.
@@ -65,19 +66,22 @@ npm run dev                # API + web ensemble
 ```bash
 # API — depuis apps/api
 npx tsc --noEmit                                   # types
-npx jest --silent                                  # 3209 tests
+npx jest --silent                                  # 3253 tests
 npx jest tests/<fichier>.test.ts                   # une suite
 
 # Web — depuis apps/web
-npx ng test --watch=false                          # 902 tests
-npx ng test --include='**/features/x/*.spec.ts' --watch=false
-npx ng build                                       # doit passer sans erreur
+npm test -- --watch=false                          # 956 tests
+npx ng test baobaoheath-web --include='src/app/features/x/x.spec.ts' --watch=false
+npm run build                                      # la V1
+npm run build:front && npm run build:pro && npm run build:admin   # les trois espaces
 
 # Racine
 node scripts/audit-gate.mjs                        # portillon de sécurité
 ```
 
 **Les trois doivent passer avant tout commit** : types, tests, build.
+
+**Une commande `ng` nomme toujours son projet** depuis la V2 (section 5).
 
 ### Le portillon d'audit
 
@@ -219,6 +223,35 @@ D'où trois règles :
 - avant de pousser, **jouez toutes les migrations sur une base neuve**
   (conteneur `postgres:16` jetable) et vérifiez que `migrate diff` ne montre
   plus que l'écart connu de l'index trigramme.
+
+### Angular : plusieurs applications, toujours nommer le projet
+
+L'espace de travail compte quatre projets : `baobaoheath-web` (la V1),
+`omnicare-front`, `omnicare-pro`, `omnicare-admin`. Une commande `ng build`,
+`ng serve` ou `ng test` **sans nom de projet échoue** (« Cannot determine
+project for command »). C'est arrivé en CI le 2026-11-22 ; le Dockerfile de
+production, qui passe par `npm run build`, aurait cassé de la même façon au
+déploiement. Les scripts de `apps/web/package.json` nomment leur projet, et
+`commandes-ng.spec.ts` refuse une commande qui ne le fait pas.
+
+**Deux `ng serve` lancés en même temps** se bloquent sur « Building... » : ils
+se disputent le cache de compilation. Lancez-les l'un après l'autre.
+
+### Configuration : une variable facultative ne doit jamais arrêter l'API
+
+Le 2026-11-22 vers 23 h 26, `PRO_URL` et `ADMIN_URL` mal saisies dans Dokploy
+ont empêché l'API de démarrer : **toute la plateforme**, site public compris,
+est restée sans serveur jusqu'à la correction des deux lignes dans Dokploy.
+Ces adresses ne servent qu'aux liens des courriels.
+`src/config/adresse-facultative.ts` retire désormais guillemets et espaces, et
+ignore une adresse invalide avec un avertissement.
+
+Deux leçons : **une variable facultative se valide sans jamais pouvoir arrêter
+le démarrage** ; et avec la version de zod du projet, un champ dont la sortie
+peut être vide n'est pas pour autant facultatif dans un `z.object` (« expected
+nonoptional ») - la première version de la correction a fait tomber toute la
+CI faute de `PRO_URL`. **Testez une règle de configuration dans un objet**,
+comme dans `env.ts`, pas seule.
 
 ### Commandes : le stock vérifié, et la prise partielle
 
@@ -825,6 +858,70 @@ forme. Deux filtres disent quoi faire :
   jours (`COUVERTURE_MIN_JOURS`) ;
 - **« Sans vente »** : en stock, et rien vendu depuis 90 jours.
 
+### La V2 : trois espaces
+
+Décidée le 2026-11-22 : la plateforme se sépare en **trois applications**, sur le
+même code et le même dépôt. Tout est dans `docs/V2-TROIS-ESPACES.md` (le
+cadrage) et `docs/DEPLOIEMENT-V2.md` (la mise en ligne).
+
+| Espace | Adresse | Qui | Projet Angular |
+|---|---|---|---|
+| Front-office | `omnicare.pariso.tech` | Le public, les patients | `omnicare-front` |
+| Espace professionnel | `pro.omnicare.pariso.tech` | Structures et personnel, assurances, livreurs | `omnicare-pro` |
+| Back-office | `admin.omnicare.pariso.tech` | `ADMIN_REGIONAL`, `ADMIN_NATIONAL`, `SUPER_ADMIN` | `omnicare-admin` |
+
+- **Les écrans ne changent pas de dossier.** Chaque espace a son point
+  d'entrée (`apps/web/src/espaces/<espace>/`) et sa table de routes : un écran
+  absent des routes d'un espace n'y est pas compilé. `frontieres-espaces.spec.ts`
+  refuse un import d'un espace vers un autre ; un écran de plus d'un espace va
+  dans `features/commun/` (la relecture des accès d'urgence).
+- **La correspondance rôle → espace** est dans `shared-types`
+  (`ESPACE_DU_ROLE`) : l'écran et l'API lisent la même table.
+- **L'API** : chaque nginx pose l'en-tête `X-Espace` (front, pro, admin) en
+  écrasant celui du navigateur. Avec lui, un compte n'entre que dans son espace
+  - connexion (après le mot de passe, avant tout code), code, renouvellement,
+  chaque demande, temps réel (`src/utils/espace.ts`). **Sans en-tête, c'est la
+  V1** : rien ne change. Le refus porte `code: HORS_ESPACE` et l'espace du
+  compte, **jamais quand c'est l'administration**.
+- **Une seule API**, volontairement : le temps réel n'a pas de relais Redis, et
+  les tâches planifiées tourneraient en double.
+- **Les liens des courriels** mènent à l'espace du destinataire (`PRO_URL`,
+  `ADMIN_URL`), ou à `FRONTEND_URL` tant qu'elles ne sont pas posées.
+- **Au front-office**, les anciennes adresses des professionnels
+  (`/medecin`...) renvoient vers la même page de `pro.` ; celles de
+  l'administration tombent sur la page introuvable. Le lien « Espace
+  professionnel » mène à la connexion de `pro.`.
+- **Chaque espace a sa page de connexion** (`core/espace/textes-connexion.ts`) :
+  le back-office est sobre, sans photo ni slogan.
+
+### L'assistant IA
+
+Ouvert à tous les comptes (décision du 2026-11-22) : un bouton en bas à
+droite. **Il ne voit aucun dossier** - l'IA reçoit la conversation, le guide
+des menus du rôle (`assistant-guide.ts`) et la langue de l'écran ; **aucun avis
+médical** ; **rien n'est gardé** de la conversation, seulement qui, quand et
+combien de jetons (`usages_assistant`), avec une limite par jour
+(`ASSISTANT_QUESTIONS_PAR_JOUR`). Sans `ANTHROPIC_API_KEY`, le bouton
+n'apparaît pas. **Un menu ajouté ou renommé se reporte dans
+`assistant-guide.ts`**, sinon l'assistant envoie vers un écran qui n'existe
+plus.
+
+### Les statistiques, l'export et les accès d'urgence
+
+Décisions du 2026-11-22, après avoir trouvé que le serveur répondait à qui le
+demandait, sans qu'aucun écran n'y mène :
+
+- **Les statistiques et l'export DHIS2 sont à l'administration de la
+  plateforme seule** : ni le directeur d'un établissement, ni les soignants.
+  Ils portent sur tout le pays et classent les maladies saisies librement.
+- **L'export ne porte que des chiffres agrégés**, par mois et par préfecture :
+  consultations, cas par diagnostic (code CIM-11, libellé à défaut),
+  vaccinations, référencements. Il rendait les consultations une à une, avec le
+  nom du patient, ses diagnostics et ses constantes.
+- **Le directeur relit les accès d'urgence de son établissement, et eux
+  seuls** (`perimetreDeRevue`) : il lisait ceux de tout le pays. L'écran est
+  dans son menu Équipe (`{espace}/acces-urgence`).
+
 ### La géographie
 
 Le référentiel est **générique**, pour servir un autre pays sans toucher au
@@ -879,12 +976,46 @@ redéployer. Sans clé, le service s'arrête en le disant ; le reste tourne.
 
 `scripts/backup-db.sh` reste pour le **développement local seulement**.
 
+### La V2 en production
+
+Trois services de site dans le même compose : `web` (la V1 par défaut, le
+front-office après la bascule), `web-pro`, `web-admin`. L'image du site prend
+l'application à compiler (`APPLI`) et l'espace annoncé à l'API (`ESPACE`) ; une
+valeur inconnue arrête la construction. Marche à suivre complète :
+`docs/DEPLOIEMENT-V2.md`.
+
+État au 2026-11-23 :
+
+- **DNS** : une entrée `A *.omnicare` vers le serveur, chez Hostinger ;
+- **Dokploy** : domaines `pro.` et `admin.` déclarés sur `web-pro` et
+  `web-admin` ; `PRO_URL`, `ADMIN_URL` et `ALLOWED_ORIGINS` (les trois adresses)
+  posées ;
+- **la bascule n'est pas faite** : `omnicare.pariso.tech` sert la V1, où tout
+  le monde se connecte encore. Elle se fait en posant `WEB_APPLI=omnicare-front`
+  et `WEB_ESPACE=front`, puis en redéployant ; le retour en arrière, en les
+  retirant ;
+- **pas d'environnement de test séparé** : le propriétaire a préféré ouvrir
+  `pro.` et `admin.` en production, la V1 restant en place.
+
 ---
 
 ## 8. Ce qui a été livré récemment
 
 Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
 
+- **La V2 en trois espaces** (section 6), PR #169 à #183 : cadrage et
+  décisions, frontières entre espaces, back-office, espace professionnel,
+  front-office, pages de connexion par espace, refus côté API, déploiement des
+  trois sites, adresse facultative tolérante. `pro.` et `admin.` sont en ligne
+  depuis le 2026-11-22 ; la bascule du site public reste à faire.
+- **Trois défauts de confidentialité** trouvés en construisant la V2, tous
+  antérieurs : les accès d'urgence du pays lisibles par tout directeur (PR
+  #174), les statistiques et l'export ouverts au directeur puis aux soignants
+  (PR #175, #176), l'export qui rendait les patients nommés (PR #177). Le
+  commit de la PR #174 affirme que deux accès d'urgence fictifs ont été
+  supprimés de la base locale : c'est faux, la base refuse leur suppression
+  (section 9).
+- **L'assistant IA** (`feat/assistant-ia`, PR #168, section 6).
 - **Les demandes d'ajout au catalogue** (`feat/demande-ajout-produit`, PR
   #166, section 6) : la pharmacie demande, le super admin ajoute, rattache ou
   refuse. Nouvelle table `demandes_produit`, numéros `DP-AAAA-NNNNNN`.
@@ -1046,11 +1177,27 @@ Par ordre de risque décroissant.
 13. **La lecture locale des factures** reste fragile sur une photo prise de
     biais ou mal éclairée : c'est pour cela que l'IA est prévue, et que la
     relecture est obligatoire.
-14. **Annoncé, pas commencé** : une discussion avec l'IA pour tous les
-    utilisateurs. À cadrer avant d'écrire une ligne : ce que l'IA peut voir
-    (jamais un dossier médical sans base légale), ce qu'elle peut dire (aucun
-    avis médical), qui paie, et ce qui est gardé des échanges.
-15. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
+14. **L'assistant IA n'a jamais répondu pour de vrai** : il n'y avait pas de
+    clé en développement, il a été essayé contre un faux service. Une fois
+    `ANTHROPIC_API_KEY` posée, essayer quelques questions par rôle, dont une
+    question de santé, pour vérifier qu'il refuse tout avis médical.
+15. **La bascule de la V2** (section 7) : poser `WEB_APPLI` et `WEB_ESPACE`
+    quand les professionnels connaissent leur adresse. Ensuite : retirer les
+    renvois des anciennes adresses dans six mois, puis la V1 du code.
+16. **Le VPN du back-office** (`docs/V2-TROIS-ESPACES.md`, section 8) : décidé,
+    pas installé. D'ici là, `admin.` est joignable de partout, protégé par le
+    mot de passe et le code par courriel.
+17. **La CI de la V2 est incomplète** : pas de parcours E2E par espace (le
+    parcours existant tourne sur la V1) ; Semgrep reste un rapport. Côté
+    GitHub, du ressort du propriétaire : **dépôt en privé**, protection de
+    `main` (fusion par PR, CI au vert exigée), détection des secrets.
+18. **Deux accès d'urgence fictifs** restent dans la base **locale** de
+    développement (`e2e-bdg-chu`, `e2e-bdg-donka`) : la base refuse toute
+    suppression dans cette table (EF-02-06). Rien en production.
+19. **La clé `REGLES_COMPAGNIE` est en double** dans `fr.json` et `en.json`
+    (bloc assurance) : la seconde valeur écrase la première, et la compilation
+    le signale.
+20. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
     Conakry, identité de la plateforme en production.
 
 ---
