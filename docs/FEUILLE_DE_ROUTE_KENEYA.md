@@ -2,7 +2,7 @@
 
 > Référence : *Cahier des charges Kènèya v2.0* du 13 septembre 2026 (exigences EF-01…EF-13, ENF-01…06, priorités M/S/C, lots V1→V4).
 > Ce fichier est le plan de travail vivant : on coche au fur et à mesure, on renumérote jamais.
-> Dernière mise à jour : **2026-11-22** (P6 : import du catalogue et facture scannée ; demandes d'ajout au catalogue, sauvegardes).
+> Dernière mise à jour : **2026-11-23** (la V2 en trois espaces, `pro.` et `admin.` en ligne ; assistant IA ; trois défauts de confidentialité corrigés).
 >
 > ⚠️ **Un addendum du 2026-09-28** (`ADDENDUM-CDC-2026-09-28.md`) ajoute huit points remontés par le chef de projet, dont **trois rouvraient du code livré** : le médecin fixe désormais les rendez-vous, le rôle biologiste disparaît, et les résultats d'analyse ne sont visibles du patient qu'après accord du médecin. **Six des huit blocs sont livrés** ; les blocs concernés portent la mention **🔁 rouvert**.
 >
@@ -39,6 +39,15 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 > **Écart avec le décompte du 06/11** (66 faites) : le compte rendu de consultation et le reçu de paiement s'impriment (06/11), l'adresse du patient porte point de repère et position GPS (11/11), la photo du livreur est vue au comptoir (06/11), la carte des pharmacies existe (14/11), et le patient donne son accord à chaque praticien pour son historique (20/11).
 
 ### Ce qui a été livré hors feuille de route, et qui compte
+
+**Les 22 et 23 novembre** (PR #167 à #183) :
+
+| Objet | Contenu |
+|---|---|
+| **V2 : trois espaces** | Front-office (public et patients), espace professionnel, back-office : trois applications sur le même code, chacune à son adresse (`docs/V2-TROIS-ESPACES.md`). L'API refuse un compte hors de son espace. `pro.` et `admin.` en ligne ; **la bascule du site public reste à faire** (`docs/DEPLOIEMENT-V2.md`) |
+| **Assistant IA** | Pour tous les comptes : il aide à se servir de la plateforme, ne voit aucun dossier, ne donne aucun avis médical, ne garde rien de la conversation |
+| Confidentialité | Trois défauts antérieurs corrigés : les accès d'urgence du pays lisibles par tout directeur ; les statistiques et l'export ouverts au directeur et aux soignants ; l'export DHIS2, qui rendait les patients nommés, ne porte plus que des chiffres agrégés |
+| Exploitation | La CI vérifie que schéma et migrations s'accordent et construit les images Docker ; une adresse d'espace mal saisie n'arrête plus la plateforme |
 
 **Les 21 et 22 novembre** (PR #160 à #166) :
 
@@ -479,6 +488,7 @@ Hébergeur agréé santé et localisation des données (ENF-05), sauvegardes RPO
 
 | Date | Bloc | Commit / note |
 |---|---|---|
+| 2026-11-23 | V2 | **La V2 en trois espaces** (PR #169 à #183) : `pro.omnicare.pariso.tech` et `admin.omnicare.pariso.tech` en ligne, le site public encore en V1 jusqu'à la bascule. Assistant IA (PR #168). Trois défauts de confidentialité corrigés en chemin (PR #174 à #177). Hors des blocs du cahier des charges : les compteurs ne changent pas. |
 | 2026-11-22 | P6 | **P6 n'a plus qu'une case** : facture du fournisseur scannée, relue avant enregistrement (PR #161) ; import Excel du catalogue national avec l'AMM pour clé (PR #165). Hors liste : stock au rythme des ventes (PR #164), demandes d'ajout au catalogue tranchées par le super admin (PR #166), sauvegardes de la base et des fichiers (PR #162, à mettre en service). 74 faites, 13 partielles, 11 restantes, 1 abandonnée. |
 | 2026-11-21 | P5 | **P5 fini** : le fil de chaque visite (PR #150). La déclaration d'assurance par le patient est **abandonnée par décision**, avec une règle générale : on ne traite que les acteurs inscrits sur la plateforme. 71 faites, 14 partielles, 13 restantes, 1 abandonnée. |
 | 2026-11-21 | tous | **Feuille de route recomptée contre le code** : 70 faites, 16 partielles, 13 restantes sur 99. **P3 fini** (compte rendu imprimable) ; reçu de paiement (P7), adresse GPS, photo du livreur et carte des pharmacies (P8), accord du patient par praticien (P4). Livré hors feuille de route : agrément, candidatures des livreurs, géographie, recherche publique, sage-femme, infirmier, directeur dans l'espace de son établissement. |

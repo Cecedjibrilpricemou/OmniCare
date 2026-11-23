@@ -294,6 +294,13 @@ protection de la branche `main` (fusion seulement par PR, CI au vert exigée).
 
 Une branche et une PR par étape. La V1 reste en ligne jusqu'à l'étape 8.
 
+**État au 2026-11-23** : les étapes 1 à 6 et 8 sont fusionnées ; l'étape 7 est
+en PR (contrôle schéma ↔ migrations, images Docker), sans parcours E2E par
+espace. `pro.` et `admin.` sont en ligne ; **la bascule du site public n'est
+pas faite**. Le propriétaire a préféré ne pas créer d'environnement de test
+séparé : les deux nouveaux espaces ont été ouverts en production, la V1
+restant en place. Le VPN du back-office reste à installer.
+
 | # | Étape | Branche |
 |---|---|---|
 | 1 | Ce cadrage | `docs/v2-cadrage` |
