@@ -26,6 +26,7 @@ import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import type {
   PresenceDuJourView,
   CreateDemandeAnalyseDto,
+  CreateDemandesRepartiesDto,
   CreateEpisodeDto,
   DemandeAnalyseView,
   EpisodePatientView,
@@ -598,57 +599,104 @@ function composerConsignes(examens: { aJeun: boolean; consignes: string | null; 
 }
 
 export async function creerDemandeAnalyse(user: JwtPayload, idEpisode: string, dto: CreateDemandeAnalyseDto): Promise<DemandeAnalyseView> {
+  const { idLaboratoire, examens, ...communs } = dto;
+  const [demande] = await creerDemandes(user, idEpisode, communs, [{ idLaboratoire, examens }]);
+  return demande;
+}
+
+/**
+ * Une prescription repartie entre plusieurs laboratoires de la plateforme
+ * (2026-11-23). Le cas : a Donka, le laboratoire de l'hopital ne fait pas un
+ * des examens ; il fait les autres, et un laboratoire de la plateforme qui le
+ * realise fait celui-la. Avant, une demande partait vers un seul laboratoire,
+ * y compris avec les examens qu'il ne faisait pas.
+ *
+ * Tout ou rien : les demandes sont creees dans une seule transaction, dans le
+ * meme episode - la fiche du patient les montre ensemble.
+ */
+export async function creerDemandesReparties(user: JwtPayload, idEpisode: string, dto: CreateDemandesRepartiesDto): Promise<DemandeAnalyseView[]> {
+  const { envois, ...communs } = dto;
+  if (envois.length < 2) throw new ValidationError('Une repartition compte au moins deux laboratoires');
+  if (new Set(envois.map((e) => e.idLaboratoire)).size !== envois.length) {
+    throw new ValidationError('Chaque laboratoire ne figure qu\'une fois');
+  }
+  const tous = envois.flatMap((e) => e.examens.map((x) => x.idExamen));
+  if (new Set(tous).size !== tous.length) throw new ValidationError('Chaque examen ne part que vers un laboratoire');
+  return creerDemandes(user, idEpisode, communs, envois);
+}
+
+type CommunsDemande = Omit<CreateDemandeAnalyseDto, 'idLaboratoire' | 'examens'>;
+type EnvoiDemande = Pick<CreateDemandeAnalyseDto, 'idLaboratoire' | 'examens'>;
+
+async function creerDemandes(
+  user: JwtPayload,
+  idEpisode: string,
+  communs: CommunsDemande,
+  envois: EnvoiDemande[],
+): Promise<DemandeAnalyseView[]> {
   const episode = await episodeDeLaStructure(user, idEpisode);
   if (episode.statut === 'CLOS' || episode.statut === 'ANNULE') throw new ConflictError('Cet episode est termine');
 
-  const labo = await prisma.structureSante.findFirst({ where: { id: dto.idLaboratoire, estActive: true, type: { in: [...TYPES_LABO] } }, select: { id: true, nom: true, adresse: true, prefecture: true, telephone: true } });
-  if (!labo) throw new ValidationError('Laboratoire introuvable ou inactif');
+  // Seulement des laboratoires de la plateforme, actifs : jamais ailleurs.
+  const prepares = await Promise.all(envois.map(async (envoi) => {
+    const labo = await prisma.structureSante.findFirst({ where: { id: envoi.idLaboratoire, estActive: true, type: { in: [...TYPES_LABO] } }, select: { id: true, nom: true, adresse: true, prefecture: true, telephone: true } });
+    if (!labo) throw new ValidationError('Laboratoire introuvable ou inactif');
 
-  const ids = [...new Set(dto.examens.map((e) => e.idExamen))];
-  const examens = await prisma.examen.findMany({ where: { id: { in: ids }, actif: true }, select: { id: true, aJeun: true, consignes: true, specimen: true } });
-  if (examens.length !== ids.length) throw new ValidationError('Un ou plusieurs examens sont inconnus');
+    const ids = [...new Set(envoi.examens.map((e) => e.idExamen))];
+    const examens = await prisma.examen.findMany({ where: { id: { in: ids }, actif: true }, select: { id: true, aJeun: true, consignes: true, specimen: true } });
+    if (examens.length !== ids.length) throw new ValidationError('Un ou plusieurs examens sont inconnus');
+    return { labo, ids, examens, envoi };
+  }));
 
-  const demande = await prisma.$transaction(async (tx) => {
-    const numero = await prochainNumero('DA', tx);
-    const creee = await tx.demandeAnalyse.create({
-      data: {
-        numero,
-        urgence: (dto.urgence ?? 'ROUTINE') as Urgence,
-        statut: 'TRANSMISE',
-        transmiseLe: new Date(),
-        indicationClinique: dto.indicationClinique ?? null,
-        consignesPatient: composerConsignes(examens, dto.consignesPatient),
-        idEpisode,
-        idPatient: episode.idPatient,
-        idPrescripteur: user.userId,
-        idLaboratoire: labo.id,
-        lignes: { create: ids.map((idExamen) => ({ idExamen, commentaire: dto.examens.find((e) => e.idExamen === idExamen)?.commentaire ?? null })) },
-      },
-      include: DEMANDE_INCLUDE,
-    });
+  const demandes = await prisma.$transaction(async (tx) => {
+    const creees = [];
+    for (const { labo, ids, examens, envoi } of prepares) {
+      const numero = await prochainNumero('DA', tx);
+      creees.push(await tx.demandeAnalyse.create({
+        data: {
+          numero,
+          urgence: (communs.urgence ?? 'ROUTINE') as Urgence,
+          statut: 'TRANSMISE',
+          transmiseLe: new Date(),
+          indicationClinique: communs.indicationClinique ?? null,
+          consignesPatient: composerConsignes(examens, communs.consignesPatient),
+          idEpisode,
+          idPatient: episode.idPatient,
+          idPrescripteur: user.userId,
+          idLaboratoire: labo.id,
+          lignes: { create: ids.map((idExamen) => ({ idExamen, commentaire: envoi.examens.find((e) => e.idExamen === idExamen)?.commentaire ?? null })) },
+        },
+        include: DEMANDE_INCLUDE,
+      }));
+    }
     if (episode.statut === 'OUVERT') await tx.episodeSoins.update({ where: { id: idEpisode }, data: { statut: 'EN_COURS' } });
-    return creee;
+    return creees;
   });
 
-  // Le patient est informe du lieu et des conditions (EF-03-04), sans detail medical dans le SMS.
+  // Le patient est informe du lieu et des conditions (EF-03-04), sans detail
+  // medical dans le SMS. Une notification par laboratoire, car chacun est un
+  // lieu ou se rendre ; un seul SMS.
   const patientUser = await prisma.utilisateur.findFirst({ where: { patientProfile: { id: episode.idPatient } }, select: { id: true, telephone: true, langue: true } });
   if (patientUser) {
-    const lieu = [labo.nom, labo.adresse, labo.prefecture].filter(Boolean).join(', ');
-    await notifierSansBloquer({
-      idUtilisateur: patientUser.id,
-      type: 'DEMANDE_ANALYSE',
-      titre: 'Analyses a realiser',
-      contenu: `Une demande d'analyses ${demande.numero} vous attend au laboratoire ${lieu}${labo.telephone ? ` (tel. ${labo.telephone})` : ''}. Consignes dans votre espace.`,
-      lienAction: '/patient/parcours',
-      metadonnees: { idDemande: demande.id, idEpisode },
-    });
+    for (const [i, { labo }] of prepares.entries()) {
+      const demande = demandes[i];
+      const lieu = [labo.nom, labo.adresse, labo.prefecture].filter(Boolean).join(', ');
+      await notifierSansBloquer({
+        idUtilisateur: patientUser.id,
+        type: 'DEMANDE_ANALYSE',
+        titre: 'Analyses a realiser',
+        contenu: `Une demande d'analyses ${demande.numero} vous attend au laboratoire ${lieu}${labo.telephone ? ` (tel. ${labo.telephone})` : ''}. Consignes dans votre espace.`,
+        lienAction: '/patient/parcours',
+        metadonnees: { idDemande: demande.id, idEpisode },
+      });
+    }
     const { nomCourt } = await getIdentitePlateforme();
     // EF-11-02 : le SMS ne dit pas qu'il s'agit d'analyses. Le detail, les
     // consignes et le laboratoire se lisent dans l'espace du patient.
     await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
   }
 
-  return versDemandeView(demande);
+  return demandes.map(versDemandeView);
 }
 
 export async function getDemandeAnalyse(user: JwtPayload, idDemande: string): Promise<DemandeAnalyseView> {

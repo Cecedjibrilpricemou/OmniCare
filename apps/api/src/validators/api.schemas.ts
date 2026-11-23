@@ -1070,6 +1070,25 @@ export const createDemandeAnalyseSchema = z.object({
   examens: z.array(z.object({ idExamen: id, commentaire: texteLibre(300).optional() }).strict()).min(1).max(40),
 }).strict();
 
+// Une prescription repartie : un envoi par laboratoire, deux a quatre, chaque
+// laboratoire et chaque examen une seule fois.
+export const createDemandesRepartiesSchema = z.object({
+  urgence: z.enum(['ROUTINE', 'URGENT', 'URGENCE_VITALE']).optional(),
+  indicationClinique: texteLibre(1000).optional(),
+  consignesPatient: texteLibre(1000).optional(),
+  envois: z.array(z.object({
+    idLaboratoire: id,
+    examens: z.array(z.object({ idExamen: id, commentaire: texteLibre(300).optional() }).strict()).min(1).max(40),
+  }).strict()).min(2).max(4),
+}).strict()
+  .refine((d) => new Set(d.envois.map((e) => e.idLaboratoire)).size === d.envois.length, {
+    message: 'Chaque laboratoire ne figure qu\'une fois', path: ['envois'],
+  })
+  .refine((d) => {
+    const ids = d.envois.flatMap((e) => e.examens.map((x) => x.idExamen));
+    return new Set(ids).size === ids.length;
+  }, { message: 'Chaque examen ne part que vers un laboratoire', path: ['envois'] });
+
 /**
  * Les laboratoires proposes au medecin, avec la couverture des examens coches.
  *

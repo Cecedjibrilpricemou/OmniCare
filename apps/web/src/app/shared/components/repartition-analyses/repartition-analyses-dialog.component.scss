@@ -1,0 +1,69 @@
+// Meme langage que le dialogue de confirmation : pastille, titre Sora, actions
+// pleine largeur sur mobile.
+.bb-repartition {
+  padding: 1.5rem 1.5rem 1.25rem;
+
+  @media (max-width: 480px) { padding: 1.25rem 1rem 1rem; }
+
+  &__icon {
+    width: 52px; height: 52px; margin: 0 auto 0.875rem;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bb-accent-bg);
+    border: 1px solid var(--bb-accent-border);
+    color: var(--bb-primary);
+    font-size: 20px;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--bb-bright) 10%, transparent);
+  }
+
+  &__title {
+    text-align: center;
+    font-family: var(--bb-font-display);
+    font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.01em;
+    color: var(--bb-text-primary);
+    padding: 0; margin: 0 0 0.5rem;
+  }
+
+  &__content { padding: 0 !important; max-height: 60vh; }
+
+  &__intro {
+    text-align: center;
+    font-size: 0.875rem; line-height: 1.55;
+    color: var(--bb-text-secondary);
+    margin: 0 auto 1rem; max-width: 46ch; text-wrap: pretty;
+  }
+
+  &__plan {
+    list-style: none; margin: 0 0 1rem; padding: 0.75rem 0.875rem;
+    display: grid; gap: 0.5rem;
+    border-radius: 12px;
+    background: var(--bb-surface-1);
+    border: 1px solid var(--bb-border-light);
+    font-size: 0.8125rem; color: var(--bb-text-primary);
+
+    li { display: flex; gap: 0.5rem; align-items: flex-start; line-height: 1.45; }
+    i { color: var(--bb-primary); font-size: 0.8125rem; margin-top: 0.2rem; }
+  }
+
+  &__alerte {
+    display: flex; gap: 0.5rem; align-items: flex-start;
+    margin: 0.75rem 0 0; padding: 0.625rem 0.75rem;
+    border-radius: 10px;
+    background: var(--bb-warning-bg);
+    border: 1px solid var(--bb-warning-border);
+    color: var(--bb-warning);
+    font-size: 0.8125rem; line-height: 1.45;
+    i { margin-top: 0.15rem; }
+  }
+
+  &__actions {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 1.25rem 0 0 !important;
+    justify-content: flex-end;
+    i { margin-right: 6px; }
+
+    @media (max-width: 520px) {
+      flex-direction: column-reverse;
+      button { width: 100%; min-height: 44px; }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+<div class="bb-repartition">
+  <div class="bb-repartition__icon" aria-hidden="true"><i class="pi pi-sitemap"></i></div>
+
+  <h2 mat-dialog-title class="bb-repartition__title">{{ 'LABO.REPARTITION.TITRE' | translate }}</h2>
+
+  <mat-dialog-content class="bb-repartition__content">
+    <p class="bb-repartition__intro">
+      {{ 'LABO.REPARTITION.INTRO' | translate: { labo: data.labo.nom, examens: libelles(manquants) } }}
+    </p>
+
+    <ul class="bb-repartition__plan">
+      @if (restent > 0) {
+        <li>
+          <i class="pi pi-building" aria-hidden="true"></i>
+          <span>{{ 'LABO.REPARTITION.GARDE' | translate: { labo: data.labo.nom, n: restent } }}</span>
+        </li>
+      }
+      <li>
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        <span>{{ 'LABO.REPARTITION.VERS_AUTRE' | translate: { examens: libelles(manquants) } }}</span>
+      </li>
+    </ul>
+
+    <!-- Les partenaires declares par l'etablissement viennent en tete. -->
+    <app-choix-laboratoire [examens]="idsManquants" (choisi)="autre.set($event)" />
+
+    @if (memeLabo()) {
+      <p class="bb-repartition__alerte" role="alert">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        {{ 'LABO.REPARTITION.MEME_LABO' | translate: { labo: data.labo.nom } }}
+      </p>
+    } @else if (autre(); as a) {
+      @if (a.nonCouverts.length > 0) {
+        <p class="bb-repartition__alerte" role="status">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          {{ 'LABO.REPARTITION.AUTRE_PARTIEL' | translate: { labo: a.nom, examens: libelles(a.nonCouverts) } }}
+        </p>
+      }
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="bb-repartition__actions">
+    <button matButton (click)="annuler()">{{ 'COMMON.CANCEL' | translate }}</button>
+    <button matButton="outlined" (click)="toutEnvoyer()">
+      {{ 'LABO.REPARTITION.TOUT' | translate: { labo: data.labo.nom } }}
+    </button>
+    <button matButton="filled" class="bb-repartition__ok" [disabled]="!valide()" (click)="repartir()">
+      <i class="pi pi-send" aria-hidden="true"></i>
+      {{ 'LABO.REPARTITION.OK' | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>

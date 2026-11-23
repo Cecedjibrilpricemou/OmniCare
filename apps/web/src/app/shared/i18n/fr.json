@@ -3571,6 +3571,7 @@
       "DA_CONSIGNES_HINT": "Les consignes « à jeun », « échantillon d’urine » et « QR Code » sont ajoutées automatiquement selon les examens.",
       "DA_SUBMIT": "Transmettre au laboratoire",
       "DA_SUCCESS": "Demande {{numero}} transmise. Le patient a été informé.",
+      "DA_SUCCESS_REPARTIE": "{{n}} demandes transmises ({{numeros}}), une par laboratoire. Le patient a été informé.",
       "DEMANDE_ANNULEE": "Demande annulée.",
       "EPISODE_CLOS": "Épisode clôturé.",
       "EPISODE_ANNULE": "Épisode annulé.",
@@ -3895,10 +3896,17 @@
       "ICI": "sur place",
       "NON_DECLARE": "plateau non déclaré",
       "NON_DECLARE_AIDE": "Ce laboratoire n'a pas encore déclaré ses examens : il est réputé tous les réaliser.",
-      "MANQUENT": "ne réalise pas :",
-      "PARTIEL_TITRE": "Ce laboratoire ne fait pas tout",
-      "PARTIEL_TEXTE": "{{labo}} ne réalise pas : {{examens}}. La demande partira quand même, mais ces examens devront être prescrits ailleurs. Envoyer ?",
-      "PARTIEL_OK": "Envoyer quand même"
+      "MANQUENT": "ne réalise pas :"
+    },
+    "REPARTITION": {
+      "TITRE": "Répartir entre deux laboratoires",
+      "INTRO": "{{labo}} ne réalise pas : {{examens}}. Choisissez un laboratoire de la plateforme pour ces examens ; {{labo}} garde les autres.",
+      "GARDE": "{{labo}} fera les {{n}} autres examens.",
+      "VERS_AUTRE": "Vers un autre laboratoire : {{examens}}.",
+      "MEME_LABO": "C'est le même laboratoire : {{labo}} ne réalise pas ces examens. Choisissez-en un autre.",
+      "AUTRE_PARTIEL": "{{labo}} ne réalise pas non plus : {{examens}}. Vous pouvez quand même l'envoyer, ou choisir un autre laboratoire.",
+      "TOUT": "Tout envoyer à {{labo}}",
+      "OK": "Répartir et envoyer"
     },
     "NAV_PLATEAU": "Plateau technique",
     "PLATEAU": {

@@ -14,6 +14,7 @@ import {
   annulerDemandeSchema,
   choixLaboratoiresQuerySchema,
   createDemandeAnalyseSchema,
+  createDemandesRepartiesSchema,
   ouvrirConsultationSchema,
   createEpisodeSchema,
   episodesQuerySchema,
@@ -219,6 +220,12 @@ router.post('/episodes/:id/consultation', ACTE_MEDICAL, validateBody(ouvrirConsu
 
 router.post('/episodes/:id/demandes-analyse', ACTE_MEDICAL, validateBody(createDemandeAnalyseSchema), async (req: AuthRequest, res: Response) => {
   const data: DemandeAnalyseView = await hopital.creerDemandeAnalyse(req.user!, req.params['id'] as string, req.body);
+  res.status(201).json({ success: true, data });
+});
+
+// Une prescription repartie entre plusieurs laboratoires de la plateforme.
+router.post('/episodes/:id/demandes-analyse/reparties', ACTE_MEDICAL, validateBody(createDemandesRepartiesSchema), async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView[] = await hopital.creerDemandesReparties(req.user!, req.params['id'] as string, req.body);
   res.status(201).json({ success: true, data });
 });
 

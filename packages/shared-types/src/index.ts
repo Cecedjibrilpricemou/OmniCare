@@ -3195,6 +3195,19 @@ export interface CreateDemandeAnalyseDto {
   examens: { idExamen: string; commentaire?: string }[];
 }
 
+/**
+ * Une prescription repartie entre plusieurs laboratoires de la plateforme
+ * (2026-11-23) : le laboratoire de l'hopital fait ce qu'il sait faire, un
+ * autre fait le reste. Une demande par laboratoire, creees ensemble, dans le
+ * meme episode. Chaque examen ne part qu'une fois.
+ */
+export interface CreateDemandesRepartiesDto {
+  urgence?: Urgence;
+  indicationClinique?: string;
+  consignesPatient?: string;
+  envois: { idLaboratoire: string; examens: { idExamen: string; commentaire?: string }[] }[];
+}
+
 /** GET /patients/me/episodes — vue patient de son parcours hospitalier. */
 export interface EpisodePatientView {
   id: string;

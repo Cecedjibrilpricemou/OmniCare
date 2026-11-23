@@ -9,6 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { map } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import type { DemandeAnalyseView, EpisodeSoinsView, ExamenView, Urgence } from '@baobaoheath/shared-types';
 import type { ServiceHospitalierView } from '@baobaoheath/shared-types';
@@ -17,6 +18,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  RepartitionAnalysesDialogComponent, RepartitionAnalysesData, ResultatRepartition, envoisPour, EnvoiAnalyses,
+} from '../../../shared/components/repartition-analyses/repartition-analyses-dialog.component';
 import { ChoixLaboratoireComponent, ChoixLaboratoire } from '../../../shared/components/choix-laboratoire/choix-laboratoire.component';
 import { statutDemandeClasse, statutEpisodeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
 import { LaboratoireService } from '../../../core/services/laboratoire.service';
@@ -198,36 +202,40 @@ export class EpisodeDetailComponent implements OnInit {
   creerDemande() {
     const labo = this.laboChoisi();
     if (!this.episode() || this.isSaving() || !labo || this.selection().size === 0) return;
-    if (labo.nonCouverts.length === 0) { this.envoyer(labo.id); return; }
+    if (labo.nonCouverts.length === 0) { this.envoyer([{ idLaboratoire: labo.id, idsExamens: [...this.selection().keys()] }]); return; }
 
-    const data: ConfirmDialogData = {
-      titre: this.i18n.t('LABO.CHOIX.PARTIEL_TITRE'),
-      texte: this.i18n.t('LABO.CHOIX.PARTIEL_TEXTE', {
-        labo: labo.nom,
-        examens: labo.nonCouverts.map((e) => e.libelle).join(', '),
-      }),
-      confirmer: this.i18n.t('LABO.CHOIX.PARTIEL_OK'),
-      annuler: this.i18n.t('COMMON.CANCEL'),
-      icone: 'pi-exclamation-triangle',
-    };
-    this.dialog.open(ConfirmDialogComponent, { data, width: '440px', autoFocus: false })
-      .afterClosed().subscribe((ok) => { if (ok) this.envoyer(labo.id); });
+    // Le laboratoire ne fait pas tout : on propose d'envoyer le reste a un
+    // autre laboratoire de la plateforme (2026-11-23).
+    const ids = [...this.selection().keys()];
+    const data: RepartitionAnalysesData = { labo, idsExamens: ids };
+    this.dialog.open<RepartitionAnalysesDialogComponent, RepartitionAnalysesData, ResultatRepartition>(
+      RepartitionAnalysesDialogComponent, { data, width: '620px', maxWidth: '96vw', autoFocus: false },
+    ).afterClosed().subscribe((r) => { if (r) this.envoyer(envoisPour(ids, labo, r)); });
   }
 
-  private envoyer(idLaboratoire: string) {
+  /** Une demande par laboratoire : une seule, ou une repartition. */
+  private envoyer(envois: EnvoiAnalyses[]) {
     const ep = this.episode();
-    if (!ep) return;
+    if (!ep || envois.length === 0) return;
     this.isSaving.set(true);
-    this.hopital.creerDemandeAnalyse(ep.id, {
-      idLaboratoire,
+    const sel = this.selection();
+    const lignes = (ids: string[]) => ids.map((idExamen) => ({ idExamen, commentaire: sel.get(idExamen)?.trim() || undefined }));
+    const communs = {
       urgence: this.demande.urgence,
       indicationClinique: this.demande.indicationClinique.trim() || undefined,
       consignesPatient: this.demande.consignesPatient.trim() || undefined,
-      examens: [...this.selection().entries()].map(([idExamen, commentaire]) => ({ idExamen, commentaire: commentaire.trim() || undefined })),
-    }).subscribe({
+    };
+    const appel = envois.length === 1
+      ? this.hopital.creerDemandeAnalyse(ep.id, { ...communs, idLaboratoire: envois[0].idLaboratoire, examens: lignes(envois[0].idsExamens) })
+          .pipe(map((r) => (r.data ? [r.data] : [])))
+      : this.hopital.creerDemandesReparties(ep.id, { ...communs, envois: envois.map((e) => ({ idLaboratoire: e.idLaboratoire, examens: lignes(e.idsExamens) })) })
+          .pipe(map((r) => r.data ?? []));
+    appel.subscribe({
       next: (r) => {
         this.isSaving.set(false);
-        this.toastr.success(this.i18n.t('HOPITAL.DETAIL.DA_SUCCESS', { numero: r.data?.numero ?? '' }), this.i18n.t('COMMON.SUCCESS'));
+        this.toastr.success(r.length > 1
+          ? this.i18n.t('HOPITAL.DETAIL.DA_SUCCESS_REPARTIE', { n: r.length, numeros: r.map((d) => d.numero).join(', ') })
+          : this.i18n.t('HOPITAL.DETAIL.DA_SUCCESS', { numero: r[0]?.numero ?? '' }), this.i18n.t('COMMON.SUCCESS'));
         this.selection.set(new Map()); this.laboChoisi.set(null);
         this.demande.indicationClinique = ''; this.demande.consignesPatient = ''; this.demande.urgence = 'ROUTINE';
         this.panneau.set('aucun');
