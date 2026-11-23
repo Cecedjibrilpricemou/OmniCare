@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { adresseFacultative } from './adresse-facultative';
 
 /**
  * Validation des variables d'environnement au démarrage.
@@ -124,8 +125,8 @@ export const envSchema = z.object({
   FRONTEND_URL: z.string().default('http://localhost:4200'),
   // V2 : l'espace professionnel et le back-office (docs/V2-TROIS-ESPACES.md).
   // Vides tant qu'ils ne sont pas en ligne : les liens vont a FRONTEND_URL.
-  PRO_URL: videCommeAbsent(z.string().url().optional()),
-  ADMIN_URL: videCommeAbsent(z.string().url().optional()),
+  PRO_URL: adresseFacultative('PRO_URL'),
+  ADMIN_URL: adresseFacultative('ADMIN_URL'),
 
   // ─── Sentry (optionnel) ─────────────────────────────
   // `.env.example` promet « Vide = desactivee » depuis toujours ; le schema
