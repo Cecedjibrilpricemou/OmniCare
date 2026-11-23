@@ -2,8 +2,9 @@
 //
 // Ce que ce fichier tient :
 //   - chaque espace a son titre et son champ d'identifiant ; la V1 garde les siens ;
-//   - le back-office a un panneau sobre : ni photo, ni pastilles, ni points ;
-//   - l'espace pro a son propre panneau, quelle que soit la page d'authentification ;
+//   - chaque espace a son habillage : partage (front-office, V1), verre sur
+//     photo (espace pro), nuit sans photo (back-office) ;
+//   - l'espace pro a son propre message, quelle que soit la page d'authentification ;
 //   - chaque cle existe en francais et en anglais.
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -65,28 +66,34 @@ describe('les textes de connexion par espace', () => {
   });
 });
 
-describe('le panneau de droite', () => {
-  it('le back-office : sobre, sans photo, ni pastilles, ni points', () => {
+describe("l'habillage de chaque espace", () => {
+  it('le back-office : la nuit et son arc, ni photo, ni pastilles, ni points', () => {
     const el = monter('admin');
-    expect(el.querySelector('.bb-auth__visual--sobre')).not.toBeNull();
-    expect(el.querySelector('.bb-auth__visual-photo')).toBeNull();
-    expect(el.querySelector('.bb-auth__visual-chip')).toBeNull();
-    expect(el.querySelector('.bb-auth__visual-points')).toBeNull();
-    expect(el.querySelector('.bb-auth__visual-title')!.textContent).toContain('AUTH.ESPACE.ADMIN_PANNEAU_TITRE');
+    const racine = el.querySelector('.bb-auth')!;
+    expect(racine.classList).toContain('bb-auth--nuit');
+    expect(el.querySelector('.bb-auth__arc')).not.toBeNull();
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('.bb-auth__visual')).toBeNull();
+    expect(el.querySelector('.bb-auth__legende-points')).toBeNull();
+    expect(el.querySelector('.bb-auth__legende-titre')!.textContent).toContain('AUTH.ESPACE.ADMIN_PANNEAU_TITRE');
   });
 
-  it("l'espace pro : son propre message, quelle que soit la page", () => {
+  it("l'espace pro : le verre sur la photo, son propre message quelle que soit la page", () => {
     const el = monter('pro');
-    expect(el.querySelector('.bb-auth__visual-title')!.textContent).toContain('AUTH.ESPACE.PRO_PANNEAU_TITRE');
-    expect(el.querySelectorAll('.bb-auth__visual-points li')).toHaveLength(3);
-    expect(el.querySelector('.bb-auth__visual-photo')).not.toBeNull();
+    expect(el.querySelector('.bb-auth')!.classList).toContain('bb-auth--verre');
+    expect(el.querySelector('.bb-auth__fond')).not.toBeNull();
+    expect(el.querySelector('.bb-auth__visual')).toBeNull();
+    expect(el.querySelector('.bb-auth__legende-titre')!.textContent).toContain('AUTH.ESPACE.PRO_PANNEAU_TITRE');
+    expect(el.querySelectorAll('.bb-auth__legende-points li')).toHaveLength(3);
   });
 
-  it('le front-office et la V1 : le message que la page demande', () => {
+  it("le front-office et la V1 : l'ecran partage, avec le message que la page demande", () => {
     for (const espace of ['front', 'v1'] as const) {
       const el = monter(espace);
+      expect(el.querySelector('.bb-auth')!.classList).toContain('bb-auth--partage');
+      expect(el.querySelector('.bb-auth__visual-photo')).not.toBeNull();
       expect(el.querySelector('.bb-auth__visual-title')!.textContent).toContain('AUTH.REGISTER.WELCOME_TITLE');
-      expect(el.querySelector('.bb-auth__visual--sobre')).toBeNull();
+      expect(el.querySelector('.bb-auth__legende')).toBeNull();
     }
   });
 });
