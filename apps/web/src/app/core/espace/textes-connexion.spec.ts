@@ -2,8 +2,9 @@
 //
 // Ce que ce fichier tient :
 //   - chaque espace a son titre et son champ d'identifiant ; la V1 garde les siens ;
-//   - chaque espace a son habillage : partage (front-office, V1), verre sur
-//     photo (espace pro), nuit sans photo (back-office) ;
+//   - chaque espace a son habillage : partage (front-office, V1), verre
+//     sombre sans photo et sans bouton de theme (espace pro), nuit sans photo
+//     (back-office) ;
 //   - l'espace pro a son propre message, quelle que soit la page d'authentification ;
 //   - chaque cle existe en francais et en anglais.
 import { provideZonelessChangeDetection, signal } from '@angular/core';
@@ -78,10 +79,13 @@ describe("l'habillage de chaque espace", () => {
     expect(el.querySelector('.bb-auth__legende-titre')!.textContent).toContain('AUTH.ESPACE.ADMIN_PANNEAU_TITRE');
   });
 
-  it("l'espace pro : le verre sur la photo, son propre message quelle que soit la page", () => {
+  it("l'espace pro : le verre sombre, son propre message quelle que soit la page", () => {
     const el = monter('pro');
     expect(el.querySelector('.bb-auth')!.classList).toContain('bb-auth--verre');
     expect(el.querySelector('.bb-auth__fond')).not.toBeNull();
+    expect(el.querySelector('img')).toBeNull();
+    // Toujours sombre : pas de bouton clair/sombre, la langue reste.
+    expect(el.querySelectorAll('.bb-auth__ctrl')).toHaveLength(1);
     expect(el.querySelector('.bb-auth__visual')).toBeNull();
     expect(el.querySelector('.bb-auth__legende-titre')!.textContent).toContain('AUTH.ESPACE.PRO_PANNEAU_TITRE');
     expect(el.querySelectorAll('.bb-auth__legende-points li')).toHaveLength(3);
@@ -94,6 +98,7 @@ describe("l'habillage de chaque espace", () => {
       expect(el.querySelector('.bb-auth__visual-photo')).not.toBeNull();
       expect(el.querySelector('.bb-auth__visual-title')!.textContent).toContain('AUTH.REGISTER.WELCOME_TITLE');
       expect(el.querySelector('.bb-auth__legende')).toBeNull();
+      expect(el.querySelectorAll('.bb-auth__ctrl')).toHaveLength(2);
     }
   });
 });

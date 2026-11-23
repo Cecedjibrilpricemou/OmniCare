@@ -2,8 +2,8 @@
 // Coquille commune des pages d'authentification (connexion, inscription,
 // mot de passe oublie, reinitialisation) : en-tete marque + theme/langue,
 // formulaire projete. L'habillage depend de l'espace (textes-connexion.ts) :
-// panneau de marque a droite (front-office, V1), photo en plein ecran sous
-// une carte de verre (espace pro), fond de nuit a arc lumineux (back-office).
+// panneau de marque a droite (front-office, V1), nuit bleue et carte de
+// verre sombre (espace pro), fond de nuit a arc lumineux (back-office).
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../services/theme.service';

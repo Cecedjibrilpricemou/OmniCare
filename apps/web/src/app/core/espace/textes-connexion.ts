@@ -5,8 +5,8 @@
 // d'oeil, avant meme de lire.
 //   - partage : le front-office et la V1, formulaire a gauche, panneau vert
 //     et photo a droite ;
-//   - verre : l'espace pro, la photo en plein ecran sous une carte de verre
-//     depoli ;
+//   - verre : l'espace pro, toujours sombre, rubans de lumiere bleue et
+//     carte de verre eclairee par le haut ;
 //   - nuit : le back-office, fond presque noir et arc lumineux, ni photo ni
 //     slogan.
 // La V1 garde ses textes jusqu'a la bascule.
