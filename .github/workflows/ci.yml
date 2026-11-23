@@ -63,6 +63,12 @@ jobs:
       - name: Run migrations
         run: npx prisma migrate deploy --config prisma.config.ts
 
+      # Les migrations jouees sur une base neuve donnent-elles exactement le
+      # schema ? Un changement du schema sans sa migration casserait la
+      # production au deploiement (V2, etape 7).
+      - name: Schema et migrations accordes
+        run: bash ../../.github/scripts/verifier-migrations.sh
+
       - name: Run tests
         run: npm test
 
@@ -148,6 +154,31 @@ jobs:
         # Report findings in the Actions log without blocking CI during the
         # initial review period. Tool/setup failures still fail the job.
         run: semgrep scan --config p/default --metrics=off
+
+  # ── Images Docker ─────────────────────────────────────────────────────
+  # Les images que Dokploy construit au deploiement, construites ici a chaque
+  # PR : un Dockerfile casse se voit avant la fusion, pas en production (le
+  # 2026-11-22, un `ng build` sans nom de projet l'aurait casse). Puis un
+  # rapport des failles connues de ces images, sans bloquer : une faille de
+  # l'image de base n'a souvent pas encore de correctif.
+  docker-images:
+    name: Docker — Images (construction + failles)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Image de l'API
+        run: docker build -f apps/api/Dockerfile -t omnicare-api:ci .
+
+      - name: Image du front-office
+        run: docker build -f apps/web/Dockerfile --build-arg APPLI=omnicare-front --build-arg ESPACE=front -t omnicare-web:ci .
+
+      - name: Failles connues (rapport)
+        continue-on-error: true
+        run: |
+          for image in omnicare-api:ci omnicare-web:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.56.2               image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 --no-progress "$image"
+          done
 
   # ── End-to-end ────────────────────────────────────────────────────────
   # Vrai navigateur contre la vraie API et un Postgres de service : les trois
