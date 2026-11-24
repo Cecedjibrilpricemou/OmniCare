@@ -2,7 +2,7 @@
 
 > Référence : *Cahier des charges Kènèya v2.0* du 13 septembre 2026 (exigences EF-01…EF-13, ENF-01…06, priorités M/S/C, lots V1→V4).
 > Ce fichier est le plan de travail vivant : on coche au fur et à mesure, on renumérote jamais.
-> Dernière mise à jour : **2026-11-23 au soir** (répartition des examens entre laboratoires ; mot de passe oublié par code ; une page de connexion par espace). Ce qui reste à faire, en bref : **`docs/PASSATION.md`, section 9**.
+> Dernière mise à jour : **2026-11-24** (rayons et rangement de l'officine ; reçu de vente au format ticket de caisse ; historique des mouvements en entrées et sorties ; journal lisible). Ce qui reste à faire, en bref : **`docs/PASSATION.md`, section 9**.
 >
 > ⚠️ **Un addendum du 2026-09-28** (`ADDENDUM-CDC-2026-09-28.md`) ajoute huit points remontés par le chef de projet, dont **trois rouvraient du code livré** : le médecin fixe désormais les rendez-vous, le rôle biologiste disparaît, et les résultats d'analyse ne sont visibles du patient qu'après accord du médecin. **Six des huit blocs sont livrés** ; les blocs concernés portent la mention **🔁 rouvert**.
 >
@@ -39,6 +39,17 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 > **Écart avec le décompte du 06/11** (66 faites) : le compte rendu de consultation et le reçu de paiement s'impriment (06/11), l'adresse du patient porte point de repère et position GPS (11/11), la photo du livreur est vue au comptoir (06/11), la carte des pharmacies existe (14/11), et le patient donne son accord à chaque praticien pour son historique (20/11).
 
 ### Ce qui a été livré hors feuille de route, et qui compte
+
+**Le 24 novembre** (PR #193 à #196) :
+
+| Objet | Contenu |
+|---|---|
+| **Rayons et rangement** | Chaque officine a ses rayons, famille par famille, avec une liste de départ inspirée des pharmacies réelles ; chaque produit a son rayon, son emplacement exact et la mention « au froid », vus à la caisse. Lié à P6, sans case propre |
+| **Reçu de vente** | Au format des tickets de caisse des officines (80 mm, en-tête, lignes, total, paiement, code-barres). Une vente au comptoir n'avait aucun reçu. Lié à P6/P7 |
+| Historique des mouvements | En entrées et sorties, quantité avec son unité, raison en phrase |
+| Exploitation | Le journal écrit la cause d'une erreur, sans les données de la requête. Un déploiement s'est bloqué une heure ; consigne : une fusion à la fois |
+
+**Suite validée de la gestion de pharmacie** : le code-barres des produits, puis un palmarès des ventes.
 
 **Le 23 novembre, suite** (PR #184 à #191) :
 
@@ -497,6 +508,7 @@ Hébergeur agréé santé et localisation des données (ENF-05), sauvegardes RPO
 
 | Date | Bloc | Commit / note |
 |---|---|---|
+| 2026-11-24 | P6 | **Rayons et rangement de l'officine** (PR #193), **reçu de vente au format ticket de caisse** (PR #194), **historique des mouvements en entrées et sorties** (PR #196), journal lisible (PR #195). Hors des cases du cahier des charges : les compteurs ne changent pas. Suite validée : code-barres des produits, palmarès des ventes. |
 | 2026-11-23 | P2, V2 | **Répartition des examens entre laboratoires de la plateforme** (PR #189) ; **mot de passe oublié par code à 6 chiffres** (PR #187) ; une page de connexion par espace (PR #186 à #191) ; CI de la V2 (PR #184). Hors des cases du cahier des charges : les compteurs ne changent pas. Suites prévues : redirection d'une demande par le laboratoire, code de réinitialisation par SMS. |
 | 2026-11-23 | V2 | **La V2 en trois espaces** (PR #169 à #183) : `pro.omnicare.pariso.tech` et `admin.omnicare.pariso.tech` en ligne, le site public encore en V1 jusqu'à la bascule. Assistant IA (PR #168). Trois défauts de confidentialité corrigés en chemin (PR #174 à #177). Hors des blocs du cahier des charges : les compteurs ne changent pas. |
 | 2026-11-22 | P6 | **P6 n'a plus qu'une case** : facture du fournisseur scannée, relue avant enregistrement (PR #161) ; import Excel du catalogue national avec l'AMM pour clé (PR #165). Hors liste : stock au rythme des ventes (PR #164), demandes d'ajout au catalogue tranchées par le super admin (PR #166), sauvegardes de la base et des fichiers (PR #162, à mettre en service). 74 faites, 13 partielles, 11 restantes, 1 abandonnée. |
