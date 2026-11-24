@@ -14,6 +14,10 @@ import { ColonneExport, ExportListeComponent } from '../../../shared/components/
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { MatDialog } from '@angular/material/dialog';
+import type { RayonOfficineView } from '@baobaoheath/shared-types';
+import { RangementDialogComponent, RangementDialogData } from './rangement-dialog.component';
+import { RayonsDialogComponent } from './rayons-dialog.component';
 import type {
   CategorieProduit,
   CreateProduitOfficineDto,
@@ -53,6 +57,7 @@ export class PharmacienStocksComponent implements OnInit {
   private pharmacienService = inject(PharmacienService);
   private authService = inject(AuthService);
   private i18n = inject(I18nService);
+  private dialog = inject(MatDialog);
   protected Math = Math;
 
   stocks           = signal<StockPharmacieView[]>([]);
@@ -76,6 +81,19 @@ export class PharmacienStocksComponent implements OnInit {
   isLoadingMouvements = signal(false);
   motifAjustement = '';
   readonly estTitulaire = computed(() => this.authService.currentUser()?.roleOfficine === 'TITULAIRE');
+  /** Ranger un produit : le titulaire, l'adjoint, le preparateur (comme l'API). */
+  readonly peutRanger = computed(() =>
+    ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'].includes(this.authService.currentUser()?.roleOfficine ?? ''));
+
+  // ── Les rayons (2026-11-23) ──────────────────────────────────────
+  readonly rayons = signal<RayonOfficineView[]>([]);
+  /** '' : tous ; 'SANS' : les produits sans rayon ; sinon l'id d'un rayon. */
+  readonly rayonFiltre = signal('');
+  /** Les rayons proposes au filtre : ceux de la famille choisie, s'il y en a une. */
+  readonly rayonsDuFiltre = computed(() => {
+    const famille = this.categorieFiltre();
+    return this.rayons().filter((r) => !famille || r.categorie === famille);
+  });
   readonly stockInventaire = computed(() =>
     this.stocks().find((stock) => stock.id === this.inventaireStockId()) ?? null);
   readonly produitsLocaux = computed(() => this.medicaments().filter((m) => m.estPropreOfficine));
@@ -115,6 +133,7 @@ export class PharmacienStocksComponent implements OnInit {
 
   ngOnInit() {
     this.loadStocks();
+    this.loadRayons();
     this.loadMedicaments();
     if (this.estTitulaire()) this.loadMouvementsStock();
   }
@@ -214,6 +233,41 @@ export class PharmacienStocksComponent implements OnInit {
       },
       error: () => { this.isLoading.set(false); }
     });
+  }
+
+  private loadRayons() {
+    this.pharmacienService.getRayons().subscribe({
+      next: (r) => this.rayons.set(r.data ?? []),
+      error: () => {},
+    });
+  }
+
+  /** Ranger un produit : rayon, endroit exact, froid. */
+  ouvrirRangement(s: StockPharmacieView): void {
+    const data: RangementDialogData = {
+      idStock: s.id,
+      produit: s.medicament.libelle,
+      categorie: s.medicament.categorie,
+      idRayon: s.rayon?.id ?? null,
+      emplacement: s.emplacement ?? null,
+      conserverAuFroid: !!s.conserverAuFroid,
+      rayons: this.rayons(),
+    };
+    this.dialog.open(RangementDialogComponent, { data, width: '480px', maxWidth: '96vw', autoFocus: false })
+      .afterClosed().subscribe((ok) => {
+        if (ok) { this.successMsg.set(this.i18n.t('PHARMACIEN.RANGEMENT.OK')); this.loadStocks(); this.loadRayons(); }
+      });
+  }
+
+  /** Organiser les rayons : le titulaire. */
+  ouvrirRayons(): void {
+    this.dialog.open(RayonsDialogComponent, { data: { rayons: this.rayons() }, width: '640px', maxWidth: '96vw', autoFocus: false })
+      .afterClosed().subscribe((modifie) => { if (modifie) { this.loadRayons(); this.loadStocks(); } });
+  }
+
+  /** « Rayon 3 · Laits 1er âge » : ce que le comptoir lit pour trouver le produit. */
+  rangement(s: StockPharmacieView): string {
+    return [s.rayon?.nom, s.emplacement].filter(Boolean).join(' · ');
   }
 
   private loadMedicaments() {
@@ -318,12 +372,17 @@ export class PharmacienStocksComponent implements OnInit {
     const q = normaliser(this.searchQuery() ?? '');
     const categorie = this.categorieFiltre();
     const forme = normaliser(this.formeFiltre());
+    const rayon = this.rayonFiltre();
     return this.stocks().filter((s) => {
       const m = s.medicament;
       if (categorie && m.categorie !== categorie) return false;
       if (forme && normaliser(m.forme ?? '') !== forme) return false;
+      if (rayon === 'SANS' && s.rayon) return false;
+      if (rayon && rayon !== 'SANS' && s.rayon?.id !== rayon) return false;
       if (!q) return true;
-      return [m.libelle, m.dci, m.nomCommercial, m.classeTherapeutique].some((t) => !!t && normaliser(t).includes(q));
+      // Le rayon et l'emplacement se cherchent aussi : « frigo », « laits ».
+      return [m.libelle, m.dci, m.nomCommercial, m.classeTherapeutique, s.rayon?.nom, s.emplacement]
+        .some((t) => !!t && normaliser(t).includes(q));
     });
   });
 

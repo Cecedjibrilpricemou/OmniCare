@@ -906,6 +906,7 @@ model StructureSante {
   medecinProfiles       MedecinProfile[]
   pharmacienProfiles    PharmacienProfile[]
   stocks                Stock[]
+  rayonsOfficine        RayonOfficine[]
   patientsPreferent     PatientProfile[]      @relation("StructurePreferee")
   demandesRendezVous    DemandeRendezVous[]   @relation("DemandesRendezVous")
   approvisionnements    Approvisionnement[]   @relation("ApprovisionnementsStructure")
@@ -2032,6 +2033,16 @@ model Stock {
   idMedicament String
   medicament   Medicament @relation(fields: [idMedicament], references: [id])
 
+  /// Le rangement, comme dans une vraie officine (2026-11-23) : le rayon,
+  /// l'endroit exact (« Rayon 3, etagere B », « Tiroir 12 »), et le froid.
+  /// Ils appartiennent au stock et non au produit : deux officines ne
+  /// rangent pas le meme lait au meme endroit. Le froid est porte ici faute
+  /// de conditions de conservation au catalogue national.
+  idRayon          String?
+  rayon            RayonOfficine? @relation(fields: [idRayon], references: [id], onDelete: SetNull)
+  emplacement      String?
+  conserverAuFroid Boolean        @default(false)
+
   /// Le detail par lot (addendum du 2026-09-28, point 1.3). `datePeremption`
   /// etait porte sur le stock jusqu'au 2026-09-30 : une seule date par produit
   /// et par officine, alors qu'un approvisionnement apporte des lots aux
@@ -2042,7 +2053,30 @@ model Stock {
 
   @@unique([idAsc, idMedicament])
   @@unique([idStructure, idMedicament])
+  @@index([idRayon])
   @@map("stocks")
+}
+
+/// Un rayon de l'officine, a l'interieur d'une famille de produits
+/// (2026-11-23) : « Laits 1er age » dans le lait infantile, « Solaires » dans
+/// les cosmetiques. Chaque officine recoit une liste de depart a sa premiere
+/// visite, puis ajoute, renomme ou retire ses rayons. Retirer un rayon ne
+/// touche pas au stock : ses produits restent, sans rayon.
+model RayonOfficine {
+  id        String           @id @default(cuid())
+  nom       String
+  categorie CategorieProduit
+  ordre     Int              @default(0)
+  creeLe    DateTime         @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+
+  stocks Stock[]
+
+  @@unique([idStructure, categorie, nom])
+  @@index([idStructure])
+  @@map("rayons_officine")
 }
 
 /// Entree en stock, telle que la facture du fournisseur la decrit

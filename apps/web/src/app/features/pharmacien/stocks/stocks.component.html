@@ -9,6 +9,10 @@
     </div>
     @if (estTitulaire()) {
       <div class="bb-page-head__actions">
+        <button class="bb-ph-stocks__add-btn" type="button" (click)="ouvrirRayons()">
+          <i class="pi pi-th-large" aria-hidden="true"></i>
+          {{ 'PHARMACIEN.RAYONS.BOUTON' | translate }}
+        </button>
         <button class="bb-ph-stocks__add-btn" type="button"
                 (click)="showCatalogueLocal.set(!showCatalogueLocal())">
           <i class="pi pi-tags"></i>
@@ -251,13 +255,26 @@
            ou « toute l'hygiene » sans connaitre leurs noms. -->
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-ph-stocks__choix">
         <mat-label>{{ 'PHARMACIEN.STOCKS.FILTRE_CATEGORIE' | translate }}</mat-label>
-        <mat-select class="filtre-categorie" [ngModel]="categorieFiltre()" (ngModelChange)="categorieFiltre.set($event)">
+        <mat-select class="filtre-categorie" [ngModel]="categorieFiltre()" (ngModelChange)="categorieFiltre.set($event); rayonFiltre.set('')">
           <mat-option value="">{{ 'PHARMACIEN.STOCKS.TOUTES' | translate }}</mat-option>
           @for (c of categoriesPresentes(); track c) {
             <mat-option [value]="c">{{ c | categorieProduit }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
+      <!-- Le rayon (2026-11-23), dans la famille choisie s'il y en a une. -->
+      @if (rayons().length > 0) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-ph-stocks__choix">
+          <mat-label>{{ 'PHARMACIEN.RAYONS.FILTRE' | translate }}</mat-label>
+          <mat-select class="filtre-rayon" [ngModel]="rayonFiltre()" (ngModelChange)="rayonFiltre.set($event)">
+            <mat-option value="">{{ 'PHARMACIEN.STOCKS.TOUTES' | translate }}</mat-option>
+            <mat-option value="SANS">{{ 'PHARMACIEN.RAYONS.SANS' | translate }}</mat-option>
+            @for (r of rayonsDuFiltre(); track r.id) {
+              <mat-option [value]="r.id">{{ r.nom }}@if (!categorieFiltre()) { <small> · {{ r.categorie | categorieProduit }}</small> }</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
       @if (formesPresentes().length > 0) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-ph-stocks__choix">
           <mat-label>{{ 'PHARMACIEN.STOCKS.FILTRE_FORME' | translate }}</mat-label>
@@ -327,7 +344,7 @@
                 </button>
               </th>
             }
-            @if (estTitulaire()) {
+            @if (peutRanger()) {
               <th scope="col"><span class="sr-only">{{ 'PHARMACIEN.STOCKS.COL_ACTIONS' | translate }}</span></th>
             }
           </tr>
@@ -340,6 +357,12 @@
                 <span class="bb-ph-stocks__produit-detail">
                   {{ s.medicament.categorie | categorieProduit }}@if (formeEtDosage(s)) { · {{ formeEtDosage(s) }} }
                 </span>
+                @if (rangement(s) || s.conserverAuFroid) {
+                  <span class="bb-ph-stocks__rangement">
+                    @if (rangement(s)) { <span><i class="pi pi-map-marker" aria-hidden="true"></i> {{ rangement(s) }}</span> }
+                    @if (s.conserverAuFroid) { <span class="bb-badge bb-badge--info">{{ 'PHARMACIEN.RANGEMENT.FROID_COURT' | translate }}</span> }
+                  </span>
+                }
               </td>
               <td class="bb-ph-stocks__num" [attr.data-label]="'PHARMACIEN.STOCKS.COL_QUANTITE' | translate">
                 <span class="bb-ph-stocks__valeur">
@@ -375,14 +398,26 @@
                   <span class="bb-ph-stocks__vide">—</span>
                 }
               </td>
-              @if (estTitulaire()) {
+              @if (peutRanger()) {
                 <td class="bb-ph-stocks__actions-cell">
+                  <div class="bb-ph-stocks__actions">
+                  <button class="bb-ph-stocks__ranger-btn" type="button" [disabled]="isSaving()"
+                          [title]="'PHARMACIEN.RANGEMENT.TITRE' | translate"
+                          (click)="ouvrirRangement(s)"
+                          [attr.aria-label]="('PHARMACIEN.RANGEMENT.TITRE' | translate) + ' — ' + s.medicament.libelle">
+                    <i class="pi pi-box" aria-hidden="true"></i>
+                    <span>{{ 'PHARMACIEN.RANGEMENT.BOUTON' | translate }}</span>
+                  </button>
+                  @if (estTitulaire()) {
                   <button class="bb-ph-stocks__inventaire-btn" type="button" [disabled]="isSaving()"
+                          [title]="'PHARMACIEN.STOCKS.INVENTORY_OPEN' | translate"
                           (click)="ouvrirInventaire(s)"
                           [attr.aria-label]="('PHARMACIEN.STOCKS.INVENTORY_OPEN' | translate) + ' — ' + s.medicament.libelle">
                     <i class="pi pi-clipboard" aria-hidden="true"></i>
                     <span>{{ 'PHARMACIEN.STOCKS.INVENTORY_SHORT' | translate }}</span>
                   </button>
+                  }
+                  </div>
                 </td>
               }
             </tr>

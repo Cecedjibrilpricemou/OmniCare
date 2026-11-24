@@ -2630,6 +2630,32 @@
       "RENEW_OK": "Prescription {{numero}} renewed: the treatment is due again.",
       "ERR_RENEW": "Renewal is unavailable right now."
     },
+    "RAYONS": {
+      "BOUTON": "Aisles",
+      "TITRE": "Organise the aisles",
+      "AIDE": "Your pharmacy's aisles, family by family. A starting list is provided: add, rename or remove as you like. Removing an aisle does not touch the stock: its products remain, without an aisle.",
+      "PRODUITS": "{{n}} product(s)",
+      "RENOMMER": "Rename",
+      "RETIRER": "Remove the aisle",
+      "RETIRER_CONFIRMER": "{{n}} product(s) are stored in “{{nom}}”. They stay in stock, without an aisle. Remove the aisle?",
+      "NOUVEAU": "New aisle",
+      "AJOUTER": "Add",
+      "FILTRE": "Aisle",
+      "SANS": "No aisle"
+    },
+    "RANGEMENT": {
+      "BOUTON": "Store",
+      "TITRE": "Store the product",
+      "RAYON": "Aisle",
+      "SANS_RAYON": "No aisle",
+      "AUCUN_RAYON": "No aisle in this family: the owner can create some from “Aisles”.",
+      "EMPLACEMENT": "Exact location",
+      "EMPLACEMENT_EXEMPLE": "E.g. Aisle 3, shelf B — Drawer 12",
+      "FROID": "Keep cold (refrigerator)",
+      "FROID_AIDE": "Shown at the counter, when selling.",
+      "FROID_COURT": "Keep cold",
+      "OK": "Storage saved."
+    },
     "STOCKS": {
       "TITLE": "Pharmacy stock",
       "SUBTITLE": "Manage the medications available in your pharmacy",

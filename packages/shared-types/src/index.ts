@@ -1677,6 +1677,30 @@ export interface StockPharmacieView {
    */
   vendus30j: number;
   vendus90j: number;
+  /**
+   * Le rangement, comme dans une vraie officine (2026-11-23) : le rayon,
+   * l'endroit exact (« Rayon 3, etagere B »), et le froid, signale a la vente.
+   */
+  rayon?: { id: string; nom: string } | null;
+  emplacement?: string | null;
+  conserverAuFroid?: boolean;
+}
+
+/** Un rayon de l'officine, dans une famille de produits. */
+export interface RayonOfficineView {
+  id: string;
+  nom: string;
+  categorie: CategorieProduit;
+  ordre: number;
+  /** Combien de produits du stock y sont ranges. */
+  produits: number;
+}
+
+/** Ranger un produit : chaque champ absent reste tel quel, `null` efface. */
+export interface RangementStockDto {
+  idRayon?: string | null;
+  emplacement?: string | null;
+  conserverAuFroid?: boolean;
 }
 
 export type MouvementStockType = 'ENTREE' | 'SORTIE' | 'AJUSTEMENT' | 'CORRECTION';

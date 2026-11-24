@@ -621,6 +621,21 @@ export const reapprovisionnerStockSchema = z.object({
   margeGnf: nonNegativeInt.optional(),
 }).strict();
 
+// Les rayons de l'officine et le rangement d'un produit (2026-11-23).
+const CATEGORIES_PRODUIT = ['MEDICAMENT', 'LAIT_INFANTILE', 'COMPLEMENT_ALIMENTAIRE', 'COSMETIQUE', 'HYGIENE', 'PARAPHARMACIE', 'DISPOSITIF_MEDICAL', 'AUTRE'] as const;
+export const creerRayonSchema = z.object({
+  nom: z.string().trim().min(2).max(60),
+  categorie: z.enum(CATEGORIES_PRODUIT),
+}).strict();
+export const renommerRayonSchema = z.object({
+  nom: z.string().trim().min(2).max(60),
+}).strict();
+export const rangementStockSchema = z.object({
+  idRayon: id.nullable().optional(),
+  emplacement: z.string().trim().max(80).nullable().optional(),
+  conserverAuFroid: z.boolean().optional(),
+}).strict();
+
 export const ajusterLotStockSchema = z.object({
   quantiteComptee: nonNegativeInt,
   motif: z.string().trim().min(5).max(300),
