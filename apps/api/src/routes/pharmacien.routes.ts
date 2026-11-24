@@ -48,6 +48,7 @@ import {
   rangementStockSchema,
 } from '../validators/api.schemas';
 import * as rayons from '../services/rayons-officine.service';
+import * as recuVente from '../services/recu-vente.service';
 
 const router = Router();
 const requireTitulaire = requireOfficineRole('TITULAIRE');
@@ -199,6 +200,14 @@ router.get('/ventes/:id/paiement', async (req: AuthRequest, res: Response) => {
     req.user!, req.params['id'] as string,
   );
   res.json({ success: true, data });
+});
+
+// Le reçu de la vente, au format d'un ticket de caisse (2026-11-24). Memes
+// droits que la lecture de la vente : l'officine, et pour un agent ses ventes
+// du jour.
+router.get('/ventes/:id/recu', async (req: AuthRequest, res: Response) => {
+  const html = await recuVente.documentRecuVente(req.user!, req.params['id'] as string);
+  res.type('html').send(html);
 });
 
 router.post('/ventes/:id/annuler', validateBody(annulerVenteSchema), async (req: AuthRequest, res: Response) => {

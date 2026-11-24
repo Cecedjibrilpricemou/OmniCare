@@ -429,3 +429,36 @@
 
 // ✦ Refonte UI : couleurs sombres codees en dur retirees — --bb-danger,
 // --bb-warning et --bb-success sont redefinis en sombre (styles.scss).
+
+// Le reçu (2026-11-24) : un bouton sur chaque vente, et un bandeau apres la
+// vente reglee.
+.bb-caisse__recu {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; padding: 4px 10px;
+  border-radius: var(--bb-radius); border: 1px solid var(--bb-border);
+  background: var(--bb-surface-card); color: var(--bb-primary);
+  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+
+  &:hover { border-color: var(--bb-primary); }
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+
+  &--fort { background: var(--bb-primary); border-color: var(--bb-primary); color: #fff; }
+}
+
+.bb-caisse__recu-pret {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 16px; padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bb-success-bg, var(--bb-accent-bg));
+  border: 1px solid var(--bb-success-border, var(--bb-accent-border));
+  color: var(--bb-text-primary);
+  font-weight: 600;
+
+  > i { color: var(--bb-success, var(--bb-primary)); font-size: 18px; }
+  > span { flex: 1; min-width: 12rem; }
+}
+
+.bb-caisse__recu-fermer {
+  border: 0; background: none; color: var(--bb-text-muted); cursor: pointer; padding: 6px;
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); border-radius: 6px; }
+}
