@@ -2,6 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
 import type { RangementStockDto, RayonOfficineView } from '@baobaoheath/shared-types';
@@ -133,6 +134,14 @@ export class PharmacienService {
   ajusterLotStock(idLot: string, dto: AjusterLotStockDto): Observable<ApiResponse<AjustementLotStockView>> {
     return this.api.post<ApiResponse<AjustementLotStockView>>(
       `/pharmacien/stocks/lots/${idLot}/ajuster`, dto);
+  }
+
+  /**
+   * Le reçu d'une vente, au format ticket de caisse (2026-11-24) : il s'ouvre
+   * dans un onglet, pret pour l'imprimante du comptoir.
+   */
+  ouvrirRecuVente(idVente: string): void {
+    window.open(`${environment.apiUrl}/pharmacien/ventes/${idVente}/recu`, '_blank', 'noopener');
   }
 
   // ── Les rayons et le rangement (2026-11-23) ─────────────────────

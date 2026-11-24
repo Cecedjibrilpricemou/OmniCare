@@ -2922,6 +2922,9 @@
     "NAV_CAISSE": "Till",
     "NAV_TABLEAU_DE_BORD": "Dashboard",
     "CAISSE": {
+      "RECU": "Receipt",
+      "RECU_PRET": "Sale {{numero}} paid: the receipt is ready.",
+      "RECU_IMPRIMER": "Print the receipt",
       "TITLE": "Till",
       "SUB": "Over-the-counter sale. The customer needs no record.",
       "PANIER": "Basket",

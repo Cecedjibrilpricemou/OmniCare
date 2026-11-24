@@ -301,6 +301,14 @@ export class CaisseComponent implements OnInit, OnDestroy {
     recherche: [s.medicament.dci, s.medicament.nomCommercial, s.rayon?.nom].filter(Boolean).join(' '),
   })));
 
+  /** La derniere vente reglee : son reçu attend un geste du vendeur. */
+  readonly recuAImprimer = signal<VenteComptoirView | null>(null);
+
+  imprimerRecu(v: Pick<VenteComptoirView, 'id'>): void {
+    this.pharma.ouvrirRecuVente(v.id);
+    if (this.recuAImprimer()?.id === v.id) this.recuAImprimer.set(null);
+  }
+
   libelleProduit(s: PharmacieStock): string {
     const m = s.medicament;
     const bas = m.libelle.toLowerCase();
@@ -462,6 +470,9 @@ export class CaisseComponent implements OnInit, OnDestroy {
             this.i18n.t('PHARMACIEN.CAISSE.OK', { numero: vente?.numero ?? '' }),
             this.i18n.t('COMMON.SUCCESS')
           );
+          // Le reçu se propose aussitot. Ouvert ici sans geste du vendeur, le
+          // navigateur le bloquerait comme une fenetre surgissante.
+          if (vente) this.recuAImprimer.set(vente);
         }
         this.reinitialiser();
         this.charger();
@@ -508,6 +519,7 @@ export class CaisseComponent implements OnInit, OnDestroy {
         if (!maj) return;
         if (maj.statut === 'PAYEE') {
           this.attente.set(null);
+          this.recuAImprimer.set(maj);
           this.toastr.success(
             this.i18n.t('PHARMACIEN.CAISSE.PAIEMENT_CONFIRME', { numero: maj.numero }),
             this.i18n.t('COMMON.SUCCESS')

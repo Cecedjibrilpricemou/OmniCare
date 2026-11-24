@@ -2004,6 +2004,9 @@
     "NAV_CAISSE": "Caisse",
     "NAV_TABLEAU_DE_BORD": "Tableau de bord",
     "CAISSE": {
+      "RECU": "Reçu",
+      "RECU_PRET": "Vente {{numero}} réglée : le reçu est prêt.",
+      "RECU_IMPRIMER": "Imprimer le reçu",
       "TITLE": "Caisse",
       "SUB": "Vente au comptoir. Le client n'a pas besoin de dossier.",
       "PANIER": "Panier",

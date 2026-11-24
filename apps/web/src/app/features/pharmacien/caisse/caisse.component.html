@@ -7,6 +7,20 @@
     </div>
   </header>
 
+  @if (recuAImprimer(); as r) {
+  <div class="bb-caisse__recu-pret" role="status">
+    <i class="pi pi-check-circle" aria-hidden="true"></i>
+    <span>{{ 'PHARMACIEN.CAISSE.RECU_PRET' | translate: { numero: r.numero } }}</span>
+    <button type="button" class="bb-caisse__recu bb-caisse__recu--fort" (click)="imprimerRecu(r)">
+      <i class="pi pi-print" aria-hidden="true"></i> {{ 'PHARMACIEN.CAISSE.RECU_IMPRIMER' | translate }}
+    </button>
+    <button type="button" class="bb-caisse__recu-fermer" (click)="recuAImprimer.set(null)"
+            [attr.aria-label]="'COMMON.CLOSE' | translate">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+}
+
   <section class="bb-caisse__carte bb-caisse__session">
     <h2 class="bb-caisse__section">{{ 'PHARMACIEN.CAISSE.SESSION' | translate }}</h2>
     @if (session(); as s) {
@@ -351,6 +365,10 @@
             @if (v.statut === 'EN_ATTENTE') {
               <span class="bb-caisse__badge-attente">{{ 'PHARMACIEN.CAISSE.ATTENTE_BADGE' | translate }}</span>
             }
+            <button class="bb-caisse__recu" type="button" (click)="imprimerRecu(v)"
+                    [attr.aria-label]="('PHARMACIEN.CAISSE.RECU' | translate) + ' — ' + v.numero">
+              <i class="pi pi-print" aria-hidden="true"></i> {{ 'PHARMACIEN.CAISSE.RECU' | translate }}
+            </button>
             @if (v.statut === 'ANNULEE') {
               <span class="bb-caisse__badge-annulee">{{ 'PHARMACIEN.CAISSE.ANNULEE_BADGE' | translate }}</span>
             } @else {
