@@ -1,8 +1,8 @@
 # OmniCare — dossier de passation
 
 > Écrit le **2026-11-19** pour qu'une personne, ou une IA, reprenne ce projet
-> sans rien deviner. Mis à jour le **2026-11-23 au soir** (PR #191) : chaque
-> chiffre a été recompté dans le dépôt ce jour-là.
+> sans rien deviner. Mis à jour le **2026-11-24** (PR #196) : chaque chiffre a
+> été recompté dans le dépôt ce jour-là.
 >
 > **Pour savoir ce qui reste à faire, allez directement à la section 9** : elle
 > commence par la liste courte, en séparant ce qui revient au propriétaire et ce
@@ -14,7 +14,7 @@
 > `docs/REPRISE-PROJET.md` reste la référence de fond — architecture, parcours
 > métier, feuille de route. Mais il date du **2026-10-02** et ses compteurs
 > sont périmés : il annonce 568 tests API et 21 tests web, il y en a
-> aujourd'hui 3274 et 978. Lisez-le pour le *pourquoi*, pas pour les chiffres.
+> aujourd'hui 3313 et 996. Lisez-le pour le *pourquoi*, pas pour les chiffres.
 
 ---
 
@@ -37,16 +37,16 @@ tests, ni dans les messages de commit.
 
 ---
 
-## 2. L'état au 2026-11-23
+## 2. L'état au 2026-11-24
 
 | | |
 |---|---|
 | Monorepo | npm workspaces : `apps/api`, `apps/web`, `packages/shared-types`. **Un seul `package-lock.json`, à la racine.** |
 | API | Node 24, Express, TypeScript, Prisma 7 / PostgreSQL 16 — 45 fichiers de routes, 89 services |
 | Web | Angular 21 **standalone + signaux + zoneless**, Angular Material, i18n maison FR/EN — 106 composants dans `features/`, **quatre applications** (la V1 et les trois espaces de la V2, section 6) |
-| Modèle | **88 modèles Prisma, 53 enums, 100 migrations, 15 rôles** |
-| Tests API | **3274 tests, 152 suites** (Jest 30) |
-| Tests web | **978 tests, 125 fichiers** (Vitest 4) |
+| Modèle | **89 modèles Prisma, 53 enums, 101 migrations, 15 rôles** |
+| Tests API | **3313 tests, 156 suites** (Jest 30) |
+| Tests web | **996 tests, 128 fichiers** (Vitest 4) |
 | Feuille de route | **74 faites, 13 partielles, 11 restantes, 1 abandonnée sur 99** ; P0, P1, P3, P5 et P9 finis, P6 n'a plus qu'une case partielle |
 | Hébergement | VPS **Hostinger** piloté par **Dokploy**, tout en conteneurs Docker. Domaine `pariso.tech` chez Hostinger |
 | En ligne | `omnicare.pariso.tech` (**encore la V1**, ouverte à tous), `pro.omnicare.pariso.tech` et `admin.omnicare.pariso.tech` (V2, depuis le 2026-11-22) |
@@ -325,6 +325,32 @@ partent alors vers l'ancien code.**
 De même, **Docker Desktop arrêté** (base et Redis locaux) : l'API démarre, ses
 tâches planifiées échouent, et elle s'arrête au bout de quelques secondes sur
 `unhandledRejection`. Les pages de connexion, elles, s'affichent sans API.
+
+### Dokploy : ne jamais nettoyer les volumes
+
+Dans Dokploy, **Settings → Web Server → Space** propose plusieurs nettoyages.
+**« Clean unused images »** et **« Clean Docker Builder »** sont sans risque.
+**« Clean unused volumes »** et **« Clean all »** effacent tout volume
+qu'aucun conteneur n'utilise à cet instant : si les conteneurs d'OmniCare sont
+arrêtés, **la base et les fichiers déposés disparaissent**.
+
+> Vécu le 2026-11-24 : « Clean unused volumes » a été cliqué par erreur pendant
+> un déploiement bloqué. Les conteneurs tournaient encore : rien n'a été perdu
+> (vérifié en ligne : identité, produits, logo). C'est la raison de plus pour
+> mettre les sauvegardes en service (section 9).
+
+### Un déploiement bloqué : une fusion à la fois
+
+Chaque fusion sur `main` lance un déploiement, qui construit **en parallèle**
+les trois sites (trois compilations Angular) et l'API sur un serveur de 8 Go.
+Le 2026-11-24, celui de la PR #193 est resté « Running » une heure, arrêté au
+milieu des compilations ; pendant ce temps, deux tâches planifiées ont échoué,
+la base ne répondant plus. Le site restait en ligne sur l'ancienne version.
+
+Ce qui a débloqué : **Kill Build**, nettoyage des images et du cache de
+construction, puis **un seul** « Deploy ». **Ne pas fusionner deux PR coup sur
+coup** : attendre que le déploiement de l'une soit vert. Si le blocage revient,
+construire les sites l'un après l'autre (piste notée en section 9).
 
 ### Le message « Identifiants invalides » ne dit pas lequel
 
@@ -754,6 +780,14 @@ admin ne fait plus son métier** (décision du 2026-11-21) :
 Les compagnies de test créées avant ces décisions sont à supprimer de la base
 par le propriétaire du projet.
 
+**Le code d'une compagnie** (`SONAG`, `NSIA-GN`) figure sur les cartes des
+assurés. Il est **unique** : enregistré en majuscules et sans espaces, vérifié
+avant la création — par le super admin comme par une demande en ligne, puis à
+sa validation — et tenu par une contrainte de la base. Format : 2 à 16 lettres,
+chiffres ou tirets. **Il ne se modifie pas** après la création, à dessein ; une
+correction réservée au super admin, tant que la compagnie n'a aucun assuré, a
+été proposée au propriétaire le 2026-11-24.
+
 ### Les messages qui sortent de la plateforme (P9)
 
 Tout SMS passe par **un seul point de sortie**, `mockSendSms`
@@ -877,6 +911,44 @@ forme. Deux filtres disent quoi faire :
 - **« À commander »** : moins de 15 jours de stock au rythme des 30 derniers
   jours (`COUVERTURE_MIN_JOURS`) ;
 - **« Sans vente »** : en stock, et rien vendu depuis 90 jours.
+
+**Les rayons et le rangement** (2026-11-24, PR #193,
+`rayons-officine.service.ts`), comme dans une vraie officine :
+
+- chaque officine reçoit, **à sa première visite**, une liste de rayons de
+  départ, famille par famille (`RAYONS_DE_DEPART` : laits 1er âge, solaires,
+  anti-moustiques...). Le **titulaire** ajoute, renomme, retire ; retirer un
+  rayon laisse ses produits en stock, sans rayon ;
+- un produit se **range** — titulaire, adjoint, préparateur — dans un rayon **de
+  sa famille** (le serveur le vérifie), avec son **emplacement** exact
+  (« Rayon 3, étagère B ») et la mention **« au froid »**. Le rangement est porté
+  par le **stock** de l'officine, pas par le produit ;
+- la page Stocks filtre par rayon (ou « sans rayon ») et cherche dans le rayon
+  et l'emplacement ; **la caisse** affiche l'emplacement et le froid dans la
+  liste des produits.
+
+**L'historique des mouvements** (2026-11-24, PR #196) se lit en **Entrée** et
+**Sortie**, la quantité avec son unité et sans signe, la raison en phrase
+(`mouvement-lisible.ts` reconnaît le texte technique enregistré par le
+serveur : « Vente VE-... », « Delivrance ordonnance ... »). Un nouveau motif de
+mouvement côté serveur doit y être ajouté, sinon il s'affiche tel quel.
+
+### Le reçu de vente au comptoir
+
+Depuis le 2026-11-24 (PR #194, `recu-vente.service.ts`), d'après un ticket
+réel d'une officine de Ratoma : **80 mm**, l'en-tête de la pharmacie et
+« DR » + le nom du titulaire, le numéro de la vente et les initiales du
+vendeur, la date « 24 NOV 26 - 10:10 », une ligne par produit, le total, le
+nombre d'articles, le paiement, « Merci de votre visite, meilleure santé » et
+le **numéro en code-barres** (Code 128 dessiné sans dépendance,
+`utils/code-barres.ts`). La part d'une assurance, une vente annulée ou en
+attente s'y lisent ; le numéro mobile money du payeur n'est pas imprimé en
+clair.
+
+À la caisse : un bouton « Reçu » sur chaque vente, et un bandeau « Imprimer le
+reçu » après une vente réglée. **Le reçu s'ouvre sur un geste du vendeur** :
+ouvert tout seul après l'encaissement, le navigateur le bloquerait. La
+plateforme ne connaît pas le **fax** des pharmacies : il n'est pas imprimé.
 
 ### La V2 : trois espaces
 
@@ -1032,6 +1104,9 @@ Quatre volumes portent tout ce qui doit survivre à un redéploiement :
 type, leur taille et leur rattachement. Une base restaurée sans les volumes
 donne des dossiers qui pointent vers le vide.
 
+⚠️ **Dans Dokploy, ne jamais cliquer « Clean unused volumes » ni « Clean all »**
+(section 5).
+
 ### Les sauvegardes
 
 **Tout est dans `docs/SAUVEGARDES.md`**, écrit pour la personne qui exploite le
@@ -1078,6 +1153,17 @@ valeur inconnue arrête la construction. Marche à suivre complète :
 ## 8. Ce qui a été livré récemment
 
 Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
+
+- **Le 2026-11-24, PR #193 à #196** :
+  - **les rayons et le rangement de l'officine** (PR #193, section 6), avec une
+    migration (`20261124090000_rayons_officine`) ;
+  - **le reçu de vente au format ticket de caisse** (PR #194, section 6) ;
+  - **le journal lisible** (PR #195) : une erreur passée en métadonnée
+    (`{ error }`) n'écrivait que `{"clientVersion":"7.10.1"}` ; elle écrit
+    maintenant son nom, son code et la dernière ligne de son message, jamais la
+    requête Prisma, qui peut porter des données de patient
+    (`utils/erreur-journal.ts`) ;
+  - **l'historique des mouvements en entrées et sorties** (PR #196, section 6).
 
 - **Le 2026-11-23, PR #184 à #191** :
   - **la répartition des examens entre laboratoires** (PR #189, section 6) ;
@@ -1222,33 +1308,43 @@ Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
 
 **À faire par le propriétaire** (rien à développer) :
 
-1. **Tester en ligne** ce qui vient d'être fusionné : le mot de passe oublié
+1. **Mettre les sauvegardes en service, en premier** (point 2 ci-dessous) :
+   le 2026-11-24, un nettoyage de volumes cliqué par erreur aurait pu effacer la
+   base, et aucune copie n'existe.
+2. **Tester en ligne** ce qui vient d'être fusionné : le mot de passe oublié
    (le courriel arrive-t-il avec le code ?), les pages de connexion de `pro.` et
-   `admin.`, le remplissage automatique des champs.
-2. **Faire déclarer leurs examens aux laboratoires** (menu « Plateau
+   `admin.`, les rayons, le reçu imprimé sur l'imprimante du comptoir et **son
+   code-barres à la douchette**, l'historique des mouvements.
+3. **Faire déclarer leurs examens aux laboratoires** (menu « Plateau
    technique »), Donka en tête : sans cela, la répartition ne s'ouvre jamais.
-3. **Mettre les sauvegardes en service** dans Dokploy (point 2 ci-dessous).
 4. **Prévenir les professionnels** de leur adresse `pro.`, puis **faire la
    bascule** du site public (point 15).
 5. **GitHub** : dépôt en privé, protection de `main`, détection des secrets
    (point 17).
 6. Poser `ANTHROPIC_API_KEY` et essayer l'assistant (point 14) ; charger le
    catalogue national dès qu'il est disponible (point 11).
+7. **Une fusion à la fois** : attendre que le déploiement soit vert avant la
+   suivante (section 5).
 
 **À développer, dans l'ordre proposé** :
 
-1. **Rediriger une demande d'analyse vers un autre laboratoire**, côté
+1. **La gestion de pharmacie, suite** (validée le 2026-11-23) : **le
+   code-barres des produits** (le saisir à la douchette pour créer, retrouver,
+   vendre), puis **un palmarès des ventes** (les plus et les moins vendus, par
+   rayon et par période, en quantité et en montant). Les rayons sont faits.
+2. **Rediriger une demande d'analyse vers un autre laboratoire**, côté
    laboratoire : motif obligatoire, seulement vers la plateforme et avant le
    prélèvement, prescripteur prévenu, historique gardé dans la fiche. Validé
    par le propriétaire le 2026-11-23.
-2. **Le mot de passe oublié par SMS** pour les patients sans adresse e-mail.
+3. **Le mot de passe oublié par SMS** pour les patients sans adresse e-mail.
    Annoncé au propriétaire, à lui expliquer avant de commencer.
-3. **Les parcours E2E par espace** (point 17), puis le **VPN du back-office**
+4. **Les parcours E2E par espace** (point 17), puis le **VPN du back-office**
    (point 16).
-4. Les petits restes : la clé `REGLES_COMPAGNIE` en double (point 19), la purge
+5. Les petits restes : la clé `REGLES_COMPAGNIE` en double (point 19), la purge
    des messages de contact (point 10) et des factures abandonnées (point 12),
-   les notifications en anglais (point 9).
-5. **La feuille de route** (`docs/FEUILLE_DE_ROUTE_KENEYA.md`) : 74 cases
+   les notifications en anglais (point 9), la correction du code d'une
+   compagnie par le super admin si le propriétaire la veut (section 6).
+6. **La feuille de route** (`docs/FEUILLE_DE_ROUTE_KENEYA.md`) : 74 cases
    faites sur 99. Les blocs ouverts — saisie hors connexion du laboratoire
    (P2), granularité du consentement (P4), pharmacie alternative (P6),
    remboursements (P7), livraison (P8), assurance (P10), interopérabilité
@@ -1331,7 +1427,18 @@ Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
 21. **Le mot de passe oublié n'a jamais envoyé de vrai courriel** : essayé en
     local, où le code s'affiche à l'écran faute d'expéditeur. À vérifier en
     ligne.
-22. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
+22. **Le déploiement peut se bloquer** (section 5) : trois compilations
+    Angular en parallèle sur 8 Go. Si cela revient malgré le nettoyage, faire
+    construire les sites l'un après l'autre dans
+    `docker/docker-compose.prod.yml`.
+23. **Un test de l'API échoue de temps en temps** (vu le 2026-11-22, puis le
+    2026-11-24 : 1 sur 3313), sans cause identifiée ; il passe à la relance.
+    `ussd.test.ts` échoue aussi quand la machine est surchargée (tests web lancés
+    en même temps). Lancer la suite seule avant de conclure.
+24. **Données d'essai dans la base locale** du compte `pharma.e2e` : les 33
+    rayons de départ et un rayon « Laits sans lactose », une vente
+    `VE-2026-000011` et sa caisse restée ouverte. Rien en production.
+25. Ménage : branches fusionnées à supprimer, référentiel LOINC, voisinages de
     Conakry, identité de la plateforme en production.
 
 ---
