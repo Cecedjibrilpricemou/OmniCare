@@ -2657,6 +2657,21 @@
       "OK": "Storage saved."
     },
     "STOCKS": {
+      "MVT": {
+        "ENTREE": "In",
+        "SORTIE": "Out",
+        "FILTRE_TOUS": "All",
+        "FILTRE_ENTREE": "In",
+        "FILTRE_SORTIE": "Out",
+        "LEGENDE": "In: what arrives at the pharmacy (delivery, return). Out: what leaves it (sale, prescription, loss).",
+        "VENTE": "Sold at the counter · receipt {{numero}}",
+        "ORDONNANCE": "Dispensed on prescription",
+        "LIVRAISON": "Supplier delivery · {{numero}}",
+        "REAPPRO_RAPIDE": "Quick restock",
+        "VENTE_ANNULEE": "Sale cancelled, back in stock · {{motif}}",
+        "INVENTAIRE": "Stock count · {{motif}}",
+        "AUTRE": "{{motif}}"
+      },
       "TITLE": "Pharmacy stock",
       "SUBTITLE": "Manage the medications available in your pharmacy",
       "GERER_PRODUITS": "My pharmacy products",

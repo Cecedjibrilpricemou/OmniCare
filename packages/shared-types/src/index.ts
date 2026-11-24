@@ -1716,6 +1716,8 @@ export interface MouvementStockView {
   medicament: { id: string; libelle: string } | null;
   lot: { id: string; numeroLot: string | null } | null;
   utilisateur: { id: string; prenom: string; nom: string };
+  /** L'unite du stock (« boite », « flacon ») : la quantite se lit en clair. */
+  unite?: string | null;
 }
 
 export interface AjusterLotStockDto {

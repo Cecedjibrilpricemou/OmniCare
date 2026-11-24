@@ -445,21 +445,36 @@
       } @else if (mouvementsStock().length === 0) {
         <p class="bb-ph-stocks__catalogue-vide">{{ 'PHARMACIEN.STOCKS.NO_MOVEMENTS' | translate }}</p>
       } @else {
+        <!-- Entree : ce qui arrive dans la pharmacie. Sortie : ce qui en part. -->
+        <p class="bb-ph-stocks__movement-legende">{{ 'PHARMACIEN.STOCKS.MVT.LEGENDE' | translate }}</p>
+        <div class="bb-ph-stocks__filtres" role="group" [attr.aria-label]="'PHARMACIEN.STOCKS.MOVEMENTS_TITLE' | translate">
+          @for (s of sensDisponibles; track s) {
+            <button type="button" class="bb-ph-stocks__filtre bb-ph-stocks__filtre-sens"
+                    [class.bb-ph-stocks__filtre--actif]="sensMouvement() === s"
+                    [attr.aria-pressed]="sensMouvement() === s"
+                    (click)="sensMouvement.set(s)">
+              {{ ('PHARMACIEN.STOCKS.MVT.FILTRE_' + s) | translate }}
+              <span class="bb-ph-stocks__filtre-compte">{{ compteParSens()[s] }}</span>
+            </button>
+          }
+        </div>
         <div class="bb-ph-stocks__movement-list">
-          @for (mouvement of mouvementsStock(); track mouvement.id) {
+          @for (x of mouvementsAffiches(); track x.m.id) {
+            @let mouvement = x.m;
             <article class="bb-ph-stocks__movement-row">
               <div class="bb-ph-stocks__movement-type"
-                   [class.bb-ph-stocks__movement-type--in]="mouvement.quantite > 0"
-                   [class.bb-ph-stocks__movement-type--out]="mouvement.quantite < 0">
-                {{ labelMouvement(mouvement.type) }}
+                   [class.bb-ph-stocks__movement-type--in]="x.l.sens === 'ENTREE'"
+                   [class.bb-ph-stocks__movement-type--out]="x.l.sens === 'SORTIE'">
+                <i [class]="x.l.sens === 'ENTREE' ? 'pi pi-arrow-down' : 'pi pi-arrow-up'" aria-hidden="true"></i>
+                {{ ('PHARMACIEN.STOCKS.MVT.' + x.l.sens) | translate }}
               </div>
               <div class="bb-ph-stocks__movement-detail">
                 <strong>{{ mouvement.medicament?.libelle ?? ('PHARMACIEN.STOCKS.UNKNOWN_PRODUCT' | translate) }}</strong>
-                <span>{{ mouvement.motif || mouvement.reference || '—' }}</span>
+                <span>{{ x.l.raison | translate: x.l.valeurs }}</span>
               </div>
               <div class="bb-ph-stocks__movement-quantity"
-                   [class.bb-ph-stocks__movement-quantity--negative]="mouvement.quantite < 0">
-                {{ mouvement.quantite > 0 ? '+' : '' }}{{ mouvement.quantite }}
+                   [class.bb-ph-stocks__movement-quantity--negative]="x.l.sens === 'SORTIE'">
+                {{ x.l.quantite | number }} {{ x.l.quantite | quantiteUnite: mouvement.unite : true }}
               </div>
               <div class="bb-ph-stocks__movement-meta">
                 <time [attr.datetime]="mouvement.creeLe">{{ formatDate(mouvement.creeLe) }}</time>

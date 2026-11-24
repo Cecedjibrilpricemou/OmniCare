@@ -49,6 +49,8 @@ export async function listerMouvementsStock(
       medicament: { select: { id: true, libelle: true } },
       lot: { select: { id: true, numeroLot: true } },
       utilisateur: { select: { id: true, prenom: true, nom: true } },
+      // L'unite du stock : « 1 boite », pas « -1 » (2026-11-24).
+      stock: { select: { unite: true } },
     },
     orderBy: [{ creeLe: 'desc' }, { id: 'desc' }],
     take: Math.min(Math.max(Math.trunc(limite), 1), 200),
@@ -64,6 +66,7 @@ export async function listerMouvementsStock(
     medicament: row.medicament,
     lot: row.lot,
     utilisateur: row.utilisateur,
+    unite: row.stock?.unite ?? null,
   }));
 }
 
