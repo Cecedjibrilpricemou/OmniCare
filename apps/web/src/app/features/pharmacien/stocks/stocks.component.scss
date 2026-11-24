@@ -540,3 +540,11 @@
 @media (max-width: 1400px) {
   .bb-ph-stocks__actions button > span { display: none; }
 }
+
+// L'historique en entrees et sorties (2026-11-24)
+.bb-ph-stocks__movement-legende {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--bb-text-secondary);
+}
+.bb-ph-stocks__movement-type i { font-size: 11px; margin-right: 4px; }

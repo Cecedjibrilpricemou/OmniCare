@@ -138,4 +138,17 @@ describe('listerMouvementsStock', () => {
       orderBy: [{ creeLe: 'desc' }, { id: 'desc' }],
     }));
   });
+
+  // 2026-11-24 : « -1 » ne disait rien a un nouveau pharmacien ; l'ecran
+  // ecrit « 1 boite », et il lui faut l'unite du stock.
+  it("rend l'unite du stock avec chaque mouvement", async () => {
+    prisma.mouvementStock.findMany.mockResolvedValue([{
+      id: 'm1', type: 'SORTIE', quantite: -1, reference: 'v1', motif: 'Vente VE-2026-000002',
+      creeLe: new Date('2026-11-24T10:00:00Z'), medicament: { id: 'p', libelle: 'Paracetamol' },
+      lot: null, utilisateur: { id: 'u', prenom: 'A', nom: 'B' }, stock: { unite: 'boite' },
+    }]);
+    const [m] = await listerMouvementsStock('ph-u');
+    expect(m.unite).toBe('boite');
+    expect(prisma.mouvementStock.findMany.mock.calls.at(-1)[0].include.stock).toEqual({ select: { unite: true } });
+  });
 });

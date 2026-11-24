@@ -1739,6 +1739,21 @@
       "OK": "Rangement enregistré."
     },
     "STOCKS": {
+      "MVT": {
+        "ENTREE": "Entrée",
+        "SORTIE": "Sortie",
+        "FILTRE_TOUS": "Tout",
+        "FILTRE_ENTREE": "Entrées",
+        "FILTRE_SORTIE": "Sorties",
+        "LEGENDE": "Entrée : ce qui arrive dans la pharmacie (livraison, retour). Sortie : ce qui en part (vente, ordonnance, perte).",
+        "VENTE": "Vendu au comptoir · reçu {{numero}}",
+        "ORDONNANCE": "Délivré sur ordonnance",
+        "LIVRAISON": "Livraison du fournisseur · {{numero}}",
+        "REAPPRO_RAPIDE": "Réapprovisionnement rapide",
+        "VENTE_ANNULEE": "Vente annulée, remis en stock · {{motif}}",
+        "INVENTAIRE": "Inventaire · {{motif}}",
+        "AUTRE": "{{motif}}"
+      },
       "TITLE": "Stocks de la pharmacie",
       "SUBTITLE": "Gérez les médicaments disponibles dans votre pharmacie",
       "GERER_PRODUITS": "Produits de mon officine",

@@ -18,6 +18,7 @@ import { MatDialog } from '@angular/material/dialog';
 import type { RayonOfficineView } from '@baobaoheath/shared-types';
 import { RangementDialogComponent, RangementDialogData } from './rangement-dialog.component';
 import { RayonsDialogComponent } from './rayons-dialog.component';
+import { mouvementLisible, SensMouvement } from './mouvement-lisible';
 import type {
   CategorieProduit,
   CreateProduitOfficineDto,
@@ -213,6 +214,24 @@ export class PharmacienStocksComponent implements OnInit {
       },
     });
   }
+
+  // ── L'historique, en entrees et sorties (2026-11-24) ───────────────
+  readonly sensMouvement = signal<'TOUS' | SensMouvement>('TOUS');
+  readonly sensDisponibles = ['TOUS', 'ENTREE', 'SORTIE'] as const;
+  private readonly mouvementsLisibles = computed(() =>
+    this.mouvementsStock().map((m) => ({ m, l: mouvementLisible(m) })));
+  readonly mouvementsAffiches = computed(() => {
+    const sens = this.sensMouvement();
+    return this.mouvementsLisibles().filter(({ l }) => sens === 'TOUS' || l.sens === sens);
+  });
+  readonly compteParSens = computed(() => {
+    const liste = this.mouvementsLisibles();
+    return {
+      TOUS: liste.length,
+      ENTREE: liste.filter(({ l }) => l.sens === 'ENTREE').length,
+      SORTIE: liste.filter(({ l }) => l.sens === 'SORTIE').length,
+    };
+  });
 
   labelMouvement(type: MouvementStockView['type']): string {
     return this.i18n.t(`PHARMACIEN.STOCKS.MOVEMENT_${type}`);
