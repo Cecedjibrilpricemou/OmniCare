@@ -1712,6 +1712,32 @@
       "RENEW_OK": "Ordonnance {{numero}} renouvelée : le traitement est de nouveau à délivrer.",
       "ERR_RENEW": "Renouvellement impossible pour le moment."
     },
+    "RAYONS": {
+      "BOUTON": "Rayons",
+      "TITRE": "Organiser les rayons",
+      "AIDE": "Les rayons de votre officine, famille par famille. Une liste de départ est proposée : ajoutez, renommez ou retirez à votre guise. Retirer un rayon ne touche pas au stock : ses produits restent, sans rayon.",
+      "PRODUITS": "{{n}} produit(s)",
+      "RENOMMER": "Renommer",
+      "RETIRER": "Retirer le rayon",
+      "RETIRER_CONFIRMER": "{{n}} produit(s) sont rangés dans « {{nom}} ». Ils restent en stock, sans rayon. Retirer le rayon ?",
+      "NOUVEAU": "Nouveau rayon",
+      "AJOUTER": "Ajouter",
+      "FILTRE": "Rayon",
+      "SANS": "Sans rayon"
+    },
+    "RANGEMENT": {
+      "BOUTON": "Ranger",
+      "TITRE": "Ranger le produit",
+      "RAYON": "Rayon",
+      "SANS_RAYON": "Aucun rayon",
+      "AUCUN_RAYON": "Aucun rayon dans cette famille : le titulaire peut en créer depuis « Rayons ».",
+      "EMPLACEMENT": "Emplacement exact",
+      "EMPLACEMENT_EXEMPLE": "Ex. : Rayon 3, étagère B — Tiroir 12",
+      "FROID": "À conserver au froid (réfrigérateur)",
+      "FROID_AIDE": "Signalé au comptoir, au moment de la vente.",
+      "FROID_COURT": "Au froid",
+      "OK": "Rangement enregistré."
+    },
     "STOCKS": {
       "TITLE": "Stocks de la pharmacie",
       "SUBTITLE": "Gérez les médicaments disponibles dans votre pharmacie",

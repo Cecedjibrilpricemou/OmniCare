@@ -291,8 +291,14 @@ export class CaisseComponent implements OnInit, OnDestroy {
   readonly optionsProduits = computed<OptionListe[]>(() => this.stocks().map((s) => ({
     valeur: s.medicament.id,
     libelle: this.libelleProduit(s),
-    detail: formaterQuantite((c) => this.i18n.t(c), s.quantite, s.unite),
-    recherche: [s.medicament.dci, s.medicament.nomCommercial].filter(Boolean).join(' '),
+    // Le vendeur voit ou prendre le produit, et s'il sort du refrigerateur
+    // (2026-11-23).
+    detail: [
+      formaterQuantite((c) => this.i18n.t(c), s.quantite, s.unite),
+      s.emplacement || s.rayon?.nom,
+      s.conserverAuFroid ? this.i18n.t('PHARMACIEN.RANGEMENT.FROID_COURT') : null,
+    ].filter(Boolean).join(' · '),
+    recherche: [s.medicament.dci, s.medicament.nomCommercial, s.rayon?.nom].filter(Boolean).join(' '),
   })));
 
   libelleProduit(s: PharmacieStock): string {

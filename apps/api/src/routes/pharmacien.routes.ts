@@ -14,6 +14,7 @@ import type {
   PeremptionProcheView,
   TableauDeBordOfficineView,
   VenteComptoirView,
+  RayonOfficineView,
   SessionCaisseView,
   RapportCaisseView,
 } from '@baobaoheath/shared-types';
@@ -42,7 +43,11 @@ import {
   rapportCaisseQuerySchema,
   ajusterLotStockSchema,
   mouvementsStockQuerySchema,
+  creerRayonSchema,
+  renommerRayonSchema,
+  rangementStockSchema,
 } from '../validators/api.schemas';
+import * as rayons from '../services/rayons-officine.service';
 
 const router = Router();
 const requireTitulaire = requireOfficineRole('TITULAIRE');
@@ -204,6 +209,28 @@ router.post('/ventes/:id/annuler', validateBody(annulerVenteSchema), async (req:
 router.get('/stocks/mouvements', requireTitulaire, validateQuery(mouvementsStockQuerySchema), ctrl.getMouvementsStockController);
 router.post('/stocks/lots/:idLot/ajuster', requireTitulaire, validateBody(ajusterLotStockSchema), ctrl.ajusterLotStockController);
 router.get('/stocks', ctrl.getStocksController);
+// Les rayons (2026-11-23) : tout le personnel les voit, le titulaire les
+// organise ; ranger un produit est un geste du comptoir comme de la reserve.
+router.get('/rayons', async (req: AuthRequest, res: Response) => {
+  const data: RayonOfficineView[] = await rayons.listerRayons(req.user!.userId);
+  res.json({ success: true, data });
+});
+router.post('/rayons', requireTitulaire, validateBody(creerRayonSchema), async (req: AuthRequest, res: Response) => {
+  const data: RayonOfficineView = await rayons.creerRayon(req.user!.userId, req.body);
+  res.status(201).json({ success: true, data });
+});
+router.patch('/rayons/:id', requireTitulaire, validateBody(renommerRayonSchema), async (req: AuthRequest, res: Response) => {
+  const data: RayonOfficineView = await rayons.renommerRayon(req.user!.userId, req.params['id'] as string, req.body);
+  res.json({ success: true, data });
+});
+router.delete('/rayons/:id', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  await rayons.supprimerRayon(req.user!.userId, req.params['id'] as string);
+  res.json({ success: true, message: 'Rayon retire ; ses produits restent en stock' });
+});
+router.patch('/stocks/:id/rangement', requirePersonnelClinique, validateBody(rangementStockSchema), async (req: AuthRequest, res: Response) => {
+  const data = await rayons.rangerProduit(req.user!.userId, req.params['id'] as string, req.body);
+  res.json({ success: true, data });
+});
 router.post('/stocks/reapprovisionner', requireTitulaire, validateBody(reapprovisionnerStockSchema), ctrl.reapprovisionnerStockController);
 router.get('/ordonnances', requirePersonnelClinique, ctrl.getOrdonnancesController);
 router.get('/medicaments', ctrl.getMedicamentsController);

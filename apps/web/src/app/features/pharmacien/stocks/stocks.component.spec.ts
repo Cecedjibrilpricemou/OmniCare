@@ -32,9 +32,10 @@ const STOCKS = [
   stock('d', 'Zinc 20 mg', 0, 5, 3000, null),                                                                     // rupture = critique
 ];
 
-function monter(roleOfficine: string = 'TITULAIRE', donnees: unknown[] = STOCKS) {
+function monter(roleOfficine: string = 'TITULAIRE', donnees: unknown[] = STOCKS, rayons: unknown[] = []) {
   const pharma = {
     getStocks: () => of({ success: true, data: donnees }),
+    getRayons: () => of({ success: true, data: rayons }),
     getMedicaments: () => of({ success: true, data: [] }),
     getMouvementsStock: () => of({ success: true, data: [] }),
   };
@@ -189,5 +190,83 @@ describe('stocks pharmacien : types de produits et rythme des ventes', () => {
     const ligne = [...el.querySelectorAll('table.bb-ph-stocks__table tbody tr')].find((tr) => tr.textContent!.includes('Paracétamol'))!;
     expect(ligne.querySelector('.bb-ph-stocks__ventes')!.textContent).toMatch(/60/);
     expect(ligne.querySelector('.bb-ph-stocks__couverture--courte')).not.toBeNull();
+  });
+});
+
+// Le 2026-11-23 : ranger comme dans une vraie officine - le rayon, l'endroit
+// exact, le froid ; le retrouver par son rayon ou son emplacement.
+describe('stocks pharmacien : rayons et rangement', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+
+  const RAYONS = [
+    { id: 'r-lait1', nom: 'Laits 1er âge', categorie: 'LAIT_INFANTILE', ordre: 0, produits: 1 },
+    { id: 'r-douleur', nom: 'Douleur et fièvre', categorie: 'MEDICAMENT', ordre: 0, produits: 1 },
+  ];
+  const lait = {
+    ...stock('l', 'Guigoz 1er âge 800 g', 6, 2, 90000, null),
+    rayon: { id: 'r-lait1', nom: 'Laits 1er âge' }, emplacement: 'Rayon 3, étagère B', conserverAuFroid: false,
+  };
+  lait.medicament.categorie = 'LAIT_INFANTILE';
+  const insuline = { ...stock('i', 'Insuline rapide', 4, 2, 120000, null), rayon: null, emplacement: 'Réfrigérateur', conserverAuFroid: true };
+  const doliprane = { ...stock('p', 'Paracétamol 500 mg', 40, 10, 5000, null), rayon: { id: 'r-douleur', nom: 'Douleur et fièvre' } };
+  const DONNEES = [lait, insuline, doliprane];
+
+  it('montre ou trouver le produit, et le froid', () => {
+    const { el } = monter('TITULAIRE', DONNEES, RAYONS);
+    const rangements = [...el.querySelectorAll('table.bb-ph-stocks__table .bb-ph-stocks__rangement')];
+    expect(rangements.map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toContain('Laits 1er âge · Rayon 3, étagère B');
+    // Le froid : un badge, sur l'insuline seulement.
+    expect(el.querySelectorAll('table.bb-ph-stocks__table .bb-ph-stocks__rangement .bb-badge')).toHaveLength(1);
+  });
+
+  it('filtre par rayon, et par « sans rayon »', () => {
+    const { c, el, rendre } = monter('TITULAIRE', DONNEES, RAYONS);
+    c.rayonFiltre.set('r-lait1');
+    expect(produits(rendre())).toEqual(['Guigoz 1er âge 800 g']);
+    c.rayonFiltre.set('SANS');
+    expect(produits(rendre())).toEqual(['Insuline rapide']);
+    void el;
+  });
+
+  it('le filtre ne propose que les rayons de la famille choisie', () => {
+    const { c } = monter('TITULAIRE', DONNEES, RAYONS);
+    expect(c.rayonsDuFiltre().map((r) => r.id)).toEqual(['r-lait1', 'r-douleur']);
+    c.categorieFiltre.set('LAIT_INFANTILE');
+    expect(c.rayonsDuFiltre().map((r) => r.id)).toEqual(['r-lait1']);
+  });
+
+  it('la recherche trouve par rayon et par emplacement, sans accents', () => {
+    const { c, rendre } = monter('TITULAIRE', DONNEES, RAYONS);
+    c.searchQuery.set('refrigerateur');
+    expect(produits(rendre())).toEqual(['Insuline rapide']);
+    c.searchQuery.set('laits 1er age');
+    expect(produits(rendre())).toEqual(['Guigoz 1er âge 800 g']);
+  });
+
+  it('ranger : titulaire, adjoint, preparateur ; organiser les rayons : le titulaire seul', () => {
+    for (const role of ['TITULAIRE', 'ADJOINT', 'PREPARATEUR']) {
+      TestBed.resetTestingModule();
+      const { el } = monter(role, DONNEES, RAYONS);
+      expect(el.querySelectorAll('tbody .bb-ph-stocks__ranger-btn').length).toBe(3);
+      expect(el.querySelector('.bb-page-head__actions .pi-th-large') !== null).toBe(role === 'TITULAIRE');
+    }
+    TestBed.resetTestingModule();
+    expect(monter('CAISSIER', DONNEES, RAYONS).el.querySelectorAll('tbody .bb-ph-stocks__ranger-btn').length).toBe(0);
+  });
+
+  it('chaque cle des rayons et du rangement existe en francais et en anglais', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const lire = (lg: string) => JSON.parse(readFileSync(join(process.cwd(), 'src', 'app', 'shared', 'i18n', `${lg}.json`), 'utf8'));
+    const fr = lire('fr'), en = lire('en');
+    for (const bloc of ['RAYONS', 'RANGEMENT']) {
+      expect(Object.keys(en.PHARMACIEN[bloc]).sort()).toEqual(Object.keys(fr.PHARMACIEN[bloc]).sort());
+    }
+    const sources = ['stocks.component.html', 'stocks.component.ts', 'rangement-dialog.component.ts', 'rayons-dialog.component.ts']
+      .map((f) => readFileSync(join(process.cwd(), 'src', 'app', 'features', 'pharmacien', 'stocks', f), 'utf8')).join(' ');
+    for (const cle of new Set(sources.match(/PHARMACIEN\.(RAYONS|RANGEMENT)\.[A-Z_]+/g))) {
+      const [, bloc, k] = cle.split('.');
+      expect(typeof fr.PHARMACIEN[bloc][k], cle).toBe('string');
+    }
   });
 });

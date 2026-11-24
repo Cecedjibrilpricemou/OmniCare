@@ -19,6 +19,10 @@ export interface PharmacieStock {
   unite: string;
   margeGnf: number;
   medicament: MedicamentTarifeView;
+  /** Le rangement (2026-11-23) : rayon, endroit exact, froid. */
+  rayon?: { id: string; nom: string } | null;
+  emplacement?: string | null;
+  conserverAuFroid?: boolean;
 }
 
 export interface LigneOrdonnance {

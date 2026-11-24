@@ -435,7 +435,8 @@
 
   &__actions-cell { text-align: right; white-space: nowrap; }
 
-  &__inventaire-btn {
+  &__inventaire-btn,
+  &__ranger-btn {
     display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px;
     border-radius: var(--bb-radius); border: 1px solid var(--bb-border); background: var(--bb-surface-card);
     color: var(--bb-text-secondary); font-size: 13px; font-weight: 700; cursor: pointer;
@@ -509,4 +510,33 @@
   font-weight: 600;
   text-decoration: none;
   &:hover, &:focus-visible { text-decoration: underline; }
+}
+
+// Le rangement (2026-11-23) : ou trouver le produit, et s'il est au froid.
+.bb-ph-stocks__rangement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--bb-text-secondary);
+
+  i { font-size: 11px; color: var(--bb-primary); }
+}
+
+// Deux gestes par ligne (ranger, inventaire) : l'un sous l'autre, pour que le
+// nom du produit garde sa place.
+.bb-ph-stocks__actions {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.bb-ph-stocks__table td:first-child { min-width: 220px; }
+
+// Sur un ecran de portable, les deux gestes gardent leur icone et leur bulle :
+// le tableau tient sans defiler.
+@media (max-width: 1400px) {
+  .bb-ph-stocks__actions button > span { display: none; }
 }

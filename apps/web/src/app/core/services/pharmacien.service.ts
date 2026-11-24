@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
+import type { RangementStockDto, RayonOfficineView } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
   DefinirPositionDto,
@@ -132,6 +133,27 @@ export class PharmacienService {
   ajusterLotStock(idLot: string, dto: AjusterLotStockDto): Observable<ApiResponse<AjustementLotStockView>> {
     return this.api.post<ApiResponse<AjustementLotStockView>>(
       `/pharmacien/stocks/lots/${idLot}/ajuster`, dto);
+  }
+
+  // ── Les rayons et le rangement (2026-11-23) ─────────────────────
+  getRayons(): Observable<ApiResponse<RayonOfficineView[]>> {
+    return this.api.get<ApiResponse<RayonOfficineView[]>>('/pharmacien/rayons');
+  }
+
+  creerRayon(dto: { nom: string; categorie: RayonOfficineView['categorie'] }): Observable<ApiResponse<RayonOfficineView>> {
+    return this.api.post<ApiResponse<RayonOfficineView>>('/pharmacien/rayons', dto);
+  }
+
+  renommerRayon(id: string, dto: { nom: string }): Observable<ApiResponse<RayonOfficineView>> {
+    return this.api.patch<ApiResponse<RayonOfficineView>>(`/pharmacien/rayons/${id}`, dto);
+  }
+
+  supprimerRayon(id: string): Observable<ApiResponse<void>> {
+    return this.api.delete<ApiResponse<void>>(`/pharmacien/rayons/${id}`);
+  }
+
+  rangerProduit(idStock: string, dto: RangementStockDto): Observable<ApiResponse<unknown>> {
+    return this.api.patch<ApiResponse<unknown>>(`/pharmacien/stocks/${idStock}/rangement`, dto);
   }
 
   getMouvementsStock(limite = 100): Observable<ApiResponse<MouvementStockView[]>> {

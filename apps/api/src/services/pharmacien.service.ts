@@ -46,7 +46,7 @@ function genererMotDePasseTemp(): string {
   return `BaoBao@${randomUUID().replace(/-/g, '').slice(0, 8)}`;
 }
 
-async function getPharmacienAvecStructure(pharmacienId: string) {
+export async function getPharmacienAvecStructure(pharmacienId: string) {
   const pharmacien = await prisma.utilisateur.findUnique({
     where: { id: pharmacienId },
     include: {
@@ -729,6 +729,8 @@ export async function getStocksPharmacie(pharmacienId: string, maintenant = new 
         medicament: true,
         // La peremption appartient aux lots depuis le 2026-09-30.
         lots: { select: { quantite: true, datePeremption: true } },
+        // Le rangement (2026-11-23) : le rayon, par son nom.
+        rayon: { select: { id: true, nom: true } },
       },
       orderBy: { quantite: 'asc' },
     }),
