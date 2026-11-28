@@ -1,0 +1,211 @@
+// Le palmares des ventes : des tuiles, trois classements, ce qui dort.
+// Une seule couleur pour les barres (le vert de la marque) : il n'y a qu'une
+// serie par classement, et la valeur est ecrite en texte a cote.
+
+.bb-palm {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  &__filtres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+
+  &__choix { flex: 0 1 220px; min-width: 170px; }
+
+  &__chargement { display: grid; gap: 10px; }
+  &__squelette { height: 64px; border-radius: var(--bb-radius-lg); }
+
+  &__message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px 16px;
+    color: var(--bb-text-secondary);
+    text-align: center;
+    background: var(--bb-surface-1);
+    border-radius: var(--bb-radius-lg);
+
+    p { margin: 0; }
+    i { font-size: 22px; color: var(--bb-text-muted); }
+    &--erreur { color: var(--bb-danger); }
+  }
+
+  // ── Les tuiles ─────────────────────────────────────────────────────
+  &__tuiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+  }
+
+  &__tuile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 14px 16px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    box-shadow: var(--bb-shadow-xs);
+
+    &--dort { border-style: dashed; }
+  }
+
+  &__tuile-label { font-size: 12.5px; font-weight: 600; color: var(--bb-text-secondary); }
+  &__tuile-valeur {
+    font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+    font-weight: 800;
+    color: var(--bb-text-primary);
+    overflow-wrap: anywhere;
+
+    small { font-size: 0.75em; font-weight: 600; color: var(--bb-text-muted); }
+  }
+  &__tuile-note { font-size: 12px; color: var(--bb-text-muted); }
+
+  // ── Les classements ────────────────────────────────────────────────
+  &__classements {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+
+  &__classement,
+  &__dormants {
+    min-width: 0;
+    padding: 16px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__titre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--bb-text-primary);
+
+    i { font-size: 14px; color: var(--bb-primary); }
+  }
+
+  &__liste {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__ligne {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    padding: 7px 4px;
+    border-radius: var(--bb-radius-sm);
+
+    &:hover { background: var(--bb-surface-1); }
+  }
+
+  &__rang {
+    padding-top: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bb-text-muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Le nom a gauche, la valeur a droite, sur la meme ligne.
+  &__tete {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  &__produit { display: grid; gap: 3px; min-width: 0; }
+
+  &__nom {
+    display: block;
+    font-weight: 600;
+    color: var(--bb-text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  &__detail {
+    display: block;
+    font-size: 12px;
+    color: var(--bb-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  // Une barre fine, bout arrondi, partant de la gauche : sa longueur suit la
+  // valeur ; le fond leger rappelle l'echelle.
+  &__barre {
+    display: block;
+    height: 6px;
+    background: var(--bb-surface-2);
+    border-radius: 0 4px 4px 0;
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      background: var(--bb-primary);
+      border-radius: 0 4px 4px 0;
+    }
+  }
+
+  &__valeur {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--bb-text-primary);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // ── Ce qui dort ────────────────────────────────────────────────────
+  &__aide { margin: 0 0 10px; font-size: 13px; color: var(--bb-text-secondary); }
+  &__vide { margin: 0; color: var(--bb-text-muted); }
+
+  &__table-wrap { overflow-x: auto; margin-top: 10px; }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+
+    th {
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--bb-text-secondary);
+      text-align: left;
+      border-bottom: 1px solid var(--bb-border);
+    }
+
+    td {
+      padding: 9px 10px;
+      color: var(--bb-text-primary);
+      vertical-align: top;
+      border-bottom: 1px solid var(--bb-border-light);
+    }
+  }
+
+  &__num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+}
+
+@media (max-width: 600px) {
+  .bb-palm__choix { flex: 1 1 100%; }
+  .bb-palm__classements { grid-template-columns: minmax(0, 1fr); }
+  .bb-palm__ligne { grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+}

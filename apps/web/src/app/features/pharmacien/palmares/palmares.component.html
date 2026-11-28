@@ -1,0 +1,164 @@
+<div class="bb-palm">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-trophy" aria-hidden="true"></i> {{ 'PHARMACIEN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PHARMACIEN.PALMARES.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PHARMACIEN.PALMARES.SUB' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- Les filtres, sur une seule ligne : la periode, la famille, le rayon. -->
+  <div class="bb-palm__filtres">
+    <div class="bb-pills" role="group" [attr.aria-label]="'PHARMACIEN.PALMARES.PERIODE' | translate">
+      @for (p of periodes; track p) {
+        <button type="button" class="bb-pill" [class.bb-pill--active]="jours() === p"
+                [attr.aria-pressed]="jours() === p" (click)="choisirPeriode(p)">
+          {{ ('PHARMACIEN.PALMARES.PERIODE_' + p) | translate }}
+        </button>
+      }
+    </div>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-palm__choix">
+      <mat-label>{{ 'PHARMACIEN.STOCKS.FILTRE_CATEGORIE' | translate }}</mat-label>
+      <mat-select class="filtre-famille" [ngModel]="famille()" (ngModelChange)="choisirFamille($event)">
+        <mat-option value="">{{ 'PHARMACIEN.STOCKS.TOUTES' | translate }}</mat-option>
+        @for (f of familles; track f) {
+          <mat-option [value]="f">{{ f | categorieProduit }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (rayons().length > 0) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-palm__choix">
+        <mat-label>{{ 'PHARMACIEN.RAYONS.FILTRE' | translate }}</mat-label>
+        <mat-select class="filtre-rayon" [ngModel]="rayon()" (ngModelChange)="choisirRayon($event)">
+          <mat-option value="">{{ 'PHARMACIEN.STOCKS.TOUTES' | translate }}</mat-option>
+          <mat-option value="SANS">{{ 'PHARMACIEN.RAYONS.SANS' | translate }}</mat-option>
+          @for (r of rayonsProposes(); track r.id) {
+            <mat-option [value]="r.id">{{ r.nom }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+
+  @if (chargement()) {
+    <div class="bb-palm__chargement" aria-busy="true">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="bb-skeleton bb-palm__squelette"></div> }
+    </div>
+  } @else if (erreur()) {
+    <div class="bb-palm__message bb-palm__message--erreur" role="alert">
+      <p>{{ 'PHARMACIEN.PALMARES.ERREUR' | translate }}</p>
+      <button type="button" class="bb-pill" (click)="charger()">
+        <i class="pi pi-refresh" aria-hidden="true"></i> {{ 'PHARMACIEN.PALMARES.REESSAYER' | translate }}
+      </button>
+    </div>
+  } @else if (palmares(); as p) {
+    <!-- Les chiffres de la periode : ce qu'on lit en premier. -->
+    <section class="bb-palm__tuiles" [attr.aria-label]="'PHARMACIEN.PALMARES.TOTAUX' | translate">
+      <div class="bb-palm__tuile">
+        <span class="bb-palm__tuile-label">{{ 'PHARMACIEN.PALMARES.CHIFFRE' | translate }}</span>
+        <strong class="bb-palm__tuile-valeur">{{ montant(p.totaux.chiffreGnf) }}</strong>
+      </div>
+      <div class="bb-palm__tuile">
+        <span class="bb-palm__tuile-label">{{ 'PHARMACIEN.PALMARES.UNITES' | translate }}</span>
+        <strong class="bb-palm__tuile-valeur">{{ p.totaux.quantiteVendue }}</strong>
+      </div>
+      <div class="bb-palm__tuile">
+        <span class="bb-palm__tuile-label">{{ 'PHARMACIEN.PALMARES.PRODUITS_VENDUS' | translate }}</span>
+        <strong class="bb-palm__tuile-valeur">{{ p.totaux.produitsVendus }} <small>/ {{ p.totaux.produitsSuivis }}</small></strong>
+      </div>
+      <div class="bb-palm__tuile bb-palm__tuile--dort">
+        <span class="bb-palm__tuile-label">{{ 'PHARMACIEN.PALMARES.ARGENT_DORT' | translate }}</span>
+        <strong class="bb-palm__tuile-valeur">{{ montant(p.valeurDormanteGnf) }}</strong>
+        <span class="bb-palm__tuile-note">{{ 'PHARMACIEN.PALMARES.PRODUITS_DORMANTS' | translate: { nombre: p.nombreDormants } }}</span>
+      </div>
+    </section>
+
+    @if (p.totaux.produitsVendus === 0) {
+      <div class="bb-palm__message">
+        <i class="pi pi-chart-bar" aria-hidden="true"></i>
+        <p>{{ 'PHARMACIEN.PALMARES.AUCUNE_VENTE' | translate }}</p>
+      </div>
+    } @else {
+      <div class="bb-palm__classements">
+        @for (c of classements(); track c.cle) {
+          <section class="bb-palm__classement" [attr.data-classement]="c.cle" [attr.aria-labelledby]="'palm-' + c.cle">
+            <h2 class="bb-palm__titre" [id]="'palm-' + c.cle">
+              <i [class]="'pi ' + c.icone" aria-hidden="true"></i>
+              {{ ('PHARMACIEN.PALMARES.' + c.cle) | translate }}
+            </h2>
+            <ol class="bb-palm__liste">
+              @for (l of c.lignes; track l.idMedicament; let i = $index) {
+                <li class="bb-palm__ligne"
+                    [attr.title]="l.libelle + ' — ' + (l.quantiteVendue | quantiteUnite: l.unite) + ' · ' + montant(l.chiffreGnf)">
+                  <span class="bb-palm__rang">{{ i + 1 }}</span>
+                  <!-- La valeur sur la ligne du nom, la barre dessous sur toute la
+                       largeur : toutes les barres partent du meme bord et ont la
+                       meme longueur possible, donc elles se comparent a l'oeil. -->
+                  <span class="bb-palm__produit">
+                    <span class="bb-palm__tete">
+                      <span class="bb-palm__nom">{{ l.libelle }}</span>
+                      <span class="bb-palm__valeur">
+                        @if (c.mesure === 'argent') { {{ montant(l.chiffreGnf) }} }
+                        @else { {{ l.quantiteVendue | quantiteUnite: l.unite }} }
+                      </span>
+                    </span>
+                    @if (sousLigne(l)) { <span class="bb-palm__detail">{{ sousLigne(l) }}</span> }
+                    <span class="bb-palm__barre" aria-hidden="true"><span [style.width.%]="largeur(l, c)"></span></span>
+                  </span>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      </div>
+    }
+
+    <!-- Ce qui dort : en rayon, pas une vente sur la periode. De l'argent
+         immobilise, et des peremptions a venir. -->
+    <section class="bb-palm__dormants" aria-labelledby="palm-dormants">
+      <h2 class="bb-palm__titre" id="palm-dormants">
+        <i class="pi pi-moon" aria-hidden="true"></i> {{ 'PHARMACIEN.PALMARES.DORMANTS' | translate }}
+      </h2>
+      <p class="bb-palm__aide">{{ 'PHARMACIEN.PALMARES.DORMANTS_AIDE' | translate: { jours: p.jours } }}</p>
+      @if (p.dormants.length === 0) {
+        <p class="bb-palm__vide">{{ 'PHARMACIEN.PALMARES.AUCUN_DORMANT' | translate }}</p>
+      } @else {
+        <app-export-liste
+          [titre]="'PHARMACIEN.PALMARES.DORMANTS'"
+          [sousTitre]="('PHARMACIEN.PALMARES.PERIODE_' + p.jours) | translate"
+          [colonnes]="colonnesDormants"
+          [lignes]="p.dormants"
+          [nomFichier]="'produits-qui-dorment'" />
+        <div class="bb-palm__table-wrap">
+          <table class="bb-palm__table">
+            <caption class="sr-only">{{ 'PHARMACIEN.PALMARES.DORMANTS' | translate }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'PHARMACIEN.STOCKS.COL_PRODUIT' | translate }}</th>
+                <th scope="col">{{ 'PHARMACIEN.RAYONS.FILTRE' | translate }}</th>
+                <th scope="col" class="bb-palm__num">{{ 'PHARMACIEN.STOCKS.COL_QUANTITE' | translate }}</th>
+                <th scope="col" class="bb-palm__num">{{ 'PHARMACIEN.PALMARES.COL_VALEUR' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of p.dormants; track l.idMedicament) {
+                <tr>
+                  <td>
+                    <span class="bb-palm__nom">{{ l.libelle }}</span>
+                    @if (l.detail) { <span class="bb-palm__detail">{{ l.detail }}</span> }
+                  </td>
+                  <td>{{ l.rayon || '—' }}</td>
+                  <td class="bb-palm__num">{{ l.quantiteEnStock | quantiteUnite: l.unite }}</td>
+                  <td class="bb-palm__num">{{ montant(l.valeurStockGnf) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (p.nombreDormants > p.dormants.length) {
+          <p class="bb-palm__aide">{{ 'PHARMACIEN.PALMARES.DORMANTS_RESTE' | translate: { nombre: p.nombreDormants - p.dormants.length } }}</p>
+        }
+      }
+    </section>
+  }
+</div>

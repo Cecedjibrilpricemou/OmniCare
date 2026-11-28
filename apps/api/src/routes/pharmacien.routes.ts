@@ -15,6 +15,7 @@ import type {
   TableauDeBordOfficineView,
   VenteComptoirView,
   RayonOfficineView,
+  PalmaresVentesView,
   SessionCaisseView,
   RapportCaisseView,
 } from '@baobaoheath/shared-types';
@@ -46,9 +47,12 @@ import {
   creerRayonSchema,
   renommerRayonSchema,
   rangementStockSchema,
+  palmaresQuerySchema,
 } from '../validators/api.schemas';
 import * as rayons from '../services/rayons-officine.service';
 import * as recuVente from '../services/recu-vente.service';
+import { palmaresVentes } from '../services/palmares-ventes.service';
+import type { FiltrePalmares } from '../services/palmares-ventes.service';
 
 const router = Router();
 const requireTitulaire = requireOfficineRole('TITULAIRE');
@@ -218,6 +222,12 @@ router.post('/ventes/:id/annuler', validateBody(annulerVenteSchema), async (req:
 router.get('/stocks/mouvements', requireTitulaire, validateQuery(mouvementsStockQuerySchema), ctrl.getMouvementsStockController);
 router.post('/stocks/lots/:idLot/ajuster', requireTitulaire, validateBody(ajusterLotStockSchema), ctrl.ajusterLotStockController);
 router.get('/stocks', ctrl.getStocksController);
+// Le palmares des ventes (2026-11-28) : ce qui se vend, ce qui rapporte, ce
+// qui dort. Il dit ce que gagne l'officine : le titulaire et l'adjoint.
+router.get('/palmares', requireOfficineRole('TITULAIRE', 'ADJOINT'), validateQuery(palmaresQuerySchema), async (req: AuthRequest, res: Response) => {
+  const data: PalmaresVentesView = await palmaresVentes(req.user!.userId, req.query as unknown as FiltrePalmares);
+  res.json({ success: true, data });
+});
 // Les rayons (2026-11-23) : tout le personnel les voit, le titulaire les
 // organise ; ranger un produit est un geste du comptoir comme de la reserve.
 router.get('/rayons', async (req: AuthRequest, res: Response) => {

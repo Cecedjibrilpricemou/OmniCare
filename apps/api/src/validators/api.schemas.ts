@@ -657,6 +657,13 @@ export const ajusterLotStockSchema = z.object({
   motif: z.string().trim().min(5).max(300),
 }).strict();
 
+/** Le palmares des ventes : la periode, et le filtre famille ou rayon. */
+export const palmaresQuerySchema = z.object({
+  jours: z.coerce.number().int().refine((j) => j === 7 || j === 30 || j === 90, 'Periode : 7, 30 ou 90 jours').default(30),
+  categorie: z.nativeEnum(CategorieProduit).optional(),
+  idRayon: z.union([z.literal('SANS'), id]).optional(),
+}).strict();
+
 export const mouvementsStockQuerySchema = z.object({
   limite: z.coerce.number().int().positive().max(200).default(100),
 }).strict();

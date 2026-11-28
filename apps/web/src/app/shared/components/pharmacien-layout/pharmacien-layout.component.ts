@@ -96,6 +96,9 @@ export class PharmacienLayoutComponent {
     { labelKey: 'PHARMACIEN.NAV_COMMANDES', icon: 'pi-inbox', route: '/pharmacien/commandes', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_ORDONNANCES', icon: 'pi-file', route: '/pharmacien/ordonnances', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_STOCKS', icon: 'pi-box', route: '/pharmacien/stocks', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
+    // Ce qui se vend, ce qui rapporte, ce qui dort : il dit ce que gagne
+    // l'officine, donc au titulaire et a l'adjoint, comme l'API.
+    { labelKey: 'PHARMACIEN.NAV_PALMARES', icon: 'pi-trophy', route: '/pharmacien/palmares', roles: ['TITULAIRE', 'ADJOINT'] },
     // Demander l'ajout d'un medicament au catalogue national : le titulaire
     // et ses adjoints, comme l'API.
     { labelKey: 'PHARMACIEN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/pharmacien/demandes-produits', roles: ['TITULAIRE', 'ADJOINT'] },

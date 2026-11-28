@@ -55,6 +55,12 @@ export const PHARMACIEN_ROUTES: Routes = [
           import('./stocks/stocks.component').then(m => m.PharmacienStocksComponent)
       },
       {
+        // Le palmares des ventes (2026-11-28) : titulaire et adjoint.
+        path: 'palmares',
+        loadComponent: () =>
+          import('./palmares/palmares.component').then(m => m.PalmaresComponent)
+      },
+      {
         path: 'demandes-produits',
         loadComponent: () =>
           import('./demandes-produits/demandes-produits.component').then(m => m.DemandesProduitsComponent)

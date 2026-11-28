@@ -1690,6 +1690,47 @@ export interface StockPharmacieView {
   codeBarres?: string | null;
 }
 
+/** Un produit dans le palmares des ventes (2026-11-28). */
+export interface LignePalmaresView {
+  idMedicament: string;
+  libelle: string;
+  categorie: CategorieProduit;
+  /** Forme et dosage, s'il y en a : « comprime · 500 mg ». */
+  detail: string | null;
+  rayon: string | null;
+  /** Sur la periode : comptoir paye et ordonnances delivrees. */
+  quantiteVendue: number;
+  /** L'argent entre, au prix paye : pas un calcul au prix du jour. */
+  chiffreGnf: number;
+  quantiteEnStock: number;
+  unite: string;
+  /** Ce que vaut le stock au prix de vente : l'argent qui dort en rayon. */
+  valeurStockGnf: number;
+}
+
+/** GET /pharmacien/palmares — le palmares des ventes de l'officine. */
+export interface PalmaresVentesView {
+  /** 7, 30 ou 90 : la semaine, le mois, le trimestre. */
+  jours: number;
+  depuis: HorodatageApi;
+  totaux: {
+    chiffreGnf: number;
+    quantiteVendue: number;
+    /** Combien de produits differents se sont vendus. */
+    produitsVendus: number;
+    /** Combien de produits du stock entrent dans le calcul (filtres appliques). */
+    produitsSuivis: number;
+  };
+  plusVendus: LignePalmaresView[];
+  plusRentables: LignePalmaresView[];
+  /** Les moins vendus parmi ceux qui se sont vendus. */
+  moinsVendus: LignePalmaresView[];
+  /** En rayon, et pas une vente sur la periode : les plus couteux d'abord. */
+  dormants: LignePalmaresView[];
+  nombreDormants: number;
+  valeurDormanteGnf: number;
+}
+
 /** Un rayon de l'officine, dans une famille de produits. */
 export interface RayonOfficineView {
   id: string;
