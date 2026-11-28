@@ -7,6 +7,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type {
   ApiResponse,
+  PartenairesView,
   PharmacieDetailView,
   RechercheProduitsView,
 } from '@baobaoheath/shared-types';
@@ -38,5 +39,10 @@ export class RechercheService {
       `/recherche/pharmacies/${encodeURIComponent(id)}`,
       params,
     );
+  }
+
+  /** La page « Nos partenaires » : les pharmacies et les assurances inscrites. */
+  partenaires(): Observable<ApiResponse<PartenairesView>> {
+    return this.api.get<ApiResponse<PartenairesView>>('/recherche/partenaires');
   }
 }

@@ -1,0 +1,290 @@
+// La page « Nos partenaires » : deux onglets, un filtre, des cartes.
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  &__barre {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__panneau {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  &__carte {
+    display: block;
+  }
+}
+
+// ── Les onglets ─────────────────────────────────────────────────────
+
+.part-onglets {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  background: var(--bb-surface-1);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-pill);
+}
+
+.part-onglet {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--bb-text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--bb-radius-pill);
+  transition: background var(--bb-transition), color var(--bb-transition);
+
+  &:hover { color: var(--bb-text-primary); }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--bb-focus-ring);
+  }
+
+  &--actif {
+    color: var(--bb-text-inverse);
+    background: var(--bb-primary);
+
+    &:hover { color: var(--bb-text-inverse); }
+
+    .part-onglet__compte {
+      color: var(--bb-primary);
+      background: var(--bb-surface-card);
+    }
+  }
+
+  &__compte {
+    min-width: 1.6rem;
+    padding: 0.05rem 0.45rem;
+    font-size: 0.75rem;
+    text-align: center;
+    color: var(--bb-text-secondary);
+    background: var(--bb-surface-2);
+    border-radius: var(--bb-radius-pill);
+  }
+}
+
+// ── Le filtre ───────────────────────────────────────────────────────
+
+.part-filtre {
+  display: flex;
+  flex: 0 1 340px;
+  min-width: 0;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0 0.85rem;
+  color: var(--bb-text-muted);
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-pill);
+  transition: border-color var(--bb-transition), box-shadow var(--bb-transition);
+
+  &:focus-within {
+    border-color: var(--bb-primary);
+    box-shadow: var(--bb-focus-ring);
+  }
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: transparent;
+    border: 0;
+    outline: none;
+  }
+}
+
+// ── Les cartes ──────────────────────────────────────────────────────
+
+.part-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-carte {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.1rem;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+  box-shadow: var(--bb-shadow-xs);
+
+  &__tete {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.2rem;
+  }
+
+  &__icone {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    color: var(--bb-primary);
+    background: var(--bb-success-bg);
+    border-radius: var(--bb-radius);
+
+    &--assurance {
+      color: var(--bb-info);
+      background: var(--bb-info-bg);
+    }
+  }
+
+  &__nom {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--bb-text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  &__ligne {
+    display: flex;
+    gap: 0.45rem;
+    align-items: baseline;
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--bb-text-secondary);
+    overflow-wrap: anywhere;
+
+    i { font-size: 0.8rem; }
+  }
+
+  &__tel {
+    width: fit-content;
+    color: var(--bb-primary);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+
+  &__discret {
+    font-size: 0.8rem;
+    color: var(--bb-text-muted);
+  }
+
+  &__lien {
+    display: inline-flex;
+    width: fit-content;
+    gap: 0.4rem;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-weight: 700;
+    color: var(--bb-primary);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.part-etat {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--bb-radius-pill);
+
+  &--ouvert {
+    color: var(--bb-success);
+    background: var(--bb-success-bg);
+    border-color: var(--bb-success-border);
+  }
+
+  &--ferme {
+    color: var(--bb-danger);
+    background: var(--bb-danger-bg);
+    border-color: var(--bb-danger-border);
+  }
+
+  &--inconnu {
+    color: var(--bb-text-muted);
+    background: var(--bb-surface-1);
+    border-color: var(--bb-border-light);
+  }
+}
+
+// ── Messages et appel a s'inscrire ─────────────────────────────────
+
+.part-message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+  padding: 2rem 1rem;
+  color: var(--bb-text-secondary);
+  text-align: center;
+  background: var(--bb-surface-1);
+  border-radius: var(--bb-radius-lg);
+
+  p { margin: 0; }
+
+  &--erreur { color: var(--bb-danger); }
+}
+
+.part-appel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  background: var(--bb-surface-1);
+  border: 1px dashed var(--bb-border);
+  border-radius: var(--bb-radius-lg);
+
+  p {
+    margin: 0;
+    color: var(--bb-text-secondary);
+  }
+}
+
+@media (max-width: 640px) {
+  .part-onglets,
+  .part-filtre {
+    flex: 1 1 100%;
+  }
+
+  .part-onglet {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .part-appel .pub-btn { width: 100%; justify-content: center; }
+}

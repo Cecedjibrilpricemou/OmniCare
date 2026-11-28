@@ -11,8 +11,8 @@
 import { Router, Request, Response } from 'express';
 import { validateQuery } from '../middlewares/validate.middleware';
 import { cataloguePharmacieSchema, rechercheProduitsSchema } from '../validators/api.schemas';
-import { catalogueDe, chercherProduits } from '../services/recherche.service';
-import type { PharmacieDetailView, RechercheProduitsView } from '@baobaoheath/shared-types';
+import { catalogueDe, chercherProduits, listerPartenaires } from '../services/recherche.service';
+import type { PartenairesView, PharmacieDetailView, RechercheProduitsView } from '@baobaoheath/shared-types';
 
 const router = Router();
 
@@ -38,6 +38,16 @@ router.get('/produits', validateQuery(rechercheProduitsSchema), async (req: Requ
       })),
     })),
   };
+  res.json({ success: true, data });
+});
+
+/**
+ * La page « Nos partenaires » : les pharmacies et les assurances inscrites.
+ * Publique comme le reste de la recherche ; elle ne sert que ce qu'une
+ * enseigne affiche deja a sa porte.
+ */
+router.get('/partenaires', async (_req: Request, res: Response) => {
+  const data: PartenairesView = await listerPartenaires();
   res.json({ success: true, data });
 });
 

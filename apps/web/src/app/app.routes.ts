@@ -181,6 +181,13 @@ export const routes: Routes = [
       import('./features/public/a-propos/a-propos.component').then(m => m.AProposComponent)
   },
   {
+    // Les pharmacies et les assurances inscrites : elles ne se « rejoignent »
+    // pas comme une structure de soin, d'ou leur page a part.
+    path: 'partenaires',
+    loadComponent: () =>
+      import('./features/public/partenaires/partenaires.component').then(m => m.PartenairesComponent)
+  },
+  {
     path: 'faq',
     loadComponent: () =>
       import('./features/public/faq/faq.component').then(m => m.FaqComponent)

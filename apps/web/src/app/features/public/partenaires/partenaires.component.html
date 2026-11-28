@@ -1,0 +1,159 @@
+<app-public-shell>
+  <header class="pub-hero">
+    <span class="pub-tag">{{ 'PUBLIC.PARTNERS.TAG' | translate }}</span>
+    <h1 class="pub-hero__title">{{ 'PUBLIC.PARTNERS.TITLE_A' | translate }} <span class="pub-hero__accent">{{ 'PUBLIC.PARTNERS.TITLE_B' | translate }}</span></h1>
+    <p class="pub-hero__lead">{{ 'PUBLIC.PARTNERS.LEAD' | translate }}</p>
+  </header>
+
+  <section class="pub-section part">
+    <div class="part__barre">
+      <div class="part-onglets" role="tablist" [attr.aria-label]="'PUBLIC.PARTNERS.TABS_ARIA' | translate">
+        <button
+          id="onglet-pharmacies"
+          type="button"
+          role="tab"
+          class="part-onglet"
+          [class.part-onglet--actif]="onglet() === 'pharmacies'"
+          [attr.aria-selected]="onglet() === 'pharmacies'"
+          aria-controls="panneau-partenaires"
+          [attr.tabindex]="onglet() === 'pharmacies' ? 0 : -1"
+          (click)="choisir('pharmacies')"
+          (keydown)="clavier($event)"
+        >
+          <i class="pi pi-shopping-bag" aria-hidden="true"></i>
+          {{ 'PUBLIC.PARTNERS.TAB_PHARMACIES' | translate }}
+          @if (!chargement() && !erreur()) {
+            <span class="part-onglet__compte">{{ pharmacies().length }}</span>
+          }
+        </button>
+        <button
+          id="onglet-assurances"
+          type="button"
+          role="tab"
+          class="part-onglet"
+          [class.part-onglet--actif]="onglet() === 'assurances'"
+          [attr.aria-selected]="onglet() === 'assurances'"
+          aria-controls="panneau-partenaires"
+          [attr.tabindex]="onglet() === 'assurances' ? 0 : -1"
+          (click)="choisir('assurances')"
+          (keydown)="clavier($event)"
+        >
+          <i class="pi pi-shield" aria-hidden="true"></i>
+          {{ 'PUBLIC.PARTNERS.TAB_INSURERS' | translate }}
+          @if (!chargement() && !erreur()) {
+            <span class="part-onglet__compte">{{ assureurs().length }}</span>
+          }
+        </button>
+      </div>
+
+      <label class="part-filtre">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          type="search"
+          autocomplete="off"
+          [placeholder]="(onglet() === 'pharmacies' ? 'PUBLIC.PARTNERS.FILTER_PHARMACIES' : 'PUBLIC.PARTNERS.FILTER_INSURERS') | translate"
+          [attr.aria-label]="(onglet() === 'pharmacies' ? 'PUBLIC.PARTNERS.FILTER_PHARMACIES' : 'PUBLIC.PARTNERS.FILTER_INSURERS') | translate"
+          [ngModel]="q()"
+          (ngModelChange)="q.set($event)"
+        />
+      </label>
+    </div>
+
+    <div
+      id="panneau-partenaires"
+      class="part__panneau"
+      role="tabpanel"
+      [attr.aria-labelledby]="'onglet-' + onglet()"
+    >
+      @if (chargement()) {
+        <p class="part-message" role="status">
+          <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'COMMON.LOADING' | translate }}
+        </p>
+      } @else if (erreur()) {
+        <div class="part-message part-message--erreur" role="alert">
+          <p>{{ 'PUBLIC.PARTNERS.ERROR' | translate }}</p>
+          <button type="button" class="pub-btn pub-btn--ghost" (click)="charger()">
+            <i class="pi pi-refresh" aria-hidden="true"></i> {{ 'PUBLIC.PARTNERS.RETRY' | translate }}
+          </button>
+        </div>
+      } @else if (onglet() === 'pharmacies') {
+        @if (pharmaciesSituees().length > 0) {
+          <app-carte-pharmacies class="part__carte" [pharmacies]="pharmaciesSituees()" />
+        }
+
+        @if (pharmaciesFiltrees().length === 0) {
+          <p class="part-message">
+            {{ (pharmacies().length === 0 ? 'PUBLIC.PARTNERS.NO_PHARMACY' : 'PUBLIC.PARTNERS.NO_MATCH') | translate }}
+          </p>
+        } @else {
+          <ul class="part-liste">
+            @for (p of pharmaciesFiltrees(); track p.id) {
+              <li class="part-carte">
+                <div class="part-carte__tete">
+                  <span class="part-carte__icone" aria-hidden="true"><i class="pi pi-shopping-bag"></i></span>
+                  @let etat = etatDe(p.ouverture);
+                  <span class="part-etat" [class]="'part-etat--' + etat.ton">
+                    {{ etat.cle | translate: { heure: etat.heure ?? '' } }}
+                  </span>
+                </div>
+                <h2 class="part-carte__nom">{{ p.nom }}</h2>
+                <p class="part-carte__ligne">
+                  <i class="pi pi-map-marker" aria-hidden="true"></i> {{ lieuDe(p) }}
+                </p>
+                @if (p.telephone) {
+                  <a class="part-carte__ligne part-carte__tel" [href]="'tel:' + p.telephone">
+                    <i class="pi pi-phone" aria-hidden="true"></i> {{ p.telephone }}
+                  </a>
+                }
+                <p class="part-carte__ligne part-carte__discret">
+                  {{ (p.nombreProduits === 1 ? 'PUBLIC.SEARCH.IN_STOCK_ONE' : 'PUBLIC.SEARCH.IN_STOCK_MANY')
+                     | translate: { nombre: p.nombreProduits } }}
+                </p>
+                <a class="part-carte__lien" [routerLink]="['/pharmacie', p.id]">
+                  {{ 'PUBLIC.PARTNERS.SEE_PHARMACY' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+
+        <aside class="part-appel">
+          <p>{{ 'PUBLIC.PARTNERS.JOIN_PHARMACY' | translate }}</p>
+          <a routerLink="/demande-agrement" [queryParams]="{ type: 'PHARMACIE' }" class="pub-btn pub-btn--primary">
+            <i class="pi pi-building" aria-hidden="true"></i> {{ 'PUBLIC.PARTNERS.JOIN_PHARMACY_BTN' | translate }}
+          </a>
+        </aside>
+      } @else {
+        @if (assureursFiltres().length === 0) {
+          <p class="part-message">
+            {{ (assureurs().length === 0 ? 'PUBLIC.PARTNERS.NO_INSURER' : 'PUBLIC.PARTNERS.NO_MATCH') | translate }}
+          </p>
+        } @else {
+          <ul class="part-liste">
+            @for (a of assureursFiltres(); track a.id) {
+              <li class="part-carte">
+                <div class="part-carte__tete">
+                  <span class="part-carte__icone part-carte__icone--assurance" aria-hidden="true"><i class="pi pi-shield"></i></span>
+                </div>
+                <h2 class="part-carte__nom">{{ a.nom }}</h2>
+                @if (a.telephone) {
+                  <a class="part-carte__ligne part-carte__tel" [href]="'tel:' + a.telephone">
+                    <i class="pi pi-phone" aria-hidden="true"></i> {{ a.telephone }}
+                  </a>
+                }
+                <p class="part-carte__ligne part-carte__discret">{{ 'PUBLIC.PARTNERS.INSURER_NOTE' | translate }}</p>
+              </li>
+            }
+          </ul>
+        }
+
+        <aside class="part-appel">
+          <p>{{ 'PUBLIC.PARTNERS.JOIN_INSURER' | translate }}</p>
+          <a routerLink="/demande-agrement" [queryParams]="{ type: 'ASSURANCE' }" class="pub-btn pub-btn--primary">
+            <i class="pi pi-shield" aria-hidden="true"></i> {{ 'PUBLIC.LINK_ASSURANCE_REQUEST' | translate }}
+          </a>
+        </aside>
+      }
+    </div>
+  </section>
+</app-public-shell>
