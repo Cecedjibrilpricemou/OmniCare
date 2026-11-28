@@ -8,6 +8,7 @@ import {
   catalogueDe,
   chercherPharmacies,
   chercherProduits,
+  listerPartenaires,
   comparerPharmacies,
   motsDeLaRecherche,
   rangProximite,
@@ -26,6 +27,7 @@ jest.mock('../src/config/prisma', () => ({
     medicament: { findMany: jest.fn() },
     structureSante: { findMany: jest.fn(), findFirst: jest.fn() },
     stock: { groupBy: jest.fn(), count: jest.fn(), findMany: jest.fn() },
+    assureur: { findMany: jest.fn() },
   },
 }));
 
@@ -35,6 +37,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     medicament: { findMany: M };
     structureSante: { findMany: M; findFirst: M };
     stock: { groupBy: M; count: M; findMany: M };
+    assureur: { findMany: M };
   };
 };
 
@@ -96,6 +99,7 @@ beforeEach(() => {
   // produits ne s'occupent pas de A3.
   prisma.structureSante.findMany.mockResolvedValue([]);
   prisma.stock.groupBy.mockResolvedValue([]);
+  prisma.assureur.findMany.mockResolvedValue([]);
 });
 
 // ── Ce qu'on cherche ────────────────────────────────────────────────
@@ -607,5 +611,44 @@ describe('catalogueDe', () => {
     await catalogueDe('ph-1');
     expect(prisma.stock.findMany.mock.calls[0][0].where.quantite).toEqual({ gt: 0 });
     expect(prisma.stock.findMany.mock.calls[0][0].where.idStructure).toBe('ph-1');
+  });
+});
+
+// ── La page publique « Nos partenaires » ────────────────────────────
+
+describe('listerPartenaires', () => {
+  it('rend les pharmacies, avec leur rayon, et les assureurs', async () => {
+    prisma.structureSante.findMany.mockResolvedValue([OFFICINE_BASE]);
+    prisma.stock.groupBy.mockResolvedValue([{ idStructure: 'ph-1', _count: { _all: 12 } }]);
+    prisma.assureur.findMany.mockResolvedValue([{ id: 'as-1', nom: 'Assurance Pricemou', telephone: '621000000' }]);
+
+    const partenaires = await listerPartenaires();
+    expect(partenaires.pharmacies).toEqual([{
+      ...OFFICINE_BASE,
+      nombreProduits: 12,
+      ouverture: { ouvert: null, fermeA: null, prochaine: null },
+    }]);
+    expect(partenaires.assureurs).toEqual([{ id: 'as-1', nom: 'Assurance Pricemou', telephone: '621000000' }]);
+  });
+
+  it('ne montre que les pharmacies actives, sans filtre de nom', async () => {
+    await listerPartenaires();
+    const ou = prisma.structureSante.findMany.mock.calls[0][0].where;
+    expect(ou.type).toBe('PHARMACIE');
+    expect(ou.estActive).toBe(true);
+    expect(ou.AND).toEqual([]);
+  });
+
+  it('ne montre que les assureurs actifs, sans leur code ni leur e-mail', async () => {
+    await listerPartenaires();
+    const appel = prisma.assureur.findMany.mock.calls[0][0];
+    expect(appel.where).toEqual({ estActif: true });
+    expect(appel.select).toEqual({ id: true, nom: true, telephone: true });
+  });
+
+  it('une plateforme sans partenaire rend deux listes vides', async () => {
+    expect(await listerPartenaires()).toEqual({ pharmacies: [], assureurs: [] });
+    // Sans officine, on ne compte pas les rayons pour rien.
+    expect(prisma.stock.groupBy).not.toHaveBeenCalled();
   });
 });

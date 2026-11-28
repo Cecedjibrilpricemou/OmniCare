@@ -4876,6 +4876,23 @@ export interface PharmacieTrouveeView {
   ouverture: EtatOuvertureView;
 }
 
+/** Un assureur inscrit, tel que le public le voit. */
+export interface AssureurPartenaireView {
+  id: string;
+  nom: string;
+  telephone: string | null;
+}
+
+/**
+ * GET /recherche/partenaires — la page publique « Nos partenaires » : les
+ * pharmacies et les assurances inscrites sur la plateforme. Ce ne sont pas
+ * des structures que l'on rejoint, d'ou leur page a part.
+ */
+export interface PartenairesView {
+  pharmacies: PharmacieTrouveeView[];
+  assureurs: AssureurPartenaireView[];
+}
+
 /** Un produit tel qu'il se presente dans le rayon d'une officine. */
 export interface ProduitEnRayonView {
   id: string;

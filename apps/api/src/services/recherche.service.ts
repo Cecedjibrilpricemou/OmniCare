@@ -25,6 +25,7 @@
 // une ligne de journal reliant un compte a « test de grossesse » serait une
 // donnee de sante creee par nous. Le test « la recherche ne laisse aucune
 // trace nominative » verrouille ce choix.
+import type { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { NotFoundError, ValidationError } from '../utils/app-error';
 import { empreinteCatalogue, etatDuStock, prixDeVenteGnf } from '../utils/catalogue';
@@ -459,12 +460,23 @@ export async function chercherPharmacies(q: string): Promise<PharmacieTrouvee[]>
   const mots = motsDeLaRecherche(q);
   if (mots.length === 0) return [];
 
+  return officinesOuvertes(
+    mots.map((mot) => ({ nom: { contains: mot, mode: 'insensitive' as const } })),
+    OFFICINES_MAX,
+  );
+}
+
+/**
+ * Les officines actives, avec ce qu'elles ont en rayon et si elles sont
+ * ouvertes. `conditions` restreint la liste (les mots d'un nom, par exemple) ;
+ * vide, ce sont toutes les officines de la plateforme.
+ */
+async function officinesOuvertes(
+  conditions: Prisma.StructureSanteWhereInput[],
+  limite: number,
+): Promise<PharmacieTrouvee[]> {
   const officines = await prisma.structureSante.findMany({
-    where: {
-      type: 'PHARMACIE',
-      estActive: true,
-      AND: mots.map((mot) => ({ nom: { contains: mot, mode: 'insensitive' as const } })),
-    },
+    where: { type: 'PHARMACIE', estActive: true, AND: conditions },
     select: {
       id: true,
       nom: true,
@@ -477,7 +489,7 @@ export async function chercherPharmacies(q: string): Promise<PharmacieTrouvee[]>
       horaires: true,
     },
     orderBy: { nom: 'asc' },
-    take: OFFICINES_MAX,
+    take: limite,
   });
   if (officines.length === 0) return [];
 
@@ -505,6 +517,49 @@ export async function chercherPharmacies(q: string): Promise<PharmacieTrouvee[]>
     nombreProduits: parOfficine.get(o.id) ?? 0,
     ouverture: etatOuverture(horairesDepuisLaBase(o.horaires)),
   }));
+}
+
+// ── Les partenaires de la plateforme (page publique « Nos partenaires ») ──
+
+/** Un assureur tel que le public le voit : son nom, et comment le joindre. */
+export interface AssureurPartenaire {
+  id: string;
+  nom: string;
+  telephone: string | null;
+}
+
+export interface Partenaires {
+  pharmacies: PharmacieTrouvee[];
+  assureurs: AssureurPartenaire[];
+}
+
+/**
+ * Garde-fou, pas une pagination : la page liste tout ce qui est inscrit, et
+ * la plateforme en est loin. Au-dela, la recherche par nom prend le relais.
+ */
+const PARTENAIRES_MAX = 500;
+
+/**
+ * Les pharmacies et les assurances **inscrites sur la plateforme**, actives.
+ *
+ * Ce ne sont pas des structures que l'on « rejoint » : un patient ne se
+ * rattache qu'a une structure de soin (voir `getStructuresPubliques`). Elles
+ * ont donc leur page a part.
+ *
+ * De l'assureur on ne sert ni le code (celui des cartes d'assure) ni
+ * l'adresse e-mail : le nom et le telephone suffisent pour le reconnaitre.
+ */
+export async function listerPartenaires(): Promise<Partenaires> {
+  const [pharmacies, assureurs] = await Promise.all([
+    officinesOuvertes([], PARTENAIRES_MAX),
+    prisma.assureur.findMany({
+      where: { estActif: true },
+      select: { id: true, nom: true, telephone: true },
+      orderBy: { nom: 'asc' },
+      take: PARTENAIRES_MAX,
+    }),
+  ]);
+  return { pharmacies, assureurs };
 }
 
 /**
