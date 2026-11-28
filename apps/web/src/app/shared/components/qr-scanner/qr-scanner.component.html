@@ -2,8 +2,8 @@
   <div class="bb-qr" role="dialog" aria-modal="true" aria-labelledby="qr-scanner-title" (click)="$event.stopPropagation()">
     <div class="bb-qr__head">
       <h2 id="qr-scanner-title" class="bb-qr__title">
-        <mat-icon fontSet="pi" fontIcon="pi-qrcode" aria-hidden="true"></mat-icon>
-        {{ 'QR_SCANNER.TITLE' | translate }}
+        <mat-icon fontSet="pi" [fontIcon]="type() === 'code-barres' ? 'pi-barcode' : 'pi-qrcode'" aria-hidden="true"></mat-icon>
+        {{ (type() === 'code-barres' ? 'QR_SCANNER.TITLE_BARCODE' : 'QR_SCANNER.TITLE') | translate }}
       </h2>
       <button matIconButton type="button" (click)="fermer()" [attr.aria-label]="'COMMON.CLOSE' | translate">
         <mat-icon fontSet="pi" fontIcon="pi-times" aria-hidden="true"></mat-icon>
@@ -14,7 +14,7 @@
       <!-- Toujours dans le DOM : la video doit exister avant que le flux arrive. -->
       <video #video class="bb-qr__video" muted autoplay playsinline></video>
       @if (etat() === 'actif') {
-        <div class="bb-qr__cadre" aria-hidden="true"></div>
+        <div class="bb-qr__cadre" [class.bb-qr__cadre--code-barres]="type() === 'code-barres'" aria-hidden="true"></div>
       }
       @if (etat() === 'demarrage') {
         <p class="bb-qr__etat" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ 'QR_SCANNER.STARTING' | translate }}</p>
@@ -26,7 +26,7 @@
       }
     </div>
 
-    <p class="bb-qr__hint">{{ 'QR_SCANNER.HINT' | translate }}</p>
+    <p class="bb-qr__hint">{{ (type() === 'code-barres' ? 'QR_SCANNER.HINT_BARCODE' : 'QR_SCANNER.HINT') | translate }}</p>
 
     <div class="bb-qr__actions">
       <button matButton="outlined" type="button" (click)="fermer()">{{ 'QR_SCANNER.MANUAL' | translate }}</button>

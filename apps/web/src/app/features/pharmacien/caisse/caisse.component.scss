@@ -38,6 +38,18 @@
 
     .bb-caisse__label-mini { display: inline-flex; align-items: center; gap: 6px; }
   }
+  &__scan-ligne { display: flex; gap: 8px; align-items: stretch; }
+  &__scan-camera {
+    flex: 0 0 auto; display: inline-grid; place-items: center;
+    min-width: 44px; min-height: 44px; padding: 0 12px;
+    color: var(--bb-primary); background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border); border-radius: var(--bb-radius);
+    cursor: pointer;
+
+    &:hover { border-color: var(--bb-primary); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+    &:disabled { opacity: .5; cursor: not-allowed; }
+  }
   &__scan-message {
     margin: 2px 0 0; font-size: 13px; color: var(--bb-success);
 

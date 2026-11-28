@@ -3461,7 +3461,9 @@
     "ERR_PERMISSION": "Camera access denied. Allow the camera in your browser, or type the code.",
     "ERR_NO_CAMERA": "No camera found on this device. Type the code instead.",
     "ERR_INSECURE": "The camera is only available over HTTPS. Type the code instead.",
-    "ERR_GENERIC": "Could not start the camera. Type the code instead."
+    "ERR_GENERIC": "Could not start the camera. Type the code instead.",
+    "TITLE_BARCODE": "Scan a barcode",
+    "HINT_BARCODE": "Place the barcode of the box in the frame, flat and well lit. Reading is automatic."
   },
   "HOPITAL": {
     "SERVICE_CHOISIR": "Choose a department",

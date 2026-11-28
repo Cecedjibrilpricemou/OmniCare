@@ -3461,7 +3461,9 @@
     "ERR_PERMISSION": "Accès à la caméra refusé. Autorisez la caméra dans votre navigateur, ou saisissez le code à la main.",
     "ERR_NO_CAMERA": "Aucune caméra détectée sur cet appareil. Saisissez le code à la main.",
     "ERR_INSECURE": "La caméra n'est disponible qu'en HTTPS. Saisissez le code à la main.",
-    "ERR_GENERIC": "Impossible de démarrer la caméra. Saisissez le code à la main."
+    "ERR_GENERIC": "Impossible de démarrer la caméra. Saisissez le code à la main.",
+    "TITLE_BARCODE": "Scanner un code-barres",
+    "HINT_BARCODE": "Placez le code-barres de la boîte dans le cadre, bien à plat et éclairé. La lecture est automatique."
   },
   "HOPITAL": {
     "SERVICE_CHOISIR": "Choisissez un service",

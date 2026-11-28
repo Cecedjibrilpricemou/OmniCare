@@ -80,6 +80,10 @@
   &__cadre {
     position: absolute;
     inset: 14%;
+
+    // Un code-barres est large et bas : le cadre prend sa forme.
+    &--code-barres { inset: 32% 8%; }
+
     border-radius: 12px;
     box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--bb-deep) 45%, transparent); // ✦ Refonte UI
     background:

@@ -6,12 +6,20 @@
 // Utilise en pharmacie (ouvrir la fiche d'un patient au comptoir) et en
 // triage ASC (retrouver un patient sans taper son nom). Le composant ne
 // sait rien du contenu du code : il emet le texte lu, l'appelant decide.
-import { Component, DestroyRef, ElementRef, OnInit, inject, output, signal, viewChild } from '@angular/core';
+//
+// En mode `code-barres` (2026-11-28), il lit le code-barres d'une boite :
+// stock et caisse de la pharmacie. Le telephone utilise le lecteur de son
+// navigateur ; la webcam d'un PC, zxing (voir lecteur-code-barres.ts).
+import { Component, DestroyRef, ElementRef, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import jsQR from 'jsqr';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { LecteurCodeBarres, creerLecteurCodeBarres } from './lecteur-code-barres';
+
+/** Un passage toutes les 150 ms : assez vif pour la main, leger pour un PC. */
+const INTERVALLE_CODE_BARRES_MS = 150;
 
 type EtatScanner = 'demarrage' | 'actif' | 'erreur';
 
@@ -23,6 +31,8 @@ type EtatScanner = 'demarrage' | 'actif' | 'erreur';
   styleUrl: './qr-scanner.component.scss',
 })
 export class QrScannerComponent implements OnInit {
+  /** Ce qu'on lit : le QR code d'un patient, ou le code-barres d'une boite. */
+  type = input<'qr' | 'code-barres'>('qr');
   /** Texte du QR code lu. Emis une seule fois : la camera s'arrete aussitot. */
   detecte = output<string>();
   /** Fermeture par l'utilisateur (bouton ou fond), sans lecture. */
@@ -37,6 +47,8 @@ export class QrScannerComponent implements OnInit {
   private flux: MediaStream | null = null;
   private boucle = 0;
   private readonly canvas = document.createElement('canvas');
+  private lecteur: LecteurCodeBarres | null = null;
+  private minuteur: ReturnType<typeof setTimeout> | undefined;
 
   ngOnInit() {
     this.destroyRef.onDestroy(() => this.arreter());
@@ -73,8 +85,48 @@ export class QrScannerComponent implements OnInit {
       return;
     }
 
+    if (this.type() === 'code-barres') {
+      try {
+        this.lecteur = await creerLecteurCodeBarres();
+      } catch {
+        // Le moteur zxing n'a pas pu etre telecharge (reseau coupe).
+        this.echec('ERR_GENERIC');
+        return;
+      }
+      if (!this.flux) return; // ferme pendant le chargement
+      this.etat.set('actif');
+      this.planifierCodeBarres();
+      return;
+    }
+
     this.etat.set('actif');
     this.boucle = requestAnimationFrame(() => this.analyser());
+  }
+
+  private planifierCodeBarres() {
+    this.minuteur = setTimeout(() => void this.analyserCodeBarres(), INTERVALLE_CODE_BARRES_MS);
+  }
+
+  private async analyserCodeBarres() {
+    if (!this.flux || !this.lecteur) return;
+    const video = this.video().nativeElement;
+    let code: string | null = null;
+    if (video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) {
+      try {
+        code = await this.lecteur(video, this.canvas);
+      } catch {
+        code = null;
+      }
+    }
+    if (!this.flux) return; // ferme pendant la lecture
+    if (code) {
+      // Une vibration breve, comme le bip d'une douchette.
+      navigator.vibrate?.(80);
+      this.arreter();
+      this.detecte.emit(code);
+      return;
+    }
+    this.planifierCodeBarres();
   }
 
   private analyser() {
@@ -110,6 +162,7 @@ export class QrScannerComponent implements OnInit {
 
   private arreter() {
     cancelAnimationFrame(this.boucle);
+    clearTimeout(this.minuteur);
     this.flux?.getTracks().forEach((t) => t.stop());
     this.flux = null;
   }

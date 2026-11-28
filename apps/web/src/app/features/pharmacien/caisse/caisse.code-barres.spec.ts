@@ -81,6 +81,14 @@ describe('caisse : le scan a la douchette', () => {
     expect(c.scanMessage()?.texte).toContain('9999999999999');
   });
 
+  it('la camera suit le meme chemin que la douchette, et se ferme', () => {
+    const c = monter();
+    c.cameraProduit.set(true);
+    c.onProduitScanne('3400930000017');
+    expect(c.cameraProduit()).toBe(false);
+    expect(panier(c)).toEqual([['doli', 1]]);
+  });
+
   it('un scan vide ne fait rien', () => {
     const c = monter();
     scanner(c, '   ');

@@ -431,6 +431,15 @@ export class CaisseComponent implements OnInit, OnDestroy {
 
   // ── Le scan a la douchette (2026-11-28) ─────────────────────────────
   readonly codeScan = signal('');
+  /** La camera ouverte pour lire la boite (telephone ou webcam). */
+  readonly cameraProduit = signal(false);
+
+  /** Lu par la camera : le meme chemin que la douchette. */
+  onProduitScanne(code: string): void {
+    this.cameraProduit.set(false);
+    this.codeScan.set(code);
+    this.scannerProduit();
+  }
   readonly scanMessage = signal<{ texte: string; erreur: boolean } | null>(null);
 
   /**
