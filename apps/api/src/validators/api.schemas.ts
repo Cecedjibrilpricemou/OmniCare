@@ -657,6 +657,19 @@ export const ajusterLotStockSchema = z.object({
   motif: z.string().trim().min(5).max(300),
 }).strict();
 
+/**
+ * Renvoyer une demande d'analyse a un autre laboratoire (2026-11-28) : vers
+ * qui, et pourquoi. Le motif est lu par le prescripteur : une vraie phrase.
+ */
+export const redirigerDemandeSchema = z.object({
+  idLaboratoire: id,
+  motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(500),
+}).strict();
+
+export const choixRedirectionQuerySchema = z.object({
+  toutLePays: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
+}).strict();
+
 /** Le palmares des ventes : la periode, et le filtre famille ou rayon. */
 export const palmaresQuerySchema = z.object({
   jours: z.coerce.number().int().refine((j) => j === 7 || j === 30 || j === 90, 'Periode : 7, 30 ou 90 jours').default(30),

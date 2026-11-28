@@ -22,6 +22,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/compo
 import { dateLocaleParDefaut, statutDemandeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
 import { ETAPES_DEMANDE, apercuInterpretation, indexEtape, interpretationClasse, referenceLisible } from '../../../shared/utils/laboratoire.utils';
 import { RACINE_LABO } from '../../../core/navigation/racines';
+import { RedirectionDialogComponent, RedirectionDialogData, RedirectionFaite } from './redirection-dialog.component';
 
 type Panneau = 'aucun' | 'planifier' | 'prelever' | 'valider';
 type Saisie = { valeur: string; commentaire: string; idEchantillon: string };
@@ -130,6 +131,23 @@ export class LaboDemandeDetailComponent implements OnInit {
     this.labo.accuserReception(d.id).subscribe({
       next: (r) => { this.isSaving.set(false); this.appliquer(r.data ?? d); this.succes('LABO.DETAIL.RECEPTION_OK'); },
       error: (err) => { this.isSaving.set(false); this.erreur(err); },
+    });
+  }
+
+  // ── Renvoyer vers un autre laboratoire (2026-11-28) ─────────────────
+  /**
+   * La demande quitte ce laboratoire : sa fiche ne lui est plus accessible.
+   * On revient donc a la file, avec un message qui dit ou elle est partie.
+   */
+  ouvrirRedirection() {
+    const d = this.demande(); if (!d || this.isSaving()) return;
+    const data: RedirectionDialogData = { idDemande: d.id, numero: d.numero, examens: d.lignes.map((l) => l.examen.id) };
+    this.dialog.open<RedirectionDialogComponent, RedirectionDialogData, RedirectionFaite | undefined>(
+      RedirectionDialogComponent, { data, width: '640px', maxWidth: '96vw', autoFocus: false },
+    ).afterClosed().subscribe((faite) => {
+      if (!faite) return;
+      this.toastr.success(this.i18n.t('LABO.REDIRECTION.OK', { numero: d.numero, vers: faite.vers }), this.i18n.t('COMMON.SUCCESS'));
+      void this.router.navigate([this.racine, 'demandes']);
     });
   }
 

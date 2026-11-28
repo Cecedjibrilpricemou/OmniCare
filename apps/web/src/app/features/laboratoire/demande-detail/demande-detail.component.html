@@ -25,10 +25,12 @@
           <button matButton="filled" type="button" (click)="accuserReception()" [disabled]="isSaving()"><i class="pi pi-inbox" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_RECEPTION' | translate }}</button>
           <button matButton="outlined" type="button" (click)="ouvrir('planifier')"><i class="pi pi-calendar-plus" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PLANIFIER' | translate }}</button>
           <button matButton type="button" (click)="ouvrir('prelever')"><i class="pi pi-filter" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PRELEVER' | translate }}</button>
+          <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button>
         }
         @case ('RECUE') {
           <button matButton="filled" type="button" (click)="ouvrir('prelever')"><i class="pi pi-filter" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PRELEVER' | translate }}</button>
           <button matButton="outlined" type="button" (click)="ouvrir('planifier')"><i class="pi pi-calendar-plus" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PLANIFIER' | translate }}</button>
+          <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button>
         }
         @case ('PRELEVEE') {
           @if (peutSigner()) { <button matButton="outlined" type="button" (click)="compteRendu()"><i class="pi pi-print" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_CR_BROUILLON' | translate }}</button> }
@@ -78,6 +80,24 @@
       <div><div class="bb-hop-info__label">{{ 'LABO.DETAIL.DIFFUSION' | translate }}</div><div class="bb-hop-info__value">@if (d.diffuseePatientLe) { {{ d.diffuseePatientLe | date:'dd/MM/yyyy HH:mm' }} } @else { {{ 'LABO.DETAIL.NON_DIFFUSEE' | translate }} }</div></div>
       @if (d.consignesPatient) { <div style="grid-column:1/-1"><div class="bb-hop-info__label">{{ 'LABO.DETAIL.CONSIGNES' | translate }}</div><div class="bb-hop-info__value" style="font-weight:500;white-space:pre-line">{{ d.consignesPatient }}</div></div> }
     </div>
+    <!-- Le chemin de la demande (2026-11-28) : d'ou elle vient, et pourquoi. -->
+    @if (d.redirections?.length) {
+      <div class="labo-chemin">
+        <div class="bb-hop-info__label">{{ 'LABO.REDIRECTION.HISTORIQUE' | translate }}</div>
+        <ol class="labo-chemin__liste">
+          @for (r of d.redirections; track $index) {
+            <li class="labo-chemin__etape">
+              <i class="pi pi-directions" aria-hidden="true"></i>
+              <span>
+                {{ 'LABO.REDIRECTION.LIGNE' | translate: { depuis: r.depuis.nom, vers: r.vers.nom } }}
+                <span class="labo-chemin__quand">{{ r.le | date:'dd/MM/yyyy HH:mm' }}@if (r.par) { · {{ r.par.prenom }} {{ r.par.nom }} }</span>
+                @if (r.motif) { <span class="labo-chemin__motif">{{ r.motif }}</span> }
+              </span>
+            </li>
+          }
+        </ol>
+      </div>
+    }
   </section>
 
   <!-- ── Panneau : planifier le prelevement ─────────────────────────── -->

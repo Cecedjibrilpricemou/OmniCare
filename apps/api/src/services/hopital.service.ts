@@ -65,6 +65,14 @@ export const DEMANDE_INCLUDE = {
     orderBy: { examen: { libelle: 'asc' } },
   },
   _count: { select: { alertesCritiques: { where: { accuseeLe: null } } } },
+  redirections: {
+    include: {
+      laboratoireDepart: { select: { id: true, nom: true } },
+      laboratoireArrivee: { select: { id: true, nom: true } },
+      auteur: { select: PERSONNE_SELECT },
+    },
+    orderBy: { creeLe: 'asc' },
+  },
 } satisfies Prisma.DemandeAnalyseInclude;
 
 const RDV_SELECT = {
@@ -142,6 +150,15 @@ export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
     diffuseePatientLe: d.diffuseePatientLe,
     echantillons: d.echantillons.map((e) => ({ id: e.id, code: e.code, specimen: e.specimen, preleveLe: e.preleveLe, commentaire: e.commentaire, preleveur: e.preleveur })),
     alerteCritiqueEnAttente: d._count.alertesCritiques > 0,
+    // `?? []` : une ligne lue par une requete sans cet include (ou un test)
+    // n'a pas de redirections a montrer, pas une erreur.
+    redirections: (d.redirections ?? []).map((r) => ({
+      le: r.creeLe,
+      depuis: r.laboratoireDepart,
+      vers: r.laboratoireArrivee,
+      motif: r.motif,
+      par: r.auteur,
+    })),
   };
 }
 
@@ -152,7 +169,12 @@ export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
 export function versDemandeViewPatient(d: DemandeRow): DemandeAnalyseView {
   const vue = versDemandeView(d);
   if (vue.diffuseePatientLe) return vue;
-  return { ...vue, commentaireLaboratoire: null, commentaireMedecin: null, libereePar: null, lignes: vue.lignes.map((l) => ({ ...l, resultat: null })) };
+  return {
+    ...vue, commentaireLaboratoire: null, commentaireMedecin: null, libereePar: null,
+    lignes: vue.lignes.map((l) => ({ ...l, resultat: null })),
+    // Le patient voit ou aller, pas les raisons internes des laboratoires.
+    redirections: vue.redirections?.map((r) => ({ ...r, motif: null, par: null })),
+  };
 }
 
 function versEpisodeView(e: EpisodeRow): EpisodeSoinsView {

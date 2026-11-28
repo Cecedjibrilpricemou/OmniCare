@@ -28,8 +28,11 @@ import {
 import { prochainNumero } from './numero.service';
 import { envoyerSmsSimule, notifierSansBloquer } from './notification.service';
 import { getIdentitePlateforme } from './parametres.service';
+import { TYPES_RECEVEURS, laboratoiresPour } from './plateau-technique.service';
 import type {
   AlerteCritiqueView,
+  ChoixLaboratoiresView,
+  RedirigerDemandeDto,
   DemandeAnalyseView,
   EnregistrerPrelevementDto,
   EvolutionResultatView,
@@ -201,6 +204,90 @@ export async function accuserReception(user: JwtPayload, idDemande: string): Pro
   const d = await demandeDuLabo(user, idDemande);
   exigerStatut(d, ['TRANSMISE'], 'accuser reception de');
   const maj = await prisma.demandeAnalyse.update({ where: { id: d.id }, data: { statut: 'RECUE', recueLe: new Date() }, include: DEMANDE_INCLUDE });
+  return versDemandeView(maj);
+}
+
+// ── Renvoyer une demande vers un autre laboratoire (2026-11-28) ─────────
+//
+// Un laboratoire recoit une demande qu'il ne peut pas faire : automate en
+// panne, reactif epuise, examen hors de son plateau. Il la renvoie vers un
+// autre laboratoire de la plateforme, au lieu de l'annuler et de laisser le
+// prescripteur tout recommencer.
+//
+// Les regles, validees le 2026-11-23 :
+//   - avant le prelevement seulement (TRANSMISE ou RECUE) : apres, des
+//     echantillons existent, ils sont dans ce laboratoire ;
+//   - vers un laboratoire actif de la plateforme, jamais vers soi-meme ;
+//   - avec un motif, lu par le prescripteur ;
+//   - le prescripteur et le patient sont prevenus ; la fiche garde le chemin.
+
+/** Les laboratoires vers lesquels renvoyer : ceux du prescripteur, sans soi-meme. */
+export async function laboratoiresPourRedirection(
+  user: JwtPayload,
+  idDemande: string,
+  toutLePays: boolean,
+): Promise<ChoixLaboratoiresView> {
+  const d = await demandeDuLabo(user, idDemande);
+  const choix = await laboratoiresPour(user, d.lignes.map((l) => l.examen.id), toutLePays);
+  const sauf = <T extends { id: string }>(liste: T[]) => liste.filter((l) => l.id !== d.idLaboratoire);
+  return { ...choix, interne: sauf(choix.interne), conseilles: sauf(choix.conseilles), autres: sauf(choix.autres) };
+}
+
+export async function redirigerDemande(user: JwtPayload, idDemande: string, dto: RedirigerDemandeDto): Promise<DemandeAnalyseView> {
+  const d = await demandeDuLabo(user, idDemande);
+  exigerStatut(d, ['TRANSMISE', 'RECUE'], 'rediriger');
+  if (dto.idLaboratoire === d.idLaboratoire) throw new ValidationError('La demande est deja dans ce laboratoire');
+
+  const cible = await prisma.structureSante.findFirst({
+    where: { id: dto.idLaboratoire, estActive: true, type: { in: [...TYPES_RECEVEURS] } },
+    select: { id: true, nom: true, adresse: true, prefecture: true, telephone: true },
+  });
+  if (!cible) throw new ValidationError("Ce laboratoire n'est pas actif sur la plateforme");
+  const motif = dto.motif.replace(/\s+/g, ' ').trim();
+
+  const maj = await prisma.$transaction(async (tx) => {
+    // Le statut est verifie une seconde fois dans l'ecriture : un prelevement
+    // enregistre entre la lecture et ici ne doit pas partir avec la demande.
+    const deplacees = await tx.demandeAnalyse.updateMany({
+      where: { id: d.id, idLaboratoire: d.idLaboratoire, statut: { in: ['TRANSMISE', 'RECUE'] } },
+      // Le nouveau laboratoire recoit la demande comme neuve : a lui d'en
+      // accuser reception et de fixer son propre creneau.
+      data: { idLaboratoire: cible.id, statut: 'TRANSMISE', recueLe: null, lieuPrelevement: null, creneauPrelevement: null },
+    });
+    if (deplacees.count === 0) throw new ConflictError(`La demande ${d.numero} ne peut plus etre redirigee`);
+    await tx.redirectionDemandeAnalyse.create({
+      data: { idDemande: d.id, idLaboratoireDepart: d.idLaboratoire, idLaboratoireArrivee: cible.id, idAuteur: user.userId, motif },
+    });
+    return tx.demandeAnalyse.findUniqueOrThrow({ where: { id: d.id }, include: DEMANDE_INCLUDE });
+  });
+
+  // Le prescripteur sait ou est partie sa demande, et pourquoi.
+  const patient = `${d.patient.utilisateur.prenom} ${d.patient.utilisateur.nom}`;
+  await notifierSansBloquer({
+    idUtilisateur: d.idPrescripteur,
+    type: 'DEMANDE_ANALYSE',
+    titre: "Demande d'analyses redirigee",
+    contenu: `La demande ${d.numero} (${patient}) a ete renvoyee par ${d.laboratoire.nom} vers ${cible.nom}. Motif : ${motif}`,
+    metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
+  });
+
+  // Le patient sait ou se rendre ; le SMS ne dit pas qu'il s'agit d'analyses
+  // (EF-11-02), le detail se lit dans son espace.
+  const patientUser = await patientDeLaDemande(d.idPatient);
+  if (patientUser) {
+    const lieu = [cible.nom, cible.adresse, cible.prefecture].filter(Boolean).join(', ');
+    await notifierSansBloquer({
+      idUtilisateur: patientUser.id,
+      type: 'DEMANDE_ANALYSE',
+      titre: "Changement de laboratoire",
+      contenu: `Votre demande d'analyses ${d.numero} est maintenant suivie par le laboratoire ${lieu}${cible.telephone ? ` (tel. ${cible.telephone})` : ''}. Consignes dans votre espace.`,
+      lienAction: '/patient/parcours',
+      metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
+    });
+    const { nomCourt } = await getIdentitePlateforme();
+    await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
+  }
+
   return versDemandeView(maj);
 }
 

@@ -200,6 +200,13 @@
               <div class="bb-hop-sub__tags">@for (l of d.lignes; track l.id) { <span class="bb-badge bb-badge--neutral" [title]="l.examen.codeLoinc">{{ l.examen.libelle }}@if (l.commentaire) { — {{ l.commentaire }} }</span> }</div>
             }
             @if (d.consignesPatient) { <div class="bb-hop-sub__consignes"><strong>{{ 'HOPITAL.DETAIL.CONSIGNES' | translate }}</strong>{{ '\n' + d.consignesPatient }}</div> }
+            <!-- Le chemin de la demande (2026-11-28) : un laboratoire l'a renvoyee. -->
+            @for (r of d.redirections ?? []; track $index) {
+              <p class="bb-hop-sub__line" style="color:var(--bb-info)">
+                <i class="pi pi-directions" aria-hidden="true"></i>
+                {{ 'LABO.REDIRECTION.LIGNE' | translate: { depuis: r.depuis.nom, vers: r.vers.nom } }} · {{ r.le | date:'dd/MM/yyyy HH:mm' }}@if (r.motif) { — {{ r.motif }} }
+              </p>
+            }
             @if (d.motifAnnulation) { <p class="bb-hop-sub__line" style="color:var(--bb-danger)">{{ d.motifAnnulation }}</p> }
             <div class="bb-hop-sub__actions">
               @if (d.statut === 'VALIDEE') {
