@@ -261,6 +261,14 @@
         <input matInput [placeholder]="'PHARMACIEN.STOCKS.SEARCH_PLACEHOLDER' | translate" [attr.aria-label]="'PHARMACIEN.STOCKS.SEARCH_ARIA' | translate" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
                (keydown.enter)="$event.preventDefault()" />
       </mat-form-field>
+      <!-- Lire la boite avec la camera du telephone ou la webcam (2026-11-28). -->
+      <button type="button" class="bb-ph-stocks__camera" (click)="cameraOuverte.set(true)"
+              [attr.aria-label]="'QR_SCANNER.OPEN_BTN' | translate" [attr.title]="'QR_SCANNER.OPEN_BTN' | translate">
+        <i class="pi pi-camera" aria-hidden="true"></i>
+      </button>
+      @if (cameraOuverte()) {
+        <app-qr-scanner type="code-barres" (detecte)="onCodeCamera($event)" (ferme)="cameraOuverte.set(false)" />
+      }
       <!-- Le type de produit et la forme : pour retrouver « tous les sirops »
            ou « toute l'hygiene » sans connaitre leurs noms. -->
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-ph-stocks__choix">

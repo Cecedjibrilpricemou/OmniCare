@@ -130,6 +130,14 @@ describe('stocks : le scan dans la recherche', () => {
     expect(el.querySelector('.bb-ph-stocks__code-inconnu .pi-plus')).toBeNull();
   });
 
+  it('le code lu par la camera va dans la recherche, et la camera se ferme', () => {
+    const { c, rendre } = monter();
+    c.cameraOuverte.set(true);
+    c.onCodeCamera('3400930000017');
+    expect(c.cameraOuverte()).toBe(false);
+    expect(produits(rendre())).toEqual(['Doliprane 500 mg']);
+  });
+
   it('un nom de produit ne declenche jamais la proposition', () => {
     const { c } = monter();
     c.searchQuery.set('zinc');

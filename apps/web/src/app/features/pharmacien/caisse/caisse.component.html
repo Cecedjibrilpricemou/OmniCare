@@ -92,12 +92,22 @@
       <label class="bb-caisse__label-mini" for="c-scan">
         <i class="pi pi-barcode" aria-hidden="true"></i> {{ 'PHARMACIEN.CAISSE.SCAN' | translate }}
       </label>
-      <input id="c-scan" class="bb-caisse__champ" type="text" autocomplete="off" inputmode="numeric"
-             [placeholder]="'PHARMACIEN.CAISSE.SCAN_AIDE' | translate"
-             [ngModel]="codeScan()" (ngModelChange)="codeScan.set($event)"
-             (keydown.enter)="$event.preventDefault(); scannerProduit()" />
+      <div class="bb-caisse__scan-ligne">
+        <input id="c-scan" class="bb-caisse__champ" type="text" autocomplete="off" inputmode="numeric"
+               [placeholder]="'PHARMACIEN.CAISSE.SCAN_AIDE' | translate"
+               [ngModel]="codeScan()" (ngModelChange)="codeScan.set($event)"
+               (keydown.enter)="$event.preventDefault(); scannerProduit()" />
+        <!-- La camera du telephone ou la webcam du PC (2026-11-28). -->
+        <button class="bb-caisse__scan-camera" type="button" (click)="cameraProduit.set(true)"
+                [attr.aria-label]="'QR_SCANNER.OPEN_BTN' | translate" [attr.title]="'QR_SCANNER.OPEN_BTN' | translate">
+          <i class="pi pi-camera" aria-hidden="true"></i>
+        </button>
+      </div>
       @if (scanMessage(); as m) {
         <p class="bb-caisse__scan-message" [class.bb-caisse__scan-message--erreur]="m.erreur" role="status">{{ m.texte }}</p>
+      }
+      @if (cameraProduit()) {
+        <app-qr-scanner type="code-barres" (detecte)="onProduitScanne($event)" (ferme)="cameraProduit.set(false)" />
       }
     </div>
 

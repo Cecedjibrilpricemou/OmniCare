@@ -30,6 +30,7 @@ import type {
 } from '@baobaoheath/shared-types';
 import { QuantiteUnitePipe } from '../../../shared/pipes/quantite-unite.pipe';
 import { codeScanne } from '../../../shared/utils/code-scanne';
+import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
 
 type FiltreEtat = 'TOUS' | 'CRITIQUE' | 'FAIBLE' | 'NORMAL' | 'PEREMPTION' | 'A_COMMANDER' | 'SANS_VENTE';
 type ColonneTri = 'produit' | 'quantite' | 'ventes' | 'etat' | 'prix' | 'peremption';
@@ -62,7 +63,7 @@ const ORDRE_CATEGORIES: CategorieProduit[] = [
   standalone: true,
   imports: [ListeRechercheComponent, QuantiteUnitePipe, 
     CategorieProduitPipe, SeveriteVariantePipe,
-    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent],
+    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent],
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss'
 })
@@ -308,6 +309,15 @@ export class PharmacienStocksComponent implements OnInit {
   // La douchette tape le code dans la recherche, comme un clavier. Connu, il
   // isole son produit ; inconnu, on propose de l'attacher a un produit du
   // stock, ou de creer le produit avec.
+
+  /** La camera ouverte pour lire une boite. */
+  readonly cameraOuverte = signal(false);
+
+  /** Lu par la camera : comme si la douchette l'avait tape dans la recherche. */
+  onCodeCamera(code: string): void {
+    this.cameraOuverte.set(false);
+    this.searchQuery.set(code);
+  }
 
   /** Le produit choisi pour recevoir le code inconnu. */
   readonly stockAAssocier = signal('');
