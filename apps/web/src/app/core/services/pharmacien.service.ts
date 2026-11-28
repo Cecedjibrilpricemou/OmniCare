@@ -33,6 +33,7 @@ import type {
   RapportCaisseView,
   AjusterLotStockDto,
   AjustementLotStockView,
+  PalmaresVentesView,
   MouvementStockView,
   CreerDemandeProduitDto,
   DemandeProduitView,
@@ -163,6 +164,14 @@ export class PharmacienService {
 
   rangerProduit(idStock: string, dto: RangementStockDto): Observable<ApiResponse<unknown>> {
     return this.api.patch<ApiResponse<unknown>>(`/pharmacien/stocks/${idStock}/rangement`, dto);
+  }
+
+  /** Le palmares des ventes (2026-11-28) : periode, et filtre famille ou rayon. */
+  getPalmares(filtre: { jours: number; categorie?: string; idRayon?: string }): Observable<ApiResponse<PalmaresVentesView>> {
+    const params: Record<string, string> = { jours: String(filtre.jours) };
+    if (filtre.categorie) params['categorie'] = filtre.categorie;
+    if (filtre.idRayon) params['idRayon'] = filtre.idRayon;
+    return this.api.get<ApiResponse<PalmaresVentesView>>('/pharmacien/palmares', params);
   }
 
   getMouvementsStock(limite = 100): Observable<ApiResponse<MouvementStockView[]>> {
