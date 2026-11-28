@@ -67,6 +67,12 @@ describe('caisse : le scan a la douchette', () => {
     expect(panier(c)).toEqual([['doli', 2], ['zinc', 1]]);
   });
 
+  it('une douchette sur un clavier francais (« &é"\'( ») est comprise', () => {
+    const c = monter();
+    scanner(c, '"\'ààç"ààààà&è');
+    expect(panier(c)).toEqual([['doli', 1]]);
+  });
+
   it('un code inconnu le dit, et n ajoute rien', () => {
     const c = monter();
     scanner(c, '9999999999999');

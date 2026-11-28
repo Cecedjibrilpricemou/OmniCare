@@ -15,6 +15,10 @@ describe('codeBarresSchema', () => {
     expect(codeBarresSchema.parse('340 0930 000017')).toBe('3400930000017');
   });
 
+  it('retablit les chiffres d une douchette branchee sur un clavier francais', () => {
+    expect(codeBarresSchema.parse('"\'ààç"ààààà&è')).toBe('3400930000017');
+  });
+
   it('accepte un code alphanumerique (Code 128)', () => {
     expect(codeBarresSchema.parse('VE-2026-000123')).toBe('VE-2026-000123');
   });

@@ -38,6 +38,7 @@ import { ColonneExport, ExportListeComponent } from '../../../shared/components/
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { formaterQuantite } from '../../../shared/pipes/quantite-unite.pipe';
+import { codeScanne } from '../../../shared/utils/code-scanne';
 
 /** Une ligne du panier en cours de saisie. */
 type LignePanier = {
@@ -438,7 +439,7 @@ export class CaisseComponent implements OnInit, OnDestroy {
    * le dit, sans rien ajouter : on ne vend pas au hasard.
    */
   scannerProduit(): void {
-    const code = this.codeScan().replace(/\s+/g, '');
+    const code = codeScanne(this.codeScan());
     this.codeScan.set('');
     if (!code) return;
     const stock = this.stocks().find((s) => s.codeBarres === code);

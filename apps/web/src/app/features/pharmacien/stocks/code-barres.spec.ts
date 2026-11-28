@@ -74,6 +74,10 @@ describe('codeBarresDe : ce qui est un code-barres', () => {
     expect(codeBarresDe('10012345678902')).toBe('10012345678902');
   });
 
+  it('reconnait un code tape par une douchette sur un clavier francais', () => {
+    expect(codeBarresDe('"\'ààç"ààààà&è')).toBe('3400930000017');
+  });
+
   it('un nom ou un nombre trop court reste une recherche ordinaire', () => {
     expect(codeBarresDe('doliprane')).toBeNull();
     expect(codeBarresDe('500')).toBeNull();

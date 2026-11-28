@@ -29,6 +29,7 @@ import type {
   StockPharmacieView,
 } from '@baobaoheath/shared-types';
 import { QuantiteUnitePipe } from '../../../shared/pipes/quantite-unite.pipe';
+import { codeScanne } from '../../../shared/utils/code-scanne';
 
 type FiltreEtat = 'TOUS' | 'CRITIQUE' | 'FAIBLE' | 'NORMAL' | 'PEREMPTION' | 'A_COMMANDER' | 'SANS_VENTE';
 type ColonneTri = 'produit' | 'quantite' | 'ventes' | 'etat' | 'prix' | 'peremption';
@@ -46,7 +47,8 @@ export const COUVERTURE_MIN_JOURS = 15;
  * recherche ordinaire.
  */
 export function codeBarresDe(saisie: string): string | null {
-  const code = saisie.replace(/\s+/g, '');
+  // Une douchette sur un clavier francais tape « &é"'( » : chiffres retablis.
+  const code = codeScanne(saisie);
   return /^\d{6,14}$/.test(code) ? code : null;
 }
 
@@ -601,7 +603,7 @@ export class PharmacienStocksComponent implements OnInit {
       unite: this.formProduit.unite.trim(),
     };
     const id = this.produitEnEdition();
-    const code = this.formProduit.codeBarres.replace(/\s+/g, '');
+    const code = codeScanne(this.formProduit.codeBarres);
     const requete = id
       ? this.pharmacienService.modifierProduitOfficine(id, dto)
       : this.pharmacienService.creerProduitOfficine(code ? { ...dto, codeBarres: code } : dto);

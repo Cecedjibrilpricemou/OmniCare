@@ -20,6 +20,7 @@ import type { RayonOfficineView } from '@baobaoheath/shared-types';
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pipe';
+import { codeScanne } from '../../../shared/utils/code-scanne';
 
 export interface RangementDialogData {
   idStock: string;
@@ -119,7 +120,7 @@ export class RangementDialogComponent {
       conserverAuFroid: this.conserverAuFroid,
       // Vide : le code est retire. Les espaces de la douchette partent ici
       // comme au serveur.
-      codeBarres: this.codeBarres.replace(/\s+/g, '') || null,
+      codeBarres: codeScanne(this.codeBarres) || null,
     }).subscribe({
       next: () => { this.enCours.set(false); this.ref.close(true); },
       error: (err) => {
