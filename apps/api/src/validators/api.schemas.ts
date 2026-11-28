@@ -4,6 +4,7 @@ import {
   CategorieProduit, ConsentScope, MotifBrisDeGlace, NiveauIdentite, Role, StatutDemandeRgpd, TypeDemandeRgpd, TypePieceIdentite,
 } from '../config/generated/client/client';
 import { ADRESSE_HTTP, cheminTeleverse } from '../utils/chemin-media';
+import { codeScanne } from '../utils/code-scanne';
 
 const optionalEmail = z.string().email().optional().or(z.literal('').transform(() => undefined));
 const phone = z.string().trim().min(6).max(30);
@@ -258,7 +259,9 @@ const categorieProduitOfficineSchema = z.nativeEnum(CategorieProduit).refine(
  * signes, jamais plus de 40 caracteres.
  */
 export const codeBarresSchema = z.string()
-  .transform((v) => v.replace(/\s+/g, ''))
+  // Espaces retires, et chiffres retablis quand la douchette tapait sur un
+  // clavier francais (« &é"'( » pour « 12345 »).
+  .transform((v) => codeScanne(v))
   .pipe(z.string().regex(/^[0-9A-Za-z.\-\/+]{4,40}$/, 'Code-barres invalide : 4 a 40 chiffres ou lettres'));
 
 export const creerProduitOfficineSchema = z.object({
