@@ -525,6 +525,51 @@
   i { font-size: 11px; color: var(--bb-primary); }
 }
 
+// Le code-barres de la ligne (2026-11-28), en chiffres lisibles.
+.bb-ph-stocks__code {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--bb-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+// Un code scanne que l'officine ne connait pas : l'attacher ou creer.
+.bb-ph-stocks__code-inconnu {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: var(--bb-info-bg);
+  border: 1px solid var(--bb-info-border);
+  border-radius: var(--bb-radius-lg);
+
+  &-texte {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+    color: var(--bb-text-primary);
+    overflow-wrap: anywhere;
+
+    i { color: var(--bb-info); }
+  }
+
+  &-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  &-choix {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+}
+
 // Deux gestes par ligne (ranger, inventaire) : l'un sous l'autre, pour que le
 // nom du produit garde sa place.
 .bb-ph-stocks__actions {

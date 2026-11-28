@@ -139,6 +139,15 @@
             <input id="produit-unite" type="text" maxlength="40"
                    [(ngModel)]="formProduit.unite" />
           </div>
+          <!-- A la creation seulement : ensuite, le code se change dans « Ranger ». -->
+          @if (!produitEnEdition()) {
+            <div class="bb-ph-stocks__field">
+              <label for="produit-code">{{ 'PHARMACIEN.RANGEMENT.CODE_BARRES' | translate }}</label>
+              <input id="produit-code" type="text" maxlength="60" autocomplete="off" inputmode="numeric"
+                     [(ngModel)]="formProduit.codeBarres" (keydown.enter)="$event.preventDefault()"
+                     [placeholder]="'PHARMACIEN.RANGEMENT.CODE_BARRES_EXEMPLE' | translate" />
+            </div>
+          }
         </div>
         <div class="bb-ph-stocks__form-actions">
           <button class="bb-ph-stocks__cancel-btn" type="button" (click)="annulerEditionProduit()">
@@ -249,7 +258,8 @@
   <!-- Recherche et filtres -->
   <div class="bb-ph-stocks__search">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
-        <input matInput [placeholder]="'PHARMACIEN.STOCKS.SEARCH_PLACEHOLDER' | translate" [attr.aria-label]="'PHARMACIEN.STOCKS.SEARCH_ARIA' | translate" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+        <input matInput [placeholder]="'PHARMACIEN.STOCKS.SEARCH_PLACEHOLDER' | translate" [attr.aria-label]="'PHARMACIEN.STOCKS.SEARCH_ARIA' | translate" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
+               (keydown.enter)="$event.preventDefault()" />
       </mat-form-field>
       <!-- Le type de produit et la forme : pour retrouver « tous les sirops »
            ou « toute l'hygiene » sans connaitre leurs noms. -->
@@ -308,6 +318,35 @@
     <p class="bb-ph-stocks__aide-filtre">{{ ('PHARMACIEN.STOCKS.AIDE_' + filtreEtat()) | translate: { jours: couvertureMin } }}</p>
   }
 
+  <!-- Un code scanne que l'officine ne connait pas (2026-11-28) : on
+       l'attache a un produit du stock, ou on cree le produit avec. -->
+  @if (codeInconnu(); as code) {
+    <section class="bb-ph-stocks__code-inconnu" role="status">
+      <p class="bb-ph-stocks__code-inconnu-texte">
+        <i class="pi pi-barcode" aria-hidden="true"></i>
+        {{ 'PHARMACIEN.CODE_BARRES.INCONNU' | translate: { code: code } }}
+      </p>
+      @if (peutRanger()) {
+        <div class="bb-ph-stocks__code-inconnu-actions">
+          <div class="bb-ph-stocks__code-inconnu-choix">
+            <label class="sr-only" for="code-inconnu-produit">{{ 'PHARMACIEN.CODE_BARRES.CHOISIR' | translate }}</label>
+            <app-liste-recherche inputId="code-inconnu-produit" [options]="optionsAssociation()"
+                                 [ngModel]="stockAAssocier()" (ngModelChange)="stockAAssocier.set($event)"
+                                 [videLibelle]="'PHARMACIEN.CODE_BARRES.CHOISIR' | translate" />
+          </div>
+          <button type="button" class="bb-ph-stocks__save-btn" [disabled]="!stockAAssocier()" (click)="associerCode(code)">
+            <i class="pi pi-link" aria-hidden="true"></i> {{ 'PHARMACIEN.CODE_BARRES.ASSOCIER' | translate }}
+          </button>
+          @if (estTitulaire()) {
+            <button type="button" class="bb-ph-stocks__cancel-btn" (click)="creerAvecCode(code)">
+              <i class="pi pi-plus" aria-hidden="true"></i> {{ 'PHARMACIEN.CODE_BARRES.CREER' | translate }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
   <!-- Tableau -->
   @if (isLoading()) {
     <div class="bb-ph-stocks__table-wrap" aria-busy="true">
@@ -357,10 +396,15 @@
                 <span class="bb-ph-stocks__produit-detail">
                   {{ s.medicament.categorie | categorieProduit }}@if (formeEtDosage(s)) { · {{ formeEtDosage(s) }} }
                 </span>
-                @if (rangement(s) || s.conserverAuFroid) {
+                @if (rangement(s) || s.conserverAuFroid || s.codeBarres) {
                   <span class="bb-ph-stocks__rangement">
                     @if (rangement(s)) { <span><i class="pi pi-map-marker" aria-hidden="true"></i> {{ rangement(s) }}</span> }
                     @if (s.conserverAuFroid) { <span class="bb-badge bb-badge--info">{{ 'PHARMACIEN.RANGEMENT.FROID_COURT' | translate }}</span> }
+                    @if (s.codeBarres) {
+                      <span class="bb-ph-stocks__code" [attr.title]="'PHARMACIEN.RANGEMENT.CODE_BARRES' | translate">
+                        <i class="pi pi-barcode" aria-hidden="true"></i> {{ s.codeBarres }}
+                      </span>
+                    }
                   </span>
                 }
               </td>

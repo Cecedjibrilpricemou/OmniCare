@@ -86,6 +86,21 @@
     <fieldset class="bb-caisse__fieldset" [disabled]="!caisseOuverte()">
     <h2 class="bb-caisse__section">{{ 'PHARMACIEN.CAISSE.PANIER' | translate }}</h2>
 
+    <!-- La douchette (2026-11-28) : elle tape le code puis Entree, comme un
+         clavier. Le produit entre au panier, ou sa quantite augmente. -->
+    <div class="bb-caisse__scan">
+      <label class="bb-caisse__label-mini" for="c-scan">
+        <i class="pi pi-barcode" aria-hidden="true"></i> {{ 'PHARMACIEN.CAISSE.SCAN' | translate }}
+      </label>
+      <input id="c-scan" class="bb-caisse__champ" type="text" autocomplete="off" inputmode="numeric"
+             [placeholder]="'PHARMACIEN.CAISSE.SCAN_AIDE' | translate"
+             [ngModel]="codeScan()" (ngModelChange)="codeScan.set($event)"
+             (keydown.enter)="$event.preventDefault(); scannerProduit()" />
+      @if (scanMessage(); as m) {
+        <p class="bb-caisse__scan-message" [class.bb-caisse__scan-message--erreur]="m.erreur" role="status">{{ m.texte }}</p>
+      }
+    </div>
+
     @for (l of lignes(); track $index) {
       <div class="bb-caisse__ligne">
         <div class="bb-caisse__ligne-produit">

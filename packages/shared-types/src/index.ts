@@ -1544,9 +1544,11 @@ export interface CreateProduitOfficineDto {
   prixUnitaireGnf: number;
   seuilAlerte?: number;
   unite?: string;
+  /** Le code-barres de la boite, quand on cree le produit en la scannant. */
+  codeBarres?: string;
 }
 
-export type UpdateProduitOfficineDto = Partial<CreateProduitOfficineDto>;
+export type UpdateProduitOfficineDto = Partial<Omit<CreateProduitOfficineDto, 'codeBarres'>>;
 
 /** Une ligne de l'ordonnance au comptoir : c'est l'unite de delivrance. */
 export interface LigneDelivranceView {
@@ -1684,6 +1686,8 @@ export interface StockPharmacieView {
   rayon?: { id: string; nom: string } | null;
   emplacement?: string | null;
   conserverAuFroid?: boolean;
+  /** Le code-barres de la boite, lu a la douchette (2026-11-28). */
+  codeBarres?: string | null;
 }
 
 /** Un rayon de l'officine, dans une famille de produits. */
@@ -1701,6 +1705,7 @@ export interface RangementStockDto {
   idRayon?: string | null;
   emplacement?: string | null;
   conserverAuFroid?: boolean;
+  codeBarres?: string | null;
 }
 
 export type MouvementStockType = 'ENTREE' | 'SORTIE' | 'AJUSTEMENT' | 'CORRECTION';

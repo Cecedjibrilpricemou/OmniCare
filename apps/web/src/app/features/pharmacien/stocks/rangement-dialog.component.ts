@@ -5,6 +5,9 @@
 //
 // Seuls les rayons de la famille du produit sont proposes : on ne range pas un
 // lait dans le rayon des antibiotiques (le serveur le refuse aussi).
+//
+// Le code-barres de la boite s'y saisit aussi (2026-11-28) : on scanne la
+// boite avec la douchette, qui tape le code comme un clavier.
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -25,6 +28,7 @@ export interface RangementDialogData {
   idRayon: string | null;
   emplacement: string | null;
   conserverAuFroid: boolean;
+  codeBarres: string | null;
   /** Tous les rayons de l'officine : la fenetre garde ceux de la famille. */
   rayons: RayonOfficineView[];
 }
@@ -64,6 +68,17 @@ export interface RangementDialogData {
       </mat-checkbox>
       <small class="form-hint">{{ 'PHARMACIEN.RANGEMENT.FROID_AIDE' | translate }}</small>
 
+      <label class="form-label bb-rangement__code" for="rangement-code">
+        <i class="pi pi-barcode" aria-hidden="true"></i> {{ 'PHARMACIEN.RANGEMENT.CODE_BARRES' | translate }}
+      </label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+        <!-- La douchette finit par Entree : elle ne doit rien declencher ici. -->
+        <input matInput id="rangement-code" maxlength="60" autocomplete="off" inputmode="numeric"
+               [(ngModel)]="codeBarres" (keydown.enter)="$event.preventDefault()"
+               [placeholder]="'PHARMACIEN.RANGEMENT.CODE_BARRES_EXEMPLE' | translate" />
+      </mat-form-field>
+      <small class="form-hint">{{ 'PHARMACIEN.RANGEMENT.CODE_BARRES_AIDE' | translate }}</small>
+
       @if (erreur()) { <p class="bb-error-text" role="alert">{{ erreur() }}</p> }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -78,6 +93,7 @@ export interface RangementDialogData {
     .bb-rangement__titre { display: flex; align-items: center; gap: 8px; }
     .bb-rangement__produit { margin: 0 0 10px; color: var(--bb-text-secondary); }
     .bb-rangement__froid { margin-top: 8px; }
+    .bb-rangement__code { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
   `],
 })
 export class RangementDialogComponent {
@@ -89,6 +105,7 @@ export class RangementDialogComponent {
   idRayon: string | null = this.data.idRayon;
   emplacement = this.data.emplacement ?? '';
   conserverAuFroid = this.data.conserverAuFroid;
+  codeBarres = this.data.codeBarres ?? '';
 
   readonly enCours = signal(false);
   readonly erreur = signal('');
@@ -100,6 +117,9 @@ export class RangementDialogComponent {
       idRayon: this.idRayon,
       emplacement: this.emplacement.trim() || null,
       conserverAuFroid: this.conserverAuFroid,
+      // Vide : le code est retire. Les espaces de la douchette partent ici
+      // comme au serveur.
+      codeBarres: this.codeBarres.replace(/\s+/g, '') || null,
     }).subscribe({
       next: () => { this.enCours.set(false); this.ref.close(true); },
       error: (err) => {

@@ -1725,6 +1725,12 @@
       "FILTRE": "Rayon",
       "SANS": "Sans rayon"
     },
+    "CODE_BARRES": {
+      "INCONNU": "Le code {{code}} n'est attaché à aucun produit de la pharmacie.",
+      "CHOISIR": "Choisir le produit…",
+      "ASSOCIER": "Attacher ce code",
+      "CREER": "Créer un produit avec ce code"
+    },
     "RANGEMENT": {
       "BOUTON": "Ranger",
       "TITRE": "Ranger le produit",
@@ -1736,7 +1742,10 @@
       "FROID": "À conserver au froid (réfrigérateur)",
       "FROID_AIDE": "Signalé au comptoir, au moment de la vente.",
       "FROID_COURT": "Au froid",
-      "OK": "Rangement enregistré."
+      "OK": "Rangement enregistré.",
+      "CODE_BARRES": "Code-barres",
+      "CODE_BARRES_EXEMPLE": "Scannez la boîte, ou tapez le code",
+      "CODE_BARRES_AIDE": "Avec la douchette du comptoir : cliquez dans le champ, puis scannez la boîte. Laissez vide pour retirer le code."
     },
     "STOCKS": {
       "MVT": {
@@ -2120,7 +2129,11 @@
       "PHOTO_DE": "Photo de {{nom}}",
       "COMPARER_PHOTO": "Comparez cette photo avec la personne présente : une carte peut avoir été prêtée.",
       "PHOTO_COMPAREE": "J'ai comparé la photo : c'est bien la personne présente",
-      "ERR_PHOTO": "La photo de la carte n'a pas pu être chargée : le tiers payant ne peut pas être appliqué."
+      "ERR_PHOTO": "La photo de la carte n'a pas pu être chargée : le tiers payant ne peut pas être appliqué.",
+      "SCAN": "Scanner un produit",
+      "SCAN_AIDE": "Scannez la boîte avec la douchette",
+      "SCAN_INCONNU": "Code {{code}} inconnu : attachez-le à son produit dans le stock (bouton « Ranger »).",
+      "SCAN_AJOUTE": "{{produit}} ajouté au panier."
     },
     "TDB": {
       "TITLE": "Tableau de bord",

@@ -428,6 +428,46 @@ export class CaisseComponent implements OnInit, OnDestroy {
     this.lignes.update((l) => [...l, this.ligneVide()]);
   }
 
+  // ── Le scan a la douchette (2026-11-28) ─────────────────────────────
+  readonly codeScan = signal('');
+  readonly scanMessage = signal<{ texte: string; erreur: boolean } | null>(null);
+
+  /**
+   * Le code lu entre au panier : une unite de plus si le produit y est deja,
+   * sinon la premiere ligne vide, sinon une nouvelle ligne. Un code inconnu
+   * le dit, sans rien ajouter : on ne vend pas au hasard.
+   */
+  scannerProduit(): void {
+    const code = this.codeScan().replace(/\s+/g, '');
+    this.codeScan.set('');
+    if (!code) return;
+    const stock = this.stocks().find((s) => s.codeBarres === code);
+    if (!stock) {
+      this.scanMessage.set({ texte: this.i18n.t('PHARMACIEN.CAISSE.SCAN_INCONNU', { code }), erreur: true });
+      return;
+    }
+    this.ajouterAuPanier(stock.medicament.id);
+    this.scanMessage.set({ texte: this.i18n.t('PHARMACIEN.CAISSE.SCAN_AJOUTE', { produit: this.libelleProduit(stock) }), erreur: false });
+  }
+
+  private ajouterAuPanier(idMedicament: string): void {
+    const lignes = this.lignes();
+    const presente = lignes.find((l) => l.idMedicament() === idMedicament);
+    if (presente) {
+      presente.quantite.update((q) => (q ?? 0) + 1);
+      return;
+    }
+    const vide = lignes.find((l) => !l.idMedicament());
+    if (vide) {
+      vide.idMedicament.set(idMedicament);
+      vide.quantite.set(1);
+      return;
+    }
+    const ligne = this.ligneVide();
+    ligne.idMedicament.set(idMedicament);
+    this.lignes.set([...lignes, ligne]);
+  }
+
   retirerLigne(index: number) {
     this.lignes.update((l) => (l.length === 1 ? l : l.filter((_, i) => i !== index)));
   }
