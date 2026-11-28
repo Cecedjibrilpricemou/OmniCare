@@ -3190,6 +3190,27 @@ export interface DemandeAnalyseView {
   echantillons: EchantillonView[];
   /** Au moins un resultat critique non accuse par le prescripteur. */
   alerteCritiqueEnAttente: boolean;
+  /**
+   * Les laboratoires par lesquels la demande est passee, du plus ancien au
+   * plus recent (2026-11-28). Le patient voit le chemin, sans le motif ni
+   * l'auteur.
+   */
+  redirections?: RedirectionDemandeView[];
+}
+
+/** Un renvoi de la demande d'un laboratoire a un autre. */
+export interface RedirectionDemandeView {
+  le: HorodatageApi;
+  depuis: { id: string; nom: string };
+  vers: { id: string; nom: string };
+  motif: string | null;
+  par: PersonneRefView | null;
+}
+
+/** POST /laboratoire/demandes/:id/redirection. */
+export interface RedirigerDemandeDto {
+  idLaboratoire: string;
+  motif: string;
 }
 
 export interface RendezVousEpisodeView {

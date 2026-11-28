@@ -3895,6 +3895,18 @@
       "TRANSMISE_LE": "transmise le",
       "CRITIQUE_EN_ATTENTE": "Critique à accuser"
     },
+    "REDIRECTION": {
+      "BOUTON": "Rediriger",
+      "TITRE": "Rediriger la demande {{numero}}",
+      "AIDE": "La demande part vers un autre laboratoire de la plateforme, qui la reçoit comme neuve. Le prescripteur et le patient sont prévenus. Possible seulement avant le prélèvement.",
+      "MOTIF": "Motif",
+      "MOTIF_EXEMPLE": "Ex. : automate en panne, réactif épuisé, examen non réalisé ici",
+      "CONFIRMER": "Rediriger",
+      "CONFIRMER_VERS": "Rediriger vers {{nom}}",
+      "OK": "La demande {{numero}} a été envoyée à {{vers}}.",
+      "HISTORIQUE": "Parcours de la demande",
+      "LIGNE": "Redirigée de {{depuis}} vers {{vers}}"
+    },
     "DETAIL": {
       "BACK": "Retour à la file",
       "PRESCRIT_PAR": "Prescrite par",

@@ -7,6 +7,8 @@ import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api.model';
 import { environment } from '../../../environments/environment';
 import type {
+  ChoixLaboratoiresView,
+  RedirigerDemandeDto,
   ScanLaboratoireView,
   AlerteCritiqueView,
   DemandeAnalyseView,
@@ -67,6 +69,17 @@ export class LaboratoireService {
 
   getDemande(id: string): Observable<ApiResponse<DemandeAnalyseView>> {
     return this.api.get<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}`);
+  }
+
+  /** Les laboratoires vers lesquels renvoyer la demande (soi-meme exclu). */
+  choixRedirection(id: string, toutLePays = false): Observable<ApiResponse<ChoixLaboratoiresView>> {
+    return this.api.get<ApiResponse<ChoixLaboratoiresView>>(
+      `/laboratoire/demandes/${id}/laboratoires`, toutLePays ? { toutLePays: 'true' } : {});
+  }
+
+  /** Renvoyer la demande vers un autre laboratoire, avant le prelevement. */
+  redirigerDemande(id: string, dto: RedirigerDemandeDto): Observable<ApiResponse<DemandeAnalyseView>> {
+    return this.api.post<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}/redirection`, dto);
   }
 
   accuserReception(id: string): Observable<ApiResponse<DemandeAnalyseView>> {

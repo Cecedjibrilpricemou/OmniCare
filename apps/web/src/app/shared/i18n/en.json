@@ -3895,6 +3895,18 @@
       "TRANSMISE_LE": "sent on",
       "CRITIQUE_EN_ATTENTE": "Critical to acknowledge"
     },
+    "REDIRECTION": {
+      "BOUTON": "Redirect",
+      "TITRE": "Redirect request {{numero}}",
+      "AIDE": "The request goes to another laboratory on the platform, which receives it as new. The prescriber and the patient are notified. Only possible before the sample is taken.",
+      "MOTIF": "Reason",
+      "MOTIF_EXEMPLE": "E.g.: analyser out of order, reagent out of stock, test not done here",
+      "CONFIRMER": "Redirect",
+      "CONFIRMER_VERS": "Redirect to {{nom}}",
+      "OK": "Request {{numero}} was sent to {{vers}}.",
+      "HISTORIQUE": "Request history",
+      "LIGNE": "Redirected from {{depuis}} to {{vers}}"
+    },
     "DETAIL": {
       "BACK": "Back to the queue",
       "PRESCRIT_PAR": "Ordered by",

@@ -55,6 +55,11 @@
               <div class="bb-hop-sub">
                 <div class="bb-hop-sub__head"><span class="bb-hop-sub__num">{{ d.numero }}</span><span style="display:flex;gap:6px"><span [class]="urgenceClasse(d.urgence)">{{ 'HOPITAL.URGENCE.' + d.urgence | translate }}</span><span [class]="demandeClasse(d.statut)">{{ 'HOPITAL.DEMANDE_STATUT.' + d.statut | translate }}</span></span></div>
                 <p class="bb-hop-sub__line"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ 'PATIENT.PARCOURS.LABO' | translate }} : <strong>{{ d.laboratoire.nom }}</strong> · {{ d.laboratoire.prefecture }}</p>
+                <!-- Un laboratoire a renvoye la demande (2026-11-28) : le patient
+                     voit le changement, sans les raisons internes. -->
+                @for (r of d.redirections ?? []; track $index) {
+                  <p class="bb-hop-sub__line"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.LIGNE' | translate: { depuis: r.depuis.nom, vers: r.vers.nom } }} · {{ r.le | date:'dd/MM/yyyy' }}</p>
+                }
                 @if (resultatsDisponibles(d)) {
                   <!-- L'explication du médecin passe avant les chiffres : c'est
                        elle qui leur donne leur sens (addendum du 2026-09-28). -->

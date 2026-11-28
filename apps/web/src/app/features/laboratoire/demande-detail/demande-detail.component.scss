@@ -121,3 +121,24 @@
   0%, 92% { --labo-fade: 32px; }
   100%    { --labo-fade: 0px; }
 }
+
+// Le chemin de la demande d'un laboratoire a l'autre (2026-11-28).
+.labo-chemin {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bb-border-light);
+
+  &__liste { display: grid; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+
+  &__etape {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    color: var(--bb-text-primary);
+
+    i { color: var(--bb-info); font-size: 13px; }
+  }
+
+  &__quand { display: block; font-size: 12px; color: var(--bb-text-muted); }
+  &__motif { display: block; font-size: 13px; color: var(--bb-text-secondary); font-style: italic; }
+}

@@ -427,6 +427,7 @@ model Utilisateur {
   episodesOuverts           EpisodeSoins[]           @relation("EpisodeOuvertPar")
   episodesResponsable       EpisodeSoins[]           @relation("EpisodeResponsable")
   demandesPrescrites        DemandeAnalyse[]         @relation("Prescripteur")
+  redirectionsAnalyse       RedirectionDemandeAnalyse[] @relation("RedirectionAuteur")
   demandesValidees          DemandeAnalyse[]         @relation("Valideur")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   echantillonsPreleves      Echantillon[]            @relation("Preleveur")
@@ -914,6 +915,8 @@ model StructureSante {
   referencementsCible   Referencement[]       @relation("StructureCible")
   episodes              EpisodeSoins[]
   demandesAnalyseRecues DemandeAnalyse[]      @relation("Laboratoire")
+  redirectionsEnvoyees  RedirectionDemandeAnalyse[] @relation("RedirectionDepart")
+  redirectionsRecues    RedirectionDemandeAnalyse[] @relation("RedirectionArrivee")
   plateauTechnique      PlateauTechnique[]
   conseille             StructureConseillee[] @relation("StructureQuiConseille")
   conseilleePar         StructureConseillee[] @relation("StructureConseillee")
@@ -2807,6 +2810,9 @@ model DemandeAnalyse {
 
   lignes LigneDemandeAnalyse[]
 
+  /// Les laboratoires par lesquels la demande est passee (2026-11-28).
+  redirections RedirectionDemandeAnalyse[]
+
   @@index([idLaboratoire, statut, urgence, creeLe])
   @@index([idPatient, creeLe(sort: Desc)])
   @@index([idEpisode])
@@ -2816,6 +2822,33 @@ model DemandeAnalyse {
   /// Job de relance et d'escalade : les validees que personne n'a liberees.
   @@index([statut, diffuseePatientLe, valideeLe])
   @@map("demandes_analyse")
+}
+
+/// Un laboratoire renvoie une demande recue vers un autre (2026-11-28).
+///
+/// Avant le prelevement seulement, vers un laboratoire actif de la plateforme,
+/// avec un motif. La ligne reste : la fiche garde le chemin de la demande, et
+/// le prescripteur sait pourquoi elle a change de laboratoire.
+model RedirectionDemandeAnalyse {
+  id     String   @id @default(cuid())
+  motif  String
+  creeLe DateTime @default(now())
+
+  idDemande String
+  demande   DemandeAnalyse @relation(fields: [idDemande], references: [id], onDelete: Cascade)
+
+  idLaboratoireDepart String
+  laboratoireDepart   StructureSante @relation("RedirectionDepart", fields: [idLaboratoireDepart], references: [id], onDelete: Restrict)
+
+  idLaboratoireArrivee String
+  laboratoireArrivee   StructureSante @relation("RedirectionArrivee", fields: [idLaboratoireArrivee], references: [id], onDelete: Restrict)
+
+  /// Qui a redirige : la personne, pas seulement le laboratoire.
+  idAuteur String
+  auteur   Utilisateur @relation("RedirectionAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  @@index([idDemande, creeLe])
+  @@map("redirections_demande_analyse")
 }
 
 model LigneDemandeAnalyse {

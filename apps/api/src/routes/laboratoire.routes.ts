@@ -15,8 +15,10 @@ import {
   planifierPrelevementSchema,
   saisirResultatsSchema,
   validerResultatsSchema,
+  redirigerDemandeSchema,
+  choixRedirectionQuerySchema,
 } from '../validators/api.schemas';
-import type { DemandeAnalyseView, PlateauTechniqueView, ScanLaboratoireView, TableauDeBordLaboView } from '@baobaoheath/shared-types';
+import type { ChoixLaboratoiresView, DemandeAnalyseView, PlateauTechniqueView, ScanLaboratoireView, TableauDeBordLaboView } from '@baobaoheath/shared-types';
 
 const router = Router();
 
@@ -79,6 +81,19 @@ router.get('/demandes/:id', async (req: AuthRequest, res: Response) => {
 router.post('/demandes/:id/reception', async (req: AuthRequest, res: Response) => {
   const data = await labo.accuserReception(req.user!, req.params['id'] as string);
   res.json({ success: true, data });
+});
+
+// ── Renvoyer vers un autre laboratoire (2026-11-28) ───────────────────
+// Avant le prelevement, avec un motif, vers la plateforme seulement.
+router.get('/demandes/:id/laboratoires', validateQuery(choixRedirectionQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { toutLePays } = req.query as unknown as { toutLePays: boolean };
+  const data: ChoixLaboratoiresView = await labo.laboratoiresPourRedirection(req.user!, req.params['id'] as string, toutLePays);
+  res.json({ success: true, data });
+});
+
+router.post('/demandes/:id/redirection', validateBody(redirigerDemandeSchema), async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView = await labo.redirigerDemande(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Demande redirigee' });
 });
 
 // ── Prelevement (EF-04-02, EF-04-03) ──────────────────────────────────

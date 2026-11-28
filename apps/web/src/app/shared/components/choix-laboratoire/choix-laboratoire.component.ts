@@ -9,6 +9,8 @@
 // détail d'épisode de l'accueil. Les dupliquer aurait fait diverger la règle.
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import type { Observable } from 'rxjs';
+import type { ApiResponse } from '../../../core/models/api.model';
 import { MatIconModule } from '@angular/material/icon';
 import type {
   ChoixLaboratoiresView,
@@ -49,6 +51,12 @@ export class ChoixLaboratoireComponent {
 
   readonly choisi = output<ChoixLaboratoire | null>();
 
+  /**
+   * D'ou vient la liste. Par defaut, celle du prescripteur ; le laboratoire
+   * qui renvoie une demande (2026-11-28) donne la sienne, ou il ne figure pas.
+   */
+  readonly chargeur = input<((ids: string[], toutLePays: boolean) => Observable<ApiResponse<ChoixLaboratoiresView>>) | null>(null);
+
   readonly donnees = signal<ChoixLaboratoiresView | null>(null);
   readonly chargement = signal(false);
   readonly erreur = signal('');
@@ -79,7 +87,8 @@ export class ChoixLaboratoireComponent {
   private charger(ids: string[], toutLePays: boolean): void {
     this.chargement.set(true);
     this.erreur.set('');
-    this.hopital.choixLaboratoires(ids, toutLePays).subscribe({
+    const source = this.chargeur() ?? ((i: string[], p: boolean) => this.hopital.choixLaboratoires(i, p));
+    source(ids, toutLePays).subscribe({
       next: (r) => {
         this.chargement.set(false);
         this.donnees.set(r.data ?? null);
