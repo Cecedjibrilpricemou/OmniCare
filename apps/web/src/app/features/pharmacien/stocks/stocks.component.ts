@@ -40,6 +40,16 @@ type ColonneTri = 'produit' | 'quantite' | 'ventes' | 'etat' | 'prix' | 'perempt
  */
 export const COUVERTURE_MIN_JOURS = 15;
 
+/**
+ * Ce que la douchette a tape, s'il s'agit d'un code-barres : 6 a 14 chiffres
+ * (EAN-8, UPC, EAN-13, GTIN-14), espaces retires. Un nom de produit reste une
+ * recherche ordinaire.
+ */
+export function codeBarresDe(saisie: string): string | null {
+  const code = saisie.replace(/\s+/g, '');
+  return /^\d{6,14}$/.test(code) ? code : null;
+}
+
 /** L'ordre des categories dans la liste de choix : celui du catalogue. */
 const ORDRE_CATEGORIES: CategorieProduit[] = [
   'MEDICAMENT', 'LAIT_INFANTILE', 'COMPLEMENT_ALIMENTAIRE', 'COSMETIQUE', 'HYGIENE', 'PARAPHARMACIE', 'DISPOSITIF_MEDICAL', 'AUTRE',
@@ -108,6 +118,7 @@ export class PharmacienStocksComponent implements OnInit {
     prixUnitaireGnf: null as number | null,
     seuilAlerte: 10,
     unite: 'unite',
+    codeBarres: '',
   };
 
   // Formulaire réapprovisionnement
@@ -262,7 +273,7 @@ export class PharmacienStocksComponent implements OnInit {
   }
 
   /** Ranger un produit : rayon, endroit exact, froid. */
-  ouvrirRangement(s: StockPharmacieView): void {
+  ouvrirRangement(s: StockPharmacieView, codeScanne?: string): void {
     const data: RangementDialogData = {
       idStock: s.id,
       produit: s.medicament.libelle,
@@ -270,11 +281,17 @@ export class PharmacienStocksComponent implements OnInit {
       idRayon: s.rayon?.id ?? null,
       emplacement: s.emplacement ?? null,
       conserverAuFroid: !!s.conserverAuFroid,
+      codeBarres: codeScanne ?? s.codeBarres ?? null,
       rayons: this.rayons(),
     };
     this.dialog.open(RangementDialogComponent, { data, width: '480px', maxWidth: '96vw', autoFocus: false })
       .afterClosed().subscribe((ok) => {
-        if (ok) { this.successMsg.set(this.i18n.t('PHARMACIEN.RANGEMENT.OK')); this.loadStocks(); this.loadRayons(); }
+        if (ok) {
+          this.successMsg.set(this.i18n.t('PHARMACIEN.RANGEMENT.OK'));
+          if (codeScanne) this.stockAAssocier.set('');
+          this.loadStocks();
+          this.loadRayons();
+        }
       });
   }
 
@@ -282,6 +299,41 @@ export class PharmacienStocksComponent implements OnInit {
   ouvrirRayons(): void {
     this.dialog.open(RayonsDialogComponent, { data: { rayons: this.rayons() }, width: '640px', maxWidth: '96vw', autoFocus: false })
       .afterClosed().subscribe((modifie) => { if (modifie) { this.loadRayons(); this.loadStocks(); } });
+  }
+
+  // ── Le code-barres (2026-11-28) ─────────────────────────────────────
+  //
+  // La douchette tape le code dans la recherche, comme un clavier. Connu, il
+  // isole son produit ; inconnu, on propose de l'attacher a un produit du
+  // stock, ou de creer le produit avec.
+
+  /** Le produit choisi pour recevoir le code inconnu. */
+  readonly stockAAssocier = signal('');
+
+  /** Le code tape ou scanne, s'il ressemble a un code-barres et que personne ne le porte. */
+  readonly codeInconnu = computed<string | null>(() => {
+    const code = codeBarresDe(this.searchQuery() ?? '');
+    if (!code || this.isLoading()) return null;
+    return this.stocks().some((s) => s.codeBarres === code) ? null : code;
+  });
+
+  /** Les produits qui n'ont pas encore de code : ceux qu'on attache d'abord. */
+  readonly optionsAssociation = computed<OptionListe[]>(() => this.stocks()
+    .filter((s) => !s.codeBarres)
+    .map((s) => ({
+      valeur: s.id,
+      libelle: this.getMedicamentLabel(s),
+      recherche: [s.medicament.nomCommercial, s.rayon?.nom].filter(Boolean).join(' '),
+    })));
+
+  associerCode(code: string): void {
+    const stock = this.stocks().find((s) => s.id === this.stockAAssocier());
+    if (stock) this.ouvrirRangement(stock, code);
+  }
+
+  creerAvecCode(code: string): void {
+    this.ouvrirCreationProduit();
+    this.formProduit.codeBarres = code;
   }
 
   /** « Rayon 3 · Laits 1er âge » : ce que le comptoir lit pour trouver le produit. */
@@ -389,6 +441,7 @@ export class PharmacienStocksComponent implements OnInit {
    */
   private readonly stocksRecherches = computed<StockPharmacieView[]>(() => {
     const q = normaliser(this.searchQuery() ?? '');
+    const code = codeBarresDe(this.searchQuery() ?? '');
     const categorie = this.categorieFiltre();
     const forme = normaliser(this.formeFiltre());
     const rayon = this.rayonFiltre();
@@ -399,6 +452,8 @@ export class PharmacienStocksComponent implements OnInit {
       if (rayon === 'SANS' && s.rayon) return false;
       if (rayon && rayon !== 'SANS' && s.rayon?.id !== rayon) return false;
       if (!q) return true;
+      // Le code scanne designe sa ligne, et elle seule.
+      if (code) return s.codeBarres === code;
       // Le rayon et l'emplacement se cherchent aussi : « frigo », « laits ».
       return [m.libelle, m.dci, m.nomCommercial, m.classeTherapeutique, s.rayon?.nom, s.emplacement]
         .some((t) => !!t && normaliser(t).includes(q));
@@ -501,7 +556,7 @@ export class PharmacienStocksComponent implements OnInit {
   ouvrirCreationProduit(): void {
     this.produitEnEdition.set(null);
     this.formProduit = {
-      libelle: '', categorie: 'PARAPHARMACIE', prixUnitaireGnf: null, seuilAlerte: 10, unite: 'unite',
+      libelle: '', categorie: 'PARAPHARMACIE', prixUnitaireGnf: null, seuilAlerte: 10, unite: 'unite', codeBarres: '',
     };
     this.showProduitForm.set(true);
     this.showCatalogueLocal.set(true);
@@ -517,6 +572,7 @@ export class PharmacienStocksComponent implements OnInit {
       prixUnitaireGnf: produit.prixUnitaireGnf,
       seuilAlerte: stock?.seuilAlerte ?? 10,
       unite: stock?.unite ?? 'unite',
+      codeBarres: '',
     };
     this.showProduitForm.set(true);
     this.showCatalogueLocal.set(true);
@@ -545,9 +601,10 @@ export class PharmacienStocksComponent implements OnInit {
       unite: this.formProduit.unite.trim(),
     };
     const id = this.produitEnEdition();
+    const code = this.formProduit.codeBarres.replace(/\s+/g, '');
     const requete = id
       ? this.pharmacienService.modifierProduitOfficine(id, dto)
-      : this.pharmacienService.creerProduitOfficine(dto);
+      : this.pharmacienService.creerProduitOfficine(code ? { ...dto, codeBarres: code } : dto);
     requete.subscribe({
       next: () => {
         this.isSaving.set(false);

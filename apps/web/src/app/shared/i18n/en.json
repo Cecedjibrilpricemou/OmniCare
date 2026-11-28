@@ -2643,6 +2643,12 @@
       "FILTRE": "Aisle",
       "SANS": "No aisle"
     },
+    "CODE_BARRES": {
+      "INCONNU": "The code {{code}} is not attached to any product of the pharmacy.",
+      "CHOISIR": "Choose the product…",
+      "ASSOCIER": "Attach this code",
+      "CREER": "Create a product with this code"
+    },
     "RANGEMENT": {
       "BOUTON": "Store",
       "TITRE": "Store the product",
@@ -2654,7 +2660,10 @@
       "FROID": "Keep cold (refrigerator)",
       "FROID_AIDE": "Shown at the counter, when selling.",
       "FROID_COURT": "Keep cold",
-      "OK": "Storage saved."
+      "OK": "Storage saved.",
+      "CODE_BARRES": "Barcode",
+      "CODE_BARRES_EXEMPLE": "Scan the box, or type the code",
+      "CODE_BARRES_AIDE": "With the counter scanner: click in the field, then scan the box. Leave empty to remove the code."
     },
     "STOCKS": {
       "MVT": {
@@ -3038,7 +3047,11 @@
       "PHOTO_DE": "Photo of {{nom}}",
       "COMPARER_PHOTO": "Compare this photo with the person in front of you: a card may have been lent.",
       "PHOTO_COMPAREE": "I compared the photo: it is the person in front of me",
-      "ERR_PHOTO": "The card photo could not be loaded: direct billing cannot be applied."
+      "ERR_PHOTO": "The card photo could not be loaded: direct billing cannot be applied.",
+      "SCAN": "Scan a product",
+      "SCAN_AIDE": "Scan the box with the scanner",
+      "SCAN_INCONNU": "Unknown code {{code}}: attach it to its product in the stock (\"Store\" button).",
+      "SCAN_AJOUTE": "{{produit}} added to the basket."
     },
     "TDB": {
       "TITLE": "Dashboard",

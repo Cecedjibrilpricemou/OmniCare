@@ -251,12 +251,23 @@ const categorieProduitOfficineSchema = z.nativeEnum(CategorieProduit).refine(
   'Une officine ne peut creer localement que des produits non medicamenteux',
 );
 
+/**
+ * Le code-barres d'une boite, lu a la douchette (2026-11-28). La douchette
+ * tape comme un clavier, et certaines ajoutent un espace ou un retour : on
+ * les retire. EAN-13, EAN-8, UPC, Code 128 : chiffres, lettres et quelques
+ * signes, jamais plus de 40 caracteres.
+ */
+export const codeBarresSchema = z.string()
+  .transform((v) => v.replace(/\s+/g, ''))
+  .pipe(z.string().regex(/^[0-9A-Za-z.\-\/+]{4,40}$/, 'Code-barres invalide : 4 a 40 chiffres ou lettres'));
+
 export const creerProduitOfficineSchema = z.object({
   libelle: z.string().trim().min(2).max(160),
   categorie: categorieProduitOfficineSchema,
   prixUnitaireGnf: positiveInt.max(2_000_000_000),
   seuilAlerte: z.coerce.number().int().min(0).max(100000).default(10),
   unite: z.string().trim().min(1).max(40).default('unite'),
+  codeBarres: codeBarresSchema.optional(),
 }).strict();
 
 export const modifierProduitOfficineSchema = z.object({
@@ -634,6 +645,8 @@ export const rangementStockSchema = z.object({
   idRayon: id.nullable().optional(),
   emplacement: z.string().trim().max(80).nullable().optional(),
   conserverAuFroid: z.boolean().optional(),
+  /** `null` retire le code ; absent, il reste tel quel. */
+  codeBarres: codeBarresSchema.nullable().optional(),
 }).strict();
 
 export const ajusterLotStockSchema = z.object({

@@ -138,3 +138,38 @@ describe('ranger un produit', () => {
     expect(prisma.stock.update.mock.calls[1][0].data).toEqual({ conserverAuFroid: true });
   });
 });
+
+describe('le code-barres de la boite (2026-11-28)', () => {
+  beforeEach(() => {
+    prisma.stock.update.mockImplementation(({ data }) => Promise.resolve({ id: 's1', ...data }));
+  });
+
+  it('s enregistre sur la ligne de stock quand il est libre dans l officine', async () => {
+    prisma.stock.findFirst
+      .mockResolvedValueOnce({ id: 's1', medicament: { categorie: 'MEDICAMENT' } })
+      .mockResolvedValueOnce(null);
+    await rangerProduit('pharma-1', 's1', { codeBarres: '3400930000017' });
+    // Le doublon se cherche dans la meme officine, en excluant la ligne elle-meme.
+    expect(prisma.stock.findFirst.mock.calls[1][0].where).toEqual({
+      idStructure: 'officine-A', codeBarres: '3400930000017', NOT: { id: 's1' },
+    });
+    expect(prisma.stock.update.mock.calls[0][0].data).toEqual({ codeBarres: '3400930000017' });
+  });
+
+  it('est refuse quand un autre produit de l officine le porte, et le message le nomme', async () => {
+    prisma.stock.findFirst
+      .mockResolvedValueOnce({ id: 's1', medicament: { categorie: 'MEDICAMENT' } })
+      .mockResolvedValueOnce({ medicament: { libelle: 'Doliprane 500 mg' } });
+    const erreur = rangerProduit('pharma-1', 's1', { codeBarres: '3400930000017' });
+    await expect(erreur).rejects.toBeInstanceOf(ConflictError);
+    await expect(erreur).rejects.toThrow('Doliprane 500 mg');
+    expect(prisma.stock.update).not.toHaveBeenCalled();
+  });
+
+  it('se retire avec null, sans chercher de doublon', async () => {
+    prisma.stock.findFirst.mockResolvedValueOnce({ id: 's1', medicament: { categorie: 'MEDICAMENT' } });
+    await rangerProduit('pharma-1', 's1', { codeBarres: null });
+    expect(prisma.stock.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.stock.update.mock.calls[0][0].data).toEqual({ codeBarres: null });
+  });
+});

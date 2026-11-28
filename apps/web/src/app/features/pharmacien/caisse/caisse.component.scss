@@ -31,6 +31,18 @@
     border: 1px solid var(--bb-border); border-radius: var(--bb-radius);
     color: var(--bb-text-secondary); font-size: 13.5px;
   }
+
+  // Le scan a la douchette (2026-11-28), au-dessus des lignes du panier.
+  &__scan {
+    display: grid; gap: 4px; max-width: 420px; margin: 0 0 14px;
+
+    .bb-caisse__label-mini { display: inline-flex; align-items: center; gap: 6px; }
+  }
+  &__scan-message {
+    margin: 2px 0 0; font-size: 13px; color: var(--bb-success);
+
+    &--erreur { color: var(--bb-danger); }
+  }
   &__session-chiffres, &__session-form {
     display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px;
     color: var(--bb-text-secondary); font-size: 13.5px;

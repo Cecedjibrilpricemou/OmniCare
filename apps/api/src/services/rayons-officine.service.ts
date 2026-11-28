@@ -14,6 +14,7 @@ import type { CategorieProduit } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { ConflictError, NotFoundError, ValidationError } from '../utils/app-error';
 import { getPharmacienAvecStructure } from './pharmacien.service';
+import { verifierCodeBarresLibre } from './code-barres-stock.service';
 import type { RangementStockDto, RayonOfficineView } from '@baobaoheath/shared-types';
 
 /**
@@ -145,6 +146,7 @@ export async function rangerProduit(pharmacienId: string, idStock: string, dto: 
     }
   }
   const emplacement = dto.emplacement === undefined ? undefined : (dto.emplacement?.replace(/\s+/g, ' ').trim() || null);
+  if (dto.codeBarres) await verifierCodeBarresLibre(idStructure, dto.codeBarres, stock.id);
 
   return prisma.stock.update({
     where: { id: stock.id },
@@ -152,7 +154,11 @@ export async function rangerProduit(pharmacienId: string, idStock: string, dto: 
       ...(dto.idRayon !== undefined ? { idRayon: dto.idRayon } : {}),
       ...(emplacement !== undefined ? { emplacement } : {}),
       ...(dto.conserverAuFroid !== undefined ? { conserverAuFroid: dto.conserverAuFroid } : {}),
+      ...(dto.codeBarres !== undefined ? { codeBarres: dto.codeBarres } : {}),
     },
-    select: { id: true, idRayon: true, emplacement: true, conserverAuFroid: true, rayon: { select: { id: true, nom: true } } },
+    select: {
+      id: true, idRayon: true, emplacement: true, conserverAuFroid: true, codeBarres: true,
+      rayon: { select: { id: true, nom: true } },
+    },
   });
 }

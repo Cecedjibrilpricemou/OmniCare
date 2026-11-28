@@ -23,6 +23,8 @@ export interface PharmacieStock {
   rayon?: { id: string; nom: string } | null;
   emplacement?: string | null;
   conserverAuFroid?: boolean;
+  /** Le code-barres de la boite (2026-11-28) : le scan a la caisse le cherche. */
+  codeBarres?: string | null;
 }
 
 export interface LigneOrdonnance {

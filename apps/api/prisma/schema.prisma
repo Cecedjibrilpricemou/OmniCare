@@ -2043,6 +2043,12 @@ model Stock {
   emplacement      String?
   conserverAuFroid Boolean        @default(false)
 
+  /// Le code-barres de la boite, lu a la douchette (2026-11-28). Il est porte
+  /// par la ligne de stock et non par le produit : le catalogue national est
+  /// partage, et le scan d'une officine ne doit pas changer ce que voient les
+  /// autres. Unique dans une officine : un scan designe un seul produit.
+  codeBarres String?
+
   /// Le detail par lot (addendum du 2026-09-28, point 1.3). `datePeremption`
   /// etait porte sur le stock jusqu'au 2026-09-30 : une seule date par produit
   /// et par officine, alors qu'un approvisionnement apporte des lots aux
@@ -2053,6 +2059,7 @@ model Stock {
 
   @@unique([idAsc, idMedicament])
   @@unique([idStructure, idMedicament])
+  @@unique([idStructure, codeBarres])
   @@index([idRayon])
   @@map("stocks")
 }

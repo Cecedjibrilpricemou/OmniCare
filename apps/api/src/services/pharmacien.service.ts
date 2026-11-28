@@ -8,6 +8,7 @@ import { notifierSansBloquer } from './notification.service';
 import { hashPassword } from '../utils/password.utils';
 import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { verifierCodeBarresLibre } from './code-barres-stock.service';
 import { estStructureOfficinale, filtreStructuresOfficinales } from '../utils/officine.util';
 import { empreinteCatalogue } from '../utils/catalogue';
 import { etatOuverture, horairesDepuisLaBase, joursInvalides } from '../utils/horaires';
@@ -961,6 +962,8 @@ export async function creerProduitOfficine(
   if (pharmacien.pharmacienProfile?.roleOfficine !== 'TITULAIRE') {
     throw new ForbiddenError('Seul le titulaire peut gerer les produits de son officine');
   }
+  // Cree en scannant la boite (2026-11-28) : le code doit etre libre.
+  if (dto.codeBarres) await verifierCodeBarresLibre(pharmacien.idStructure!, dto.codeBarres);
   const produit = await prisma.$transaction(async (tx) => {
     const cree = await tx.medicament.create({
       data: {
@@ -984,6 +987,7 @@ export async function creerProduitOfficine(
         seuilAlerte: dto.seuilAlerte ?? 10,
         unite: dto.unite?.trim() || 'unite',
         margeGnf: 0,
+        codeBarres: dto.codeBarres ?? null,
       },
     });
     return cree;
