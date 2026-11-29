@@ -1661,6 +1661,8 @@ export const filtreComptesSchema = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   role: z.nativeEnum(Role).optional(),
   actifs: booleenDeRequete,
+  /** Vrai : l'historique des comptes supprimes. Sinon, ils sont exclus. */
+  supprimes: booleenDeRequete,
   page: positiveInt.optional(),
   limit: positiveInt.max(100).optional(),
 }).strict();

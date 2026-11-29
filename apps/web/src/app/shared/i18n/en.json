@@ -1738,6 +1738,11 @@
       "ERR_EXPORT": "Error while exporting."
     },
     "STRUCTURES": {
+      "ONGLETS_ARIA": "Facilities in service or deletion history",
+      "ONGLET_LISTE": "Facilities",
+      "ONGLET_HISTORIQUE": "History",
+      "HISTORIQUE_VIDE": "No deleted facility.",
+      "SUPPRIMEE_PAR": "Deleted on {{date}} by {{qui}}",
       "SUPPRIMER_BTN": "Delete permanently",
       "SUPPRIMEE_BADGE": "Deleted",
       "SUPPR_TITLE": "Permanently delete {{nom}}?",
@@ -2323,6 +2328,9 @@
     "NAV_ENVOIS": "SMS and e-mail delivery",
     "NAV_RAPPROCHEMENT": "Payment reconciliation",
     "COMPTES": {
+      "ONGLETS_ARIA": "Accounts in service or deletion history",
+      "ONGLET_LISTE": "Accounts",
+      "ONGLET_HISTORIQUE": "History",
       "SUPPRIMER": "Delete",
       "SUPPRIME": "Deleted",
       "SUPPR_TITLE": "Permanently delete the account of {{nom}}?",

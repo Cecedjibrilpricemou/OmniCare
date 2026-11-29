@@ -82,8 +82,21 @@ describe('structures : supprimer', () => {
     }
   });
 
+  it('une structure supprimee quitte la liste pour l onglet Historique', () => {
+    const { c, rendre } = monter();
+    expect(rendre().querySelector('[data-id="s-2"]')).toBeNull();
+    expect(rendre().querySelector('[data-id="s-1"]')).not.toBeNull();
+    expect(rendre().querySelector('[data-onglet="historique"]')!.textContent).toContain('(1)');
+
+    c.onglet.set('historique');
+    const el = rendre();
+    expect(el.querySelector('[data-id="s-1"]')).toBeNull();
+    expect(el.querySelector('[data-id="s-2"] .bb-struct__suppression')!.textContent).toContain('Structure de test');
+  });
+
   it('une structure supprimee le dit, et ne se reactive ni ne se supprime plus', () => {
     const { c, rendre } = monter();
+    c.onglet.set('historique');
     const ligne = rendre().querySelector('[data-id="s-2"]')!;
     expect(ligne.querySelector('.bb-struct__badge-supprimee')).not.toBeNull();
     c.menuOuvert.set('s-2');

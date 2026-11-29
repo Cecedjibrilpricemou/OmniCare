@@ -235,3 +235,18 @@
 
   @media (max-width: 520px) { grid-template-columns: 1fr; }
 }
+
+// La liste de travail, ou l'historique des comptes supprimes.
+.comptes-onglets {
+  display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px;
+  border-radius: var(--bb-radius-pill); background: var(--bb-surface-1); border: 1px solid var(--bb-border-light);
+
+  &__btn {
+    min-height: 36px; padding: 0 14px; border: none; border-radius: var(--bb-radius-pill); cursor: pointer;
+    background: none; color: var(--bb-text-secondary); font-size: 13px; font-weight: 700;
+    i { font-size: 12px; margin-right: 2px; }
+    &:hover { color: var(--bb-text-primary); }
+    &--actif { background: var(--bb-surface-card); color: var(--bb-text-primary); box-shadow: var(--bb-shadow-xs); }
+    &:focus-visible { outline: var(--bb-focus-ring); outline-offset: 2px; }
+  }
+}

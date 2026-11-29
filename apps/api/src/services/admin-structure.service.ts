@@ -464,6 +464,8 @@ export async function getStructuresPubliques() {
 export async function getStructures() {
     return prisma.structureSante.findMany({
         orderBy: { creeLe: 'desc' },
+        // L'historique des suppressions dit qui a supprime.
+        include: { supprimeePar: { select: { prenom: true, nom: true } } },
     });
 }
 

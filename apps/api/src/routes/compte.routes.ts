@@ -87,7 +87,7 @@ router.use(requireRole('ADMIN_NATIONAL', 'SUPER_ADMIN'));
 
 /** La liste des comptes, pour trouver celui qu'on cherche. */
 router.get('/', validateQuery(filtreComptesSchema), async (req: AuthRequest, res: Response) => {
-  const q = req.query as { q?: string; role?: Role; actifs?: boolean; page?: number; limit?: number };
+  const q = req.query as { q?: string; role?: Role; actifs?: boolean; supprimes?: boolean; page?: number; limit?: number };
   const data = await comptes.rechercher(q);
   res.json({ success: true, data });
 });

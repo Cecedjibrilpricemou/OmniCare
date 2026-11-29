@@ -66,6 +66,8 @@ export class ComptesComponent implements OnInit {
   q = signal('');
   role = signal<Role | ''>('');
   etat = signal<'tous' | 'actifs' | 'fermes'>('tous');
+  /** La liste de travail, ou l'historique des comptes supprimes (2026-11-29). */
+  onglet = signal<'comptes' | 'historique'>('comptes');
 
   // ── L'etat ─────────────────────────────────────────────────────────
   comptes = signal<CompteView[]>([]);
@@ -108,7 +110,9 @@ export class ComptesComponent implements OnInit {
     this.admin.rechercherComptes({
       q: this.q().trim() || undefined,
       role: (this.role() || undefined) as Role | undefined,
-      actifs: this.etat() === 'tous' ? undefined : this.etat() === 'actifs',
+      // L'etat n'a pas de sens dans l'historique : tous y sont fermes.
+      actifs: this.onglet() === 'historique' || this.etat() === 'tous' ? undefined : this.etat() === 'actifs',
+      supprimes: this.onglet() === 'historique' ? true : undefined,
       limit: 50,
     }).subscribe({
       next: (res) => {
@@ -121,6 +125,12 @@ export class ComptesComponent implements OnInit {
         this.erreur.set(this.messageDe(err, 'ADMIN.COMPTES.ERR_RECHERCHE'));
       },
     });
+  }
+
+  changerOnglet(o: 'comptes' | 'historique') {
+    if (this.onglet() === o) return;
+    this.onglet.set(o);
+    this.rechercher();
   }
 
   /** Ouvre la boite : on ne suspend pas d'un seul clic. */
