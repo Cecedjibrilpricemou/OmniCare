@@ -114,6 +114,46 @@
     </mat-toolbar>
 
     <main class="bb-shell__page">
+      @if (estLaborantin()) {
+        @if (!offlineQueue.isOnline()) {
+          <div class="bb-banner bb-banner--offline" role="status" aria-live="polite">
+            <mat-icon fontSet="pi" fontIcon="pi-exclamation-circle" aria-hidden="true"></mat-icon>
+            <div class="bb-banner__text">
+              <span class="bb-banner__title">{{ 'LABO.HORS_LIGNE.BANDEAU' | translate }}</span>
+              @if (offlineQueue.nbEnAttente() > 0) {
+                <span class="bb-banner__sub">{{ 'LABO.HORS_LIGNE.EN_ATTENTE' | translate: { n: offlineQueue.nbEnAttente() } }}</span>
+              }
+            </div>
+          </div>
+        } @else if (offlineQueue.nbEnAttente() > 0) {
+          <div class="bb-banner bb-banner--online" role="status" aria-live="polite">
+            <mat-icon fontSet="pi" fontIcon="pi-cloud-upload" aria-hidden="true"></mat-icon>
+            <div class="bb-banner__text">
+              <span class="bb-banner__title">{{ 'LABO.HORS_LIGNE.EN_ATTENTE' | translate: { n: offlineQueue.nbEnAttente() } }}</span>
+            </div>
+            <button matButton type="button" class="bb-banner__action" (click)="envoyerMaintenant()" [disabled]="offlineQueue.isSyncing()">
+              {{ 'LABO.HORS_LIGNE.ENVOYER' | translate }}
+            </button>
+          </div>
+        }
+        <!-- Une saisie refusee au retour du reseau : la demande a ete validee ou
+             annulee entre-temps. Le motif est montre ; rien n'est ecrase. -->
+        @for (m of offlineQueue.rejetees(); track m.clientMutationId) {
+          <div class="bb-banner bb-banner--offline labo-rejet" role="alert">
+            <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+            <div class="bb-banner__text">
+              <span class="bb-banner__title">{{ 'LABO.HORS_LIGNE.REJETEE' | translate: { libelle: m.libelle } }}</span>
+              <span class="bb-banner__sub">{{ m.erreur }}</span>
+            </div>
+            <button matButton type="button" class="bb-banner__action" (click)="offlineQueue.retirer(m.clientMutationId)">
+              {{ 'LABO.HORS_LIGNE.RETIRER' | translate }}
+            </button>
+          </div>
+        }
+        @if (offlineQueue.nbAutresComptes() > 0) {
+          <p class="form-hint labo-autres-comptes">{{ 'LABO.HORS_LIGNE.AUTRES_COMPTES' | translate: { n: offlineQueue.nbAutresComptes() } }}</p>
+        }
+      }
       <router-outlet></router-outlet>
     </main>
   </mat-sidenav-content>

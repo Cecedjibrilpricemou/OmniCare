@@ -342,6 +342,42 @@ describe('OfflineQueueService', () => {
     });
   });
 
+  // ── poste partage (2026-11-28) ────────────────────────────────────
+  // Un poste de laboratoire sert a plusieurs laborantins. La saisie de l'un
+  // ne doit jamais partir sous la session d'un autre : elle serait signee
+  // du mauvais nom.
+  describe('poste partage', () => {
+    const connecter = (id: string) => localStorage.setItem('currentUser', JSON.stringify({ id }));
+
+    it('une saisie retient son auteur, et ne part que de sa session', async () => {
+      connecter('labo-A');
+      const service = creerService();
+      const m = service.enqueue(CONSULTATION);
+      expect(m.proprietaire).toBe('labo-A');
+
+      connecter('labo-B');
+      await service.synchroniser();
+      expect(sync.nbPush).toBe(0);
+      expect(service.nbEnAttente()).toBe(0);
+      expect(service.nbAutresComptes()).toBe(1);
+
+      connecter('labo-A');
+      sync.reponsePush = { success: true, data: [resultat(m.clientMutationId, 'TRAITE')], meta: { accepted: 1, processed: 1, rejected: 0 } };
+      await service.synchroniser();
+      expect(sync.nbPush).toBe(1);
+      expect(service.file()).toEqual([]);
+    });
+
+    it('une saisie anterieure, sans auteur, part comme avant', async () => {
+      localStorage.setItem(CLE_FILE, JSON.stringify([{ ...CONSULTATION, clientMutationId: 'ancienne', queuedAt: new Date().toISOString(), statut: 'pending' }]));
+      connecter('labo-B');
+      const service = creerService();
+      sync.reponsePush = { success: true, data: [resultat('ancienne', 'TRAITE')], meta: { accepted: 1, processed: 1, rejected: 0 } };
+      await service.synchroniser();
+      expect(sync.nbPush).toBe(1);
+    });
+  });
+
   // ── reprise apres redemarrage ─────────────────────────────────────
   it('recharge une file persistee au demarrage suivant', () => {
     const premier = creerService();

@@ -25,6 +25,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
 import { BrandComponent } from '../brand/brand.component';
 import { DirecteurService, type StructureDuDirecteur } from '../../../core/services/directeur.service';
 import { rubriquesDirecteur, type RubriqueNav } from '../../../core/navigation/menu-directeur';
+import { OfflineQueueService } from '../../../core/services/offline-queue.service';
 
 @Component({
   selector: 'app-labo-layout',
@@ -67,9 +68,21 @@ export class LaboLayoutComponent {
   readonly entrees = computed(() => this.rubriques().flatMap((r) => r.items));
   readonly racineFil = computed(() => (this.estDirecteur() ? 'ADMIN_STRUCTURE.ROLE' : 'LABO.ROLE'));
 
+  // ── Les saisies faites sans reseau (EF-04-11, 2026-11-28) ──────────
+  // Le laborantin seul : le directeur ne saisit pas de resultats, et la
+  // synchronisation ne lui est pas ouverte.
+  readonly offlineQueue = inject(OfflineQueueService);
+  readonly estLaborantin = computed(() => this.currentUser()?.role === 'TECHNICIEN_LABO');
+
   constructor(iconRegistry: MatIconRegistry) {
     iconRegistry.registerFontClassAlias('pi', 'pi');
     if (this.estDirecteur()) this.directeur.structure().subscribe((s) => this.structure.set(s));
+    // Arme l'envoi automatique, et l'envoi au retour du reseau.
+    if (this.estLaborantin()) this.offlineQueue.chargerConfig();
+  }
+
+  envoyerMaintenant(): void {
+    void this.offlineQueue.synchroniser();
   }
 
   /**

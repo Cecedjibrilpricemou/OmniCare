@@ -3907,6 +3907,18 @@
       "HISTORIQUE": "Request history",
       "LIGNE": "Redirected from {{depuis}} to {{vers}}"
     },
+    "HORS_LIGNE": {
+      "TITRE": "No network",
+      "LIBELLE": "Results for request {{numero}}",
+      "GARDEE": "The entry is kept on this computer. It will be sent automatically when the connection is back.",
+      "FICHE_EN_ATTENTE": "An entry for this request is waiting for the network to be sent.",
+      "BANDEAU": "No network: you can keep entering results on an open record. Validation, sampling and redirection will wait for the connection.",
+      "EN_ATTENTE": "{{n}} entry(ies) waiting to be sent",
+      "ENVOYER": "Send now",
+      "REJETEE": "{{libelle}}: entry refused when the network came back",
+      "RETIRER": "Understood, remove",
+      "AUTRES_COMPTES": "{{n}} entry(ies) from another technician are waiting on this computer: they will be sent when they sign in here again."
+    },
     "DETAIL": {
       "BACK": "Back to the queue",
       "PRESCRIT_PAR": "Ordered by",

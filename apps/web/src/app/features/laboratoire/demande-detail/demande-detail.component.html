@@ -193,6 +193,12 @@
     @if (d.statut === 'TRANSMISE' || d.statut === 'RECUE') {
       <p class="form-hint" style="margin:0 0 10px">{{ 'LABO.DETAIL.SAISIE_APRES_PRELEVEMENT' | translate }}</p>
     }
+    @if (saisieEnAttente()) {
+      <div class="bb-banner bb-banner--offline" role="status" style="margin-bottom:10px">
+        <i class="pi pi-cloud-upload" aria-hidden="true"></i>
+        <div class="bb-banner__text"><span class="bb-banner__title">{{ 'LABO.HORS_LIGNE.FICHE_EN_ATTENTE' | translate }}</span></div>
+      </div>
+    }
     <div class="labo-resultats" [class.labo-resultats--edition]="peutSaisir()">
       <div class="labo-resultats__head">
         <span>{{ 'LABO.DETAIL.COL_EXAMEN' | translate }}</span><span>{{ 'LABO.DETAIL.COL_VALEUR' | translate }}</span><span>{{ 'LABO.DETAIL.COL_UNITE' | translate }}</span><span>{{ 'LABO.DETAIL.COL_REF' | translate }}</span><span>{{ 'LABO.DETAIL.COL_LECTURE' | translate }}</span><span>{{ 'LABO.DETAIL.COL_COMMENTAIRE' | translate }}</span>

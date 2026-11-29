@@ -22,6 +22,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/compo
 import { dateLocaleParDefaut, statutDemandeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
 import { ETAPES_DEMANDE, apercuInterpretation, indexEtape, interpretationClasse, referenceLisible } from '../../../shared/utils/laboratoire.utils';
 import { RACINE_LABO } from '../../../core/navigation/racines';
+import { OfflineQueueService } from '../../../core/services/offline-queue.service';
 import { RedirectionDialogComponent, RedirectionDialogData, RedirectionFaite } from './redirection-dialog.component';
 
 type Panneau = 'aucun' | 'planifier' | 'prelever' | 'valider';
@@ -45,6 +46,8 @@ export class LaboDemandeDetailComponent implements OnInit {
   private toastr = inject(ToastrService);
   private i18n   = inject(I18nService);
   private dialog = inject(MatDialog);
+  /** La saisie des resultats tient une coupure de reseau (EF-04-11). */
+  private offlineQueue = inject(OfflineQueueService);
 
   readonly demandeClasse = statutDemandeClasse;
   readonly urgenceClasse = urgenceClasse;
@@ -189,6 +192,13 @@ export class LaboDemandeDetailComponent implements OnInit {
     return apercuInterpretation(this.saisies()[l.id]?.valeur ?? '', l.examen);
   }
 
+  // ── Saisie hors connexion (EF-04-11, 2026-11-28) ──────────────────
+  /** Une saisie de cette demande attend le retour du reseau. */
+  readonly saisieEnAttente = computed(() => {
+    const id = this.demande()?.id;
+    return !!id && this.offlineQueue.enAttente().some((m) => m.entityType === 'ResultatAnalyse' && m.entityId === id);
+  });
+
   enregistrerResultats() {
     const d = this.demande(); if (!d || this.isSaving()) return;
     const resultats = d.lignes
@@ -197,9 +207,33 @@ export class LaboDemandeDetailComponent implements OnInit {
       .map(({ l, s }) => ({ idLigne: l.id, valeur: s.valeur.trim(), commentaire: s.commentaire.trim() || undefined, idEchantillon: s.idEchantillon || undefined }));
     if (resultats.length === 0) return;
     this.isSaving.set(true);
-    this.labo.saisirResultats(d.id, { resultats }).subscribe({
-      next: (r) => { this.isSaving.set(false); this.appliquer(r.data ?? d); this.succes('LABO.DETAIL.SAISIE_OK', { n: resultats.length }); },
-      error: (err) => { this.isSaving.set(false); this.erreur(err); },
+    // Sans reseau, la saisie est gardee sur ce poste et partira au retour de
+    // la connexion ; le serveur la rejouera avec les memes controles.
+    this.offlineQueue.executeOrQueue(this.labo.saisirResultats(d.id, { resultats }), {
+      entityType: 'ResultatAnalyse',
+      operation: 'UPDATE',
+      entityId: d.id,
+      payload: { resultats },
+      libelle: this.i18n.t('LABO.HORS_LIGNE.LIBELLE', { numero: d.numero }),
+    }).subscribe({
+      next: (r) => {
+        this.isSaving.set(false);
+        if (r.synchronise) {
+          this.appliquer(r.data?.data ?? d);
+          this.succes('LABO.DETAIL.SAISIE_OK', { n: resultats.length });
+        } else {
+          // Les valeurs restent a l'ecran : le laborantin voit ce qu'il a saisi.
+          this.toastr.info(this.i18n.t('LABO.HORS_LIGNE.GARDEE'), this.i18n.t('LABO.HORS_LIGNE.TITRE'));
+        }
+      },
+      error: (err) => {
+        this.isSaving.set(false);
+        if (err instanceof Error && err.name === 'ModeHorsLigneDesactiveError') {
+          this.toastr.error(err.message, this.i18n.t('COMMON.ERROR_TITLE'));
+          return;
+        }
+        this.erreur(err);
+      },
     });
   }
 

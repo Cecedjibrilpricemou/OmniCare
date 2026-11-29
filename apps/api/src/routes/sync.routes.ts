@@ -10,7 +10,9 @@ const router = Router();
 router.use(authenticate);
 // La synchronisation hors ligne emporte des dossiers : l'administration n'a
 // pas de mode hors ligne, et n'a pas a les emporter.
-router.use(requireRole('PATIENT', 'ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME', 'PHARMACIEN'));
+// Le laborantin y remonte ses saisies de resultats faites pendant une coupure
+// (EF-04-11, 2026-11-28), et rien d'autre (voir ENTITES_PAR_ROLE).
+router.use(requireRole('PATIENT', 'ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME', 'PHARMACIEN', 'TECHNICIEN_LABO'));
 
 // Lu par le client web au demarrage : mode hors-ligne autorise, frequence de rejeu.
 router.get('/config', getConfigController);
