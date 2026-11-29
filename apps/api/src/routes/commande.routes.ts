@@ -7,6 +7,8 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireOfficineRole, requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as commande from '../services/commande.service';
+import * as alternatives from '../services/pharmacie-alternative.service';
+import type { PharmaciesAlternativesView } from '@baobaoheath/shared-types';
 import * as paiement from '../services/paiement.service';
 import {
   annulerCommandeSchema,
@@ -218,6 +220,14 @@ router.get('/mes-commandes', requireRole('PATIENT'), async (req: AuthRequest, re
  * Quatre lectures sont legitimes — le patient, la pharmacie concernee, le
  * prescripteur, l'administration.
  */
+// La pharmacie alternative (EF-07-06, 2026-11-29) : ou trouver ses
+// medicaments quand aucune pharmacie n'a pris la commande. Le patient, ou son
+// prescripteur ; le service le verifie.
+router.get('/:id/alternatives', async (req: AuthRequest, res: Response) => {
+  const data: PharmaciesAlternativesView = await alternatives.pharmaciesAlternatives(req.user!, String(req.params.id));
+  res.json({ success: true, data });
+});
+
 router.get('/:id', async (req: AuthRequest, res: Response) => {
   const id = String(req.params.id);
   await commande.assertPeutLireCommande(req.user!, id);

@@ -18,7 +18,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
-import type { CommandeView, ModePaiement, ModeRemise, OffreCourseView, ReponsePartielle } from '@baobaoheath/shared-types';
+import type {
+  CommandeView, EtatOuvertureView, ModePaiement, ModeRemise, OffreCourseView, PharmacieAlternativeView,
+  PharmaciesAlternativesView, ReponsePartielle,
+} from '@baobaoheath/shared-types';
+import { RouterLink } from '@angular/router';
 import { CourseService } from '../../../core/services/course.service';
 import { PatientService } from '../../../core/services/patient.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
@@ -28,7 +32,7 @@ import { I18nService } from '../../../shared/services/i18n.service';
 @Component({
   selector: 'app-patient-commandes',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, ExportListeComponent],
+  imports: [CommonModule, RouterLink, TranslatePipe, ExportListeComponent],
   templateUrl: './commandes.component.html',
   styleUrl: './commandes.component.scss',
 })
@@ -313,6 +317,35 @@ export class PatientCommandesComponent implements OnInit {
     this.charger();
   }
 
+  // ── La pharmacie alternative (EF-07-06, 2026-11-29) ───────────────
+  // Aucune pharmacie n'a pris la commande : la plateforme dit ou trouver les
+  // medicaments, selon le stock declare des officines. Le patient s'y rend
+  // avec son ordonnance ; rien ne leur est envoye.
+  readonly alternatives = signal<Record<string, PharmaciesAlternativesView | 'chargement' | 'erreur'>>({});
+
+  private chargerAlternatives(c: CommandeView): void {
+    this.alternatives.update((a) => ({ ...a, [c.id]: 'chargement' }));
+    this.patient.alternativesCommande(c.id).subscribe({
+      next: (r) => this.alternatives.update((a) => ({ ...a, [c.id]: r.data ?? { produits: [], completes: [], paires: [] } })),
+      error: () => this.alternatives.update((a) => ({ ...a, [c.id]: 'erreur' })),
+    });
+  }
+
+  /** « Kipé · Ratoma · Conakry » : du plus precis au plus large, sans doublon. */
+  lieuAlternative(p: PharmacieAlternativeView): string {
+    return [p.quartier, p.commune, p.prefecture]
+      .map((v) => (v ?? '').trim())
+      .filter((v, i, tous) => v && tous.indexOf(v) === i)
+      .join(' · ');
+  }
+
+  /** Trois etats, jamais deux : « horaires non renseignes » n'est pas « ferme ». */
+  ouvertureAlternative(o: EtatOuvertureView): { cle: string; heure?: string } {
+    if (o.ouvert === null) return { cle: 'PUBLIC.MAP.HOURS_UNKNOWN' };
+    if (!o.ouvert) return { cle: 'PUBLIC.MAP.CLOSED' };
+    return o.fermeA ? { cle: 'PUBLIC.MAP.OPEN_UNTIL', heure: o.fermeA } : { cle: 'PUBLIC.MAP.OPEN' };
+  }
+
   charger(): void {
     this.chargement.set(true);
     this.patient.mesCommandes().subscribe({
@@ -322,6 +355,7 @@ export class PatientCommandesComponent implements OnInit {
         this.chargement.set(false);
         data.filter((c) => c.statut === 'PRETE_POUR_LIVRAISON' && c.statutCourse === 'APPEL_OFFRES')
           .forEach((c) => this.chargerOffres(c));
+        data.filter((c) => c.statut === 'SANS_PHARMACIE').forEach((c) => this.chargerAlternatives(c));
       },
       error: () => {
         this.chargement.set(false);

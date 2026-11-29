@@ -343,6 +343,70 @@
           <i class="pi pi-info-circle" aria-hidden="true"></i>
           {{ 'PATIENT.COMMANDES.SANS_PHARMACIE_AIDE' | translate }}
         </p>
+        <!-- Ou trouver ses medicaments (EF-07-06) : selon le stock declare. -->
+        @let alt = alternatives()[c.id];
+        @if (alt === 'chargement') {
+          <p class="bb-cmd__note">{{ 'COMMON.LOADING' | translate }}</p>
+        } @else if (alt && alt !== 'erreur') {
+          <section class="bb-alt" [attr.aria-label]="'PATIENT.COMMANDES.ALT_TITRE' | translate">
+            @if (alt.completes.length > 0) {
+              <h3 class="bb-alt__titre"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.COMMANDES.ALT_COMPLETES' | translate }}</h3>
+              <ul class="bb-alt__liste">
+                @for (p of alt.completes; track p.id) {
+                <li class="bb-alt__officine">
+                  <div class="bb-alt__tete">
+                    <strong>{{ p.nom }}</strong>
+                    <span class="bb-alt__proximite">{{ 'PATIENT.COMMANDES.ALT_PROXIMITE_' + p.proximite | translate }}</span>
+                  </div>
+                  <p class="bb-alt__ligne"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ lieuAlternative(p) }}</p>
+                  @let etat = ouvertureAlternative(p.ouverture);
+                  <p class="bb-alt__ligne"><i class="pi pi-clock" aria-hidden="true"></i> {{ etat.cle | translate: { heure: etat.heure ?? '' } }}</p>
+                  @if (false) {
+                    <p class="bb-alt__ligne"><i class="pi pi-box" aria-hidden="true"></i> {{ p.produits.join(', ') }}</p>
+                  }
+                  <div class="bb-alt__actions">
+                    @if (p.telephone) {
+                      <a class="bb-alt__lien" [href]="'tel:' + p.telephone"><i class="pi pi-phone" aria-hidden="true"></i> {{ p.telephone }}</a>
+                    }
+                    <a class="bb-alt__lien" [routerLink]="['/pharmacie', p.id]">{{ 'PATIENT.COMMANDES.ALT_VOIR' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+                  </div>
+                </li>
+                }
+              </ul>
+            } @else if (alt.paires.length > 0) {
+              <h3 class="bb-alt__titre"><i class="pi pi-th-large" aria-hidden="true"></i> {{ 'PATIENT.COMMANDES.ALT_PAIRES' | translate }}</h3>
+              @for (paire of alt.paires; track $index) {
+                <ul class="bb-alt__liste bb-alt__liste--paire">
+                  @for (p of paire.pharmacies; track p.id) {
+                  <li class="bb-alt__officine">
+                  <div class="bb-alt__tete">
+                    <strong>{{ p.nom }}</strong>
+                    <span class="bb-alt__proximite">{{ 'PATIENT.COMMANDES.ALT_PROXIMITE_' + p.proximite | translate }}</span>
+                  </div>
+                  <p class="bb-alt__ligne"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ lieuAlternative(p) }}</p>
+                  @let etat = ouvertureAlternative(p.ouverture);
+                  <p class="bb-alt__ligne"><i class="pi pi-clock" aria-hidden="true"></i> {{ etat.cle | translate: { heure: etat.heure ?? '' } }}</p>
+                  @if (true) {
+                    <p class="bb-alt__ligne"><i class="pi pi-box" aria-hidden="true"></i> {{ p.produits.join(', ') }}</p>
+                  }
+                  <div class="bb-alt__actions">
+                    @if (p.telephone) {
+                      <a class="bb-alt__lien" [href]="'tel:' + p.telephone"><i class="pi pi-phone" aria-hidden="true"></i> {{ p.telephone }}</a>
+                    }
+                    <a class="bb-alt__lien" [routerLink]="['/pharmacie', p.id]">{{ 'PATIENT.COMMANDES.ALT_VOIR' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+                  </div>
+                </li>
+                  }
+                </ul>
+              }
+            } @else {
+              <p class="bb-cmd__note">{{ 'PATIENT.COMMANDES.ALT_AUCUNE' | translate }}</p>
+            }
+            @if (alt.completes.length > 0 || alt.paires.length > 0) {
+              <p class="bb-alt__conseil"><i class="pi pi-phone" aria-hidden="true"></i> {{ 'PATIENT.COMMANDES.ALT_APPELER' | translate }}</p>
+            }
+          </section>
+        }
       </article>
     }
 

@@ -202,6 +202,35 @@ export interface LivreurAttribueView {
   photoUrl: string | null;
 }
 
+/** Ou se trouve une officine par rapport au patient (EF-07-06). */
+export type ProximiteAlternative = 'QUARTIER' | 'COMMUNE' | 'PREFECTURE' | 'PAYS';
+
+/** Une officine qui a, selon son stock declare, tout ou partie des produits. */
+export interface PharmacieAlternativeView {
+  id: string;
+  nom: string;
+  prefecture: string;
+  commune: string | null;
+  quartier: string | null;
+  telephone: string | null;
+  ouverture: EtatOuvertureView;
+  proximite: ProximiteAlternative;
+  /** Les produits de l'ordonnance qu'elle a en rayon. */
+  produits: string[];
+}
+
+/**
+ * GET /commandes/:id/alternatives — ou trouver ses medicaments quand la
+ * commande n'a pas trouve de pharmacie. Des officines qui ont tout, ou a
+ * defaut des paires qui, a deux, ont tout. Vide tant que la commande n'est
+ * pas « sans pharmacie ».
+ */
+export interface PharmaciesAlternativesView {
+  produits: { id: string; libelle: string }[];
+  completes: PharmacieAlternativeView[];
+  paires: { pharmacies: [PharmacieAlternativeView, PharmacieAlternativeView] }[];
+}
+
 export interface CommandeView {
   id: string;
   /** Identifiant de la course active, pour les gestes patient/pharmacie en livraison. */

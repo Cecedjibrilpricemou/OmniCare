@@ -139,6 +139,8 @@ const TOUS_ROLES_CONNECTES: Record<string, string> = {
   // ── Contrôle de propriété dans le service, pas dans la pile.
   'commande GET /:id':
     'assertPeutLireCommande — patient, pharmacie détentrice, prescripteur, administration ; c’est la route qui a été trouvée ouverte le 10/10',
+  'commande GET /:id/alternatives':
+    'pharmaciesAlternatives vérifie le patient ou son prescripteur, et rien d’autre (EF-07-06)',
   'ordonnance GET /:id': 'assertCanAccessConsultation sur la consultation portante',
   'ordonnance GET /:id/document': 'même assertion, avant de rendre le document imprimable',
 
