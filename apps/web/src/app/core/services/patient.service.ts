@@ -12,7 +12,7 @@ import type {
   ReponsePartielle,
   PayerCommandeDto,
   CreerDemandeRendezVousDto, DemandeRendezVousView, CarteAssuranceView,
-  AutorisationAccesDossierView } from '@baobaoheath/shared-types';
+  PartieDossier, AutorisationAccesDossierView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 import { Patient, PatientCreatePayload, PatientUpdatePayload, Consultation } from '../models/patient.model';
 import { ApiResponse, PaginatedData } from '../models/api.model';
@@ -163,8 +163,17 @@ export class PatientService {
     return this.api.get<ApiResponse<AutorisationAccesDossierView[]>>('/patients/me/acces-dossier');
   }
 
-  /** Accepter, refuser une demande, ou retirer un accord : effet immediat. */
-  repondreAccesDossier(id: string, geste: 'accorder' | 'refuser' | 'retirer'): Observable<ApiResponse<AutorisationAccesDossierView>> {
-    return this.api.post<ApiResponse<AutorisationAccesDossierView>>(`/patients/me/acces-dossier/${id}/${geste}`, {});
+  /**
+   * Accepter, refuser une demande, ou retirer un accord : effet immediat.
+   * Pour accorder, les parties partagees (EF-02-05) ; sans elles, tout.
+   */
+  repondreAccesDossier(id: string, geste: 'accorder' | 'refuser' | 'retirer', parties?: PartieDossier[]): Observable<ApiResponse<AutorisationAccesDossierView>> {
+    return this.api.post<ApiResponse<AutorisationAccesDossierView>>(
+      `/patients/me/acces-dossier/${id}/${geste}`, geste === 'accorder' && parties ? { parties } : {});
+  }
+
+  /** Changer ce qu'on partage avec ce medecin, sans retirer l'accord. */
+  modifierPartiesAcces(id: string, parties: PartieDossier[]): Observable<ApiResponse<AutorisationAccesDossierView>> {
+    return this.api.put<ApiResponse<AutorisationAccesDossierView>>(`/patients/me/acces-dossier/${id}/parties`, { parties });
   }
 }

@@ -5071,9 +5071,18 @@ export interface DefinirHorairesDto {
 export type StatutAutorisationAcces = 'DEMANDEE' | 'ACCORDEE' | 'REFUSEE' | 'RETIREE' | 'EXPIREE';
 
 /** Une demande ou un accord, vu par le patient. */
+/**
+ * Les parties de l'historique qu'un patient partage avec un medecin
+ * (EF-02-05, 2026-11-28). Dans l'ordre ou l'ecran les presente.
+ */
+export const PARTIES_DOSSIER = ['FICHE', 'CONSULTATIONS', 'TRAITEMENTS', 'RESULTATS', 'VACCINATIONS'] as const;
+export type PartieDossier = (typeof PARTIES_DOSSIER)[number];
+
 export interface AutorisationAccesDossierView {
   id: string;
   statut: StatutAutorisationAcces;
+  /** Ce que le patient partage avec ce medecin : tout, par defaut. */
+  parties: PartieDossier[];
   medecin: string;
   structure: string | null;
   rendezVousLe: HorodatageApi | null;
@@ -5092,12 +5101,15 @@ export interface EtatAccesDossierView {
   peutRelancer: boolean;
   brisDeGlaceJusquau: HorodatageApi | null;
   peutLire: boolean;
+  /** Ce que le medecin peut lire : tout sous bris de glace, rien sans accord. */
+  parties: PartieDossier[];
 }
 
 export interface HistoriqueConsultationView {
   id: string;
   date: HorodatageApi;
-  motif: string;
+  /** Null quand le patient ne partage pas ses consultations (seulement ses traitements). */
+  motif: string | null;
   structure: string | null;
   medecin: string | null;
   diagnostics: string[];
@@ -5124,6 +5136,11 @@ export interface HistoriquePatientView {
   consultations: HistoriqueConsultationView[];
   vaccinations: { vaccin: string; le: HorodatageApi; prochaineDose: HorodatageApi | null }[];
   examensSuivis: ExamenSuiviView[];
+  /**
+   * Ce que le patient a partage. Une partie absente est **non partagee**, pas
+   * vide : l'ecran le dit, au lieu de laisser croire « aucune allergie ».
+   */
+  partiesPartagees: PartieDossier[];
 }
 
 // ── Les couleurs de l'interface, par structure ──────────────────────

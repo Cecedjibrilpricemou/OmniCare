@@ -19,6 +19,9 @@ jest.mock('../src/config/prisma', () => ({ prisma: {} }));
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
 jest.mock('../src/services/acces-dossier.service', () => ({
   assertHistoriqueSiMedecin: jest.fn(),
+  assertPartieSiMedecin: jest.fn(),
+  assertToutPartageSiMedecin: jest.fn(),
+  partiesLisibles: jest.fn(),
 }));
 jest.mock('../src/services/laboratoire.service', () => ({
   examensSuivisPourProfessionnel: jest.fn().mockResolvedValue([]),
@@ -35,7 +38,9 @@ jest.mock('../src/services/fhir.service', () => ({
 }));
 
 type M = jest.Mock;
-const { assertHistoriqueSiMedecin } = jest.requireMock('../src/services/acces-dossier.service') as { assertHistoriqueSiMedecin: M };
+const { assertHistoriqueSiMedecin, assertPartieSiMedecin, assertToutPartageSiMedecin } = jest.requireMock('../src/services/acces-dossier.service') as {
+  assertHistoriqueSiMedecin: M; assertPartieSiMedecin: M; assertToutPartageSiMedecin: M;
+};
 const labo = jest.requireMock('../src/services/laboratoire.service') as { examensSuivisPourProfessionnel: M; evolutionPourProfessionnel: M };
 const fhir = jest.requireMock('../src/services/fhir.service') as { getPatientFhir: M; getPatientBundleFhir: M };
 
@@ -87,8 +92,11 @@ const res = () => ({ json: jest.fn(), status: jest.fn().mockReturnThis() });
 beforeEach(() => {
   jest.clearAllMocks();
   assertHistoriqueSiMedecin.mockResolvedValue(undefined);
+  assertPartieSiMedecin.mockResolvedValue(undefined);
+  assertToutPartageSiMedecin.mockResolvedValue(undefined);
 });
 
+// Depuis le 2026-11-28 (EF-02-05) : l'accord, et la partie « resultats ».
 describe('les resultats suivis d un patient suivent l accord', () => {
   it.each([
     ['/patients/:idPatient/examens-suivis', {}, () => labo.examensSuivisPourProfessionnel],
@@ -97,10 +105,10 @@ describe('les resultats suivis d un patient suivent l accord', () => {
     const h = gestionnaire(resultats, 'get', chemin);
 
     await h({ user: MEDECIN, params: { idPatient: 'pat-1' }, query }, res());
-    expect(assertHistoriqueSiMedecin).toHaveBeenCalledWith(MEDECIN, 'pat-1');
+    expect(assertPartieSiMedecin).toHaveBeenCalledWith(MEDECIN, 'pat-1', 'RESULTATS');
 
     service().mockClear();
-    assertHistoriqueSiMedecin.mockRejectedValue(new ForbiddenError('accord'));
+    assertPartieSiMedecin.mockRejectedValue(new ForbiddenError('accord'));
     await expect(h({ user: MEDECIN, params: { idPatient: 'pat-1' }, query }, res())).rejects.toBeInstanceOf(ForbiddenError);
     expect(service()).not.toHaveBeenCalled();
   });
@@ -111,9 +119,10 @@ describe('l export FHIR emporte l historique : il suit l accord', () => {
     ['getPatientFhirController', () => fhir.getPatientFhir],
     ['getPatientBundleFhirController', () => fhir.getPatientBundleFhir],
   ] as const)('%s', async (nom, service) => {
-    assertHistoriqueSiMedecin.mockRejectedValue(new ForbiddenError('accord'));
+    // L'export emporte tout : il demande que le patient partage tout (EF-02-05).
+    assertToutPartageSiMedecin.mockRejectedValue(new ForbiddenError('accord'));
     await expect(controleur[nom]({ user: MEDECIN, params: { id: 'pat-1' } }, res())).rejects.toBeInstanceOf(ForbiddenError);
-    expect(assertHistoriqueSiMedecin).toHaveBeenCalledWith(MEDECIN, 'pat-1');
+    expect(assertToutPartageSiMedecin).toHaveBeenCalledWith(MEDECIN, 'pat-1');
     expect(service()).not.toHaveBeenCalled();
   });
 });
@@ -124,6 +133,7 @@ describe('les routes de l accord', () => {
     for (const geste of ['accorder', 'refuser', 'retirer']) {
       expect(rolesPour(patients, 'post', `/me/acces-dossier/:id/${geste}`)).toEqual(['PATIENT']);
     }
+    expect(rolesPour(patients, 'put', '/me/acces-dossier/:id/parties')).toEqual(['PATIENT']);
   });
 
   // Ni l'administrateur de structure ni l'administrateur regional : l'accord

@@ -16,8 +16,8 @@ import {
 } from '../controllers/patient.controller';
 import { getMesConsultationsController } from '../controllers/consultation.controller';
 import * as demandeRdv from '../services/demande-rendez-vous.service';
-import type { DemandeRendezVousView } from '@baobaoheath/shared-types';
-import { creerDemandeRendezVousSchema } from '../validators/api.schemas';
+import type { DemandeRendezVousView, PartieDossier } from '@baobaoheath/shared-types';
+import { creerDemandeRendezVousSchema, partiesDossierSchema } from '../validators/api.schemas';
 import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
@@ -97,8 +97,15 @@ router.get('/me/consultations', authenticate, requireRole('PATIENT'), getMesCons
 router.get('/me/acces-dossier', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await accesDossier.mesAutorisations(req.user!.userId) });
 });
-router.post('/me/acces-dossier/:id/accorder', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
-  res.json({ success: true, data: await accesDossier.accorderAcces(req.user!.userId, req.params['id'] as string) });
+// Le corps est facultatif : sans `parties`, tout est partage, comme avant.
+router.post('/me/acces-dossier/:id/accorder', authenticate, requireRole('PATIENT'), validateBody(partiesDossierSchema.partial()), async (req: AuthRequest, res: Response) => {
+  const { parties } = req.body as { parties?: PartieDossier[] };
+  res.json({ success: true, data: await accesDossier.accorderAcces(req.user!.userId, req.params['id'] as string, parties) });
+});
+// Changer ce qu'on partage avec ce medecin, sans retirer l'accord (EF-02-05).
+router.put('/me/acces-dossier/:id/parties', authenticate, requireRole('PATIENT'), validateBody(partiesDossierSchema), async (req: AuthRequest, res: Response) => {
+  const { parties } = req.body as { parties: PartieDossier[] };
+  res.json({ success: true, data: await accesDossier.modifierParties(req.user!.userId, req.params['id'] as string, parties) });
 });
 router.post('/me/acces-dossier/:id/refuser', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await accesDossier.refuserAcces(req.user!.userId, req.params['id'] as string) });

@@ -7,6 +7,10 @@
 import {
   accorderAcces,
   assertHistoriqueSiMedecin,
+  assertPartieSiMedecin,
+  assertToutPartageSiMedecin,
+  modifierParties,
+  partiesLisibles,
   demanderAccesDossier,
   etatAcces,
   expireLe,
@@ -58,10 +62,13 @@ const medecin = { userId: 'med-1', role: 'MEDECIN', sessionId: 's' } as JwtPaylo
 const asc = { userId: 'asc-1', role: 'ASC', sessionId: 's' } as JwtPayload;
 
 /** Une ligne telle que la lit `VUE_SELECT`. */
-function ligne(o: Partial<{ id: string; statut: string; closLe: Date | null; sansEpisode: boolean; relanceeLe: Date | null; demandeeLe: Date }> = {}) {
+const TOUT = ['FICHE', 'CONSULTATIONS', 'TRAITEMENTS', 'RESULTATS', 'VACCINATIONS'];
+
+function ligne(o: Partial<{ id: string; statut: string; closLe: Date | null; sansEpisode: boolean; relanceeLe: Date | null; demandeeLe: Date; parties: string[] }> = {}) {
   return {
     id: o.id ?? 'aut-1',
     statut: o.statut ?? 'DEMANDEE',
+    parties: o.parties ?? TOUT,
     demandeeLe: o.demandeeLe ?? new Date('2026-11-18T08:00:00Z'),
     decideeLe: null,
     retireeLe: null,
@@ -288,12 +295,23 @@ describe('accorderAcces', () => {
     }
   });
 
-  it('deja accorde : rien a ecrire, personne a prevenir', async () => {
+  it('deja accorde : seules les parties changent, et personne n est prevenu', async () => {
     prisma.autorisationAccesDossier.findFirst.mockResolvedValue(aPatient('ACCORDEE'));
     prisma.autorisationAccesDossier.findUniqueOrThrow.mockResolvedValue(ligne({ statut: 'ACCORDEE' }));
-    await accorderAcces('pat-u', 'aut-1');
-    expect(prisma.autorisationAccesDossier.update).not.toHaveBeenCalled();
+    await accorderAcces('pat-u', 'aut-1', ['RESULTATS']);
+    expect(prisma.autorisationAccesDossier.update.mock.calls[0][0].data).toEqual({ parties: ['RESULTATS'] });
     expect(notifierSansBloquer).not.toHaveBeenCalled();
+  });
+
+  it('accorde ce que le patient a coche, dans l ordre de l ecran ; tout par defaut', async () => {
+    prisma.autorisationAccesDossier.findFirst.mockResolvedValue(aPatient('DEMANDEE'));
+    prisma.autorisationAccesDossier.findUniqueOrThrow.mockResolvedValue(ligne({ statut: 'ACCORDEE' }));
+    await accorderAcces('pat-u', 'aut-1', ['VACCINATIONS', 'FICHE', 'FICHE']);
+    expect(prisma.autorisationAccesDossier.update.mock.calls[0][0].data.parties).toEqual(['FICHE', 'VACCINATIONS']);
+
+    prisma.autorisationAccesDossier.update.mockClear();
+    await accorderAcces('pat-u', 'aut-1');
+    expect(prisma.autorisationAccesDossier.update.mock.calls[0][0].data.parties).toEqual(TOUT);
   });
 
   it('refuse un accord mort-ne : episode clos depuis plus de trente jours, ou disparu', async () => {
@@ -356,7 +374,7 @@ describe('etatAcces — ou en est le medecin', () => {
     prisma.autorisationAccesDossier.findMany.mockResolvedValue([]);
     prisma.brisDeGlace.findFirst.mockResolvedValue(null);
     await expect(etatAcces(medecin, 'pat-1', MAINTENANT)).resolves.toEqual({
-      etat: 'AUCUNE', expireLe: null, peutRelancer: false, brisDeGlaceJusquau: null, peutLire: false,
+      etat: 'AUCUNE', expireLe: null, peutRelancer: false, brisDeGlaceJusquau: null, peutLire: false, parties: [],
     });
   });
 
@@ -456,6 +474,7 @@ describe('historiquePatient — ce que le patient a choisi de partager', () => {
 
   it('rend la fiche, les consultations de toutes structures, les vaccins et les resultats suivis', async () => {
     prisma.autorisationAccesDossier.findFirst.mockResolvedValue({ id: 'aut-1' });
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([{ parties: TOUT }]);
     prisma.brisDeGlace.findFirst.mockResolvedValue(null);
     prisma.patientProfile.findUnique.mockResolvedValue({
       dateNaissance: new Date('1990-05-01'), sexe: 'F', groupeSanguin: 'O+', allergies: ['Penicilline'], maladiesChroniques: [],
@@ -483,5 +502,95 @@ describe('historiquePatient — ce que le patient a choisi de partager', () => {
     expect(h.vaccinations).toEqual([{ vaccin: 'VAT', le: new Date('2025-01-01').toISOString(), prochaineDose: null }]);
     expect(h.examensSuivis).toEqual([{ codeLoinc: '718-7' }]);
     expect(examensSuivisDuPatient).toHaveBeenCalledWith('pat-1');
+    expect(h.partiesPartagees).toEqual(TOUT);
+  });
+
+  // EF-02-05 : ce qui n'est pas partage n'est pas lu du tout.
+  it('seulement les resultats : ni fiche, ni consultations, ni vaccins, et rien n est lu', async () => {
+    prisma.autorisationAccesDossier.findFirst.mockResolvedValue({ id: 'aut-1' });
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([{ parties: ['RESULTATS'] }]);
+    prisma.brisDeGlace.findFirst.mockResolvedValue(null);
+    prisma.patientProfile.findUnique.mockResolvedValue({
+      dateNaissance: new Date('1990-05-01'), sexe: 'F', groupeSanguin: 'O+', allergies: ['Penicilline'], maladiesChroniques: ['HTA'],
+      utilisateur: { prenom: 'Awa', nom: 'Diallo' },
+    });
+    examensSuivisDuPatient.mockResolvedValue([{ codeLoinc: '718-7' }]);
+
+    const h = await historiquePatient(medecin, 'pat-1');
+    expect(h.partiesPartagees).toEqual(['RESULTATS']);
+    expect(h.patient).toMatchObject({ prenom: 'Awa', groupeSanguin: null, allergies: [], maladiesChroniques: [] });
+    expect(prisma.consultation.findMany).not.toHaveBeenCalled();
+    expect(prisma.vaccination.findMany).not.toHaveBeenCalled();
+    expect(h.consultations).toEqual([]);
+    expect(h.examensSuivis).toEqual([{ codeLoinc: '718-7' }]);
+  });
+
+  it('les traitements sans les consultations : les visites avec ordonnance, sans motif ni diagnostic', async () => {
+    prisma.autorisationAccesDossier.findFirst.mockResolvedValue({ id: 'aut-1' });
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([{ parties: ['TRAITEMENTS'] }]);
+    prisma.brisDeGlace.findFirst.mockResolvedValue(null);
+    prisma.patientProfile.findUnique.mockResolvedValue({
+      dateNaissance: new Date('1990-05-01'), sexe: 'F', groupeSanguin: null, allergies: [], maladiesChroniques: [],
+      utilisateur: { prenom: 'Awa', nom: 'Diallo' },
+    });
+    prisma.consultation.findMany.mockResolvedValue([{
+      id: 'c-1', consulteeLE: new Date('2026-06-01T10:00:00Z'), motifPrincipal: 'Fievre', statut: 'CLOTUREE',
+      episode: null, asc: null, medecinValideur: null,
+      diagnostics: [{ libelle: 'Paludisme simple' }],
+      ordonnances: [{ lignes: [{ posologie: '1 cp', frequence: '2x/j', dureeJours: 3, quantite: 6, medicament: { libelle: 'Artemether' } }] }],
+    }]);
+    examensSuivisDuPatient.mockResolvedValue([]);
+
+    const h = await historiquePatient(medecin, 'pat-1');
+    expect(prisma.consultation.findMany.mock.calls[0][0].where).toEqual({ idPatient: 'pat-1', ordonnances: { some: {} } });
+    expect(h.consultations[0]).toMatchObject({ motif: null, diagnostics: [], traitements: [{ produit: 'Artemether' }] });
+    expect(examensSuivisDuPatient).not.toHaveBeenCalled();
+  });
+});
+
+describe('les parties partagees (EF-02-05)', () => {
+  it('l union des accords valables ; le bris de glace ouvre tout ; sans accord, rien', async () => {
+    prisma.brisDeGlace.findFirst.mockResolvedValue(null);
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([{ parties: ['RESULTATS'] }, { parties: ['FICHE', 'RESULTATS'] }]);
+    expect(await partiesLisibles(medecin, 'pat-1', MAINTENANT)).toEqual(['FICHE', 'RESULTATS']);
+
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([]);
+    expect(await partiesLisibles(medecin, 'pat-1', MAINTENANT)).toEqual([]);
+
+    prisma.brisDeGlace.findFirst.mockResolvedValue({ id: 'bg-1' });
+    expect(await partiesLisibles(medecin, 'pat-1', MAINTENANT)).toEqual(TOUT);
+  });
+
+  it('une partie non partagee est refusee au medecin, en la nommant ; les autres roles ne sont pas concernes', async () => {
+    prisma.autorisationAccesDossier.findFirst.mockResolvedValue({ id: 'aut-1' });
+    prisma.brisDeGlace.findFirst.mockResolvedValue(null);
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([{ parties: ['FICHE'] }]);
+    await expect(assertPartieSiMedecin(medecin, 'pat-1', 'RESULTATS')).rejects.toThrow("resultats d'analyses");
+    await expect(assertPartieSiMedecin(medecin, 'pat-1', 'FICHE')).resolves.toBeUndefined();
+
+    prisma.autorisationAccesDossier.findMany.mockClear();
+    const technicien = { userId: 'tech-1', role: 'TECHNICIEN_LABO', sessionId: 's' } as JwtPayload;
+    await expect(assertPartieSiMedecin(technicien, 'pat-1', 'RESULTATS')).resolves.toBeUndefined();
+    expect(prisma.autorisationAccesDossier.findMany).not.toHaveBeenCalled();
+  });
+
+  it('l export complet demande que tout soit partage', async () => {
+    prisma.autorisationAccesDossier.findFirst.mockResolvedValue({ id: 'aut-1' });
+    prisma.brisDeGlace.findFirst.mockResolvedValue(null);
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([{ parties: TOUT.slice(0, 4) }]);
+    await expect(assertToutPartageSiMedecin(medecin, 'pat-1')).rejects.toBeInstanceOf(ForbiddenError);
+    prisma.autorisationAccesDossier.findMany.mockResolvedValue([{ parties: TOUT }]);
+    await expect(assertToutPartageSiMedecin(medecin, 'pat-1')).resolves.toBeUndefined();
+  });
+
+  it('le patient change ses parties sur un accord donne, pas sur une demande', async () => {
+    prisma.autorisationAccesDossier.findFirst.mockResolvedValue({ id: 'aut-1', statut: 'ACCORDEE', idMedecin: 'med-1', episode: { closLe: null }, patient: { utilisateur: { prenom: 'Awa', nom: 'Diallo' } } });
+    prisma.autorisationAccesDossier.findUniqueOrThrow.mockResolvedValue(ligne({ statut: 'ACCORDEE', parties: ['FICHE'] }));
+    const vue = await modifierParties('pat-u', 'aut-1', ['FICHE']);
+    expect(prisma.autorisationAccesDossier.update.mock.calls[0][0]).toEqual({ where: { id: 'aut-1' }, data: { parties: ['FICHE'] } });
+    expect(vue.parties).toEqual(['FICHE']);
+
+    prisma.autorisationAccesDossier.findFirst.mockResolvedValue({ id: 'aut-1', statut: 'DEMANDEE', idMedecin: 'med-1', episode: { closLe: null }, patient: { utilisateur: { prenom: 'Awa', nom: 'Diallo' } } });
+    await expect(modifierParties('pat-u', 'aut-1', ['FICHE'])).rejects.toBeInstanceOf(ConflictError);
   });
 });

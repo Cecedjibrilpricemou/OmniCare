@@ -3909,6 +3909,16 @@ enum StatutAutorisationAcces {
 /// Demandee a la prise du rendez-vous, par notification et par courriel.
 /// Valable jusqu'a la cloture de l'episode plus trente jours ; le patient
 /// peut la retirer a tout moment, avec effet immediat.
+/// Les parties de l'historique qu'un patient partage avec un medecin
+/// (EF-02-05). Le bris de glace les ouvre toutes.
+enum PartieDossier {
+  FICHE // groupe sanguin, allergies, maladies chroniques
+  CONSULTATIONS // consultations passees : motifs, diagnostics
+  TRAITEMENTS // ordonnances
+  RESULTATS // resultats d'analyses et leur evolution
+  VACCINATIONS
+}
+
 model AutorisationAccesDossier {
   id String @id @default(cuid())
 
@@ -3929,6 +3939,11 @@ model AutorisationAccesDossier {
 
   statut     StatutAutorisationAcces @default(DEMANDEE)
   demandeeLe DateTime                @default(now())
+
+  /// Ce que le patient partage avec ce medecin (EF-02-05, 2026-11-28). Tout,
+  /// par defaut : il decoche ce qu'il garde pour lui, et peut changer d'avis.
+  /// Les accords anterieurs a la colonne valent tout, comme avant.
+  parties PartieDossier[] @default([FICHE, CONSULTATIONS, TRAITEMENTS, RESULTATS, VACCINATIONS])
   /// La derniere relance du medecin : une par jour au plus.
   relanceeLe DateTime?
   decideeLe  DateTime?

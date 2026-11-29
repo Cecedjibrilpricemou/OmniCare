@@ -6,7 +6,8 @@ import { CreatePatientDto, PatientFilters, UpdatePatientDto } from '../types/pat
 import { generateTokenPair } from '../utils/jwt.utils';
 import { hashPassword } from '../utils/password.utils';
 import { assertCanAccessPatient, buildPatientWhereForUser } from './access-control.service';
-import { assertHistoriqueSiMedecin, filtrePatientsLisibles } from './acces-dossier.service';
+import { assertHistoriqueSiMedecin, filtrePatientsLisibles, partiesLisibles } from './acces-dossier.service';
+import { estPraticien } from '../utils/praticien.util';
 import { recordSyncEvent } from './sync.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
@@ -127,6 +128,22 @@ export async function getPatients(user: JwtPayload, filters: PatientFilters) {
   return { data: patients, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
 }
 
+/**
+ * La fiche medicale (groupe sanguin, allergies, maladies chroniques) n'est
+ * montree a un medecin que si le patient la partage avec lui (EF-02-05). Sinon
+ * les champs sont vides et `ficheNonPartagee` le dit : l'ecran ne doit pas
+ * laisser croire « aucune allergie ». L'identite, elle, reste : on soigne une
+ * personne qu'on sait nommer.
+ */
+async function avecFicheSelonAccord<T extends { id: string; groupeSanguin: string | null; allergies: string[]; maladiesChroniques: string[] }>(
+  user: JwtPayload,
+  patient: T,
+): Promise<T & { ficheNonPartagee?: boolean }> {
+  if (!estPraticien(user.role)) return patient;
+  if ((await partiesLisibles(user, patient.id)).includes('FICHE')) return patient;
+  return { ...patient, groupeSanguin: null, allergies: [], maladiesChroniques: [], ficheNonPartagee: true };
+}
+
 export async function getPatientById(user: JwtPayload, id: string) {
   await assertCanAccessPatient(user, id);
   await assertHistoriqueSiMedecin(user, id);
@@ -150,7 +167,7 @@ export async function getPatientById(user: JwtPayload, id: string) {
   });
 
   if (!patient) throw new NotFoundError('Patient non trouve');
-  return patient;
+  return avecFicheSelonAccord(user, patient);
 }
 
 /**
@@ -184,7 +201,7 @@ export async function getPatientByQrCode(user: JwtPayload, qrCode: string) {
   if (!patient) throw new NotFoundError('Patient non trouve');
   await assertCanAccessPatient(user, patient.id);
   await assertHistoriqueSiMedecin(user, patient.id);
-  return patient;
+  return avecFicheSelonAccord(user, patient);
 }
 
 /**

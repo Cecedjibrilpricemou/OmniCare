@@ -22,6 +22,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { map } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
+import { PARTIES_DOSSIER } from '@baobaoheath/shared-types';
+import type { PartieDossier } from '@baobaoheath/shared-types';
 import type {
   DemandeAnalyseView, EpisodeSoinsView, EtatAccesDossierView, ExamenView, HistoriquePatientView, Urgence,
 } from '@baobaoheath/shared-types';
@@ -326,5 +328,18 @@ export class DossierComponent implements OnInit {
     let a = now.getFullYear() - n.getFullYear();
     if (now < new Date(now.getFullYear(), n.getMonth(), n.getDate())) a -= 1;
     return a;
+  }
+
+  // ── Ce que le patient partage (EF-02-05, 2026-11-28) ────────────────
+  readonly partiesDossier = PARTIES_DOSSIER;
+
+  /** Une partie absente n'est pas « vide » : elle n'est pas partagee. */
+  partage(h: HistoriquePatientView, partie: PartieDossier): boolean {
+    // Une reponse d'une API anterieure, sans la liste, valait tout.
+    return h.partiesPartagees ? h.partiesPartagees.includes(partie) : true;
+  }
+
+  libellesParties(parties: PartieDossier[]): string {
+    return parties.map((p) => this.i18n.t(`PATIENT.ACCES_DOSSIER.PARTIE_${p}`)).join(', ');
   }
 }
