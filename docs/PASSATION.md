@@ -1148,6 +1148,25 @@ valeur inconnue arrête la construction. Marche à suivre complète :
 - **pas d'environnement de test séparé** : le propriétaire a préféré ouvrir
   `pro.` et `admin.` en production, la V1 restant en place.
 
+### Vérifier la santé de l'API (base, Redis)
+
+`/health` n'est pas joignable de l'extérieur : le nginx du site ne transmet que
+`/api`. On l'interroge depuis le terminal du serveur, dans le dossier du
+déploiement (`<projet>` : le nom du projet Docker que Dokploy affiche) :
+
+```
+docker compose -p <projet> -f docker/docker-compose.prod.yml exec api node -e "fetch('http://localhost:3000/health').then(r=>r.text()).then(console.log)"
+```
+
+La réponse attendue contient `"postgres":"ok"` **et** `"redis":"ok"`. Sans la
+clé `redis`, l'API tourne sans Redis (`REDIS_URL` absente) : le cache et les
+limites de débit restent alors en mémoire, propres à chaque redémarrage.
+
+**L'envoi des courriels** se vérifie par l'usage : un « mot de passe oublié »
+en production doit faire arriver le code. En production, aucun expéditeur veut
+dire aucune connexion professionnelle (l'API répond 503 plutôt que de révéler
+le code) : si les professionnels se connectent, l'envoi marche.
+
 ---
 
 ## 8. Ce qui a été livré récemment
@@ -1328,16 +1347,14 @@ Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
 
 **À développer, dans l'ordre proposé** :
 
-1. **La gestion de pharmacie, suite** (validée le 2026-11-23) : **le
-   code-barres des produits** (le saisir à la douchette pour créer, retrouver,
-   vendre), puis **un palmarès des ventes** (les plus et les moins vendus, par
-   rayon et par période, en quantité et en montant). Les rayons sont faits.
-2. **Rediriger une demande d'analyse vers un autre laboratoire**, côté
-   laboratoire : motif obligatoire, seulement vers la plateforme et avant le
-   prélèvement, prescripteur prévenu, historique gardé dans la fiche. Validé
-   par le propriétaire le 2026-11-23.
-3. **Le mot de passe oublié par SMS** pour les patients sans adresse e-mail.
-   Annoncé au propriétaire, à lui expliquer avant de commencer.
+1. ~~La gestion de pharmacie, suite~~ : **livrée le 2026-11-28** — code-barres
+   à la douchette (clavier français compris) et à la caméra (téléphone, webcam
+   du PC), palmarès des ventes (PR #199 à #202).
+2. ~~Rediriger une demande d'analyse vers un autre laboratoire~~ : **livré le
+   2026-11-28** (PR #203).
+3. **Le mot de passe oublié par SMS** : **en attente d'un fournisseur SMS**
+   (décision du 2026-11-28). Tout passe par e-mail d'ici là ; ne pas le
+   développer avant que le propriétaire annonce l'API.
 4. **Les parcours E2E par espace** (point 17), puis le **VPN du back-office**
    (point 16).
 5. Les petits restes : la clé `REGLES_COMPAGNIE` en double (point 19), la purge
