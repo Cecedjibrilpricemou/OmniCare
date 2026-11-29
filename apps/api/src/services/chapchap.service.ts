@@ -77,11 +77,16 @@ function messageDErreur(corps: unknown, defaut: string): string {
   return c?.message ?? c?.error ?? defaut;
 }
 
+/** HMAC-SHA256 d'un corps, en hexadecimal minuscule : le format de ChapChap. */
+export function signerCorps(corps: string | Buffer, cle: string): string {
+  return createHmac('sha256', cle).update(corps).digest('hex');
+}
+
 async function appeler(
   chemin: string,
   options: { methode: 'GET' | 'POST'; corps?: unknown },
 ): Promise<unknown> {
-  const { baseUrl, cleApi } = configurationChapChap();
+  const { baseUrl, cleApi, cleHmac } = configurationChapChap();
   if (!cleApi) {
     throw new AppError('Passerelle de paiement non configuree', 503);
   }
@@ -90,15 +95,24 @@ async function appeler(
   // la requete du patient resterait ouverte jusqu'au timeout du navigateur.
   const horloge = AbortSignal.timeout(20_000);
 
+  // **La signature porte sur le texte exact envoye** (reference ChapChap,
+  // « Signature HMAC ») : HMAC-SHA256 avec la cle d'encryptage, en hexadecimal
+  // minuscule. On serialise donc une seule fois, et on signe puis envoie
+  // cette meme chaine. La reference l'exige pour toute requete POST ; sans
+  // cle d'encryptage configuree, on envoie sans signature, comme avant.
+  const texte = options.corps !== undefined ? JSON.stringify(options.corps) : undefined;
+  const signature = texte !== undefined && cleHmac ? signerCorps(texte, cleHmac) : undefined;
+
   let reponse: Response;
   try {
     reponse = await fetch(baseUrl + chemin, {
       method: options.methode,
       headers: {
         'CCP-Api-Key': cleApi,
-        ...(options.corps ? { 'Content-Type': 'application/json' } : {}),
+        ...(texte !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(signature ? { 'CCP-HMAC-Signature': signature } : {}),
       },
-      ...(options.corps ? { body: JSON.stringify(options.corps) } : {}),
+      ...(texte !== undefined ? { body: texte } : {}),
       signal: horloge,
     });
   } catch (e) {
@@ -205,7 +219,7 @@ export function verifierSignature(corpsBrut: Buffer | string, signatureRecue: st
   const { cleHmac } = configurationChapChap();
   if (!cleHmac || !signatureRecue) return false;
 
-  const attendue = createHmac('sha256', cleHmac).update(corpsBrut).digest('hex');
+  const attendue = signerCorps(corpsBrut, cleHmac);
 
   // Une signature de longueur differente, ou non hexadecimale, ferait lever
   // `timingSafeEqual` : on la refuse avant.

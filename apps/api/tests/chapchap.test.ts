@@ -134,3 +134,53 @@ describe('estEnCours', () => {
   it.each(['success', 'canceled', 'failed', 'error', 'expired'])(
     '« %s » ne l est plus', (s) => expect(estEnCours(s)).toBe(false));
 });
+
+// La reference ChapChap (« En-tetes requis », « Signature HMAC ») : toute
+// requete POST porte `CCP-HMAC-Signature`, HMAC-SHA256 du corps JSON exact,
+// en hexadecimal minuscule, avec la cle d'encryptage.
+describe('les requetes envoyees a ChapChap', () => {
+  const fetchOrigine = global.fetch;
+  let appels: { url: string; init: RequestInit }[];
+
+  beforeEach(() => {
+    appels = [];
+    global.fetch = jest.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      appels.push({ url: String(url), init: init ?? {} });
+      return new Response(JSON.stringify({
+        operation_id: 'op-1', order_id: 'FAC-abc1', amount: 25000,
+        payment_url: 'https://chapchappay.com/pay/op-1',
+      }), { status: 201, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+  });
+  afterAll(() => { global.fetch = fetchOrigine; });
+
+  it('creent l operation sur /ecommerce/create, signee sur le corps exact envoye', async () => {
+    const { creerOperation } = await import('../src/services/chapchap.service');
+    await creerOperation({ montantGnf: 25000, orderId: 'FAC-abc1', description: 'Consultation' });
+
+    expect(appels).toHaveLength(1);
+    const { url, init } = appels[0];
+    expect(url).toBe('https://chapchappay.com/api/ecommerce/create');
+    const entetes = init.headers as Record<string, string>;
+    expect(entetes['CCP-Api-Key']).toBe('a'.repeat(64));
+    expect(entetes['CCP-HMAC-Signature']).toBe(signer(init.body as string));
+    expect(entetes['CCP-HMAC-Signature']).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.parse(init.body as string)).toMatchObject({ amount: 25000, order_id: 'FAC-abc1', fee_handling: 'deduct' });
+  });
+
+  it('sans cle d encryptage, la requete part sans signature plutot que signee de rien', async () => {
+    process.env['CHAPCHAP_HMAC_KEY'] = '';
+    const { creerOperation } = await import('../src/services/chapchap.service');
+    await creerOperation({ montantGnf: 25000, orderId: 'FAC-abc1' });
+    expect((appels[0].init.headers as Record<string, string>)['CCP-HMAC-Signature']).toBeUndefined();
+  });
+
+  it('une lecture de statut (GET) ne porte ni corps ni signature', async () => {
+    const { lireOperation } = await import('../src/services/chapchap.service');
+    await lireOperation('op-1');
+    const { url, init } = appels[0];
+    expect(url).toBe('https://chapchappay.com/api/ecommerce/op-1');
+    expect(init.body).toBeUndefined();
+    expect((init.headers as Record<string, string>)['CCP-HMAC-Signature']).toBeUndefined();
+  });
+});
