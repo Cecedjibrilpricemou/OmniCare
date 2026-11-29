@@ -199,6 +199,26 @@
   }
   &__badge-active   { color: var(--str-accent); background: var(--bb-success-bg); border-color: var(--bb-success-border); }
   &__badge-inactive { color: var(--bb-danger); background: var(--bb-danger-bg); border-color: var(--bb-danger-border); }
+  // Supprimee : definitif, plus sombre que desactivee.
+  &__badge-supprimee {
+    font-size: 11px; font-weight: 700;
+    border-radius: var(--bb-radius-pill); padding: 2px 9px;
+    display: inline-flex; align-items: center; gap: 4px;
+    color: var(--bb-surface-card); background: var(--bb-text-primary);
+    i { font-size: 10px; }
+  }
+
+  &__suppr { text-align: left; }
+  &__suppr-champ {
+    display: grid; gap: 4px; margin: 0 0 12px;
+    font-size: 13px; font-weight: 700; color: var(--bb-text-secondary);
+    textarea, input {
+      width: 100%; box-sizing: border-box; padding: 8px 10px;
+      font: inherit; font-weight: 400; color: var(--bb-text-primary);
+      background: var(--bb-surface-0); border: 1px solid var(--bb-border); border-radius: var(--bb-radius);
+    }
+  }
+  &__suppr-erreur { margin: 0 0 12px; font-size: 13px; color: var(--bb-danger); }
 
   // ── Menu d'actions ────────────────────────────────────────────
   // Desactiver coupe tous les comptes de la structure : l'action est rangee

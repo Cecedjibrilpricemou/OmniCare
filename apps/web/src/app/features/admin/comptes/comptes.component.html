@@ -115,7 +115,15 @@
                   }
                 </td>
                 <td>
-                  @if (c.estActif) {
+                  @if (c.suppression) {
+                    <!-- Definitif : l'e-mail et le telephone ont ete liberes. -->
+                    <span class="comptes-table__etat comptes-table__etat--supprime">{{ 'ADMIN.COMPTES.SUPPRIME' | translate }}</span>
+                    <span class="comptes-table__motif">{{ c.suppression.motif }}</span>
+                    <span class="comptes-table__par">
+                      {{ 'ADMIN.COMPTES.BY_WHOM' | translate:{ qui: c.suppression.parQui ?? '—' } }}
+                      · {{ c.suppression.supprimeLe | date:'short' }}
+                    </span>
+                  } @else if (c.estActif) {
                     <span class="comptes-table__etat comptes-table__etat--actif">{{ 'ADMIN.COMPTES.ACTIVE' | translate }}</span>
                   } @else {
                     <span class="comptes-table__etat comptes-table__etat--ferme">{{ 'ADMIN.COMPTES.CLOSED' | translate }}</span>
@@ -138,6 +146,8 @@
                   {{ c.derniereConnexion ? (c.derniereConnexion | date:'short') : '—' }}
                 </td>
                 <td class="comptes-table__actions">
+                  <!-- Un compte supprime ne se rouvre ni ne se corrige plus. -->
+                  @if (!c.suppression) {
                   @if (c.estActif) {
                     <button mat-stroked-button color="warn" (click)="demanderSuspension(c)" [disabled]="enCours()">
                       {{ 'ADMIN.COMPTES.SUSPEND' | translate }}
@@ -155,6 +165,13 @@
                   <button mat-button class="comptes-table__secondaire" (click)="ouvrirCorrectionNom(c)" [disabled]="enCours()">
                     {{ 'ADMIN.COMPTES.NOM_CORRIGER' | translate }}
                   </button>
+                  @if (peutSupprimer()) {
+                    <button mat-button color="warn" class="comptes-table__secondaire comptes-table__supprimer"
+                            (click)="demanderSuppression(c)" [disabled]="enCours()">
+                      {{ 'ADMIN.COMPTES.SUPPRIMER' | translate }}
+                    </button>
+                  }
+                  }
                 </td>
               </tr>
             }
@@ -195,6 +212,46 @@
           <button mat-flat-button color="warn" (click)="confirmerSuspension()"
                   [disabled]="!motifValide() || enCours()">
             {{ 'ADMIN.COMPTES.CONFIRM' | translate }}
+          </button>
+        </div>
+      </mat-card>
+    </div>
+  }
+
+  <!-- La suppression : definitive. Le motif, puis l'identifiant du compte
+       retape a la main, pour ne pas supprimer la mauvaise ligne. -->
+  @if (aSupprimer(); as c) {
+    <div class="comptes-boite" role="dialog" aria-modal="true" aria-labelledby="suppr-compte-titre">
+      <mat-card class="comptes-boite__carte">
+        <h2 id="suppr-compte-titre">{{ 'ADMIN.COMPTES.SUPPR_TITLE' | translate:{ nom: c.prenom + ' ' + c.nom } }}</h2>
+        <p class="comptes-boite__avertissement">{{ 'ADMIN.COMPTES.SUPPR_WARNING' | translate }}</p>
+        <p class="comptes-boite__note">{{ 'ADMIN.COMPTES.SUPPR_AVIS' | translate }}</p>
+
+        <mat-form-field appearance="outline" class="comptes-boite__motif">
+          <mat-label>{{ 'ADMIN.COMPTES.REASON' | translate }}</mat-label>
+          <textarea matInput rows="3" maxlength="500" [ngModel]="motifSuppression()" (ngModelChange)="motifSuppression.set($event)"
+                    [placeholder]="'ADMIN.COMPTES.SUPPR_REASON_PLACEHOLDER' | translate"></textarea>
+          <mat-hint>{{ 'ADMIN.COMPTES.REASON_HINT' | translate:{ min: motifMin } }}</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="comptes-boite__motif">
+          <mat-label>{{ 'ADMIN.COMPTES.SUPPR_CONFIRM_LABEL' | translate:{ identifiant: identifiantDe(c) } }}</mat-label>
+          <input matInput autocomplete="off" [ngModel]="saisieConfirmation()" (ngModelChange)="saisieConfirmation.set($event)" />
+        </mat-form-field>
+
+        @if (erreur()) {
+          <div class="comptes-erreur" role="alert">
+            <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+            <span>{{ erreur() }}</span>
+          </div>
+        }
+
+        <div class="comptes-boite__actions">
+          <button mat-stroked-button (click)="fermerSuppression()" [disabled]="enCours()">
+            {{ 'ADMIN.COMPTES.CANCEL' | translate }}
+          </button>
+          <button mat-flat-button color="warn" (click)="confirmerSuppression()" [disabled]="!peutConfirmerSuppression()">
+            {{ 'ADMIN.COMPTES.SUPPR_CONFIRM' | translate }}
           </button>
         </div>
       </mat-card>

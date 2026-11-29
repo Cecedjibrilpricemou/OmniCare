@@ -5,11 +5,12 @@ import { validateBody, validateQuery } from '../middlewares/validate.middleware'
 import { corpsJsonMultipart, recevoirPiecesLivreur } from '../middlewares/upload.middleware';
 import type { FichierRecu } from '../services/candidature-livreur.service';
 import * as comptes from '../services/compte.service';
+import * as suppression from '../services/suppression.service';
 import * as livreurs from '../services/livreur-recrutement.service';
 import * as administrateurs from '../services/administrateur-recrutement.service';
 import {
   activiteLivreurSchema, corrigerNomCompteSchema, creerAdministrateurSchema, creerLivreurSchema, filtreComptesSchema,
-  suspendreCompteSchema, verifierOrdreSchema,
+  supprimerSchema, suspendreCompteSchema, verifierOrdreSchema,
 } from '../validators/api.schemas';
 import type {
   AdministrateurView,
@@ -18,6 +19,7 @@ import type {
   CreationLivreurView,
   LivreurAdminView,
   Role,
+  SuppressionCompteView,
   SuspensionView,
 } from '@baobaoheath/shared-types';
 
@@ -112,6 +114,24 @@ router.post('/:id/suspendre', validateBody(suspendreCompteSchema), async (req: A
     data,
     message: `Compte ferme. ${data.sessionsFermees} session(s) et ${data.socketsFermes} connexion(s) temps reel coupees.`,
   });
+});
+
+/**
+ * Supprimer un compte (2026-11-29). Super administrateur seulement.
+ *
+ * Definitif, contrairement a la suspension : le compte est ferme pour
+ * toujours, son e-mail et son telephone sont liberes pour une nouvelle
+ * inscription. Rien n'est efface de la base — l'historique des soins le
+ * designe. Le titulaire et le responsable de sa structure sont prevenus par
+ * e-mail. Voir suppression.service.ts.
+ */
+router.post('/:id/suppression', requireRole('SUPER_ADMIN'), validateBody(supprimerSchema), async (req: AuthRequest, res: Response) => {
+  const data: SuppressionCompteView = await suppression.supprimerCompte(
+    { userId: req.user!.userId, role: req.user!.role },
+    req.params['id'] as string,
+    req.body.motif as string,
+  );
+  res.json({ success: true, data, message: 'Compte supprime.' });
 });
 
 /**

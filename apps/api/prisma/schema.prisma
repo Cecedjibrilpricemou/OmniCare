@@ -373,6 +373,21 @@ model Utilisateur {
   suspenduPar           Utilisateur?  @relation("SuspensionsProoncees", fields: [idSuspenduPar], references: [id], onDelete: SetNull)
   suspensionsPrononcees Utilisateur[] @relation("SuspensionsProoncees")
 
+  /// La suppression du compte par le super administrateur (2026-11-29).
+  ///
+  /// **Le compte ne disparait pas de la base** : ses consultations, ses
+  /// ordonnances et le journal d'audit le designent, et un dossier de soins se
+  /// conserve. Il est ferme pour toujours, son e-mail est efface et son
+  /// telephone remplace par `supprime-<id>` : les deux redeviennent libres pour
+  /// une nouvelle inscription. Le nom reste, pour que l'historique des soins
+  /// dise toujours qui a soigne.
+  supprimeLe            DateTime?
+  motifSuppression      String?
+  idSupprimePar         String?
+  supprimePar           Utilisateur?     @relation("SuppressionsComptes", fields: [idSupprimePar], references: [id], onDelete: SetNull)
+  suppressionsComptes   Utilisateur[]    @relation("SuppressionsComptes")
+  suppressionsStructures StructureSante[] @relation("SuppressionsStructures")
+
   /// Les identites de patients qu'il a verifiees (EF-01-04).
   identitesVerifiees         PatientProfile[]            @relation("IdentitesVerifiees")
   correctionsIdentite        CorrectionIdentite[]        @relation("CorrectionsIdentite")
@@ -868,6 +883,15 @@ model StructureSante {
   photoUrl    String?
   estActive   Boolean       @default(true)
   brisDeGlace BrisDeGlace[]
+
+  /// La suppression de la structure par le super administrateur (2026-11-29).
+  /// Definitive, contrairement a la desactivation : la structure ne se
+  /// reactive plus, et chacun de ses comptes est supprime avec elle (voir
+  /// `Utilisateur.supprimeLe`). Elle reste en base pour l'historique.
+  supprimeeLe      DateTime?
+  motifSuppression String?
+  idSupprimeePar   String?
+  supprimeePar     Utilisateur? @relation("SuppressionsStructures", fields: [idSupprimeePar], references: [id], onDelete: SetNull)
 
   /// Immatriculation au registre du commerce (APIP). Elle identifie l'entite
   /// juridique ; elle **n'autorise aucune activite sanitaire**. Une societe

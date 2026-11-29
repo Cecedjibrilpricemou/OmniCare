@@ -14,6 +14,7 @@ import { ValidationError } from '../utils/app-error';
 import * as plateau from '../services/plateau-technique.service';
 import type { StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
 import * as service from '../services/admin-structure.service';
+import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import type {
   AgentStructureView,
@@ -29,9 +30,11 @@ import type {
   StructureAdminView,
   MaStructureView, StatsStructureView,
   StructurePubliqueView,
+  SuppressionStructureView,
 } from '@baobaoheath/shared-types';
 import {
   conseillerStructureSchema,
+  supprimerSchema,
   createAgentStructureSchema,
   definirBureauSchema,
   createPharmacieSchema,
@@ -303,6 +306,21 @@ router.put('/structures/:id/partenariat', requireRole('SUPER_ADMIN', 'ADMIN_NATI
 router.delete('/structures/:id', requireRole('SUPER_ADMIN'), async (req: AuthRequest, res: Response) => {
   await service.supprimerStructure(String(req.params.id));
   res.json({ success: true, message: 'Structure desactivee' });
+});
+
+/**
+ * Supprimer une structure (2026-11-29). Definitif, contrairement a la
+ * desactivation ci-dessus (que la route DELETE fait, malgre son nom) : la
+ * structure ne se reactive plus, et chacun de ses comptes est supprime avec
+ * elle, e-mail et telephone liberes. Son responsable est prevenu par e-mail.
+ */
+router.post('/structures/:id/suppression', requireRole('SUPER_ADMIN'), validateBody(supprimerSchema), async (req: AuthRequest, res: Response) => {
+  const data: SuppressionStructureView = await suppression.supprimerStructure(
+    { userId: req.user!.userId, role: req.user!.role },
+    String(req.params.id),
+    req.body.motif as string,
+  );
+  res.json({ success: true, data, message: 'Structure supprimee.' });
 });
 
 // ── Parametres globaux de la plateforme (page Parametres du super-admin) ──

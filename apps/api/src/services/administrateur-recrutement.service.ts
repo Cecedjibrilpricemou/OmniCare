@@ -141,7 +141,7 @@ export async function listerAdministrateurs(auteur: JwtPayload): Promise<Adminis
   exigerSuperAdmin(auteur);
 
   const lignes = await prisma.utilisateur.findMany({
-    where: { role: { in: [...ROLES_ENCADREMENT] } },
+    where: { role: { in: [...ROLES_ENCADREMENT] }, supprimeLe: null },
     select: SELECTION,
     orderBy: [{ role: 'asc' }, { nom: 'asc' }, { prenom: 'asc' }],
   });

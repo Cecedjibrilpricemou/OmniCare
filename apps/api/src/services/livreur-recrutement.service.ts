@@ -77,7 +77,7 @@ export async function creerLivreur(
 export async function listerLivreurs(auteur: JwtPayload): Promise<LivreurAdminView[]> {
   exigerRoleRecrutement(auteur);
   const livreurs = await prisma.utilisateur.findMany({
-    where: { role: Role.LIVREUR, livreurProfile: { isNot: null } },
+    where: { role: Role.LIVREUR, livreurProfile: { isNot: null }, supprimeLe: null },
     select: {
       id: true,
       prenom: true,

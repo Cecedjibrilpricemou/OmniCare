@@ -488,6 +488,11 @@ export async function modifierStructure(id: string, dto: {
     adresse?: string; latitude?: number; longitude?: number;
     telephone?: string; estActive?: boolean;
 }) {
+    // Une structure supprimee ne se modifie ni ne se reactive plus : ses
+    // comptes ont ete supprimes avec elle (suppression.service.ts).
+    const actuelle = await prisma.structureSante.findUnique({ where: { id }, select: { supprimeeLe: true } });
+    if (!actuelle) throw new NotFoundError('Structure introuvable');
+    if (actuelle.supprimeeLe) throw new ValidationError('Cette structure a été supprimée : elle ne se modifie plus');
     if (dto.latitude !== undefined || dto.longitude !== undefined) {
         verifierCoordonnees(dto.latitude, dto.longitude);
     }
@@ -570,7 +575,9 @@ export async function getAgentsStructure(adminId: string) {
     // Les comptes desactives restent dans la liste, apres les autres : sans
     // eux, un agent desactive par erreur ne pouvait plus etre retrouve.
     const agents = await prisma.utilisateur.findMany({
-        where: { idStructure: admin.idStructure, role: { in: ROLES_AUTORISES } },
+        // Un compte supprime n'appartient plus a l'equipe : il reste en base pour
+        // l'historique, pas dans la liste de travail.
+        where: { idStructure: admin.idStructure, role: { in: ROLES_AUTORISES }, supprimeLe: null },
         select: {
             id: true, telephone: true, email: true, prenom: true, nom: true, role: true,
             creeLe: true, derniereConnexion: true, estActif: true,
@@ -730,7 +737,7 @@ async function agentDeMaStructure(adminId: string, agentId: string) {
     }
     const agent = await prisma.utilisateur.findUnique({
         where: { id: agentId },
-        select: { id: true, idStructure: true, role: true, prenom: true, nom: true, email: true, numeroOrdre: true, estActif: true, langue: true },
+        select: { id: true, idStructure: true, role: true, prenom: true, nom: true, email: true, numeroOrdre: true, estActif: true, langue: true, supprimeLe: true },
     });
     // Ni un agent d'ailleurs, ni l'administrateur lui-meme, ni un role qu'il ne gere pas.
     if (!agent || agent.idStructure !== admin.idStructure || !ROLES_AUTORISES.includes(agent.role)) {
@@ -746,6 +753,7 @@ async function agentDeMaStructure(adminId: string, agentId: string) {
 export async function reactiverAgent(adminId: string, agentId: string) {
     const { agent } = await agentDeMaStructure(adminId, agentId);
     if (agent.estActif) throw new ConflictError('Ce compte est déjà actif.');
+    if (agent.supprimeLe) throw new ConflictError('Ce compte a été supprimé : il ne se réactive pas.');
     await prisma.utilisateur.update({ where: { id: agentId }, data: { estActif: true } });
     logger.info('[AGENTS] compte reactive', { idAgent: agentId, parQui: adminId });
     return { id: agent.id, nomComplet: `${agent.prenom} ${agent.nom}` };
