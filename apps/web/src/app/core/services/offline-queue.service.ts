@@ -38,6 +38,29 @@ export interface MutationEnAttente extends SyncMutationInput {
   queuedAt: string;
   statut: 'pending' | 'rejected';
   erreur?: string;
+  /**
+   * Le compte qui a fait la saisie (2026-11-28). Un poste de laboratoire est
+   * partage : sans lui, la saisie d'un laborantin deconnecte partait sous le
+   * nom du suivant. Absent sur les saisies anterieures : elles restent a
+   * quiconque se connecte, comme avant.
+   */
+  proprietaire?: string;
+}
+
+/** Le compte connecte, tel que la connexion l'a range dans le navigateur. */
+function utilisateurCourant(): string | undefined {
+  try {
+    const brut = localStorage.getItem('currentUser');
+    const id = brut ? (JSON.parse(brut) as { id?: unknown }).id : undefined;
+    return typeof id === 'string' ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Une saisie que ce compte peut envoyer : la sienne, ou sans auteur connu. */
+function estDuCompte(m: MutationEnAttente, compte: string | undefined): boolean {
+  return !m.proprietaire || m.proprietaire === compte;
 }
 
 /**
@@ -84,9 +107,22 @@ export class OfflineQueueService {
   readonly derniereErreur = this._derniereErreur.asReadonly();
   readonly isOnline = this._isOnline.asReadonly();
 
-  readonly enAttente = computed(() => this._file().filter(m => m.statut === 'pending'));
-  readonly rejetees = computed(() => this._file().filter(m => m.statut === 'rejected'));
+  /**
+   * Le compte connecte, relu a chaque geste (mise en file, synchronisation,
+   * ouverture d'un espace) : on change de compte sans recharger la page, et
+   * les comptes ci-dessous doivent suivre.
+   */
+  private readonly _compte = signal<string | undefined>(utilisateurCourant());
+  private rafraichirCompte(): void { this._compte.set(utilisateurCourant()); }
+
+  readonly enAttente = computed(() => this._file().filter(m => m.statut === 'pending' && estDuCompte(m, this._compte())));
+  readonly rejetees = computed(() => this._file().filter(m => m.statut === 'rejected' && estDuCompte(m, this._compte())));
   readonly nbEnAttente = computed(() => this.enAttente().length);
+  /**
+   * Les saisies d'un autre compte, restees sur ce poste : elles partiront
+   * quand leur auteur se reconnectera ici. On les compte pour le dire.
+   */
+  readonly nbAutresComptes = computed(() => this._file().filter(m => m.statut === 'pending' && !estDuCompte(m, this._compte())).length);
 
   private readonly _config = signal<ConfigSyncView>(CONFIG_PAR_DEFAUT);
   /** Reglages hors-ligne de la plateforme (voir chargerConfig). */
@@ -110,6 +146,7 @@ export class OfflineQueueService {
    * un layout authentifie : l'endpoint exige une session.
    */
   chargerConfig(): void {
+    this.rafraichirCompte();
     this.syncService.getConfig().subscribe({
       next: res => { if (res.data) this.appliquerConfig(res.data); },
       error: () => { /* defauts conserves */ },
@@ -168,6 +205,7 @@ export class OfflineQueueService {
 
   /** Met une écriture en file. À appeler quand une requête échoue faute de réseau. */
   enqueue(input: EnqueueInput): MutationEnAttente {
+    this.rafraichirCompte();
     const mutation: MutationEnAttente = {
       clientMutationId: genererId(),
       deviceId: this.deviceId,
@@ -179,6 +217,7 @@ export class OfflineQueueService {
       libelle: input.libelle,
       queuedAt: new Date().toISOString(),
       statut: 'pending',
+      proprietaire: this._compte(),
     };
     this._file.update(f => [...f, mutation]);
     this.persister();
@@ -193,6 +232,7 @@ export class OfflineQueueService {
 
   /** Pousse la file puis récupère les changements serveur. */
   async synchroniser(): Promise<void> {
+    this.rafraichirCompte();
     if (this._isSyncing() || !navigator.onLine) return;
 
     this._isSyncing.set(true);

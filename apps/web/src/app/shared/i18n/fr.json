@@ -3927,6 +3927,18 @@
       "HISTORIQUE": "Parcours de la demande",
       "LIGNE": "Redirigée de {{depuis}} vers {{vers}}"
     },
+    "HORS_LIGNE": {
+      "TITRE": "Pas de réseau",
+      "LIBELLE": "Résultats de la demande {{numero}}",
+      "GARDEE": "La saisie est gardée sur cet ordinateur. Elle partira toute seule au retour de la connexion.",
+      "FICHE_EN_ATTENTE": "Une saisie de cette demande attend le retour du réseau pour être envoyée.",
+      "BANDEAU": "Pas de réseau : vous pouvez continuer à saisir les résultats d’une fiche ouverte. Validation, prélèvement et redirection attendront la connexion.",
+      "EN_ATTENTE": "{{n}} saisie(s) en attente d’envoi",
+      "ENVOYER": "Envoyer maintenant",
+      "REJETEE": "{{libelle}} : saisie refusée au retour du réseau",
+      "RETIRER": "J’ai compris, retirer",
+      "AUTRES_COMPTES": "{{n}} saisie(s) d’un autre laborantin attendent sur ce poste : elles partiront quand il se reconnectera ici."
+    },
     "DETAIL": {
       "BACK": "Retour à la file",
       "PRESCRIT_PAR": "Prescrite par",

@@ -11,6 +11,8 @@ import { JwtPayload } from '../types/auth.types';
 import { hashPassword } from '../utils/password.utils';
 import { assertCanAccessPatient } from './access-control.service';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { saisirResultats } from './laboratoire.service';
+import { saisirResultatsSchema } from '../validators/api.schemas';
 
 export interface RecordSyncEventInput {
   scope: string;
@@ -130,7 +132,7 @@ async function processMutation(user: JwtPayload, idMutation: string, mutation: S
       entityId,
       operation: mutation.operation,
       idUtilisateur: user.userId,
-      payload: mutation.payload,
+      payload: payloadJournalise(mutation),
     });
 
     return prisma.syncMutation.update({
@@ -174,6 +176,11 @@ const ENTITES_PAR_ROLE: Readonly<Record<string, readonly string[]>> = {
   SAGE_FEMME: ['PatientProfile', 'Consultation', 'ConstantesVitales', 'Vaccination'],
   // L'officine remonte son stock, et c'est tout ce qu'elle a a remonter.
   PHARMACIEN: ['Stock'],
+  // Le laborantin remonte ses saisies de resultats (EF-04-11). Ni la
+  // validation, qui declenche les alertes critiques et ne peut pas attendre,
+  // ni le prelevement, qui cree les codes d'echantillons : ceux-la exigent le
+  // reseau.
+  TECHNICIEN_LABO: ['ResultatAnalyse'],
   // L'administrateur de structure ne soigne pas : il n'ecrit pas de dossier.
   ADMIN_STRUCTURE: ['Stock'],
   // Le patient hors ligne ne modifie que sa propre fiche, et le perimetre
@@ -216,9 +223,44 @@ export async function applyMutation(user: JwtPayload, mutation: SyncMutationInpu
       return createVaccinationFromSync(user, mutation);
     case 'Stock':
       return updateStockFromSync(user, mutation);
+    case 'ResultatAnalyse':
+      return saisirResultatsFromSync(user, mutation);
     default:
       throw new ValidationError(`Type de ressource sync non supporte: ${mutation.entityType}`);
   }
+}
+
+/**
+ * Ce que le journal de synchronisation garde d'une mutation.
+ *
+ * Les valeurs d'analyse n'y entrent pas : le journal est relu par l'appareil
+ * (`/sync/changes`) et n'a pas besoin des chiffres pour savoir qu'une saisie
+ * a abouti. Elles vivent la ou elles doivent vivre, dans le resultat.
+ */
+function payloadJournalise(mutation: SyncMutationInput): Record<string, unknown> {
+  if (mutation.entityType === 'ResultatAnalyse') {
+    const resultats = (mutation.payload as { resultats?: unknown[] }).resultats;
+    return { nombre: Array.isArray(resultats) ? resultats.length : 0 };
+  }
+  return mutation.payload;
+}
+
+/**
+ * Une saisie de resultats faite pendant une coupure (EF-04-11, 2026-11-28).
+ *
+ * Elle passe par le meme chemin que la saisie en ligne : la demande doit etre
+ * celle du laboratoire, prelevee ou en analyse. Si elle a ete validee ou
+ * annulee entre-temps, la saisie est rejetee avec son motif, et le
+ * laboratoire le voit : rien n'est ecrase en silence.
+ */
+async function saisirResultatsFromSync(user: JwtPayload, mutation: SyncMutationInput): Promise<string> {
+  if (mutation.operation !== SyncOperation.UPDATE || !mutation.entityId) {
+    throw new ValidationError('Saisie hors ligne : la demande (entityId) est requise');
+  }
+  const lu = saisirResultatsSchema.safeParse(mutation.payload);
+  if (!lu.success) throw new ValidationError('Saisie hors ligne : resultats illisibles');
+  await saisirResultats(user, mutation.entityId, lu.data);
+  return mutation.entityId;
 }
 
 async function upsertPatientFromSync(user: JwtPayload, mutation: SyncMutationInput) {
