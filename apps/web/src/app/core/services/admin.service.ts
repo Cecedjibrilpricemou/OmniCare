@@ -5,7 +5,7 @@ import type {
   EtatCatalogueView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
   AnomalieView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
-  PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuspensionView,
+  PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
 import { Observable } from 'rxjs';
@@ -411,6 +411,19 @@ export class AdminService {
    */
   suspendreCompte(id: string, motif: string): Observable<ApiResponse<SuspensionView>> {
     return this.api.post<ApiResponse<SuspensionView>>(`/comptes/${id}/suspendre`, { motif });
+  }
+
+  /**
+   * Supprimer un compte : definitif. Ferme pour toujours, e-mail et telephone
+   * liberes ; le titulaire et le responsable de sa structure sont prevenus.
+   */
+  supprimerCompte(id: string, motif: string): Observable<ApiResponse<SuppressionCompteView>> {
+    return this.api.post<ApiResponse<SuppressionCompteView>>(`/comptes/${id}/suppression`, { motif });
+  }
+
+  /** Supprimer une structure et chacun de ses comptes : definitif, contrairement a deleteStructure (une desactivation). */
+  supprimerStructure(id: string, motif: string): Observable<ApiResponse<SuppressionStructureView>> {
+    return this.api.post<ApiResponse<SuppressionStructureView>>(`/admin-structure/structures/${id}/suppression`, { motif });
   }
 
   reactiverCompte(id: string): Observable<ApiResponse<SuspensionView>> {

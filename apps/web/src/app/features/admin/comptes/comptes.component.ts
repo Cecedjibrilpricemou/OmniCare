@@ -25,6 +25,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { CompteView, Role } from '@baobaoheath/shared-types';
 import { AdminService } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -53,6 +54,10 @@ const MOTIF_MIN = 10;
 export class ComptesComponent implements OnInit {
   private admin = inject(AdminService);
   private i18n = inject(I18nService);
+  private auth = inject(AuthService);
+
+  /** Supprimer est reserve au super administrateur : l'API le refuse a tout autre. */
+  readonly peutSupprimer = computed(() => this.auth.userRole() === 'SUPER_ADMIN');
 
   roles = ROLES;
   motifMin = MOTIF_MIN;
@@ -274,8 +279,62 @@ export class ComptesComponent implements OnInit {
     });
   }
 
+  // ── Supprimer un compte (2026-11-29) ───────────────────────────────
+  //
+  // Definitif : le compte est ferme pour toujours, son e-mail et son
+  // telephone sont liberes. Deux verrous : le motif, et l'identifiant du
+  // compte retape a la main — on ne supprime pas en se trompant de ligne.
+  aSupprimer = signal<CompteView | null>(null);
+  motifSuppression = signal('');
+  saisieConfirmation = signal('');
+
+  /** Ce qu'il faut retaper : l'e-mail, ou a defaut le telephone. */
+  identifiantDe(c: CompteView): string {
+    return c.email ?? c.telephone;
+  }
+
+  peutConfirmerSuppression = computed(() => {
+    const c = this.aSupprimer();
+    if (!c || this.enCours() || this.motifSuppression().trim().length < MOTIF_MIN) return false;
+    return this.saisieConfirmation().trim().toLowerCase() === this.identifiantDe(c).toLowerCase();
+  });
+
+  demanderSuppression(compte: CompteView) {
+    this.aSupprimer.set(compte);
+    this.motifSuppression.set('');
+    this.saisieConfirmation.set('');
+    this.erreur.set('');
+  }
+
+  fermerSuppression() {
+    this.aSupprimer.set(null);
+  }
+
+  confirmerSuppression() {
+    const compte = this.aSupprimer();
+    if (!compte || !this.peutConfirmerSuppression()) return;
+    this.enCours.set(true);
+    this.erreur.set('');
+    this.admin.supprimerCompte(compte.id, this.motifSuppression().trim()).subscribe({
+      next: (res) => {
+        this.enCours.set(false);
+        this.aSupprimer.set(null);
+        this.succes.set(this.i18n.t('ADMIN.COMPTES.SUPPRIME_MSG', {
+          nom: res.data?.nomComplet ?? `${compte.prenom} ${compte.nom}`,
+          avis: res.data?.avisEnvoyes ?? 0,
+        }));
+        setTimeout(() => this.succes.set(''), 8000);
+        this.rechercher();
+      },
+      error: (err) => {
+        this.enCours.set(false);
+        this.erreur.set(this.messageDe(err, 'ADMIN.COMPTES.ERR_SUPPRESSION'));
+      },
+    });
+  }
+
   /** Une boite est ouverte : l'erreur s'affiche dedans, pas sous le tableau. */
-  boiteOuverte = computed(() => !!this.cible() || !!this.aVerifier() || !!this.aRenommer());
+  boiteOuverte = computed(() => !!this.cible() || !!this.aVerifier() || !!this.aRenommer() || !!this.aSupprimer());
 
   private messageDe(err: unknown, cleDefaut: string): string {
     const e = err as { error?: { error?: string; message?: string } };

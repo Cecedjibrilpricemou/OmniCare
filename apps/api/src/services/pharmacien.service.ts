@@ -1066,6 +1066,8 @@ export async function getAgentsPharmacie(pharmacienId: string) {
     where: {
       idStructure: pharmacien.idStructure,
       role: Role.PHARMACIEN,
+      // Un compte supprime reste en base pour l'historique, pas dans l'equipe.
+      supprimeLe: null,
     },
     select: {
       id: true,

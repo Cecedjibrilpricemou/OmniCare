@@ -39,6 +39,8 @@ function enVue(u: {
   numeroOrdre?: string | null; ordreVerifieLe?: Date | null;
   suspenduPar: { prenom: string; nom: string } | null;
   structure: { nom: string } | null;
+  supprimeLe?: Date | null; motifSuppression?: string | null;
+  supprimePar?: { prenom: string; nom: string } | null;
 }): CompteView {
   return {
     id: u.id,
@@ -67,6 +69,13 @@ function enVue(u: {
     soumisOrdre: ROLES_A_ORDRE.includes(u.role),
     numeroOrdre: u.numeroOrdre ?? null,
     ordreVerifieLe: u.ordreVerifieLe?.toISOString() ?? null,
+    suppression: u.supprimeLe
+      ? {
+          supprimeLe: u.supprimeLe.toISOString(),
+          motif: u.motifSuppression ?? '',
+          parQui: u.supprimePar ? `${u.supprimePar.prenom} ${u.supprimePar.nom}` : null,
+        }
+      : null,
   };
 }
 
@@ -76,6 +85,8 @@ const SELECTION = {
   estActif: true, suspenduLe: true, motifSuspension: true, derniereConnexion: true,
   suspenduPar: { select: { prenom: true, nom: true } },
   structure: { select: { nom: true } },
+  supprimeLe: true, motifSuppression: true,
+  supprimePar: { select: { prenom: true, nom: true } },
 };
 
 export async function rechercher(filtres: {
@@ -268,10 +279,13 @@ export async function verifierOrdre(
 export async function reactiver(auteur: Auteur, idCible: string): Promise<SuspensionView> {
   const cible = await prisma.utilisateur.findUnique({
     where: { id: idCible },
-    select: { id: true, role: true, estActif: true, prenom: true, nom: true, ordreVerifieLe: true },
+    select: { id: true, role: true, estActif: true, prenom: true, nom: true, ordreVerifieLe: true, supprimeLe: true },
   });
   if (!cible) throw new NotFoundError('Compte introuvable');
   if (cible.estActif) throw new ValidationError('Ce compte est deja actif');
+  // Une suppression est definitive : son e-mail et son telephone ont pu
+  // servir depuis a un autre compte. La base le refuserait de toute facon.
+  if (cible.supprimeLe) throw new ValidationError('Ce compte a ete supprime : il ne se reactive pas');
 
   // **Un soignant dont le numero d'ordre n'a pas ete verifie ne soigne pas**
   // (EF-01-08). C'est le seul moment ou l'on peut encore l'exiger : apres,

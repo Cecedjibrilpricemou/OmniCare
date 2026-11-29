@@ -6,6 +6,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { DossierAgrementComponent } from '../../../shared/components/dossier-agrement/dossier-agrement.component';
@@ -66,6 +67,25 @@ export class StructuresComponent implements OnInit {
   private demandes     = inject(DemandeAgrementService);
   private toastr       = inject(ToastrService);
   private i18n         = inject(I18nService);
+  private auth         = inject(AuthService);
+
+  /** Supprimer definitivement est reserve au super administrateur : l'API le refuse a tout autre. */
+  readonly peutSupprimer = computed(() => this.auth.userRole() === 'SUPER_ADMIN');
+
+  // ── Supprimer une structure (2026-11-29) ──────────────────────
+  // Definitif, contrairement a la desactivation : ses comptes sont
+  // supprimes avec elle, e-mails et telephones liberes. Deux verrous : le
+  // motif, et le nom de la structure retape a la main.
+  aSupprimer = signal<StructureAdminView | null>(null);
+  motifSuppression = signal('');
+  saisieConfirmation = signal('');
+  suppressionEnCours = signal(false);
+  erreurSuppression = signal('');
+  readonly peutConfirmerSuppression = computed(() => {
+    const st = this.aSupprimer();
+    if (!st || this.suppressionEnCours() || this.motifSuppression().trim().length < 10) return false;
+    return this.saisieConfirmation().trim().toLowerCase() === st.nom.trim().toLowerCase();
+  });
 
   structures        = signal<StructureAdminView[]>([]);
   isLoading         = signal(true);
@@ -536,6 +556,41 @@ export class StructuresComponent implements OnInit {
           err?.error?.error ?? this.i18n.t('ADMIN.STRUCTURES.ERR_PARTENARIAT'),
           this.i18n.t('COMMON.ERROR_TITLE'),
         );
+      },
+    });
+  }
+
+  demanderSuppression(st: StructureAdminView) {
+    this.menuOuvert.set(null);
+    this.aSupprimer.set(st);
+    this.motifSuppression.set('');
+    this.saisieConfirmation.set('');
+    this.erreurSuppression.set('');
+  }
+
+  fermerSuppression() {
+    if (!this.suppressionEnCours()) this.aSupprimer.set(null);
+  }
+
+  confirmerSuppression() {
+    const st = this.aSupprimer();
+    if (!st || !this.peutConfirmerSuppression()) return;
+    this.suppressionEnCours.set(true);
+    this.erreurSuppression.set('');
+    this.adminService.supprimerStructure(st.id, this.motifSuppression().trim()).subscribe({
+      next: (res) => {
+        this.suppressionEnCours.set(false);
+        this.aSupprimer.set(null);
+        this.toastr.success(this.i18n.t('ADMIN.STRUCTURES.SUPPRIMEE_MSG', {
+          nom: st.nom,
+          comptes: res.data?.comptesSupprimes ?? 0,
+          avis: res.data?.avisEnvoyes ?? 0,
+        }), this.i18n.t('ADMIN.STRUCTURES.SUCCESS_TITLE'));
+        this.loadStructures();
+      },
+      error: (err) => {
+        this.suppressionEnCours.set(false);
+        this.erreurSuppression.set(err?.error?.error ?? err?.error?.message ?? this.i18n.t('ADMIN.STRUCTURES.ERR_SUPPRESSION'));
       },
     });
   }

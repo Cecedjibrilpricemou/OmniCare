@@ -1649,6 +1649,14 @@ export const suspendreCompteSchema = z.object({
   motif: z.string().trim().min(10).max(500),
 }).strict();
 
+/**
+ * Supprimer un compte ou une structure (2026-11-29). Dix caracteres au moins :
+ * une suppression qu'on ne peut pas expliquer ne peut pas etre contestee.
+ */
+export const supprimerSchema = z.object({
+  motif: z.string().trim().min(10).max(500),
+}).strict();
+
 export const filtreComptesSchema = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   role: z.nativeEnum(Role).optional(),

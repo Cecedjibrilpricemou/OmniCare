@@ -81,6 +81,38 @@
     </div>
   }
 
+  <!-- Suppression definitive : le motif, puis le nom retape a la main. -->
+  @if (aSupprimer(); as st) {
+    <div class="bb-logout-overlay" (click)="fermerSuppression()">
+      <div class="bb-logout-modal bb-struct__suppr" role="dialog" aria-modal="true" aria-labelledby="struct-suppr-titre" (click)="$event.stopPropagation()">
+        <div class="bb-logout-modal__icon" style="background:rgba(239,68,68,.12)">
+          <i class="pi pi-trash" style="color:#EF4444" aria-hidden="true"></i>
+        </div>
+        <h3 id="struct-suppr-titre" class="bb-logout-modal__title">{{ 'ADMIN.STRUCTURES.SUPPR_TITLE' | translate:{ nom: st.nom } }}</h3>
+        <p class="bb-logout-modal__text">{{ 'ADMIN.STRUCTURES.SUPPR_WARNING' | translate }}</p>
+        <label class="bb-struct__suppr-champ">
+          <span>{{ 'ADMIN.STRUCTURES.SUPPR_MOTIF' | translate }}</span>
+          <textarea rows="3" maxlength="500" [ngModel]="motifSuppression()" (ngModelChange)="motifSuppression.set($event)"
+                    [placeholder]="'ADMIN.STRUCTURES.SUPPR_MOTIF_PLACEHOLDER' | translate"></textarea>
+        </label>
+        <label class="bb-struct__suppr-champ">
+          <span>{{ 'ADMIN.STRUCTURES.SUPPR_CONFIRM_LABEL' | translate:{ nom: st.nom } }}</span>
+          <input type="text" autocomplete="off" [ngModel]="saisieConfirmation()" (ngModelChange)="saisieConfirmation.set($event)" />
+        </label>
+        @if (erreurSuppression()) {
+          <p class="bb-struct__suppr-erreur" role="alert">{{ erreurSuppression() }}</p>
+        }
+        <div class="bb-logout-modal__actions">
+          <button class="bb-logout-modal__btn bb-logout-modal__btn--cancel" (click)="fermerSuppression()" [disabled]="suppressionEnCours()">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button class="bb-logout-modal__btn bb-logout-modal__btn--confirm" style="background:#EF4444"
+                  [disabled]="!peutConfirmerSuppression()" (click)="confirmerSuppression()">
+            <i [class]="suppressionEnCours() ? 'pi pi-spinner pi-spin' : 'pi pi-trash'" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.SUPPR_CONFIRM' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
   @if (structureASituer(); as structure) {
     <app-situer-structure-dialog
       [structure]="structure"
@@ -359,7 +391,9 @@
             <div>
               <div class="bb-struct__name-row">
                 <p class="bb-struct__name">{{ s.nom }}</p>
-                @if (!s.estActive) {
+                @if (s.supprimeeLe) {
+                  <span class="bb-struct__badge-supprimee"><i class="pi pi-trash" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.SUPPRIMEE_BADGE' | translate }}</span>
+                } @else if (!s.estActive) {
                   <span class="bb-struct__badge-inactive"><i class="pi pi-ban" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.INACTIVE_BADGE' | translate }}</span>
                 } @else {
                   <span class="bb-struct__badge-active"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.ACTIVE_BADGE' | translate }}</span>
@@ -433,11 +467,19 @@
                             (click)="demanderDesactivation(s)">
                       <i class="pi pi-ban" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.DEACTIVATE_BTN' | translate }}
                     </button>
-                  } @else {
+                  } @else if (!s.supprimeeLe) {
                     <button type="button" role="menuitem" data-action="reactiver"
                             class="bb-struct__menu-item"
                             (click)="reactiver(s)">
                       <i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.REACTIVATE_BTN' | translate }}
+                    </button>
+                  }
+                  <!-- Definitif : ses comptes partent avec elle, e-mails et telephones liberes. -->
+                  @if (peutSupprimer() && !s.supprimeeLe) {
+                    <button type="button" role="menuitem" data-action="supprimer"
+                            class="bb-struct__menu-item bb-struct__menu-item--danger"
+                            (click)="demanderSuppression(s)">
+                      <i class="pi pi-trash" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.SUPPRIMER_BTN' | translate }}
                     </button>
                   }
                 </div>

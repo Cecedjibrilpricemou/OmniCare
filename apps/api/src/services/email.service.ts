@@ -1098,3 +1098,82 @@ export async function envoyerReinitialisationAgent(dto: {
     });
 }
 
+
+/**
+ * L'avis de suppression d'un compte ou d'une structure (2026-11-29).
+ *
+ * Envoye **avant** que l'adresse soit liberee, a la personne concernee : le
+ * titulaire du compte, ou le responsable de la structure. Le motif y figure :
+ * une mesure de cette portee doit pouvoir etre comprise et contestee.
+ *
+ * Obligatoire : le compte est ferme, la personne n'a plus d'autre moyen de
+ * savoir ce qui lui arrive.
+ */
+export async function envoyerAvisSuppression(dto: {
+    destinataire: string;
+    prenomNom: string;
+    /**
+     * COMPTE : le sien. COMPTE_DE_LA_STRUCTURE : celui d'un membre de sa
+     * structure, au responsable. STRUCTURE : la structure entiere.
+     */
+    objet: 'COMPTE' | 'COMPTE_DE_LA_STRUCTURE' | 'STRUCTURE';
+    motif: string;
+    nomStructure?: string;
+    /** Le compte supprime, pour l'avis au responsable. */
+    compte?: string;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const structure = dto.nomStructure ? echapperHtml(dto.nomStructure) : '';
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 20px;">${texte}</p>`;
+
+    let titre: string;
+    let annonce: string;
+    let suite: string;
+    if (dto.objet === 'STRUCTURE') {
+        titre = 'Structure supprimée';
+        annonce = `La structure <strong>${structure}</strong> a été supprimée de la plateforme ${nom},
+                ainsi que les comptes de son personnel.`;
+        suite = `Les comptes ne permettent plus de se connecter. Les adresses e-mail et les numéros
+                de téléphone qu'ils utilisaient sont libérés. L'historique des soins est conservé,
+                comme la loi l'exige.`;
+    } else if (dto.objet === 'COMPTE_DE_LA_STRUCTURE') {
+        titre = 'Compte supprimé dans votre structure';
+        annonce = `Le compte de <strong>${echapperHtml(dto.compte ?? '')}</strong>${structure ? `, membre de <strong>${structure}</strong>,` : ''}
+                a été supprimé de la plateforme ${nom}.`;
+        suite = `Ce compte ne permet plus de se connecter. Son adresse e-mail et son numéro de téléphone
+                sont libérés : ils peuvent servir à un nouveau compte. L'historique des soins est conservé.`;
+    } else {
+        titre = 'Votre compte a été supprimé';
+        annonce = `Votre compte${structure ? ` (<strong>${structure}</strong>)` : ''} a été supprimé
+                de la plateforme ${nom}.`;
+        suite = `Vous ne pouvez plus vous y connecter. Votre adresse e-mail et votre numéro de téléphone
+                sont libérés : ils peuvent servir à une nouvelle inscription. L'historique des soins
+                est conservé, comme la loi l'exige.`;
+    }
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre,
+        salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        corps: `
+              ${paragraphe(annonce)}
+
+              ${blocMotif(dto.motif)}
+
+              ${paragraphe(suite)}
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0;">
+                Si vous pensez qu'il s'agit d'une erreur, répondez à ce message.
+              </p>`,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: titre,
+        html,
+        obligatoire: true,
+    });
+}

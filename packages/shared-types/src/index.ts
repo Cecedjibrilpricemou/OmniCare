@@ -1911,6 +1911,12 @@ export interface StructureAdminView {
    */
   estPartenaire: boolean;
   creeLe: HorodatageApi;
+  /**
+   * Supprimee : definitif, contrairement a `estActive = false`. Elle ne se
+   * reactive plus, et ses comptes sont supprimes avec elle.
+   */
+  supprimeeLe?: HorodatageApi | null;
+  motifSuppression?: string | null;
 }
 
 /** Compte cree en meme temps qu'une structure ou une pharmacie. */
@@ -4415,6 +4421,42 @@ export interface CompteView {
   numeroOrdre: string | null;
   /** Null tant que l administration n a pas confronte le numero au registre. */
   ordreVerifieLe: HorodatageApi | null;
+  /**
+   * Le compte a ete supprime : ferme pour toujours, son e-mail et son
+   * telephone liberes. Null pour un compte qui existe encore.
+   */
+  suppression: SuppressionCompteDetail | null;
+}
+
+// --- Suppression d'un compte ou d'une structure (2026-11-29) ----------------
+
+export interface SuppressionCompteDetail {
+  supprimeLe: HorodatageApi;
+  motif: string;
+  /** Null si l auteur de la decision a depuis ete supprime. */
+  parQui: string | null;
+}
+
+/** POST /comptes/:id/suppression et POST /admin-structure/structures/:id/suppression. */
+export interface SupprimerDto {
+  /** Au moins dix caracteres : une suppression qu on ne peut pas expliquer ne peut pas etre contestee. */
+  motif: string;
+}
+
+export interface SuppressionCompteView {
+  id: string;
+  nomComplet: string;
+  sessionsFermees: number;
+  /** Les e-mails d avis partis : au titulaire du compte, et au responsable de sa structure. */
+  avisEnvoyes: number;
+}
+
+export interface SuppressionStructureView {
+  id: string;
+  nom: string;
+  comptesSupprimes: number;
+  sessionsFermees: number;
+  avisEnvoyes: number;
 }
 
 /** Correction du nom d un compte professionnel par l administration. */
