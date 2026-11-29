@@ -38,8 +38,23 @@
             }
           </p>
           <p class="bb-acces__question">{{ 'PATIENT.ACCES_DOSSIER.QUESTION' | translate: { medecin: a.medecin } }}</p>
+            <fieldset class="bb-acces__parties">
+              <legend>{{ 'PATIENT.ACCES_DOSSIER.PARTIES_TITRE' | translate }}</legend>
+              @for (p of parties; track p) {
+                <label class="bb-acces__partie">
+                  <input type="checkbox" [checked]="estCochee(a, p)" (change)="basculer(a, p)" />
+                  <span>
+                    <strong>{{ 'PATIENT.ACCES_DOSSIER.PARTIE_' + p | translate }}</strong>
+                    <small>{{ 'PATIENT.ACCES_DOSSIER.PARTIE_' + p + '_AIDE' | translate }}</small>
+                  </span>
+                </label>
+              }
+              @if (cochees(a).length === 0) {
+                <p class="bb-acces__aucune" role="status">{{ 'PATIENT.ACCES_DOSSIER.AUCUNE_PARTIE' | translate }}</p>
+              }
+            </fieldset>
           <div class="bb-acces__actions">
-            <button matButton="filled" type="button" [disabled]="enCours() === a.id" (click)="accorder(a)">
+            <button matButton="filled" type="button" [disabled]="enCours() === a.id || cochees(a).length === 0" (click)="accorder(a)">
               <i class="pi pi-check" aria-hidden="true"></i> {{ 'PATIENT.ACCES_DOSSIER.ACCORDER' | translate }}
             </button>
             <button matButton type="button" [disabled]="enCours() === a.id" (click)="refuser(a)">
@@ -71,15 +86,52 @@
               {{ 'PATIENT.ACCES_DOSSIER.DEMANDEE_LE' | translate: { date: (a.demandeeLe | date:'shortDate') ?? '' } }}
             }
           </p>
-          @if (a.statut === 'ACCORDEE') {
+          @if (a.statut === 'ACCORDEE' && enEdition() !== a.id) {
+            <p class="bb-acces__partage">
+              <i class="pi pi-eye" aria-hidden="true"></i>
+              {{ (a.parties.length === parties.length ? 'PATIENT.ACCES_DOSSIER.PARTAGE_TOUT' : 'PATIENT.ACCES_DOSSIER.PARTAGE') | translate: { parties: libellesPartages(a) } }}
+            </p>
+          }
+          @if (enEdition() === a.id) {
+            <fieldset class="bb-acces__parties">
+              <legend>{{ 'PATIENT.ACCES_DOSSIER.PARTIES_TITRE' | translate }}</legend>
+              @for (p of parties; track p) {
+                <label class="bb-acces__partie">
+                  <input type="checkbox" [checked]="estCochee(a, p)" (change)="basculer(a, p)" />
+                  <span>
+                    <strong>{{ 'PATIENT.ACCES_DOSSIER.PARTIE_' + p | translate }}</strong>
+                    <small>{{ 'PATIENT.ACCES_DOSSIER.PARTIE_' + p + '_AIDE' | translate }}</small>
+                  </span>
+                </label>
+              }
+              @if (cochees(a).length === 0) {
+                <p class="bb-acces__aucune" role="status">{{ 'PATIENT.ACCES_DOSSIER.AUCUNE_PARTIE' | translate }}</p>
+              }
+            </fieldset>
             <div class="bb-acces__actions">
+              @if (a.statut === 'ACCORDEE') {
+                <button matButton="filled" type="button" [disabled]="enCours() === a.id || cochees(a).length === 0" (click)="enregistrerParties(a)">
+                  {{ 'COMMON.SAVE' | translate }}
+                </button>
+              } @else {
+                <button matButton="filled" type="button" [disabled]="enCours() === a.id || cochees(a).length === 0" (click)="accorder(a)">
+                  <i class="pi pi-check" aria-hidden="true"></i> {{ 'PATIENT.ACCES_DOSSIER.ACCORDER' | translate }}
+                </button>
+              }
+              <button matButton type="button" (click)="annulerEdition(a)">{{ 'COMMON.CANCEL' | translate }}</button>
+            </div>
+          } @else if (a.statut === 'ACCORDEE') {
+            <div class="bb-acces__actions">
+              <button matButton="outlined" type="button" [disabled]="enCours() === a.id" (click)="modifier(a)">
+                <i class="pi pi-sliders-h" aria-hidden="true"></i> {{ 'PATIENT.ACCES_DOSSIER.MODIFIER_PARTIES' | translate }}
+              </button>
               <button matButton type="button" [disabled]="enCours() === a.id" (click)="retirer(a)">
                 <i class="pi pi-lock" aria-hidden="true"></i> {{ 'PATIENT.ACCES_DOSSIER.RETIRER' | translate }}
               </button>
             </div>
           } @else if (peutAccorder(a)) {
             <div class="bb-acces__actions">
-              <button matButton type="button" [disabled]="enCours() === a.id" (click)="accorder(a)">
+              <button matButton type="button" [disabled]="enCours() === a.id" (click)="modifier(a)">
                 {{ 'PATIENT.ACCES_DOSSIER.REACCORDER' | translate }}
               </button>
             </div>

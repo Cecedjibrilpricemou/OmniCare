@@ -48,10 +48,11 @@ const HISTORIQUE: HistoriquePatientView = {
   }],
   vaccinations: [],
   examensSuivis: [{ codeLoinc: '718-7', libelle: 'Hémoglobine', unite: 'g/dL', nbPoints: 3 }],
+  partiesPartagees: ['FICHE', 'CONSULTATIONS', 'TRAITEMENTS', 'RESULTATS', 'VACCINATIONS'],
 };
 
 function etat(o: Partial<EtatAccesDossierView>): EtatAccesDossierView {
-  return { etat: 'AUCUNE', expireLe: null, peutRelancer: false, brisDeGlaceJusquau: null, peutLire: false, ...o };
+  return { etat: 'AUCUNE', expireLe: null, peutRelancer: false, brisDeGlaceJusquau: null, peutLire: false, parties: [], ...o };
 }
 
 function monter(acces: EtatAccesDossierView | 'erreur', historique: HistoriquePatientView | 'refus' = HISTORIQUE, soins: unknown[] = []) {
@@ -174,5 +175,37 @@ describe('le panneau historique du dossier de la visite', () => {
     expect(carte?.textContent).toContain('Pansement refait');
     const vide = monter(etat({ etat: 'AUCUNE' }));
     expect(vide.el.querySelector('.bb-hop-soins')).toBeNull();
+  });
+});
+
+// EF-02-05 : le patient ne partage qu'une partie. Ce qui manque est dit
+// « non partage », jamais affiche comme vide (« aucune allergie connue »).
+describe('le panneau historique : ce que le patient partage', () => {
+  const PARTIEL: HistoriquePatientView = {
+    ...HISTORIQUE,
+    patient: { ...HISTORIQUE.patient, groupeSanguin: null, allergies: [], maladiesChroniques: [] },
+    consultations: [],
+    partiesPartagees: ['RESULTATS'],
+  };
+
+  it('dit ce qui est partage avant d ouvrir', () => {
+    const { el } = monter(etat({ etat: 'ACCORDEE', peutLire: true, parties: ['RESULTATS'] }), PARTIEL);
+    expect(panneau(el)?.textContent).toContain('MEDECIN.DOSSIER.HISTORIQUE.PARTAGE_PARTIEL');
+  });
+
+  it('une partie non partagee est dite, pas laissee vide', () => {
+    const { el, fixture } = monter(etat({ etat: 'ACCORDEE', peutLire: true, parties: ['RESULTATS'] }), PARTIEL);
+    (bouton(el, 'bb-dossier__histo-voir') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const corps = el.querySelector('.bb-dossier__histo-corps')!;
+    // Fiche, consultations, vaccinations : non partagees ; les resultats, si.
+    expect(corps.querySelectorAll('.bb-dossier__non-partage')).toHaveLength(3);
+    expect(corps.textContent).not.toContain('MEDECIN.DOSSIER.HISTORIQUE.AUCUNE_CONNUE');
+    expect(corps.textContent).toContain('Hémoglobine');
+  });
+
+  it('tout partage : aucune mention', () => {
+    const { el } = monter(etat({ etat: 'ACCORDEE', peutLire: true, parties: ['FICHE', 'CONSULTATIONS', 'TRAITEMENTS', 'RESULTATS', 'VACCINATIONS'] }));
+    expect(panneau(el)?.textContent).not.toContain('MEDECIN.DOSSIER.HISTORIQUE.PARTAGE_PARTIEL');
   });
 });

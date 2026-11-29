@@ -21,6 +21,8 @@
 //   - **L'urgence passe par le bris de glace**, declare, date et relu.
 import type { Prisma } from '../config/generated/client/client';
 import { StatutAutorisationAcces } from '../config/generated/client/client';
+import { PARTIES_DOSSIER } from '@baobaoheath/shared-types';
+import type { PartieDossier } from '@baobaoheath/shared-types';
 import { prisma } from '../config/prisma';
 import { logger } from '../config/logger';
 import type { JwtPayload } from '../types/auth.types';
@@ -78,6 +80,64 @@ export async function peutLireHistorique(user: JwtPayload, idPatient: string, ma
     }),
   ]);
   return !!accord || !!urgence;
+}
+
+// ── Partie par partie (EF-02-05, 2026-11-28) ──────────────────────────
+
+const LIBELLE_PARTIE: Readonly<Record<PartieDossier, string>> = {
+  FICHE: 'sa fiche medicale (groupe sanguin, allergies, maladies chroniques)',
+  CONSULTATIONS: 'ses consultations passees',
+  TRAITEMENTS: 'ses traitements',
+  RESULTATS: "ses resultats d'analyses",
+  VACCINATIONS: 'ses vaccinations',
+};
+
+/**
+ * Ce que ce medecin peut lire de l'historique de ce patient.
+ *
+ * Le bris de glace ouvre tout. Sinon, l'union des accords encore valables :
+ * un patient suivi dans deux episodes par le meme medecin peut avoir partage
+ * plus dans l'un que dans l'autre. Sans accord, rien.
+ */
+export async function partiesLisibles(user: JwtPayload, idPatient: string, maintenant = new Date()): Promise<PartieDossier[]> {
+  const [accords, urgence] = await Promise.all([
+    prisma.autorisationAccesDossier.findMany({
+      where: { idPatient, idMedecin: user.userId, ...filtreAutorisationActive(maintenant) },
+      select: { parties: true },
+    }),
+    prisma.brisDeGlace.findFirst({
+      where: { idPatient, idAuteur: user.userId, refermeLe: null, expireLe: { gt: maintenant } },
+      select: { id: true },
+    }),
+  ]);
+  if (urgence) return [...PARTIES_DOSSIER];
+  const partagees = new Set(accords.flatMap((a) => a.parties as PartieDossier[]));
+  return PARTIES_DOSSIER.filter((p) => partagees.has(p));
+}
+
+/** Pour un medecin, une partie que le patient n'a pas partagee est refusee, en la nommant. */
+export async function assertPartieSiMedecin(user: JwtPayload, idPatient: string, partie: PartieDossier): Promise<void> {
+  if (!estPraticien(user.role)) return;
+  await assertPeutLireHistorique(user, idPatient);
+  if (!(await partiesLisibles(user, idPatient)).includes(partie)) {
+    throw new ForbiddenError(`Le patient ne partage pas ${LIBELLE_PARTIE[partie]} avec vous.`);
+  }
+}
+
+/** L'export complet (FHIR) : seulement si le patient partage tout. */
+export async function assertToutPartageSiMedecin(user: JwtPayload, idPatient: string): Promise<void> {
+  if (!estPraticien(user.role)) return;
+  await assertPeutLireHistorique(user, idPatient);
+  const lisibles = await partiesLisibles(user, idPatient);
+  if (lisibles.length < PARTIES_DOSSIER.length) {
+    throw new ForbiddenError("L'export complet demande que le patient partage tout son historique avec vous.");
+  }
+}
+
+/** Une liste de parties : sans doublon, dans l'ordre de l'ecran. */
+function ordonner(parties: readonly PartieDossier[]): PartieDossier[] {
+  const voulues = new Set(parties);
+  return PARTIES_DOSSIER.filter((p) => voulues.has(p));
 }
 
 /**
@@ -203,7 +263,7 @@ async function prevenirPatient(idAutorisation: string, prevuLe: Date): Promise<v
 // ── Cote patient ─────────────────────────────────────────────────────
 
 const VUE_SELECT = {
-  id: true, statut: true, demandeeLe: true, decideeLe: true, retireeLe: true,
+  id: true, statut: true, demandeeLe: true, decideeLe: true, retireeLe: true, parties: true,
   medecin: { select: { prenom: true, nom: true, role: true } },
   episode: { select: { closLe: true, structure: { select: { nom: true } } } },
   rendezVous: { select: { prevuLe: true } },
@@ -217,6 +277,7 @@ function versVue(a: LigneAutorisation, maintenant: Date): AutorisationAccesDossi
   return {
     id: a.id,
     statut: expiree ? ('EXPIREE' as const) : a.statut,
+    parties: ordonner(a.parties as PartieDossier[]),
     medecin: nomDuPraticien(a.medecin),
     structure: a.episode?.structure.nom ?? null,
     rendezVousLe: a.rendezVous?.prevuLe.toISOString() ?? null,
@@ -266,18 +327,18 @@ async function vueDe(id: string): Promise<AutorisationAccesDossierView> {
  * retrait : le patient peut changer d'avis. Pas sur un episode clos depuis
  * plus de trente jours - l'accord serait mort-ne.
  */
-export async function accorderAcces(userId: string, id: string) {
+export async function accorderAcces(userId: string, id: string, parties: readonly PartieDossier[] = PARTIES_DOSSIER) {
   const a = await autorisationDuPatient(userId, id);
-  if (a.statut === StatutAutorisationAcces.ACCORDEE) return vueDe(id);
+  if (a.statut === StatutAutorisationAcces.ACCORDEE) return modifierParties(userId, id, parties);
   const fin = expireLe(a.episode?.closLe ?? null);
   if (!a.episode || (fin && fin <= new Date())) {
     throw new ConflictError('Ce suivi est termine depuis plus de trente jours : il n’y a plus rien a partager.');
   }
   await prisma.autorisationAccesDossier.update({
     where: { id },
-    data: { statut: StatutAutorisationAcces.ACCORDEE, decideeLe: new Date(), retireeLe: null },
+    data: { statut: StatutAutorisationAcces.ACCORDEE, decideeLe: new Date(), retireeLe: null, parties: ordonner(parties) },
   });
-  logger.info('[ACCES] accord donne', { idAutorisation: id });
+  logger.info('[ACCES] accord donne', { idAutorisation: id, parties: ordonner(parties) });
 
   // Le medecin le sait : il peut ouvrir l'historique avant la visite.
   const patient = a.patient.utilisateur;
@@ -289,6 +350,19 @@ export async function accorderAcces(userId: string, id: string) {
     lienAction: '/medecin/agenda',
     metadonnees: { idAutorisation: id },
   });
+  return vueDe(id);
+}
+
+/**
+ * Changer ce qu'on partage avec un medecin, sans retirer l'accord. Effet
+ * immediat : la lecture suivante suit le nouveau choix. Au moins une partie :
+ * ne plus rien partager, c'est retirer l'accord.
+ */
+export async function modifierParties(userId: string, id: string, parties: readonly PartieDossier[]) {
+  const a = await autorisationDuPatient(userId, id);
+  if (a.statut !== StatutAutorisationAcces.ACCORDEE) throw new ConflictError("Cet acces n'est pas accorde.");
+  await prisma.autorisationAccesDossier.update({ where: { id }, data: { parties: ordonner(parties) } });
+  logger.info('[ACCES] parties modifiees', { idAutorisation: id, parties: ordonner(parties) });
   return vueDe(id);
 }
 
@@ -349,6 +423,7 @@ export async function etatAcces(user: JwtPayload, idPatient: string, maintenant 
     peutRelancer: etat === 'DEMANDEE' && !!derniere && maintenant.getTime() - derniere.getTime() >= DELAI_RELANCE_MS,
     brisDeGlaceJusquau: urgence?.expireLe.toISOString() ?? null,
     peutLire: etat === 'ACCORDEE' || !!urgence,
+    parties: await partiesLisibles(user, idPatient, maintenant),
   };
 }
 
@@ -377,6 +452,11 @@ export async function relancerDemande(user: JwtPayload, idPatient: string, maint
  */
 export async function historiquePatient(user: JwtPayload, idPatient: string): Promise<HistoriquePatientView> {
   await assertPeutLireHistorique(user, idPatient);
+  // Ce qui n'est pas partage n'est pas lu du tout : pas lu puis masque.
+  const parties = new Set(await partiesLisibles(user, idPatient));
+  const fiche = parties.has('FICHE');
+  const avecConsultations = parties.has('CONSULTATIONS');
+  const avecTraitements = parties.has('TRAITEMENTS');
 
   const [patient, consultations, vaccinations, examensSuivis] = await Promise.all([
     prisma.patientProfile.findUnique({
@@ -386,8 +466,9 @@ export async function historiquePatient(user: JwtPayload, idPatient: string): Pr
         utilisateur: { select: { prenom: true, nom: true } },
       },
     }),
-    prisma.consultation.findMany({
-      where: { idPatient },
+    !avecConsultations && !avecTraitements ? Promise.resolve([]) : prisma.consultation.findMany({
+      // Les traitements seuls : les consultations qui ont donne une ordonnance.
+      where: { idPatient, ...(avecConsultations ? {} : { ordonnances: { some: {} } }) },
       orderBy: { consulteeLE: 'desc' },
       take: 50,
       select: {
@@ -403,13 +484,13 @@ export async function historiquePatient(user: JwtPayload, idPatient: string): Pr
         },
       },
     }),
-    prisma.vaccination.findMany({
+    !parties.has('VACCINATIONS') ? Promise.resolve([]) : prisma.vaccination.findMany({
       where: { idPatient },
       orderBy: { administreLe: 'desc' },
       take: 50,
       select: { vaccinNom: true, administreLe: true, dateProchaineD: true },
     }),
-    examensSuivisDuPatient(idPatient),
+    parties.has('RESULTATS') ? examensSuivisDuPatient(idPatient) : Promise.resolve([]),
   ]);
   if (!patient) throw new NotFoundError('Patient non trouve');
 
@@ -420,18 +501,18 @@ export async function historiquePatient(user: JwtPayload, idPatient: string): Pr
       nom: patient.utilisateur.nom,
       dateNaissance: patient.dateNaissance.toISOString(),
       sexe: patient.sexe,
-      groupeSanguin: patient.groupeSanguin,
-      allergies: patient.allergies,
-      maladiesChroniques: patient.maladiesChroniques,
+      groupeSanguin: fiche ? patient.groupeSanguin : null,
+      allergies: fiche ? patient.allergies : [],
+      maladiesChroniques: fiche ? patient.maladiesChroniques : [],
     },
     consultations: consultations.map((c) => ({
       id: c.id,
       date: c.consulteeLE.toISOString(),
-      motif: c.motifPrincipal,
+      motif: avecConsultations ? c.motifPrincipal : null,
       structure: c.episode?.structure.nom ?? c.asc?.structure?.nom ?? null,
       medecin: c.medecinValideur ? nomDuPraticien(c.medecinValideur) : null,
-      diagnostics: c.diagnostics.map((d) => d.libelle),
-      traitements: c.ordonnances.flatMap((o) => o.lignes.map((l) => ({
+      diagnostics: avecConsultations ? c.diagnostics.map((d) => d.libelle) : [],
+      traitements: !avecTraitements ? [] : c.ordonnances.flatMap((o) => o.lignes.map((l) => ({
         produit: l.medicament.libelle, posologie: l.posologie, frequence: l.frequence, dureeJours: l.dureeJours, quantite: l.quantite,
       }))),
     })),
@@ -441,5 +522,6 @@ export async function historiquePatient(user: JwtPayload, idPatient: string): Pr
       prochaineDose: v.dateProchaineD?.toISOString() ?? null,
     })),
     examensSuivis,
+    partiesPartagees: ordonner([...parties]),
   };
 }

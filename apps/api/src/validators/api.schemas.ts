@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PALETTES_STRUCTURE, SPECIALITES_MEDICALES } from '@baobaoheath/shared-types';
+import { PALETTES_STRUCTURE, PARTIES_DOSSIER, SPECIALITES_MEDICALES } from '@baobaoheath/shared-types';
 import {
   CategorieProduit, ConsentScope, MotifBrisDeGlace, NiveauIdentite, Role, StatutDemandeRgpd, TypeDemandeRgpd, TypePieceIdentite,
 } from '../config/generated/client/client';
@@ -655,6 +655,15 @@ export const rangementStockSchema = z.object({
 export const ajusterLotStockSchema = z.object({
   quantiteComptee: nonNegativeInt,
   motif: z.string().trim().min(5).max(300),
+}).strict();
+
+/**
+ * Ce que le patient partage avec un medecin (EF-02-05) : au moins une partie.
+ * Ne plus rien partager, c'est retirer l'accord.
+ */
+export const partiesDossierSchema = z.object({
+  parties: z.array(z.enum(PARTIES_DOSSIER)).min(1, 'Choisissez au moins une partie, ou retirez l’accès').max(PARTIES_DOSSIER.length)
+    .transform((liste) => [...new Set(liste)]),
 }).strict();
 
 /**

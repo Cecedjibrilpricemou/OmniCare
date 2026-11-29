@@ -4,7 +4,7 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
-import { assertHistoriqueSiMedecin } from '../services/acces-dossier.service';
+import { assertPartieSiMedecin } from '../services/acces-dossier.service';
 import { validateQuery } from '../middlewares/validate.middleware';
 import * as labo from '../services/laboratoire.service';
 import { evolutionQuerySchema } from '../validators/api.schemas';
@@ -36,15 +36,15 @@ router.get('/demandes/:id/compte-rendu', async (req: AuthRequest, res: Response)
 });
 
 // L'evolution des resultats est de l'historique : pour un medecin, elle suit
-// l'accord du patient.
+// l'accord du patient, et la partie « resultats » qu'il partage (EF-02-05).
 router.get('/patients/:idPatient/examens-suivis', async (req: AuthRequest, res: Response) => {
-  await assertHistoriqueSiMedecin(req.user!, req.params['idPatient'] as string);
+  await assertPartieSiMedecin(req.user!, req.params['idPatient'] as string, 'RESULTATS');
   const data: ExamenSuiviView[] = await labo.examensSuivisPourProfessionnel(req.user!, req.params['idPatient'] as string);
   res.json({ success: true, data });
 });
 
 router.get('/patients/:idPatient/evolution', validateQuery(evolutionQuerySchema), async (req: AuthRequest, res: Response) => {
-  await assertHistoriqueSiMedecin(req.user!, req.params['idPatient'] as string);
+  await assertPartieSiMedecin(req.user!, req.params['idPatient'] as string, 'RESULTATS');
   const codeLoinc = req.query['codeLoinc'];
   if (typeof codeLoinc !== 'string') throw new ValidationError('codeLoinc requis');
   const data: EvolutionResultatView = await labo.evolutionPourProfessionnel(req.user!, req.params['idPatient'] as string, codeLoinc);

@@ -571,7 +571,7 @@
     "ACCES_DOSSIER": {
       "TITLE": "Accès à mon dossier",
       "SUB": "Les médecins qui vous reçoivent demandent à lire votre historique. Vous décidez.",
-      "EXPLICATION": "Sans votre accord, le médecin voit seulement la visite en cours. Avec votre accord, il lit aussi vos consultations passées, vos résultats d'examens et vos vaccinations, jusqu'à la fin de votre prise en charge plus trente jours. Vous pouvez retirer cet accès à tout moment.",
+      "EXPLICATION": "Sans votre accord, le médecin voit seulement la visite en cours. Avec votre accord, il lit aussi ce que vous choisissez de partager — fiche médicale, consultations passées, traitements, résultats, vaccinations — jusqu’à la fin de votre prise en charge plus trente jours. Vous pouvez changer ce choix ou retirer cet accès à tout moment.",
       "VIDE": "Aucune demande pour le moment. Quand un médecin vous donnera rendez-vous, sa demande apparaîtra ici.",
       "EN_ATTENTE": "En attente de votre réponse",
       "DECISIONS": "Vos décisions",
@@ -594,7 +594,23 @@
       "STATUT_ACCORDEE": "Accordé",
       "STATUT_REFUSEE": "Refusé",
       "STATUT_RETIREE": "Retiré",
-      "STATUT_EXPIREE": "Expiré"
+      "STATUT_EXPIREE": "Expiré",
+      "PARTIES_TITRE": "Ce que vous partagez avec ce médecin",
+      "PARTIE_FICHE": "Fiche médicale",
+      "PARTIE_FICHE_AIDE": "Groupe sanguin, allergies, maladies chroniques.",
+      "PARTIE_CONSULTATIONS": "Consultations passées",
+      "PARTIE_CONSULTATIONS_AIDE": "Motifs et diagnostics, dans toutes les structures.",
+      "PARTIE_TRAITEMENTS": "Traitements",
+      "PARTIE_TRAITEMENTS_AIDE": "Les médicaments prescrits.",
+      "PARTIE_RESULTATS": "Résultats d’analyses",
+      "PARTIE_RESULTATS_AIDE": "Les résultats et leur évolution.",
+      "PARTIE_VACCINATIONS": "Vaccinations",
+      "PARTIE_VACCINATIONS_AIDE": "Les vaccins reçus et les rappels.",
+      "AUCUNE_PARTIE": "Cochez au moins une partie, ou refusez la demande.",
+      "PARTAGE": "Partagé : {{parties}}.",
+      "PARTAGE_TOUT": "Vous partagez tout votre historique.",
+      "MODIFIER_PARTIES": "Modifier ce que je partage",
+      "PARTIES_OK": "Vos choix sont enregistrés : ils s’appliquent tout de suite."
     },
     "NAV_CONSENTS": "Mes consentements",
     "CONSENTS": {
@@ -1547,7 +1563,11 @@
         "MESURES": "{{n}} mesure(s)",
         "VACCINATIONS": "Vaccinations",
         "AUCUNE_VACCINATION": "Aucune vaccination enregistrée.",
-        "PROCHAINE": "prochaine dose le {{date}}"
+        "PROCHAINE": "prochaine dose le {{date}}",
+        "NON_PARTAGE": "Le patient ne partage pas cette partie avec vous.",
+        "PARTAGE_PARTIEL": "Le patient partage avec vous : {{parties}}.",
+        "TRAITEMENTS_SEULS": "Le patient partage ses traitements, pas le détail de ses consultations.",
+        "SANS_TRAITEMENTS": "Le patient ne partage pas ses traitements."
       }
     },
     "NAV_AGENDA": "Agenda",

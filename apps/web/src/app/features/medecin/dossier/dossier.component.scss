@@ -155,3 +155,16 @@
 
 // ✦ Refonte UI : couleur sombre codee en dur retiree — --bb-warning est
 // redefini en sombre (styles.scss).
+
+// Une partie que le patient ne partage pas (EF-02-05) : dit, pas laissee vide.
+.bb-dossier__non-partage {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--bb-text-muted);
+
+  i { font-size: 12px; }
+}

@@ -571,7 +571,7 @@
     "ACCES_DOSSIER": {
       "TITLE": "Access to my record",
       "SUB": "The doctors who see you ask to read your medical history. You decide.",
-      "EXPLICATION": "Without your consent, the doctor only sees the current visit. With it, they can also read your past consultations, test results and vaccinations, until the end of your care plus thirty days. You can withdraw this access at any time.",
+      "EXPLICATION": "Without your consent, the doctor only sees the current visit. With your consent, they also read what you choose to share — medical record, past consultations, treatments, results, vaccinations — until the end of your care plus thirty days. You can change this choice or withdraw access at any time.",
       "VIDE": "No request yet. When a doctor gives you an appointment, their request will appear here.",
       "EN_ATTENTE": "Waiting for your answer",
       "DECISIONS": "Your decisions",
@@ -594,7 +594,23 @@
       "STATUT_ACCORDEE": "Granted",
       "STATUT_REFUSEE": "Declined",
       "STATUT_RETIREE": "Withdrawn",
-      "STATUT_EXPIREE": "Expired"
+      "STATUT_EXPIREE": "Expired",
+      "PARTIES_TITRE": "What you share with this doctor",
+      "PARTIE_FICHE": "Medical record",
+      "PARTIE_FICHE_AIDE": "Blood group, allergies, chronic conditions.",
+      "PARTIE_CONSULTATIONS": "Past consultations",
+      "PARTIE_CONSULTATIONS_AIDE": "Reasons and diagnoses, in every facility.",
+      "PARTIE_TRAITEMENTS": "Treatments",
+      "PARTIE_TRAITEMENTS_AIDE": "The medicines prescribed.",
+      "PARTIE_RESULTATS": "Test results",
+      "PARTIE_RESULTATS_AIDE": "Results and how they changed.",
+      "PARTIE_VACCINATIONS": "Vaccinations",
+      "PARTIE_VACCINATIONS_AIDE": "Vaccines received and boosters.",
+      "AUCUNE_PARTIE": "Tick at least one part, or decline the request.",
+      "PARTAGE": "Shared: {{parties}}.",
+      "PARTAGE_TOUT": "You share your whole history.",
+      "MODIFIER_PARTIES": "Change what I share",
+      "PARTIES_OK": "Your choices are saved: they apply right away."
     },
     "NAV_CONSENTS": "My consents",
     "CONSENTS": {
@@ -1547,7 +1563,11 @@
         "MESURES": "{{n}} measurement(s)",
         "VACCINATIONS": "Vaccinations",
         "AUCUNE_VACCINATION": "No vaccination recorded.",
-        "PROCHAINE": "next dose on {{date}}"
+        "PROCHAINE": "next dose on {{date}}",
+        "NON_PARTAGE": "The patient does not share this part with you.",
+        "PARTAGE_PARTIEL": "The patient shares with you: {{parties}}.",
+        "TRAITEMENTS_SEULS": "The patient shares their treatments, not the details of their consultations.",
+        "SANS_TRAITEMENTS": "The patient does not share their treatments."
       }
     },
     "NAV_AGENDA": "Schedule",

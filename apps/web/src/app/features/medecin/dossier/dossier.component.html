@@ -116,6 +116,11 @@
             </a>
           }
         </div>
+        <!-- Ce que le patient partage (EF-02-05) : dit avant d'ouvrir, pour que
+             le medecin sache ce qui manquera. -->
+        @if (a.peutLire && a.parties && a.parties.length < partiesDossier.length) {
+          <p class="bb-dossier__histo-aide">{{ 'MEDECIN.DOSSIER.HISTORIQUE.PARTAGE_PARTIEL' | translate: { parties: libellesParties(a.parties) } }}</p>
+        }
         @if (a.etat === 'DEMANDEE' && !a.peutRelancer) {
           <p class="bb-dossier__histo-aide">{{ 'MEDECIN.DOSSIER.HISTORIQUE.RELANCE_PLUS_TARD' | translate }}</p>
         }
@@ -126,6 +131,9 @@
           } @else if (historique(); as h) {
             <div class="bb-dossier__histo-corps">
               <h3 class="bb-dossier__histo-sous">{{ 'MEDECIN.DOSSIER.HISTORIQUE.FICHE' | translate }}</h3>
+              @if (!partage(h, 'FICHE')) {
+                <p class="bb-dossier__non-partage"><i class="pi pi-eye-slash" aria-hidden="true"></i> {{ 'MEDECIN.DOSSIER.HISTORIQUE.NON_PARTAGE' | translate }}</p>
+              } @else {
               <dl class="bb-dossier__fiche">
                 <dt>{{ 'MEDECIN.DOSSIER.HISTORIQUE.GROUPE' | translate }}</dt>
                 <dd>{{ h.patient.groupeSanguin ?? ('MEDECIN.DOSSIER.HISTORIQUE.NON_RENSEIGNE' | translate) }}</dd>
@@ -134,10 +142,17 @@
                 <dt>{{ 'MEDECIN.DOSSIER.HISTORIQUE.CHRONIQUES' | translate }}</dt>
                 <dd>{{ h.patient.maladiesChroniques.length ? h.patient.maladiesChroniques.join(', ') : ('MEDECIN.DOSSIER.HISTORIQUE.AUCUNE_CONNUE' | translate) }}</dd>
               </dl>
+              }
 
               <h3 class="bb-dossier__histo-sous">{{ 'MEDECIN.DOSSIER.HISTORIQUE.CONSULTATIONS' | translate }}</h3>
-              @if (h.consultations.length === 0) {
+              @if (!partage(h, 'CONSULTATIONS') && !partage(h, 'TRAITEMENTS')) {
+                <p class="bb-dossier__non-partage"><i class="pi pi-eye-slash" aria-hidden="true"></i> {{ 'MEDECIN.DOSSIER.HISTORIQUE.NON_PARTAGE' | translate }}</p>
+              } @else if (h.consultations.length === 0) {
                 <p class="bb-dossier__muted">{{ 'MEDECIN.DOSSIER.HISTORIQUE.AUCUNE_CONSULTATION' | translate }}</p>
+              } @else if (!partage(h, 'CONSULTATIONS')) {
+                <p class="bb-dossier__histo-aide">{{ 'MEDECIN.DOSSIER.HISTORIQUE.TRAITEMENTS_SEULS' | translate }}</p>
+              } @else if (!partage(h, 'TRAITEMENTS')) {
+                <p class="bb-dossier__histo-aide">{{ 'MEDECIN.DOSSIER.HISTORIQUE.SANS_TRAITEMENTS' | translate }}</p>
               }
               @for (c of h.consultations; track c.id) {
                 <div class="bb-hop-sub">
@@ -148,7 +163,7 @@
                       @if (c.medecin) { · {{ c.medecin }} }
                     </span>
                   </div>
-                  <p class="bb-hop-sub__line">{{ c.motif }}</p>
+                  @if (c.motif) { <p class="bb-hop-sub__line">{{ c.motif }}</p> }
                   @if (c.diagnostics.length) {
                     <p class="bb-hop-sub__line">
                       <strong>{{ 'MEDECIN.DOSSIER.HISTORIQUE.DIAGNOSTIC' | translate }} :</strong> {{ c.diagnostics.join(', ') }}
@@ -165,7 +180,9 @@
               }
 
               <h3 class="bb-dossier__histo-sous">{{ 'MEDECIN.DOSSIER.HISTORIQUE.RESULTATS' | translate }}</h3>
-              @if (h.examensSuivis.length === 0) {
+              @if (!partage(h, 'RESULTATS')) {
+                <p class="bb-dossier__non-partage"><i class="pi pi-eye-slash" aria-hidden="true"></i> {{ 'MEDECIN.DOSSIER.HISTORIQUE.NON_PARTAGE' | translate }}</p>
+              } @else if (h.examensSuivis.length === 0) {
                 <p class="bb-dossier__muted">{{ 'MEDECIN.DOSSIER.HISTORIQUE.AUCUN_RESULTAT' | translate }}</p>
               } @else {
                 <div class="bb-hop-sub__tags">
@@ -176,7 +193,9 @@
               }
 
               <h3 class="bb-dossier__histo-sous">{{ 'MEDECIN.DOSSIER.HISTORIQUE.VACCINATIONS' | translate }}</h3>
-              @if (h.vaccinations.length === 0) {
+              @if (!partage(h, 'VACCINATIONS')) {
+                <p class="bb-dossier__non-partage"><i class="pi pi-eye-slash" aria-hidden="true"></i> {{ 'MEDECIN.DOSSIER.HISTORIQUE.NON_PARTAGE' | translate }}</p>
+              } @else if (h.vaccinations.length === 0) {
                 <p class="bb-dossier__muted">{{ 'MEDECIN.DOSSIER.HISTORIQUE.AUCUNE_VACCINATION' | translate }}</p>
               } @else {
                 <ul class="bb-dossier__vaccins">
