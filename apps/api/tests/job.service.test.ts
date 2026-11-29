@@ -31,6 +31,9 @@ jest.mock('../src/services/relance-envois.service', () => ({
   relancerEnvois: jest.fn().mockResolvedValue({ partis: 0, echecs: 0 }),
   purgerEnvois: jest.fn().mockResolvedValue({ supprimes: 0 }),
 }));
+jest.mock('../src/services/rapprochement.service', () => ({
+  rapprocherJoursManquants: jest.fn().mockResolvedValue(0),
+}));
 jest.mock('../src/services/repli-sms.service', () => ({
   envoyerReplisSms: jest.fn().mockResolvedValue({ sms: 0, couvertes: 0 }),
 }));
@@ -46,7 +49,7 @@ import { envoyerReplisSms } from '../src/services/repli-sms.service';
 
 describe('startBackgroundJobs', () => {
   it('unrefs all recurring timers so they do not keep Jest alive', async () => {
-    const timers = Array.from({ length: 8 }, () => ({
+    const timers = Array.from({ length: 9 }, () => ({
       unref: jest.fn(),
     } as unknown as NodeJS.Timeout));
     let nextTimer = 0;
@@ -61,7 +64,8 @@ describe('startBackgroundJobs', () => {
     try {
       startBackgroundJobs();
 
-      expect(setIntervalSpy).toHaveBeenCalledTimes(8);
+      // Neuf depuis le 2026-11-29 : le rapprochement quotidien des paiements.
+      expect(setIntervalSpy).toHaveBeenCalledTimes(9);
       for (const timer of timers) expect(timer.unref).toHaveBeenCalledTimes(1);
 
       // M5 : l'elargissement tourne des le demarrage, avec les delais

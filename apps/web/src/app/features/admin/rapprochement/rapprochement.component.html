@@ -1,0 +1,123 @@
+<div class="bb-rappro">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-sync" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN.RAPPROCHEMENT.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.RAPPROCHEMENT.SUB' | translate }}</p>
+    </div>
+  </header>
+
+  @if (chargement()) {
+    <p class="bb-rappro__muted">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreur()) {
+    <p class="bb-rappro__erreur" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}</p>
+  } @else if (donnees(); as d) {
+    @if (!d.configure) {
+      <div class="bb-rappro__avis" role="note">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>{{ 'ADMIN.RAPPROCHEMENT.NON_CONFIGURE' | translate }}</span>
+      </div>
+    }
+
+    <!-- ── Ce qui demande une action ─────────────────────────────────── -->
+    <section class="bb-rappro__bloc">
+      <h2 class="bb-rappro__titre">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        {{ 'ADMIN.RAPPROCHEMENT.A_TRAITER' | translate }}
+        <span class="bb-rappro__compte">{{ d.aTraiter.length }}</span>
+      </h2>
+      @if (d.aTraiter.length === 0) {
+        <p class="bb-rappro__muted">{{ 'ADMIN.RAPPROCHEMENT.RIEN_A_TRAITER' | translate }}</p>
+      }
+      @for (e of d.aTraiter; track e.id) {
+        <article class="bb-rappro__ecart" [attr.data-type]="e.type">
+          <div class="bb-rappro__ecart-tete">
+            <span class="bb-rappro__type">{{ 'ADMIN.RAPPROCHEMENT.TYPE_' + e.type | translate }}</span>
+            <span class="bb-rappro__meta">{{ e.jour }} · {{ ('ADMIN.RAPPROCHEMENT.ORIGINE_' + e.origine) | translate }}@if (e.structure) { · {{ e.structure }} }</span>
+          </div>
+          <p class="bb-rappro__detail">{{ e.detail }}</p>
+          <dl class="bb-rappro__chiffres">
+            <dt>{{ 'ADMIN.RAPPROCHEMENT.ATTENDU' | translate }}</dt><dd>{{ e.montantAttenduGnf | number }} GNF</dd>
+            <dt>{{ 'ADMIN.RAPPROCHEMENT.OPERATEUR' | translate }}</dt><dd>{{ e.montantOperateurGnf !== null ? (e.montantOperateurGnf | number) + ' GNF' : '—' }}</dd>
+            <dt>{{ 'ADMIN.RAPPROCHEMENT.STATUTS' | translate }}</dt><dd>{{ e.statutPlateforme }} / {{ e.statutOperateur ?? '—' }}</dd>
+            <dt>{{ 'ADMIN.RAPPROCHEMENT.OPERATION' | translate }}</dt><dd class="bb-rappro__code">{{ e.idOperation }}</dd>
+          </dl>
+          @if (enTraitement() === e.id) {
+            <label class="bb-rappro__note">
+              <span>{{ 'ADMIN.RAPPROCHEMENT.NOTE' | translate }}</span>
+              <textarea rows="2" maxlength="500" [ngModel]="note()" (ngModelChange)="note.set($event)"
+                        [placeholder]="'ADMIN.RAPPROCHEMENT.NOTE_EXEMPLE' | translate"></textarea>
+            </label>
+            <div class="bb-rappro__actions">
+              <button matButton="filled" type="button" [disabled]="note().trim().length < 5 || enCours() === e.id" (click)="traiter(e)">
+                <i class="pi pi-check" aria-hidden="true"></i> {{ 'ADMIN.RAPPROCHEMENT.MARQUER_TRAITE' | translate }}
+              </button>
+              <button matButton type="button" (click)="enTraitement.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+            </div>
+          } @else {
+            <div class="bb-rappro__actions">
+              <button matButton="outlined" type="button" (click)="ouvrirTraitement(e)">{{ 'ADMIN.RAPPROCHEMENT.TRAITER' | translate }}</button>
+            </div>
+          }
+        </article>
+      }
+    </section>
+
+    <!-- ── Les jours rapproches ──────────────────────────────────────── -->
+    <section class="bb-rappro__bloc">
+      <h2 class="bb-rappro__titre"><i class="pi pi-calendar" aria-hidden="true"></i> {{ 'ADMIN.RAPPROCHEMENT.JOURS' | translate }}</h2>
+      @if (d.jours.length === 0) {
+        <p class="bb-rappro__muted">{{ 'ADMIN.RAPPROCHEMENT.AUCUN_JOUR' | translate }}</p>
+      } @else {
+        <div class="bb-rappro__table-wrap">
+          <table class="bb-rappro__table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'ADMIN.RAPPROCHEMENT.JOUR' | translate }}</th>
+                <th scope="col" class="bb-rappro__num">{{ 'ADMIN.RAPPROCHEMENT.LUES' | translate }}</th>
+                <th scope="col" class="bb-rappro__num">{{ 'ADMIN.RAPPROCHEMENT.ECARTS' | translate }}</th>
+                <th scope="col" class="bb-rappro__num">{{ 'ADMIN.RAPPROCHEMENT.CORRIGES' | translate }}</th>
+                <th scope="col"><span class="sr-only">{{ 'ADMIN.RAPPROCHEMENT.RELANCER' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (j of d.jours; track j.jour) {
+                <tr>
+                  <td>{{ j.jour }}@if (!j.termineLe) { <small class="bb-rappro__en-cours"> · {{ 'ADMIN.RAPPROCHEMENT.EN_COURS' | translate }}</small> }</td>
+                  <td class="bb-rappro__num">{{ j.lues }}</td>
+                  <td class="bb-rappro__num" [class.bb-rappro__alerte]="j.ecarts > 0">{{ j.ecarts }}</td>
+                  <td class="bb-rappro__num">{{ j.corriges }}</td>
+                  <td>
+                    <button matButton type="button" [disabled]="!d.configure || enCours() === j.jour" (click)="relancer(j.jour)">
+                      <i class="pi pi-refresh" aria-hidden="true"></i> {{ 'ADMIN.RAPPROCHEMENT.RELANCER' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- ── L'historique : traites, et rattrapes seuls ─────────────────── -->
+    @if (d.traites.length > 0) {
+      <section class="bb-rappro__bloc">
+        <h2 class="bb-rappro__titre"><i class="pi pi-history" aria-hidden="true"></i> {{ 'ADMIN.RAPPROCHEMENT.HISTORIQUE' | translate }}</h2>
+        <ul class="bb-rappro__histo">
+          @for (e of d.traites; track e.id) {
+            <li>
+              <strong>{{ 'ADMIN.RAPPROCHEMENT.TYPE_' + e.type | translate }}</strong>
+              · {{ e.jour }} · {{ e.montantAttenduGnf | number }} GNF@if (e.structure) { · {{ e.structure }} }
+              @if (e.corrigeAuto) {
+                <span class="bb-rappro__muted"> — {{ 'ADMIN.RAPPROCHEMENT.RATTRAPE' | translate }}</span>
+              } @else {
+                <span class="bb-rappro__muted"> — {{ e.noteTraitement }} ({{ e.traitePar }}, {{ e.traiteLe | date:'short' }})</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

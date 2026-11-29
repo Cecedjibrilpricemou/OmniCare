@@ -177,6 +177,8 @@ export async function initierPaiement(userId: string, dto: InitierPaiementDto) {
     where: { id: facture.id },
     data: {
       referenceOperateur: operation.operationId,
+      // La cle stable, jamais reecrite : le rapprochement relit par elle.
+      idOperation: operation.operationId,
       urlPaiement: operation.urlPaiement,
       statutOperateur: 'new',
     },
@@ -303,6 +305,8 @@ export async function initierPaiementCommande(
     where: { id: facture.id },
     data: {
       referenceOperateur: operation.operationId,
+      // La cle stable, jamais reecrite : le rapprochement relit par elle.
+      idOperation: operation.operationId,
       urlPaiement: operation.urlPaiement,
       statutOperateur: 'new',
     },
