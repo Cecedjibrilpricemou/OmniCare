@@ -982,7 +982,17 @@
       "SANS_MOTARD_TITRE": "No courier available",
       "SANS_MOTARD_TEXTE": "No courier offered a price in time. You can search again or collect your order at the pharmacy.",
       "RELANCER_LIVRAISON": "Search again",
-      "RELANCER_LIVRAISON_OK": "The courier search has started again."
+      "RELANCER_LIVRAISON_OK": "The courier search has started again.",
+      "ALT_TITRE": "Where to find your medicines",
+      "ALT_COMPLETES": "These pharmacies have all your medicines",
+      "ALT_PAIRES": "No pharmacy has everything, but these two pharmacies together do",
+      "ALT_AUCUNE": "The platform does not know of any pharmacy with your medicines in stock yet.",
+      "ALT_APPELER": "Based on the stock declared by pharmacies: call before you go, and show your prescription at the counter.",
+      "ALT_VOIR": "See the pharmacy",
+      "ALT_PROXIMITE_QUARTIER": "In your neighbourhood",
+      "ALT_PROXIMITE_COMMUNE": "In your commune",
+      "ALT_PROXIMITE_PREFECTURE": "In your prefecture",
+      "ALT_PROXIMITE_PAYS": "Further away"
     },
     "NAV_COMMANDES": "My orders",
     "NAV_CARTES_ASSURANCE": "Insurance cards",

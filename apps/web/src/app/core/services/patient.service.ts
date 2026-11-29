@@ -6,7 +6,7 @@ import type {
   DefinirAdresseDto,
   DemandeCorrectionIdentiteView,
   DemanderCorrectionIdentiteDto,
-  CommandeView,
+  PharmaciesAlternativesView, CommandeView,
   FactureView,
   ModeRemise,
   ReponsePartielle,
@@ -124,6 +124,11 @@ export class PatientService {
    */
   mesCommandes(): Observable<ApiResponse<CommandeView[]>> {
     return this.api.get<ApiResponse<CommandeView[]>>('/commandes/mes-commandes');
+  }
+
+  /** Ou trouver ses medicaments quand aucune pharmacie n'a pris la commande (EF-07-06). */
+  alternativesCommande(id: string): Observable<ApiResponse<PharmaciesAlternativesView>> {
+    return this.api.get<ApiResponse<PharmaciesAlternativesView>>(`/commandes/${id}/alternatives`);
   }
 
   /** Retrait ou livraison. **Le retrait n'est pas un repli.** */

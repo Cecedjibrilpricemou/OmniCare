@@ -846,8 +846,10 @@ async function avertirIndisponibilite(idCommande: string, cause: 'refus' | 'dela
       titre: 'Aucune pharmacie ne dispose de tous les produits',
       contenu:
         `Ordonnance ${destinataires.numeroOrdonnance} : ${constat} ` +
-        `L'ordonnance reste valable et peut etre presentee ailleurs.`,
-      lienAction: '/patient/ordonnances',
+        `L'ordonnance reste valable et peut etre presentee ailleurs : votre commande indique ` +
+        `les pharmacies qui ont vos medicaments en stock, quand la plateforme en connait.`,
+      // La commande montre les pharmacies alternatives (EF-07-06).
+      lienAction: '/patient/commandes',
       metadonnees: { idCommande },
     });
   }

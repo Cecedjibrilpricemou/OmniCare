@@ -982,7 +982,17 @@
       "SANS_MOTARD_TITRE": "Aucun livreur disponible",
       "SANS_MOTARD_TEXTE": "Aucun livreur n'a proposé de prix à temps. Vous pouvez relancer la recherche ou aller chercher votre commande à la pharmacie.",
       "RELANCER_LIVRAISON": "Relancer la recherche",
-      "RELANCER_LIVRAISON_OK": "La recherche de livreur est relancée."
+      "RELANCER_LIVRAISON_OK": "La recherche de livreur est relancée.",
+      "ALT_TITRE": "Où trouver vos médicaments",
+      "ALT_COMPLETES": "Ces pharmacies ont tous vos médicaments",
+      "ALT_PAIRES": "Aucune pharmacie n’a tout, mais ces deux pharmacies, ensemble, ont tout",
+      "ALT_AUCUNE": "La plateforme ne connaît pour l’instant aucune pharmacie qui a vos médicaments en stock.",
+      "ALT_APPELER": "Selon le stock déclaré par les pharmacies : appelez avant de vous déplacer, et présentez votre ordonnance au comptoir.",
+      "ALT_VOIR": "Voir la pharmacie",
+      "ALT_PROXIMITE_QUARTIER": "Dans votre quartier",
+      "ALT_PROXIMITE_COMMUNE": "Dans votre commune",
+      "ALT_PROXIMITE_PREFECTURE": "Dans votre préfecture",
+      "ALT_PROXIMITE_PAYS": "Plus loin"
     },
     "NAV_COMMANDES": "Mes commandes",
     "NAV_CARTES_ASSURANCE": "Cartes d'assurance",
