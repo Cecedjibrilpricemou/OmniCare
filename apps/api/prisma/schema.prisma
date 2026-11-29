@@ -319,6 +319,7 @@ enum TypeNotification {
   ACCES_DOSSIER_ACCORDE // le patient a accorde l'acces : le medecin le sait
   DEMANDE_PRODUIT // une pharmacie demande l'ajout d'un medicament au catalogue
   DEMANDE_PRODUIT_TRAITEE // le super admin a accepte ou refuse cette demande
+  ECART_PAIEMENT // le rapprochement quotidien a trouve un ecart avec la passerelle
 }
 
 enum UssdSessionStatus {
@@ -443,6 +444,7 @@ model Utilisateur {
   sessionsCaisse            SessionCaisse[]
   mouvementsStock           MouvementStock[]
   ventesAnnulees            VenteComptoir[]          @relation("VentesAnnulees")
+  ecartsPaiementTraites     EcartPaiement[]          @relation("EcartsTraites")
   ventesAnnulationAutorisee VenteComptoir[]          @relation("VentesAnnulationAutorisee")
   reglementsAssureurSaisis  ReglementAssureur[]      @relation("ReglementsAssureur")
   finsAdhesionEnregistrees  AdhesionAssurance[]      @relation("FinsAdhesion")
@@ -2165,6 +2167,15 @@ model Facture {
   /// revenir sans qu'on recree une operation a chaque fois.
   urlPaiement String?
 
+  /// L'operation de la passerelle (2026-11-29). **La cle stable**, comme sur
+  /// la vente : `referenceOperateur` prend la reference de la transaction une
+  /// fois le paiement abouti, et l'operation n'etait plus relisible. Le
+  /// rapprochement quotidien la relit par elle.
+  idOperation String? @unique
+
+  /// Les ecarts trouves par le rapprochement quotidien.
+  ecartsPaiement EcartPaiement[]
+
   /// Le dernier statut connu cote passerelle (`new`, `pending`, `success`,
   /// `canceled`, `failed`, `error`, `expired`).
   ///
@@ -3306,11 +3317,82 @@ model VenteComptoir {
 
   lignes LigneVente[]
 
+  /// Les ecarts trouves par le rapprochement quotidien.
+  ecartsPaiement EcartPaiement[]
+
   @@index([idStructure, creeLe(sort: Desc)])
   @@index([idStructure, statut])
   @@index([idAutoriseePar])
   @@index([idAdhesionAssurance])
   @@map("ventes_comptoir")
+}
+
+// ── Le rapprochement quotidien des paiements (EF-08-08, 2026-11-29) ─────
+//
+// Chaque nuit, chaque operation de la veille est relue aupres de la
+// passerelle. Ce qui differe entre notre base et l'operateur devient un ecart,
+// a traiter par l'administration.
+
+/// Un jour rapproche : quand, et ce qu'on y a trouve.
+model RapprochementJour {
+  id         String    @id @default(cuid())
+  /// Le jour des paiements relus (UTC, l'heure de Conakry).
+  jour       DateTime  @unique @db.Date
+  commenceLe DateTime  @default(now())
+  termineLe  DateTime?
+  lues       Int       @default(0)
+  ecarts     Int       @default(0)
+  /// Les paiements abouties chez l'operateur et rattrapes chez nous.
+  corriges   Int       @default(0)
+
+  @@map("rapprochements_jour")
+}
+
+enum TypeEcartPaiement {
+  /// Paye chez nous, pas chez l'operateur : le plus grave.
+  PAYE_SANS_OPERATEUR
+  /// Abouti chez l'operateur, en attente chez nous : rattrape aussitot.
+  ENCAISSE_NON_ENREGISTRE
+  /// Abouti chez l'operateur, alors que la vente ou la facture est annulee :
+  /// de l'argent a rendre.
+  ENCAISSE_ANNULE
+  /// L'operateur a encaisse un autre montant que celui attendu.
+  MONTANT_DIFFERENT
+  /// L'operation n'a pas pu etre relue : a reprendre.
+  ILLISIBLE
+}
+
+/// Un ecart entre notre base et la passerelle, pour une operation.
+model EcartPaiement {
+  id                  String            @id @default(cuid())
+  jour                DateTime          @db.Date
+  type                TypeEcartPaiement
+  /// L'operation de la passerelle : une par jour au plus (idempotence).
+  idOperation         String
+  montantAttenduGnf   Int
+  montantOperateurGnf Int?
+  statutPlateforme    String
+  statutOperateur     String?
+  detail              String
+  /// Rattrape par le rapprochement lui-meme : rien a faire, garde pour trace.
+  corrigeAuto         Boolean           @default(false)
+  creeLe              DateTime          @default(now())
+
+  idFacture  String?
+  facture    Facture?       @relation(fields: [idFacture], references: [id], onDelete: SetNull)
+  idVente    String?
+  vente      VenteComptoir? @relation(fields: [idVente], references: [id], onDelete: SetNull)
+  /// La structure qui a encaisse, pour savoir qui appeler.
+  idStructure String?
+
+  traiteLe       DateTime?
+  noteTraitement String?
+  idTraitePar    String?
+  traitePar      Utilisateur? @relation("EcartsTraites", fields: [idTraitePar], references: [id], onDelete: SetNull)
+
+  @@unique([jour, idOperation])
+  @@index([traiteLe, jour])
+  @@map("ecarts_paiement")
 }
 
 /// Une session de caisse appartient a un utilisateur et a une officine.

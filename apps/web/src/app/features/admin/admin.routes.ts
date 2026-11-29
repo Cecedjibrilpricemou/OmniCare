@@ -107,6 +107,15 @@ export const ADMIN_ROUTES: Routes = [
       },
       // P9 : l'ecran d'exploitation des envois, au super administrateur seul -
       // comme les parametres ou se regle l'expedition. L'API refuse les autres.
+      // Le rapprochement quotidien des paiements (EF-08-08) : au super
+      // administrateur, comme les envois. L'API refuse les autres.
+      {
+        path: 'rapprochement',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./rapprochement/rapprochement.component').then(m => m.RapprochementComponent)
+      },
       {
         path: 'envois',
         canActivate: [roleGuard],

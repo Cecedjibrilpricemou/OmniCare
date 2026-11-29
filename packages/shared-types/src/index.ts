@@ -147,7 +147,8 @@ export type TypeNotification =
   | 'ACCES_DOSSIER_DEMANDE'
   | 'ACCES_DOSSIER_ACCORDE'
   | 'DEMANDE_PRODUIT'
-  | 'DEMANDE_PRODUIT_TRAITEE';
+  | 'DEMANDE_PRODUIT_TRAITEE'
+  | 'ECART_PAIEMENT';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -229,6 +230,51 @@ export interface PharmaciesAlternativesView {
   produits: { id: string; libelle: string }[];
   completes: PharmacieAlternativeView[];
   paires: { pharmacies: [PharmacieAlternativeView, PharmacieAlternativeView] }[];
+}
+
+// ── Le rapprochement quotidien des paiements (EF-08-08, 2026-11-29) ─────
+
+export type TypeEcartPaiement =
+  | 'PAYE_SANS_OPERATEUR' | 'ENCAISSE_NON_ENREGISTRE' | 'ENCAISSE_ANNULE' | 'MONTANT_DIFFERENT' | 'ILLISIBLE';
+
+/** Un jour rapproche avec la passerelle. */
+export interface RapprochementJourView {
+  /** AAAA-MM-JJ. */
+  jour: string;
+  commenceLe: HorodatageApi;
+  termineLe: HorodatageApi | null;
+  lues: number;
+  ecarts: number;
+  /** Les paiements abouties chez l'operateur, rattrapes chez nous. */
+  corriges: number;
+}
+
+/** Un ecart entre notre base et la passerelle, pour une operation. */
+export interface EcartPaiementView {
+  id: string;
+  jour: string;
+  type: TypeEcartPaiement;
+  idOperation: string;
+  montantAttenduGnf: number;
+  montantOperateurGnf: number | null;
+  statutPlateforme: string;
+  statutOperateur: string | null;
+  detail: string;
+  corrigeAuto: boolean;
+  origine: 'FACTURE' | 'VENTE';
+  structure: string | null;
+  traiteLe: HorodatageApi | null;
+  noteTraitement: string | null;
+  traitePar: string | null;
+}
+
+/** GET /rapprochement — l'ecran du super administrateur. */
+export interface RapprochementsView {
+  /** Sans passerelle configuree, il n'y a rien a rapprocher. */
+  configure: boolean;
+  jours: RapprochementJourView[];
+  aTraiter: EcartPaiementView[];
+  traites: EcartPaiementView[];
 }
 
 export interface CommandeView {

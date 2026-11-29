@@ -679,6 +679,11 @@ export const choixRedirectionQuerySchema = z.object({
   toutLePays: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
 }).strict();
 
+/** Marquer un ecart de paiement traite (EF-08-08) : ce qui a ete fait. */
+export const traiterEcartSchema = z.object({
+  note: z.string().trim().min(5, 'Dites en quelques mots ce qui a ete fait').max(500),
+}).strict();
+
 /** Le palmares des ventes : la periode, et le filtre famille ou rayon. */
 export const palmaresQuerySchema = z.object({
   jours: z.coerce.number().int().refine((j) => j === 7 || j === 30 || j === 90, 'Periode : 7, 30 ou 90 jours').default(30),

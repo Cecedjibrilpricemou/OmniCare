@@ -43,6 +43,7 @@ import referentielRoutes from './routes/referentiel.routes';
 import geographieRoutes from './routes/geographie.routes';
 import journalRoutes from './routes/journal.routes';
 import envoisRoutes from './routes/envois.routes';
+import rapprochementRoutes from './routes/rapprochement.routes';
 import contactRoutes from './routes/contact.routes';
 import demandeProduitRoutes from './routes/demande-produit.routes';
 import assistantRoutes from './routes/assistant.routes';
@@ -363,6 +364,7 @@ app.use('/api/v1/referentiels', referentielRoutes);
 app.use('/api/v1/geographie', geographieRoutes);
 app.use('/api/v1/journal', journalRoutes);
 app.use('/api/v1/envois', envoisRoutes);
+app.use('/api/v1/rapprochement', rapprochementRoutes);
 // Le limiteur serre ne couvre que l'envoi public, pas la lecture par l'admin.
 app.post('/api/v1/contact', contactLimiter);
 app.post('/api/v1/assistant/questions', assistantLimiter);

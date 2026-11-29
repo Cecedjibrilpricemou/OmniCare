@@ -8,6 +8,7 @@ import { conclureCoursesExpirees, elargirCoursesEnAttente } from './course.servi
 import { getValeursParametres } from './parametres.service';
 import { purgerEnvois, relancerEnvois } from './relance-envois.service';
 import { envoyerReplisSms } from './repli-sms.service';
+import { rapprocherJoursManquants } from './rapprochement.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -159,4 +160,15 @@ export function startBackgroundJobs() {
   setInterval(runEnvois, 60 * 1000).unref();
   setInterval(runPurgeEnvois, 24 * 60 * 60 * 1000).unref();
   setInterval(runReplisSms, 5 * 60 * 1000).unref();
+
+  // Le rapprochement quotidien des paiements (EF-08-08) : chaque heure, la
+  // veille et l'avant-veille si elles ne sont pas encore rapprochees. Un jour
+  // rapproche ne se refait pas ; un serveur arrete une nuit rattrape le jour.
+  const runRapprochement = () => {
+    void withOptionalRedisLock('rapprochement', async () => {
+      const faits = await rapprocherJoursManquants();
+      if (faits > 0 || isVerboseJobsEnabled()) logger.info('[JOB] rapprochement des paiements', { jours: faits });
+    }).catch((error: unknown) => logger.error('[JOB] rapprochement failed', { error }));
+  };
+  setInterval(runRapprochement, 60 * 60 * 1000).unref();
 }

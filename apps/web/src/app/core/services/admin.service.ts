@@ -4,7 +4,7 @@ import { HttpResponse } from '@angular/common/http';
 import type {
   EtatCatalogueView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
-  AnomalieView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
+  AnomalieView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
@@ -368,6 +368,19 @@ export class AdminService {
   /** P9 : le registre des SMS et courriels sortis, et de ceux en panne. */
   envois(filtres: FiltreEnvoisDto): Observable<ApiResponse<PageEnvoisView>> {
     return this.api.get<ApiResponse<PageEnvoisView>>('/envois', enParametres(filtres));
+  }
+
+  // ── Le rapprochement des paiements (EF-08-08, 2026-11-29) ──────────
+  rapprochements(): Observable<ApiResponse<RapprochementsView>> {
+    return this.api.get<ApiResponse<RapprochementsView>>('/rapprochement');
+  }
+
+  traiterEcartPaiement(id: string, note: string): Observable<ApiResponse<unknown>> {
+    return this.api.post<ApiResponse<unknown>>(`/rapprochement/ecarts/${encodeURIComponent(id)}/traiter`, { note });
+  }
+
+  relancerRapprochement(jour: string): Observable<ApiResponse<RapprochementJourView | null>> {
+    return this.api.post<ApiResponse<RapprochementJourView | null>>(`/rapprochement/jours/${encodeURIComponent(jour)}/relancer`, {});
   }
 
   renvoyerEnvoi(id: string): Observable<ApiResponse<EnvoiSortantView>> {
