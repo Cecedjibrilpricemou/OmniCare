@@ -270,8 +270,11 @@
     &:hover { color: var(--bb-danger); border-color: var(--bb-danger-border); background: var(--bb-danger-bg); }
   }
 
+  // Au-dessus de l'attente de paiement (z-index 1200, styles/_paiement.scss) :
+  // « Le client renonce » ouvre cette boite depuis l'attente, et a 1000 elle
+  // s'ouvrait derriere — le bouton semblait ne rien faire.
   &__annulation-voile {
-    position: fixed; inset: 0; z-index: 1000;
+    position: fixed; inset: 0; z-index: 1300;
     display: grid; place-items: center; padding: 20px;
     background: rgb(0 0 0 / 48%);
   }
