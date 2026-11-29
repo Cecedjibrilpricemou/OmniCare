@@ -21,7 +21,7 @@ const SUPPRIME = {
 const MOTIF = 'Compte de test cree pendant la recette';
 
 function monter(role: Role = 'SUPER_ADMIN') {
-  const appels = { suppressions: [] as [string, string][], recherches: 0 };
+  const appels = { suppressions: [] as [string, string][], recherches: 0, filtres: [] as Record<string, unknown>[] };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [ComptesComponent],
@@ -31,8 +31,9 @@ function monter(role: Role = 'SUPER_ADMIN') {
       {
         provide: AdminService,
         useValue: {
-          rechercherComptes: () => {
+          rechercherComptes: (filtres: Record<string, unknown>) => {
             appels.recherches++;
+            appels.filtres.push(filtres);
             return of({ success: true, data: { comptes: [PHARMACIEN, SUPPRIME], total: 2, page: 1, limit: 50 } });
           },
           supprimerCompte: (id: string, motif: string) => {
@@ -86,6 +87,16 @@ describe('comptes : supprimer', () => {
     expect(lignes[1].querySelector('.comptes-table__etat--supprime')).not.toBeNull();
     expect(lignes[1].textContent).toContain('Compte de test de la recette');
     expect(lignes[1].querySelectorAll('.comptes-table__actions button')).toHaveLength(0);
+  });
+
+  it('l onglet Historique demande les comptes supprimes, sans filtre d etat', () => {
+    const { c, appels } = monter();
+    expect(appels.filtres[0]['supprimes']).toBeUndefined();
+    c.etat.set('actifs');
+    c.changerOnglet('historique');
+    expect(appels.filtres[1]).toMatchObject({ supprimes: true, actifs: undefined });
+    c.changerOnglet('comptes');
+    expect(appels.filtres[2]).toMatchObject({ supprimes: undefined, actifs: true });
   });
 
   it('chaque texte existe en francais et en anglais', async () => {

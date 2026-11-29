@@ -51,8 +51,20 @@ describe('rechercher', () => {
     expect(liste.where).toEqual({
       role: { not: 'PATIENT' },
       AND: [{ role: 'PATIENT' }],
+      supprimeLe: null,
     });
     expect(compte.where).toEqual(liste.where);
+  });
+
+  it('l historique ne rend que les comptes supprimes, les plus recents d abord', async () => {
+    prisma.utilisateur.findMany.mockResolvedValue([]);
+    prisma.utilisateur.count.mockResolvedValue(0);
+
+    await rechercher({ supprimes: true });
+
+    const [liste] = prisma.utilisateur.findMany.mock.calls[0] as [{ where: Record<string, unknown>; orderBy: unknown }];
+    expect(liste.where['supprimeLe']).toEqual({ not: null });
+    expect(liste.orderBy).toEqual([{ supprimeLe: 'desc' }]);
   });
 });
 

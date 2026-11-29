@@ -90,7 +90,7 @@ const SELECTION = {
 };
 
 export async function rechercher(filtres: {
-  q?: string; role?: Role; actifs?: boolean; page?: number; limit?: number;
+  q?: string; role?: Role; actifs?: boolean; supprimes?: boolean; page?: number; limit?: number;
 }): Promise<{ comptes: CompteView[]; total: number; page: number; limit: number }> {
   const page = Math.max(1, filtres.page ?? 1);
   const limit = Math.min(filtres.limit ?? 25, 100);
@@ -100,6 +100,9 @@ export async function rechercher(filtres: {
   const where: Record<string, unknown> = { role: { not: Role.PATIENT } };
   if (filtres.role) where['AND'] = [{ role: filtres.role }];
   if (filtres.actifs !== undefined) where['estActif'] = filtres.actifs;
+  // Un compte supprime n'encombre plus la liste de travail : il vit dans
+  // l'historique, qu'on demande expressement (2026-11-29).
+  where['supprimeLe'] = filtres.supprimes ? { not: null } : null;
   if (filtres.q) {
     const q = filtres.q.trim();
     where['OR'] = [
@@ -114,7 +117,8 @@ export async function rechercher(filtres: {
     prisma.utilisateur.findMany({
       where,
       select: SELECTION,
-      orderBy: [{ estActif: 'asc' }, { nom: 'asc' }],
+      // L'historique se lit du plus recent au plus ancien.
+      orderBy: filtres.supprimes ? [{ supprimeLe: 'desc' }] : [{ estActif: 'asc' }, { nom: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
     }),

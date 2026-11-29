@@ -1917,6 +1917,8 @@ export interface StructureAdminView {
    */
   supprimeeLe?: HorodatageApi | null;
   motifSuppression?: string | null;
+  /** Null si l auteur a depuis ete supprime. */
+  supprimeePar?: { prenom: string; nom: string } | null;
 }
 
 /** Compte cree en meme temps qu'une structure ou une pharmacie. */

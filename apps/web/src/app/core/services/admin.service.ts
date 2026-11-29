@@ -398,7 +398,7 @@ export class AdminService {
   // --- Suspension de compte (EF-12-01) ----------------------------------
 
   rechercherComptes(filtres: {
-    q?: string; role?: Role; actifs?: boolean; page?: number; limit?: number;
+    q?: string; role?: Role; actifs?: boolean; supprimes?: boolean; page?: number; limit?: number;
   }): Observable<ApiResponse<{ comptes: CompteView[]; total: number; page: number; limit: number }>> {
     return this.api.get<ApiResponse<{ comptes: CompteView[]; total: number; page: number; limit: number }>>(
       '/comptes', enParametres(filtres)

@@ -2466,6 +2466,11 @@
       "ERR_EXPORT": "Erreur lors de l'export."
     },
     "STRUCTURES": {
+      "ONGLETS_ARIA": "Structures en service ou historique des suppressions",
+      "ONGLET_LISTE": "Structures",
+      "ONGLET_HISTORIQUE": "Historique",
+      "HISTORIQUE_VIDE": "Aucune structure supprimée.",
+      "SUPPRIMEE_PAR": "Supprimée le {{date}} par {{qui}}",
       "SUPPRIMER_BTN": "Supprimer définitivement",
       "SUPPRIMEE_BADGE": "Supprimée",
       "SUPPR_TITLE": "Supprimer définitivement {{nom}} ?",
@@ -3051,6 +3056,9 @@
     "NAV_ENVOIS": "Envois SMS et e-mails",
     "NAV_RAPPROCHEMENT": "Rapprochement des paiements",
     "COMPTES": {
+      "ONGLETS_ARIA": "Comptes en service ou historique des suppressions",
+      "ONGLET_LISTE": "Comptes",
+      "ONGLET_HISTORIQUE": "Historique",
       "SUPPRIMER": "Supprimer",
       "SUPPRIME": "Supprimé",
       "SUPPR_TITLE": "Supprimer définitivement le compte de {{nom}} ?",

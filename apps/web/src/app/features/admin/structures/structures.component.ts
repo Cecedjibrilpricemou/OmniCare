@@ -309,12 +309,26 @@ export class StructuresComponent implements OnInit {
   readonly filtreEtat = signal<FiltreEtatStructure>('TOUS');
   readonly etats: FiltreEtatStructure[] = ['TOUS', 'ACTIVES', 'INACTIVES'];
 
+  // ── Liste, ou historique des suppressions (2026-11-29) ──────────
+  // Une structure supprimee n'encombre plus la liste de travail : elle passe
+  // dans l'onglet Historique, avec son motif, sa date et son auteur.
+  readonly onglet = signal<'liste' | 'historique'>('liste');
+  readonly structuresEnService = computed(() => this.structures().filter((s) => !s.supprimeeLe));
+  readonly structuresSupprimees = computed(() =>
+    this.structures()
+      .filter((s) => !!s.supprimeeLe)
+      .sort((a, b) => String(b.supprimeeLe).localeCompare(String(a.supprimeeLe))));
+  /** Ce que l'onglet ouvert montre, avant recherche et filtres. */
+  readonly structuresDeLOnglet = computed(() =>
+    this.onglet() === 'historique' ? this.structuresSupprimees() : this.structuresEnService());
+
   /** Ce que la liste affiche, et ce que l'export reprend. */
   readonly structuresFiltrees = computed<StructureAdminView[]>(() => {
     const q = normaliser(this.recherche().trim());
     const type = this.filtreType();
-    const etat = this.filtreEtat();
-    return this.structures().filter((s) =>
+    // L'etat (active, desactivee) n'a pas de sens dans l'historique.
+    const etat = this.onglet() === 'historique' ? 'TOUS' : this.filtreEtat();
+    return this.structuresDeLOnglet().filter((s) =>
       (!type || s.type === type)
       && (etat === 'TOUS' || (etat === 'ACTIVES') === s.estActive)
       && (!q || [s.nom, s.prefecture, s.telephone ?? ''].some((v) => normaliser(v).includes(q))));

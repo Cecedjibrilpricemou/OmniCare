@@ -340,6 +340,20 @@
     </div>
   }
 
+  <!-- La liste de travail, ou l'historique des structures supprimees. -->
+  <div class="bb-struct__etats bb-struct__onglets" role="tablist" [attr.aria-label]="'ADMIN.STRUCTURES.ONGLETS_ARIA' | translate">
+    <button type="button" role="tab" class="bb-struct__etat" data-onglet="liste"
+            [class.bb-struct__etat--actif]="onglet() === 'liste'" [attr.aria-selected]="onglet() === 'liste'"
+            (click)="onglet.set('liste')">
+      {{ 'ADMIN.STRUCTURES.ONGLET_LISTE' | translate }} ({{ structuresEnService().length }})
+    </button>
+    <button type="button" role="tab" class="bb-struct__etat" data-onglet="historique"
+            [class.bb-struct__etat--actif]="onglet() === 'historique'" [attr.aria-selected]="onglet() === 'historique'"
+            (click)="onglet.set('historique')">
+      <i class="pi pi-history" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.ONGLET_HISTORIQUE' | translate }} ({{ structuresSupprimees().length }})
+    </button>
+  </div>
+
   <!-- Recherche et filtres -->
   <div class="bb-struct__outils">
     <label class="bb-struct__recherche">
@@ -357,6 +371,7 @@
         }
       </select>
     </label>
+    @if (onglet() === 'liste') {
     <div class="bb-struct__etats" role="group" [attr.aria-label]="'ADMIN.STRUCTURES.FILTRE_ETAT_ARIA' | translate">
       @for (e of etats; track e) {
         <button type="button" class="bb-struct__etat" [attr.data-etat]="e"
@@ -367,18 +382,19 @@
         </button>
       }
     </div>
+    }
   </div>
 
   @if (isLoading()) {
     @for (i of [1,2,3,4]; track i) { <div class="bb-skeleton" style="height:90px;border-radius:8px"></div> }
   } @else {
     <p class="bb-struct__resultats" role="status" aria-live="polite">
-      {{ 'ADMIN.STRUCTURES.RESULTATS' | translate: { n: structuresFiltrees().length, total: structures().length } }}
+      {{ 'ADMIN.STRUCTURES.RESULTATS' | translate: { n: structuresFiltrees().length, total: structuresDeLOnglet().length } }}
     </p>
     @if (structuresFiltrees().length === 0) {
       <div class="bb-struct__aucun">
         <i class="pi pi-search" aria-hidden="true"></i>
-        <p>{{ 'ADMIN.STRUCTURES.AUCUN_RESULTAT' | translate }}</p>
+        <p>{{ (onglet() === 'historique' && structuresSupprimees().length === 0 ? 'ADMIN.STRUCTURES.HISTORIQUE_VIDE' : 'ADMIN.STRUCTURES.AUCUN_RESULTAT') | translate }}</p>
       </div>
     }
     <div class="bb-struct__list">
@@ -409,6 +425,13 @@
                 }
               </div>
               <p class="bb-struct__meta">{{ getTypeLabel(s.type) }} · {{ s.prefecture }}</p>
+              @if (s.supprimeeLe) {
+                <!-- Qui, quand, pourquoi : une suppression doit pouvoir etre expliquee. -->
+                <p class="bb-struct__suppression">
+                  {{ 'ADMIN.STRUCTURES.SUPPRIMEE_PAR' | translate: { date: ((s.supprimeeLe | date: 'short') ?? ''), qui: s.supprimeePar ? s.supprimeePar.prenom + ' ' + s.supprimeePar.nom : '—' } }}
+                  @if (s.motifSuppression) { <span class="bb-struct__suppression-motif">{{ s.motifSuppression }}</span> }
+                </p>
+              }
               @if (s.latitude != null && s.longitude != null) {
                 <p class="bb-struct__position">
                   <i class="pi pi-map-marker" aria-hidden="true"></i>
@@ -434,7 +457,7 @@
             <!-- Couper une structure coupe tous ses comptes : l'action n'est
                  plus un bouton rouge sur chaque ligne, elle passe par un menu
                  puis par une confirmation. -->
-            <div class="bb-struct__menu-wrap">
+            <div class="bb-struct__menu-wrap" [hidden]="!!s.supprimeeLe">
               <button type="button" class="bb-struct__menu-btn"
                       aria-haspopup="menu"
                       [attr.aria-expanded]="menuOuvert() === s.id"

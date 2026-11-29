@@ -16,6 +16,18 @@
     [nomFichier]="'comptes'" />
 
 
+  <!-- La liste de travail, ou l'historique des comptes supprimes. -->
+  <div class="comptes-onglets" role="tablist" [attr.aria-label]="'ADMIN.COMPTES.ONGLETS_ARIA' | translate">
+    <button type="button" role="tab" class="comptes-onglets__btn" data-onglet="comptes"
+            [class.comptes-onglets__btn--actif]="onglet() === 'comptes'" [attr.aria-selected]="onglet() === 'comptes'"
+            (click)="changerOnglet('comptes')">{{ 'ADMIN.COMPTES.ONGLET_LISTE' | translate }}</button>
+    <button type="button" role="tab" class="comptes-onglets__btn" data-onglet="historique"
+            [class.comptes-onglets__btn--actif]="onglet() === 'historique'" [attr.aria-selected]="onglet() === 'historique'"
+            (click)="changerOnglet('historique')">
+      <i class="pi pi-history" aria-hidden="true"></i> {{ 'ADMIN.COMPTES.ONGLET_HISTORIQUE' | translate }}
+    </button>
+  </div>
+
   <mat-card class="comptes-filtres">
     <div class="comptes-filtres__grille">
       <mat-form-field appearance="outline">
@@ -34,6 +46,7 @@
         </mat-select>
       </mat-form-field>
 
+      @if (onglet() === 'comptes') {
       <mat-form-field appearance="outline">
         <mat-label>{{ 'ADMIN.COMPTES.STATE' | translate }}</mat-label>
         <mat-select [ngModel]="etat()" (ngModelChange)="etat.set($event)">
@@ -42,6 +55,7 @@
           <mat-option value="fermes">{{ 'ADMIN.COMPTES.STATE_CLOSED' | translate }}</mat-option>
         </mat-select>
       </mat-form-field>
+      }
     </div>
 
     <button mat-flat-button color="primary" (click)="rechercher()" [disabled]="chargement()">
