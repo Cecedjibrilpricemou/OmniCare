@@ -420,6 +420,23 @@
     "FOOTER_MADE": "Made in Guinea 🇬🇳"
   },
   "PATIENT": {
+    "RECEPTION": {
+      "TITRE": "Réception de votre commande",
+      "AIDE": "Le livreur vous a remis un bon : scannez son QR code, ou tapez son code à 6 chiffres. Ne le faites qu’une fois le colis en main.",
+      "LIEN_INVALIDE": "Ce lien est incomplet. Scannez à nouveau le QR code du bon de remise.",
+      "SCANNER": "Scanner le QR code du bon",
+      "OU_CODE": "Ou tapez le code à 6 chiffres",
+      "QR_LU": "QR code du bon lu.",
+      "TOUT_RECU": "J’ai tout reçu",
+      "PROBLEME": "Il y a un problème (article manquant ou abîmé)",
+      "DETAIL": "Qu’est-ce qui ne va pas ?",
+      "DETAIL_EXEMPLE": "Ex. : il manque une boîte de paracétamol",
+      "SIGNALER": "Signaler le problème",
+      "OK": "Merci ! La réception de la commande {{numero}} est confirmée.",
+      "DEJA": "La réception de la commande {{numero}} était déjà confirmée.",
+      "PROBLEME_OK": "Le problème est signalé à la pharmacie, qui va vous recontacter.",
+      "MES_COMMANDES": "Voir mes commandes"
+    },
     "ROLE": "Patient",
     "NAV_DASHBOARD": "Tableau de bord",
     "NAV_PROFILE": "Mon Profil",
@@ -896,6 +913,7 @@
     },
     "NAV_PAIEMENTS": "Mes paiements",
     "COMMANDES": {
+      "RETRAIT_OBLIGATOIRE": "Cette commande contient un produit délivré uniquement sur ordonnance ({{produits}}) : venez la chercher à la pharmacie avec votre ordonnance.",
       "NUMERO_AIDE": "La demande de paiement arrivera sur ce téléphone : confirmez-la avec votre code secret.",
       "PAIEMENT_TELEPHONE": "Une demande de paiement a été envoyée au {{numero}}. Confirmez-la avec votre code secret, dans le menu Orange Money ou MTN de votre téléphone.",
       "TITRE": "Mes commandes",
@@ -2235,6 +2253,21 @@
       "PERIODE_ARIA": "Période du rapport"
     },
     "COMMANDES": {
+      "BON_IMPRIMER": "Imprimer le bon de remise",
+      "BON_REIMPRIMER": "Réimprimer le bon",
+      "BON_FENETRE_BLOQUEE": "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres surgissantes pour ce site.",
+      "BON_TITRE": "Bon de remise",
+      "BON_COMMANDE": "Commande",
+      "BON_POUR": "Pour",
+      "BON_ARTICLES": "article(s)",
+      "BON_CODE": "Code à 6 chiffres :",
+      "BON_CONSIGNE": "Client : scannez ce QR code depuis votre compte (Mes commandes), ou tapez le code. Ne le faites qu’une fois le colis en main.",
+      "PROBLEME_RECEPTION": "Le client signale un problème : {{detail}}",
+      "RECEPTION_MANUELLE": "Confirmer la remise à la place du client",
+      "RECEPTION_MANUELLE_AIDE": "Seulement si le client n’a pu ni scanner le QR code ni taper le code (téléphone éteint, pas d’internet). Dites pourquoi : c’est gardé.",
+      "RECEPTION_MANUELLE_EXEMPLE": "Ex. : téléphone du client éteint, remise confirmée par appel",
+      "RECEPTION_MANUELLE_CONFIRMER": "Confirmer la remise",
+      "RECEPTION_MANUELLE_OK": "Remise confirmée, la commande est close.",
       "TITRE": "Commandes du quartier",
       "SOUS_TITRE": "Les ordonnances que les patients de votre quartier cherchent à faire servir.",
       "ACTUALISER": "Actualiser",

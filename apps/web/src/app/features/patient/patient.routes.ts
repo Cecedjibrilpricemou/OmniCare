@@ -21,6 +21,12 @@ export const PATIENT_ROUTES: Routes = [
           import('./dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
       {
+        // EF-10-06 : la page ouverte par le QR code du bon de remise.
+        path: 'reception',
+        loadComponent: () =>
+          import('./reception/reception.component').then(m => m.PatientReceptionComponent)
+      },
+      {
         path: 'commandes',
         loadComponent: () =>
           import('./commandes/commandes.component').then(m => m.PatientCommandesComponent)

@@ -420,6 +420,23 @@
     "FOOTER_MADE": "Made in Guinea 🇬🇳"
   },
   "PATIENT": {
+    "RECEPTION": {
+      "TITRE": "Receiving your order",
+      "AIDE": "The rider gave you a slip: scan its QR code, or type its 6-digit code. Only do it once the parcel is in your hands.",
+      "LIEN_INVALIDE": "This link is incomplete. Scan the QR code of the delivery slip again.",
+      "SCANNER": "Scan the slip's QR code",
+      "OU_CODE": "Or type the 6-digit code",
+      "QR_LU": "Slip QR code read.",
+      "TOUT_RECU": "I received everything",
+      "PROBLEME": "There is a problem (missing or damaged item)",
+      "DETAIL": "What is wrong?",
+      "DETAIL_EXEMPLE": "E.g. a box of paracetamol is missing",
+      "SIGNALER": "Report the problem",
+      "OK": "Thank you! Receipt of order {{numero}} is confirmed.",
+      "DEJA": "Receipt of order {{numero}} was already confirmed.",
+      "PROBLEME_OK": "The problem was reported to the pharmacy, which will contact you.",
+      "MES_COMMANDES": "See my orders"
+    },
     "ROLE": "Patient",
     "NAV_DASHBOARD": "Dashboard",
     "NAV_PROFILE": "My Profile",
@@ -896,6 +913,7 @@
     },
     "NAV_PAIEMENTS": "My payments",
     "COMMANDES": {
+      "RETRAIT_OBLIGATOIRE": "This order contains a prescription-only product ({{produits}}): collect it at the pharmacy with your prescription.",
       "NUMERO_AIDE": "The payment request will reach this phone: confirm it with your PIN.",
       "PAIEMENT_TELEPHONE": "A payment request was sent to {{numero}}. Confirm it with your PIN, in the Orange Money or MTN menu of your phone.",
       "TITRE": "My orders",
@@ -3216,6 +3234,21 @@
       "PERIODE_ARIA": "Report period"
     },
     "COMMANDES": {
+      "BON_IMPRIMER": "Print the delivery slip",
+      "BON_REIMPRIMER": "Reprint the slip",
+      "BON_FENETRE_BLOQUEE": "The browser blocked the print window: allow pop-ups for this site.",
+      "BON_TITRE": "Delivery slip",
+      "BON_COMMANDE": "Order",
+      "BON_POUR": "For",
+      "BON_ARTICLES": "item(s)",
+      "BON_CODE": "6-digit code:",
+      "BON_CONSIGNE": "Customer: scan this QR code from your account (My orders), or type the code. Only do it once the parcel is in your hands.",
+      "PROBLEME_RECEPTION": "The customer reports a problem: {{detail}}",
+      "RECEPTION_MANUELLE": "Confirm handover for the customer",
+      "RECEPTION_MANUELLE_AIDE": "Only if the customer could neither scan the QR code nor type the code (phone off, no internet). Say why: it is kept.",
+      "RECEPTION_MANUELLE_EXEMPLE": "E.g. customer's phone off, handover confirmed by call",
+      "RECEPTION_MANUELLE_CONFIRMER": "Confirm handover",
+      "RECEPTION_MANUELLE_OK": "Handover confirmed, the order is closed.",
       "TITRE": "Neighbourhood orders",
       "SOUS_TITRE": "Prescriptions that patients in your neighbourhood are trying to fill.",
       "ACTUALISER": "Refresh",

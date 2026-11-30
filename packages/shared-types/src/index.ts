@@ -143,6 +143,8 @@ export type TypeNotification =
   | 'OFFRE_COURSE'
   | 'COURSE_ATTRIBUEE'
   | 'COURSE_SANS_MOTARD'
+  | 'COMMANDE_RECUE'
+  | 'RECEPTION_PROBLEME'
   | 'IDENTITE_DEMANDE_TRAITEE'
   | 'ACCES_DOSSIER_DEMANDE'
   | 'ACCES_DOSSIER_ACCORDE'
@@ -283,6 +285,18 @@ export interface CommandeView {
   idCourse?: string | null;
   /** Etat de la course active, pour ne proposer que les gestes permis. */
   statutCourse?: StatutCourse | null;
+  /**
+   * Un bon de remise a ete imprime pour la course (EF-10-06) : la reception
+   * se confirme alors par son QR code ou son code a six chiffres.
+   */
+  bonDeRemiseEmis?: boolean;
+  /** Le probleme signale par le patient a la reception, s'il y en a un. */
+  problemeReception?: string | null;
+  /**
+   * Les produits delivres uniquement sur ordonnance (reglementes) : la
+   * commande ne se livre pas, le patient vient la chercher a la pharmacie.
+   */
+  retraitObligatoire?: string[];
   statut: StatutCommande;
   /** Le quartier ou l'appel a ete lance. */
   quartierRecherche?: string | null;
@@ -5754,4 +5768,37 @@ export const ESPACE_DU_ROLE: Readonly<Record<Role, EspacePlateforme>> = {
 /** Les roles d'un espace, dans l'ordre de la table. */
 export function rolesDeLEspace(espace: EspacePlateforme): Role[] {
   return (Object.keys(ESPACE_DU_ROLE) as Role[]).filter((r) => ESPACE_DU_ROLE[r] === espace);
+}
+
+// --- Bon de remise d'une livraison (EF-10-06, 2026-11-30) -------------------
+
+/** POST /courses/:id/bon-de-remise : ce que la pharmacie imprime. Le code n'est rendu qu'ici. */
+export interface BonDeRemiseView {
+  idCourse: string;
+  numeroCommande: string;
+  /** Le prenom seul : le papier voyage a moto, et peut se perdre. */
+  prenomClient: string;
+  nombreArticles: number;
+  /** Le contenu du QR code : un lien vers la plateforme, porteur d'un jeton a usage unique. */
+  lien: string;
+  /** Six chiffres, a taper si l'appareil photo ne marche pas. */
+  code: string;
+}
+
+/** POST /courses/reception : par le QR code (jeton), ou par le code avec la course. */
+export interface ConfirmerReceptionDto {
+  jeton?: string;
+  idCourse?: string;
+  code?: string;
+  resultat: 'TOUT_RECU' | 'PROBLEME';
+  /** Exige pour un probleme : ce qui manque, ou ce qui est abime. */
+  detail?: string;
+}
+
+export interface ReceptionView {
+  idCourse: string;
+  statut: 'LIVREE' | 'EN_COURS';
+  numeroCommande: string;
+  dejaConfirmee?: boolean;
+  problemeSignale?: boolean;
 }

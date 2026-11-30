@@ -281,13 +281,21 @@
               <span class="bb-cmd__option-titre">{{ 'PATIENT.COMMANDES.RETRAIT' | translate }}</span>
               <span class="bb-cmd__option-aide">{{ 'PATIENT.COMMANDES.RETRAIT_AIDE' | translate }}</span>
             </button>
-            <button class="bb-cmd__option" type="button"
-                    (click)="choisir(c, 'LIVRAISON')" [disabled]="enCours() === c.id">
+            <!-- Un produit delivre uniquement sur ordonnance ne se livre pas : le
+                 patient vient le chercher a la pharmacie (2026-11-30). -->
+            <button class="bb-cmd__option" type="button" data-mode="LIVRAISON"
+                    (click)="choisir(c, 'LIVRAISON')" [disabled]="enCours() === c.id || !!c.retraitObligatoire?.length">
               <i class="pi pi-send" aria-hidden="true"></i>
               <span class="bb-cmd__option-titre">{{ 'PATIENT.COMMANDES.LIVRAISON' | translate }}</span>
               <span class="bb-cmd__option-aide">{{ 'PATIENT.COMMANDES.LIVRAISON_AIDE' | translate }}</span>
             </button>
           </div>
+          @if (c.retraitObligatoire?.length) {
+            <p class="bb-cmd__note" data-role="retrait-obligatoire">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              {{ 'PATIENT.COMMANDES.RETRAIT_OBLIGATOIRE' | translate: { produits: c.retraitObligatoire!.join(', ') } }}
+            </p>
+          }
         }
       </article>
     }
@@ -537,9 +545,44 @@
 }
 
 @if (receptionAConfirmer(); as c) {
+  @if (scannerBon()) {
+    <app-qr-scanner (detecte)="bonScanne($event)" (ferme)="scannerBon.set(false)" />
+  }
   <div class="bb-cmd__voile" role="dialog" aria-modal="true">
     <section class="bb-cmd__modale">
       <h2 class="bb-cmd__modale-titre">{{ 'PATIENT.COMMANDES.RECEPTION_TITRE' | translate }}</h2>
+      @if (c.bonDeRemiseEmis) {
+        <!-- EF-10-06 : la preuve est le bon remis par le livreur. -->
+        <p class="bb-cmd__modale-texte">{{ 'PATIENT.RECEPTION.AIDE' | translate }}</p>
+        @if (jetonScanne()) {
+          <p class="bb-cmd__note"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.RECEPTION.QR_LU' | translate }}</p>
+        } @else {
+          <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="scanner-bon" (click)="scannerBon.set(true)">
+            <i class="pi pi-qrcode" aria-hidden="true"></i> {{ 'PATIENT.RECEPTION.SCANNER' | translate }}
+          </button>
+          <label class="bb-cmd__label" for="code-bon">{{ 'PATIENT.RECEPTION.OU_CODE' | translate }}</label>
+          <input id="code-bon" class="bb-cmd__motif" inputmode="numeric" autocomplete="off" maxlength="7"
+                 [value]="codeBon()" (input)="codeBon.set($any($event.target).value)" placeholder="123 456" />
+        }
+        <label class="bb-cmd__case">
+          <input type="checkbox" [checked]="problemeReception()" (change)="problemeReception.set($any($event.target).checked)" />
+          {{ 'PATIENT.RECEPTION.PROBLEME' | translate }}
+        </label>
+        @if (problemeReception()) {
+          <textarea class="bb-cmd__motif" rows="3" maxlength="500"
+                    [value]="detailProbleme()" (input)="detailProbleme.set($any($event.target).value)"
+                    [placeholder]="'PATIENT.RECEPTION.DETAIL_EXEMPLE' | translate"></textarea>
+        }
+        <div class="bb-cmd__actions">
+          <button class="bb-cmd__btn bb-cmd__btn--plat" type="button"
+                  (click)="receptionAConfirmer.set(null)" [disabled]="!!enCours()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button class="bb-cmd__btn" type="button" data-action="confirmer-bon" (click)="confirmerParBon()" [disabled]="!peutConfirmerParBon()">
+            {{ (problemeReception() ? 'PATIENT.RECEPTION.SIGNALER' : 'PATIENT.RECEPTION.TOUT_RECU') | translate }}
+          </button>
+        </div>
+      } @else {
       <p class="bb-cmd__modale-texte">{{ 'PATIENT.COMMANDES.RECEPTION_IRREVERSIBLE' | translate }}</p>
       <div class="bb-cmd__actions">
         <button class="bb-cmd__btn bb-cmd__btn--plat" type="button"
@@ -551,6 +594,7 @@
           {{ 'PATIENT.COMMANDES.RECEPTION_CONFIRMER' | translate }}
         </button>
       </div>
+      }
     </section>
   </div>
 }

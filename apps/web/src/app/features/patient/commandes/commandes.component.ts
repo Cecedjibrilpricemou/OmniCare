@@ -26,6 +26,7 @@ import { RouterLink } from '@angular/router';
 import { CourseService } from '../../../core/services/course.service';
 import { PatientService } from '../../../core/services/patient.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -33,7 +34,7 @@ import { I18nService } from '../../../shared/services/i18n.service';
 @Component({
   selector: 'app-patient-commandes',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe, ExportListeComponent],
+  imports: [CommonModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent],
   templateUrl: './commandes.component.html',
   styleUrl: './commandes.component.scss',
 })
@@ -190,8 +191,59 @@ export class PatientCommandesComponent implements OnInit {
     });
   }
 
+  // ── La reception par le bon de remise (EF-10-06) ─────────────────
+  //
+  // Un bon a ete imprime : le client scanne son QR code, ou tape son code a
+  // six chiffres, puis dit « tout recu » ou « il y a un probleme ».
+  readonly codeBon = signal('');
+  readonly jetonScanne = signal('');
+  readonly scannerBon = signal(false);
+  readonly problemeReception = signal(false);
+  readonly detailProbleme = signal('');
+
   demanderConfirmationReception(c: CommandeView): void {
+    this.codeBon.set('');
+    this.jetonScanne.set('');
+    this.scannerBon.set(false);
+    this.problemeReception.set(false);
+    this.detailProbleme.set('');
     this.receptionAConfirmer.set(c);
+  }
+
+  bonScanne(texte: string): void {
+    this.jetonScanne.set(texte);
+    this.scannerBon.set(false);
+  }
+
+  /** La preuve est la : QR scanne, ou code a six chiffres ; et un probleme se decrit. */
+  peutConfirmerParBon(): boolean {
+    if (this.enCours()) return false;
+    const preuve = !!this.jetonScanne() || /^\d{6}$/.test(this.codeBon().replace(/\s/g, ''));
+    return preuve && (!this.problemeReception() || this.detailProbleme().trim().length >= 5);
+  }
+
+  confirmerParBon(): void {
+    const c = this.receptionAConfirmer();
+    if (!c?.idCourse || !this.peutConfirmerParBon()) return;
+    const probleme = this.problemeReception();
+    this.enCours.set(c.id);
+    this.coursesService.confirmerReception({
+      ...(this.jetonScanne() ? { jeton: this.jetonScanne() } : { idCourse: c.idCourse, code: this.codeBon().replace(/\s/g, '') }),
+      resultat: probleme ? 'PROBLEME' : 'TOUT_RECU',
+      ...(probleme ? { detail: this.detailProbleme().trim() } : {}),
+    }).subscribe({
+      next: () => {
+        this.enCours.set(null);
+        this.receptionAConfirmer.set(null);
+        this.toastr.success(this.i18n.t(probleme ? 'PATIENT.RECEPTION.PROBLEME_OK' : 'PATIENT.COMMANDES.RECEPTION_OK', { numero: '' }));
+        this.charger();
+      },
+      error: (error: unknown) => {
+        this.enCours.set(null);
+        const e = error as { error?: { error?: string } };
+        this.toastr.error(e?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+      },
+    });
   }
 
   confirmerReception(): void {

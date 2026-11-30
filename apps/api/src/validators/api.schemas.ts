@@ -794,6 +794,26 @@ export const remettreAuMotardSchema = z.object({
 
 export const confirmerReceptionCourseSchema = z.object({}).strict().optional();
 
+/** EF-10-06 : le QR code du bon (jeton), ou son code a six chiffres avec la course. */
+export const receptionBonSchema = z.object({
+  jeton: z.string().trim().min(10).max(500).optional(),
+  idCourse: id.optional(),
+  code: z.string().trim().regex(/^\d{6}$/, 'Le code fait six chiffres').optional(),
+  resultat: z.enum(['TOUT_RECU', 'PROBLEME']),
+  detail: z.string().trim().max(500).optional(),
+}).strict().superRefine((d, ctx) => {
+  if (!d.jeton && !(d.idCourse && d.code)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['code'], message: 'Scannez le QR code du bon, ou tapez son code a six chiffres' });
+  }
+  if (d.resultat === 'PROBLEME' && (d.detail ?? '').length < 5) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['detail'], message: 'Dites en quelques mots ce qui ne va pas' });
+  }
+});
+
+export const receptionParPharmacieSchema = z.object({
+  motif: z.string().trim().min(10).max(500),
+}).strict();
+
 /**
  * Payer le panier d'une commande.
  *

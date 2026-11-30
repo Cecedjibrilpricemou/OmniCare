@@ -26,6 +26,7 @@ import { AvatarComponent } from '../../../shared/components/avatar/avatar.compon
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
+import { imprimerBonDeRemise } from '../../../shared/utils/bon-de-remise';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 
@@ -183,6 +184,74 @@ export class PharmacienCommandesComponent implements OnInit {
 
   remettre(c: CommandeView): void {
     this.avancer(c, this.pharma.remettreCommande, 'PHARMACIEN.COMMANDES.REMISE_OK');
+  }
+
+  // ── Le bon de remise (EF-10-06) ───────────────────────────────────
+  //
+  // Imprime et remis au livreur avec le colis : le client le scanne depuis
+  // son compte a l'arrivee. Le reimprimer en emet un nouveau, l'ancien ne
+  // valant plus.
+  imprimerBon(c: CommandeView): void {
+    if (!c.idCourse || this.enCours()) return;
+    // La fenetre s'ouvre au clic : apres l'appel au serveur, le navigateur
+    // la bloquerait comme une fenetre surgissante.
+    const fenetre = window.open('', '_blank', 'width=420,height=680');
+    if (!fenetre) {
+      this.toastr.error(this.i18n.t('PHARMACIEN.COMMANDES.BON_FENETRE_BLOQUEE'));
+      return;
+    }
+    fenetre.document.write('<p style="font-family:Arial;padding:16px">…</p>');
+    this.enCours.set(c.id);
+    this.coursesService.emettreBonDeRemise(c.idCourse).subscribe({
+      next: async (r) => {
+        this.enCours.set(null);
+        if (!r.data) { fenetre.close(); return; }
+        await imprimerBonDeRemise(fenetre, r.data, {
+          titre: this.i18n.t('PHARMACIEN.COMMANDES.BON_TITRE'),
+          commande: this.i18n.t('PHARMACIEN.COMMANDES.BON_COMMANDE'),
+          pour: this.i18n.t('PHARMACIEN.COMMANDES.BON_POUR'),
+          articles: this.i18n.t('PHARMACIEN.COMMANDES.BON_ARTICLES'),
+          code: this.i18n.t('PHARMACIEN.COMMANDES.BON_CODE'),
+          consigne: this.i18n.t('PHARMACIEN.COMMANDES.BON_CONSIGNE'),
+        });
+        this.charger();
+      },
+      error: (error: unknown) => {
+        this.enCours.set(null);
+        fenetre.close();
+        const e = error as { error?: { error?: string; message?: string } };
+        this.toastr.error(e?.error?.error ?? e?.error?.message ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+      },
+    });
+  }
+
+  /** Le client n'a pu ni scanner ni taper le code : la pharmacie confirme, avec un motif. */
+  readonly receptionManuelle = signal<CommandeView | null>(null);
+  readonly motifReception = signal('');
+
+  demanderReceptionManuelle(c: CommandeView): void {
+    this.motifReception.set('');
+    this.receptionManuelle.set(c);
+  }
+
+  confirmerReceptionManuelle(): void {
+    const c = this.receptionManuelle();
+    const motif = this.motifReception().trim();
+    if (!c?.idCourse || this.enCours() || motif.length < 10) return;
+    this.enCours.set(c.id);
+    this.coursesService.confirmerReceptionParPharmacie(c.idCourse, motif).subscribe({
+      next: () => {
+        this.enCours.set(null);
+        this.receptionManuelle.set(null);
+        this.toastr.success(this.i18n.t('PHARMACIEN.COMMANDES.RECEPTION_MANUELLE_OK'));
+        this.charger();
+      },
+      error: (error: unknown) => {
+        this.enCours.set(null);
+        const e = error as { error?: { error?: string; message?: string } };
+        this.toastr.error(e?.error?.error ?? e?.error?.message ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+      },
+    });
   }
 
   ouvrirScanner(c: CommandeView): void {
