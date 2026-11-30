@@ -88,6 +88,7 @@ function versVue(v: VenteAvecInclude): VenteComptoirView {
     urlPaiement: v.statut === StatutVente.EN_ATTENTE ? v.urlPaiement : null,
     statutOperateur: v.statutOperateur,
     referenceTransaction: v.referenceTransaction,
+    encaisseParQrMarchand: v.encaisseParQrMarchand,
     idSessionCaisse: v.idSessionCaisse,
     creeLe: v.creeLe.toISOString(),
     annuleeLe: v.annuleeLe ? v.annuleeLe.toISOString() : null,
@@ -202,7 +203,19 @@ export async function creerVente(user: JwtPayload, dto: CreerVenteDto): Promise<
   const lignes = fusionnerLignes(dto.lignes ?? []);
   if (lignes.length === 0) throw new ValidationError('Le panier est vide');
 
-  if (dto.modePaiement !== 'ESPECES' && !dto.numeroOperateur?.trim()) {
+  // Le QR marchand de la pharmacie (2026-11-30) : le client a paye avec son
+  // application, hors de la plateforme. Rien a demander a la passerelle ; la
+  // preuve est la reference du SMS, exigee.
+  const parQrMarchand = dto.qrMarchand === true;
+  if (parQrMarchand && dto.modePaiement === 'ESPECES') {
+    throw new ValidationError('Le QR marchand se paie par Orange Money ou MTN MoMo');
+  }
+  const referenceQr = dto.referenceTransaction?.trim() ?? '';
+  if (parQrMarchand && referenceQr.length < 4) {
+    throw new ValidationError('Saisissez la reference de la transaction recue par SMS');
+  }
+
+  if (dto.modePaiement !== 'ESPECES' && !parQrMarchand && !dto.numeroOperateur?.trim()) {
     throw new ValidationError('Un paiement mobile exige le numero de l abonne');
   }
 
@@ -219,7 +232,7 @@ export async function creerVente(user: JwtPayload, dto: CreerVenteDto): Promise<
    * vaut mieux qu'une caisse bloquee.
    */
   const passeParLaPasserelle =
-    dto.modePaiement !== 'ESPECES' && chapchap.chapchapEstConfigure();
+    dto.modePaiement !== 'ESPECES' && !parQrMarchand && chapchap.chapchapEstConfigure();
 
   // Le stock de cette officine pour chaque produit du panier. Un produit
   // absent du stock n'est pas vendable ici, meme s'il existe au catalogue.
@@ -360,13 +373,25 @@ export async function creerVente(user: JwtPayload, dto: CreerVenteDto): Promise<
         + `Encaissez ce montant en especes.`,
       );
     }
-    operation = await chapchap.creerOperation({
-      // Ce que le client paie vraiment : la part de l'assureur ne passe pas
-      // par son telephone.
-      montantGnf: montantPatientGnf,
-      orderId: `VNT-${randomUUID()}`,
-      description: 'Pharmacie — achat au comptoir',
-    });
+    const orderId = `VNT-${randomUUID()}`;
+    // **La demande part sur le telephone du client** quand l'agent PULL est
+    // configure (2026-11-30) : le pharmacien a choisi l'operateur et saisi le
+    // numero, le client confirme par le menu d'Orange ou de MTN. A defaut,
+    // le lien de paiement en QR, comme avant.
+    operation = chapchap.pullEstConfigure()
+      ? await chapchap.demanderPaiementDirect({
+          // Ce que le client paie vraiment : la part de l'assureur ne passe
+          // pas par son telephone.
+          montantGnf: montantPatientGnf,
+          modePaiement: dto.modePaiement,
+          numero: dto.numeroOperateur!,
+          orderId,
+        })
+      : await chapchap.creerOperation({
+          montantGnf: montantPatientGnf,
+          orderId,
+          description: 'Pharmacie — achat au comptoir',
+        });
   }
 
   const cree = await prisma.$transaction(async (tx) => {
@@ -402,8 +427,9 @@ export async function creerVente(user: JwtPayload, dto: CreerVenteDto): Promise<
         // qu'au « success ».
         statut: operation ? 'EN_ATTENTE' : 'PAYEE',
         idOperation: operation?.operationId ?? null,
-        urlPaiement: operation?.urlPaiement ?? null,
-        statutOperateur: operation ? 'new' : null,
+        urlPaiement: operation?.urlPaiement || null,
+        statutOperateur: operation ? (operation.statut ?? 'new') : null,
+        ...(parQrMarchand ? { encaisseParQrMarchand: true, referenceTransaction: referenceQr } : {}),
         idPatient: idPatientVente,
         idOrdonnance: dto.idOrdonnance ?? null,
         idStructure,
@@ -832,7 +858,7 @@ export async function rafraichirPaiementVente(
 
   if (vente.statut === StatutVente.EN_ATTENTE && vente.idOperation) {
     try {
-      const operation = await chapchap.lireOperation(vente.idOperation);
+      const operation = await chapchap.relireOperation(vente.idOperation);
       if (operation.statut) {
         await appliquerPaiementVente(idVente, operation.statut, {
           referenceTransaction: operation.referenceTransaction,

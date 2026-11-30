@@ -98,6 +98,19 @@ describe('ouvrir le paiement d une commande', () => {
       .rejects.toThrow(ForbiddenError);
   });
 
+  // 2026-11-30 : une commande livree se paie par telephone avant le depart.
+  it('refuse les especes pour une commande livree, pas pour un retrait', async () => {
+    prisma.commande.findUnique.mockResolvedValue({ ...COMMANDE, modeRemise: 'LIVRAISON' });
+    await expect(initierPaiementCommande('u-pat', 'c1', { modePaiement: 'ESPECES' } as never))
+      .rejects.toThrow(/Orange Money ou MTN/);
+    expect(prisma.facture.create).not.toHaveBeenCalled();
+
+    prisma.commande.findUnique.mockResolvedValue({ ...COMMANDE, modeRemise: 'RETRAIT_PHARMACIE' });
+    prisma.facture.create.mockResolvedValue({ id: 'f1', montantGnf: 5400 });
+    await initierPaiementCommande('u-pat', 'c1', { modePaiement: 'ESPECES' } as never);
+    expect(prisma.facture.create).toHaveBeenCalled();
+  });
+
   it('refuse tant que la pharmacie n a pas chiffre', async () => {
     prisma.commande.findUnique.mockResolvedValue({
       ...COMMANDE, statut: 'PRISE_EN_CHARGE', montantTotalGnf: null,

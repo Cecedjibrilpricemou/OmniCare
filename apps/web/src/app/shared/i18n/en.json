@@ -857,6 +857,7 @@
       "ETABLISSEMENT_AIDE_CHOISIR": "Your record has no facility: choose where you would like to be seen."
     },
     "PAIEMENTS": {
+      "PAIEMENT_TELEPHONE": "A payment request was sent to {{numero}}. Confirm it with your PIN, in the Orange Money or MTN menu of your phone.",
       "TITRE": "My payments",
       "SOUS_TITRE": "What you owe, and what you have already paid.",
       "AUCUNE": "No invoice",
@@ -895,6 +896,8 @@
     },
     "NAV_PAIEMENTS": "My payments",
     "COMMANDES": {
+      "NUMERO_AIDE": "The payment request will reach this phone: confirm it with your PIN.",
+      "PAIEMENT_TELEPHONE": "A payment request was sent to {{numero}}. Confirm it with your PIN, in the Orange Money or MTN menu of your phone.",
       "TITRE": "My orders",
       "SOUS_TITRE": "Your prescriptions taken on by a pharmacy.",
       "ACTUALISER": "Refresh",
@@ -3065,6 +3068,16 @@
     "NAV_CAISSE": "Till",
     "NAV_TABLEAU_DE_BORD": "Dashboard",
     "CAISSE": {
+      "VOIE_ARIA": "How the customer pays",
+      "VOIE_TELEPHONE": "On the customer's phone",
+      "VOIE_QR_MARCHAND": "Pharmacy's merchant QR code",
+      "NUMERO_CLIENT": "Customer's Orange Money or MTN number",
+      "NUMERO_AIDE": "The payment request reaches this phone: the customer confirms it with their PIN.",
+      "REFERENCE_SMS": "Transaction reference (SMS)",
+      "REFERENCE_AIDE": "The customer paid with the pharmacy's merchant QR code: copy the reference from the SMS received.",
+      "ATTENTE_DIRECT": "Request sent to {{numero}}. The customer confirms with their PIN, in the Orange Money or MTN menu of their phone.",
+      "ATTENTE_ECHEC": "The payment failed or was declined. The customer can try again on their phone; otherwise cancel the sale with \"Customer gives up\".",
+      "QR_MARCHAND_COURT": "merchant QR",
       "RECU": "Receipt",
       "RECU_PRET": "Sale {{numero}} paid: the receipt is ready.",
       "RECU_IMPRIMER": "Print the receipt",

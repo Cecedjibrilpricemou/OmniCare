@@ -52,6 +52,12 @@ export function configurationChapChap() {
     cleHmac: process.env['CHAPCHAP_HMAC_KEY'] ?? '',
     urlRappel: process.env['CHAPCHAP_CALLBACK_URL'] ?? '',
     /**
+     * Le code d'acces (6 chiffres) de l'Agent API autorise a encaisser par
+     * PULL : la demande part directement sur le telephone du client. Sans
+     * lui, on reste sur le lien de paiement E-Commerce.
+     */
+    codeAgent: (process.env['CHAPCHAP_AGENT_CODE'] ?? '').trim(),
+    /**
      * `deduct` : la commission est retiree de ce que la structure recoit.
      * `add` : elle s'ajoute a ce que le patient paie.
      *
@@ -65,6 +71,12 @@ export function configurationChapChap() {
 
 export function chapchapEstConfigure(): boolean {
   return configurationChapChap().cleApi.length > 0;
+}
+
+/** Vrai quand la demande peut partir directement sur le telephone du client. */
+export function pullEstConfigure(): boolean {
+  const { cleApi, codeAgent } = configurationChapChap();
+  return cleApi.length > 0 && /^\d{4,8}$/.test(codeAgent);
 }
 
 /** Ce que ChapChap renvoie en erreur : `message`, parfois `error`. */
@@ -244,4 +256,144 @@ export function estPaye(statut: StatutChapChap | string | undefined): boolean {
 /** Vrai tant que l'issue n'est pas connue : rien a decider encore. */
 export function estEnCours(statut: StatutChapChap | string | undefined): boolean {
   return statut === 'new' || statut === 'pending';
+}
+
+// ── Le paiement direct sur le telephone du client (API PULL) ──────────────
+//
+// Le pharmacien demande « vous payez comment ? », choisit Orange Money ou MTN
+// et saisit le numero du client ; le patient, chez lui, fait de meme depuis
+// son compte. La demande part aussitot sur le telephone : le client confirme
+// avec son code secret, par le menu de son operateur (USSD). Ni QR a scanner,
+// ni page ou choisir encore un moyen de paiement.
+//
+// **Une seule cle de suivi, comme pour l'E-Commerce.** L'identifiant de la
+// demande est range dans `idOperation`, prefixe de `pull:` : c'est ce prefixe
+// qui dit a la relecture, au rappel et au rapprochement quelle adresse
+// interroger. Pas de colonne de plus, et les contraintes SQL existantes
+// (une vente en attente porte son operation, une vente payee sa preuve)
+// valent telles quelles.
+
+export const PREFIXE_PULL = 'pull:';
+
+export function estDemandePull(idOperation: string | null | undefined): boolean {
+  return !!idOperation && idOperation.startsWith(PREFIXE_PULL);
+}
+
+/** Les deux operateurs que l'on encaisse par le telephone du client. */
+export type CanalDirect = 'orange_money' | 'mtn_momo';
+
+export function canalDe(modePaiement: string): CanalDirect | null {
+  if (modePaiement === 'ORANGE_MONEY') return 'orange_money';
+  if (modePaiement === 'MTN_MOMO') return 'mtn_momo';
+  return null;
+}
+
+/**
+ * Le numero tel que l'operateur l'attend : neuf chiffres, sans indicatif.
+ * « +224 622 00 00 00 », « 00224622000000 » et « 622000000 » donnent le meme.
+ * Un numero qui n'a pas cette forme est refuse ici, plutot qu'envoye pour un
+ * refus moins clair de l'operateur.
+ */
+export function normaliserNumero(numero: string): string {
+  let n = (numero ?? '').replace(/[\s.\-()]/g, '');
+  n = n.replace(/^\+/, '').replace(/^00/, '');
+  if (n.length === 12 && n.startsWith('224')) n = n.slice(3);
+  if (!/^\d{9}$/.test(n)) {
+    throw new ValidationError('Numero de telephone invalide : neuf chiffres attendus, par exemple 622 00 00 00');
+  }
+  return n;
+}
+
+/** Les statuts d'une demande PULL, ramenes au vocabulaire commun. */
+export function statutDemandePull(brut: string | undefined): StatutChapChap | undefined {
+  if (brut === 'initiating' || brut === 'pending') return 'pending';
+  if (brut === 'success' || brut === 'error') return brut;
+  return undefined;
+}
+
+type DemandePullBrute = {
+  request_id: string;
+  status?: string;
+  status_message?: string | null;
+  request_data?: { amount?: number; order_id?: string | null; account_number?: string } | null;
+  payment_transaction?: { payment_reference?: string | null; payment_method?: string | null } | null;
+};
+
+function versOperation(brut: DemandePullBrute, montantDemande?: number): OperationChapChap & { message?: string | null } {
+  return {
+    operationId: PREFIXE_PULL + brut.request_id,
+    orderId: brut.request_data?.order_id ?? null,
+    montantGnf: Math.round(Number(brut.request_data?.amount ?? montantDemande ?? 0)),
+    urlPaiement: '',
+    statut: statutDemandePull(brut.status),
+    moyenPaiement: brut.payment_transaction?.payment_method ?? null,
+    referenceTransaction: brut.payment_transaction?.payment_reference ?? null,
+    message: brut.status_message ?? null,
+  };
+}
+
+function cheminPull(suite = ''): string {
+  const { codeAgent } = configurationChapChap();
+  if (!/^\d{4,8}$/.test(codeAgent)) {
+    throw new AppError("Paiement direct non configure : le code d'acces de l'agent manque (CHAPCHAP_AGENT_CODE)", 503);
+  }
+  return `/pull/${codeAgent}/request${suite}`;
+}
+
+/**
+ * Envoie la demande de paiement sur le telephone du client.
+ *
+ * Une demande refusee d'emblee (numero inconnu de l'operateur, compte
+ * bloque) revient en `error` : on le dit tout de suite au lieu d'ouvrir une
+ * attente qui n'aboutira jamais.
+ */
+export async function demanderPaiementDirect(dto: {
+  montantGnf: number;
+  modePaiement: string;
+  numero: string;
+  nomClient?: string;
+  orderId: string;
+}): Promise<OperationChapChap> {
+  const canal = canalDe(dto.modePaiement);
+  if (!canal) throw new ValidationError('Le paiement direct se fait par Orange Money ou MTN MoMo');
+  const { urlRappel, fraisPortesPar } = configurationChapChap();
+
+  const brut = (await appeler(cheminPull(), {
+    methode: 'POST',
+    corps: {
+      amount: dto.montantGnf,
+      payment_channel: canal,
+      account_number: normaliserNumero(dto.numero),
+      ...(dto.nomClient ? { account_name: dto.nomClient } : {}),
+      order_id: dto.orderId,
+      fee_handling: fraisPortesPar,
+      ...(urlRappel ? { callback_url: urlRappel } : {}),
+    },
+  })) as DemandePullBrute;
+
+  const operation = versOperation(brut, dto.montantGnf);
+  logger.info('[CHAPCHAP] paiement direct demande', {
+    operationId: operation.operationId, orderId: dto.orderId, canal, statut: brut.status,
+  });
+  if (operation.statut === 'error') {
+    throw new ValidationError(operation.message || "L'operateur a refuse la demande de paiement");
+  }
+  return operation;
+}
+
+/** Relit une demande PULL par son identifiant (sans le prefixe). */
+export async function lireDemandePull(idDemande: string): Promise<OperationChapChap> {
+  const brut = (await appeler(cheminPull(`/${encodeURIComponent(idDemande)}`), { methode: 'GET' })) as DemandePullBrute;
+  return versOperation(brut);
+}
+
+/**
+ * Relit l'etat d'un paiement, quelle qu'en soit la voie : lien E-Commerce, ou
+ * demande directe sur le telephone (`pull:`). La relecture, le rappel et le
+ * rapprochement passent tous par ici.
+ */
+export async function relireOperation(idOperation: string): Promise<OperationChapChap> {
+  return estDemandePull(idOperation)
+    ? lireDemandePull(idOperation.slice(PREFIXE_PULL.length))
+    : lireOperation(idOperation);
 }

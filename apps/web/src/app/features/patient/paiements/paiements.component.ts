@@ -20,6 +20,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ToastrService } from 'ngx-toastr';
 import type { ADeReglerView, FactureView, ModePaiement } from '@baobaoheath/shared-types';
 import { PaiementService } from '../../../core/services/paiement.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -39,6 +40,7 @@ const MIN_PASSERELLE_GNF = 3_000;
 })
 export class PatientPaiementsComponent implements OnInit {
   private service = inject(PaiementService);
+  private auth = inject(AuthService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
 
@@ -108,7 +110,8 @@ export class PatientPaiementsComponent implements OnInit {
   ouvrirChoix(d: ADeReglerView): void {
     this.choix.set(d);
     this.modePaiement = 'ORANGE_MONEY';
-    this.numeroOperateur = '';
+    // Le numero du compte, deja rempli : la demande de paiement y arrivera.
+    this.numeroOperateur = this.auth.currentUser()?.telephone ?? '';
   }
 
   fermerChoix(): void {
@@ -138,7 +141,10 @@ export class PatientPaiementsComponent implements OnInit {
         this.charger();
         const url = r.data?.urlPaiement;
         if (url) this.ouvrirPage(url);
-        else this.toastr.info(this.i18n.t('PATIENT.PAIEMENTS.ESPECES_GUICHET'));
+        else if (this.modePaiement !== 'ESPECES') {
+          // La demande est partie sur son telephone (2026-11-30).
+          this.toastr.info(this.i18n.t('PATIENT.PAIEMENTS.PAIEMENT_TELEPHONE', { numero: this.numeroOperateur.trim() }), '', { timeOut: 12000 });
+        } else this.toastr.info(this.i18n.t('PATIENT.PAIEMENTS.ESPECES_GUICHET'));
       },
       error: (err) => {
         this.enCours.set(null);

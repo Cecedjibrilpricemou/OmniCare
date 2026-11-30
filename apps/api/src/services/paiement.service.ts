@@ -94,6 +94,27 @@ async function assertModePaiementActif(modePaiement: InitierPaiementDto['modePai
  *
  * En especes, aucune passerelle n'intervient : l'agent encaisse et confirme.
  */
+/**
+ * Ouvre le paiement mobile d'une facture (2026-11-30).
+ *
+ * **Directement sur le telephone du client** quand l'agent PULL est
+ * configure : le patient a choisi Orange Money ou MTN et son numero, il
+ * confirme par le menu de son operateur. A defaut, le lien de paiement
+ * E-Commerce, comme avant.
+ */
+async function ouvrirPaiementMobile(dto: {
+  montantGnf: number; modePaiement: string; numero: string; nomClient: string;
+  orderId: string; description: string;
+}): Promise<chapchap.OperationChapChap> {
+  if (chapchap.pullEstConfigure()) {
+    return chapchap.demanderPaiementDirect({
+      montantGnf: dto.montantGnf, modePaiement: dto.modePaiement, numero: dto.numero,
+      nomClient: dto.nomClient, orderId: dto.orderId,
+    });
+  }
+  return chapchap.creerOperation({ montantGnf: dto.montantGnf, orderId: dto.orderId, description: dto.description });
+}
+
 export async function initierPaiement(userId: string, dto: InitierPaiementDto) {
   const consultation = await prisma.consultation.findUnique({
     where: { id: dto.idConsultation },
@@ -165,8 +186,11 @@ export async function initierPaiement(userId: string, dto: InitierPaiementDto) {
     );
   }
 
-  const operation = await chapchap.creerOperation({
+  const operation = await ouvrirPaiementMobile({
     montantGnf,
+    modePaiement: dto.modePaiement,
+    numero: dto.numeroOperateur || facture.patient.utilisateur.telephone,
+    nomClient: `${facture.patient.utilisateur.prenom} ${facture.patient.utilisateur.nom}`,
     // Notre identifiant de facture, prefixe : le rappel sert aussi les ventes
     // de pharmacie, et c'est ce prefixe qui dit laquelle des deux il vise.
     orderId: `FAC-${facture.id}`,
@@ -179,8 +203,10 @@ export async function initierPaiement(userId: string, dto: InitierPaiementDto) {
       referenceOperateur: operation.operationId,
       // La cle stable, jamais reecrite : le rapprochement relit par elle.
       idOperation: operation.operationId,
-      urlPaiement: operation.urlPaiement,
-      statutOperateur: 'new',
+      // Vide pour un paiement direct : rien a ouvrir, le client confirme sur
+      // son telephone.
+      urlPaiement: operation.urlPaiement || null,
+      statutOperateur: operation.statut ?? 'new',
     },
     include: inclusions,
   });
@@ -219,7 +245,7 @@ export async function initierPaiementCommande(
   const commande = await prisma.commande.findUnique({
     where: { id: idCommande },
     select: {
-      id: true, statut: true, montantTotalGnf: true, numero: true,
+      id: true, statut: true, montantTotalGnf: true, numero: true, modeRemise: true,
       facture: { select: { id: true, statut: true } },
       ordonnance: {
         select: {
@@ -242,6 +268,12 @@ export async function initierPaiementCommande(
     throw new ValidationError(
       "Cette commande n'est pas encore chiffree : la pharmacie doit d'abord en fixer le montant.",
     );
+  }
+
+  // Une commande livree se paie par telephone avant le depart : personne ne
+  // doit encaisser d'especes a la porte (2026-11-30).
+  if (commande.modeRemise === 'LIVRAISON' && dto.modePaiement === 'ESPECES') {
+    throw new ValidationError('Une commande livree se paie par Orange Money ou MTN MoMo, pas en especes.');
   }
 
   await assertModePaiementActif(dto.modePaiement);
@@ -295,8 +327,11 @@ export async function initierPaiementCommande(
     );
   }
 
-  const operation = await chapchap.creerOperation({
+  const operation = await ouvrirPaiementMobile({
     montantGnf,
+    modePaiement: dto.modePaiement,
+    numero: dto.numeroOperateur || facture.patient.utilisateur.telephone,
+    nomClient: `${facture.patient.utilisateur.prenom} ${facture.patient.utilisateur.nom}`,
     orderId: `FAC-${facture.id}`,
     description: `Pharmacie — ordonnance ${commande.ordonnance.numero}`,
   });
@@ -307,8 +342,10 @@ export async function initierPaiementCommande(
       referenceOperateur: operation.operationId,
       // La cle stable, jamais reecrite : le rapprochement relit par elle.
       idOperation: operation.operationId,
-      urlPaiement: operation.urlPaiement,
-      statutOperateur: 'new',
+      // Vide pour un paiement direct : rien a ouvrir, le client confirme sur
+      // son telephone.
+      urlPaiement: operation.urlPaiement || null,
+      statutOperateur: operation.statut ?? 'new',
     },
     include: inclusions,
   });
@@ -401,9 +438,12 @@ export async function verifierStatutPaiement(userId: string, idFacture: string) 
   // en local ou aucune adresse publique n'existe. Interroger la passerelle
   // quand l'issue n'est pas encore connue ferme ce trou — sans quoi un patient
   // qui a paye resterait debiteur.
-  if (facture.statut !== 'PAYEE' && facture.referenceOperateur && chapchap.chapchapEstConfigure()) {
+  // `idOperation` est la cle stable ; `referenceOperateur` la remplacait pour
+  // les factures plus anciennes.
+  const cle = facture.idOperation ?? facture.referenceOperateur;
+  if (facture.statut !== 'PAYEE' && cle && chapchap.chapchapEstConfigure()) {
     try {
-      const operation = await chapchap.lireOperation(facture.referenceOperateur);
+      const operation = await chapchap.relireOperation(cle);
       if (operation.statut && operation.statut !== facture.statutOperateur) {
         await appliquerStatutPasserelle(facture.id, operation.statut, {
           referenceTransaction: operation.referenceTransaction,

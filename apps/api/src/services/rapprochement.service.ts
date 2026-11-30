@@ -120,7 +120,7 @@ export async function rapprocherJour(jourDemande: Date, forcer = false): Promise
     const lien = { idFacture: f.id, idStructure: f.commande?.idPharmacie ?? null };
     let operation: chapchap.OperationChapChap;
     try {
-      operation = await chapchap.lireOperation(idOperation);
+      operation = await chapchap.relireOperation(idOperation);
       lues++;
     } catch (e) {
       await noter(idOperation, illisible(f.statut, f.montantGnf, e), lien);
@@ -145,7 +145,7 @@ export async function rapprocherJour(jourDemande: Date, forcer = false): Promise
     const lien = { idVente: v.id, idStructure: v.idStructure };
     let operation: chapchap.OperationChapChap;
     try {
-      operation = await chapchap.lireOperation(idOperation);
+      operation = await chapchap.relireOperation(idOperation);
       lues++;
     } catch (e) {
       await noter(idOperation, illisible(v.statut, v.montantPatientGnf, e), lien);

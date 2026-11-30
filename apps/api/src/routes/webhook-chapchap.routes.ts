@@ -41,12 +41,19 @@ router.post(
       return;
     }
 
+    // Deux formes de rappel (reference ChapChap, « Webhooks ») : E-Commerce
+    // (`operation_id`, `status.code`, `transaction`) et paiement direct PULL
+    // (`request_id`, `status` en chaine, `request_data.order_id`,
+    // `payment_transaction`).
     let charge: {
       order_id?: string;
       operation_id?: string;
       amount?: number;
-      status?: { code?: string };
+      status?: { code?: string } | string;
       transaction?: { payment_reference?: string; payment_method?: string } | null;
+      request_id?: string;
+      request_data?: { order_id?: string | null } | null;
+      payment_transaction?: { payment_reference?: string; payment_method?: string } | null;
     };
     try {
       charge = JSON.parse(brut.toString('utf8'));
@@ -56,10 +63,15 @@ router.post(
       return;
     }
 
-    const commande = charge.order_id;
-    const statut = charge.status?.code;
+    const estDirect = typeof charge.request_id === 'string' && charge.request_id.length > 0;
+    const operationId = estDirect ? chapchap.PREFIXE_PULL + charge.request_id : charge.operation_id;
+    const commande = estDirect ? (charge.request_data?.order_id ?? undefined) : charge.order_id;
+    const statut = estDirect
+      ? chapchap.statutDemandePull(typeof charge.status === 'string' ? charge.status : undefined)
+      : (typeof charge.status === 'object' ? charge.status?.code : undefined);
+    const transaction = estDirect ? charge.payment_transaction : charge.transaction;
     logger.info('[CHAPCHAP] rappel recu', {
-      commande, operationId: charge.operation_id, statut,
+      commande, operationId, statut,
     });
 
     if (!commande || !statut) {
@@ -78,7 +90,7 @@ router.post(
     // Une vente se retrouve par son **operation**, pas par la commande :
     // l'operation est ouverte avant que la vente n'existe, et le `order_id`
     // ne peut donc pas porter son identifiant.
-    if (vente && !charge.operation_id) {
+    if (vente && !operationId) {
       logger.warn('[CHAPCHAP] rappel de vente sans operation', { commande });
       res.status(200).json({ success: true, message: 'Rappel sans operation, acquitte' });
       return;
@@ -86,12 +98,12 @@ router.post(
 
     try {
       const issue = vente
-        ? await appliquerPaiementParOperation(charge.operation_id!, statut, {
-            referenceTransaction: charge.transaction?.payment_reference ?? null,
+        ? await appliquerPaiementParOperation(operationId!, statut, {
+            referenceTransaction: transaction?.payment_reference ?? null,
           })
         : await appliquerStatutPasserelle(idCible, statut, {
-            referenceTransaction: charge.transaction?.payment_reference ?? null,
-            moyenPaiement: charge.transaction?.payment_method ?? null,
+            referenceTransaction: transaction?.payment_reference ?? null,
+            moyenPaiement: transaction?.payment_method ?? null,
           });
       // Un rappel rejoue sur une facture deja payee est le cas normal, pas une
       // erreur : plusieurs notifications peuvent porter la meme operation.
