@@ -8,7 +8,7 @@
 >
 > Tout ce qui est coché ci-dessous est sur **`main`**, la seule branche de référence depuis le 2026-10-31 (l'ancienne branche `develop` y a été fusionnée).
 
-## Où nous en sommes — recompté le 2026-11-21, P9 fini le même jour, P6 avancé le 2026-11-22
+## Où nous en sommes — recompté le 2026-11-21, mis à jour le 2026-11-30 (P2, P4 et P6 finis)
 
 Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), et non en reportant le chiffre précédent. `[~]` note une case livrée en partie : ce qui reste est écrit sur la case elle-même. `[-]` note une case **abandonnée par décision** : elle ne compte ni comme faite, ni comme restante.
 
@@ -16,27 +16,51 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 |---|---|---|---|---|
 | **P0** Identité de la plateforme | 5 | — | — | ✅ **fini** |
 | **P1** Épisode de soins + demande d'analyse | 11 | — | — | ✅ **fini** |
-| **P2** Laboratoire | 11 | — | 1 | ⏳ reste la saisie hors connexion (EF-04-11) |
+| **P2** Laboratoire | 12 | — | — | ✅ **fini** — la saisie hors connexion est livrée (28/11, PR #205) |
 | **P3** Ordonnance + sécurité de prescription | 6 | — | — | ✅ **fini** |
-| **P4** Identité patient, consentement, accès | 8 | 1 | — | ⏳ l'accord du patient par praticien et par visite est livré ; reste la granularité par document (EF-02-05) |
+| **P4** Identité patient, consentement, accès | 9 | — | — | ✅ **fini** — le patient choisit les parties de son dossier qu'il partage avec chaque praticien (29/11, PR #206) |
 | **P5** Fil d'avancement du parcours | 2 | — | — | ✅ **fini** — le fil de chaque visite est livré ; la déclaration d'assurance par le patient est abandonnée par décision |
-| **P6** Commande pharmacie et gestion d'officine | 12 | 1 | — | ⏳ machine à états, panier, délivrance nominative, caisse, lots, import Excel du catalogue et facture scannée livrés ; reste la pharmacie alternative automatique |
-| **P7** Paiement | 4 | — | 1 | ⏳ passerelle réelle et reçu livrés ; restent les remboursements et le rapprochement |
-| **P8** Livraison, carte, annuaire | 4 | 5 | — | ⏳ adresse GPS, photo du livreur et carte des pharmacies livrées ; restent les créneaux, le suivi du trajet, le code de remise |
+| **P6** Commande pharmacie et gestion d'officine | 13 | — | — | ✅ **fini** — la pharmacie alternative est proposée quand aucune officine n'a tout (29/11, PR #207) |
+| **P7** Paiement | 4 | 1 | — | ⏳ rapprochement quotidien livré (PR #208), paiement direct sur le téléphone du client (PR #214) ; **restent les remboursements** |
+| **P8** Livraison, carte, annuaire | 5 | 4 | — | ⏳ bon de remise scanné par le client (PR #215) ; restent les créneaux, le suivi du trajet, l'échec de livraison, la carte des cliniques et laboratoires |
 | **P9** Notifications neutres | 2 | — | — | ✅ **fini** — registre et relance des envois, préférences de canaux et de langue, SMS en repli, messages en anglais |
 | **P10** Assurance et tiers payant | 4 | 4 | 1 | ⏳ espace assureur, contrats collectifs, situation par officine, règles de couverture fixées par la compagnie livrés ; restent l'autorisation préalable, l'échange par API, la règle de rejet (D4) |
 | **P11** Administration, audit, référentiels | 4 | 2 | 1 | ⏳ reste EF-12-02, les conventions des partenaires |
 | **P12** Interopérabilité | — | — | 3 | ❌ non commencé (l'export FHIR initial existe) |
 | **P13** Extension (lot V4) | 1 | — | 4 | ⏳ RDV à distance livré ; téléconsultation suspendue à D2 |
-| **Total** | **74** | **13** | **11** | **sur 99, dont 1 abandonnée** |
+| **Total** | **78** | **11** | **9** | **sur 99, dont 1 abandonnée** |
 
 > **Écart avec le décompte du 10/10** (55 faites sur 97) : P6, P8 et P10 avaient avancé sans que leurs cases soient cochées, et P4 comptait 7 cases sur une liste qui en porte 9. Le total compte désormais les lignes de la liste, une à une.
 
-**Cinq blocs sont finis : P0, P1, P3, P5 et P9.** P2, P4 et P6 n'ont plus qu'une case chacun ; P7, P8 et P10 sont entamés ; P12 n'est pas commencé.
+**Huit blocs sont finis : P0, P1, P2, P3, P4, P5, P6 et P9** (P2, P4 et P6 depuis les 28 et 29/11). P7, P8, P10 et P11 sont entamés ; P12 n'est pas commencé.
 
 > **Règle du 2026-11-21 : on ne traite que ce qui est sur la plateforme.** Tout se passe entre les acteurs **inscrits** — structures, professionnels, patients, compagnies d'assurance, livreurs. Un acteur sans compte n'a rien à faire dans les écrans ni dans les circuits : on ne prévoit pas de traitement « à sa place ». C'est ce qui a fait abandonner la déclaration d'assurance par le patient : un assuré voit sa couverture dans son compte, renseignée par sa compagnie inscrite.
 
 > **Écart avec le décompte du 06/11** (66 faites) : le compte rendu de consultation et le reçu de paiement s'impriment (06/11), l'adresse du patient porte point de repère et position GPS (11/11), la photo du livreur est vue au comptoir (06/11), la carte des pharmacies existe (14/11), et le patient donne son accord à chaque praticien pour son historique (20/11).
+
+### Ce qui reste à faire — mis à jour le 2026-11-30
+
+Dans l'ordre convenu avec le chef de projet. **Une fusion à la fois**, et on attend que le déploiement soit vert avant la suivante.
+
+**Développement**
+
+1. **Remboursements (EF-08-07, P7).** Total ou partiel, jamais plus que ce qui a été payé, motif obligatoire ; en pharmacie, par le titulaire, ou par un agent avec l'accord du titulaire donné par son mot de passe ; reçus, caisse et rapports (palmarès compris) en tiennent compte. D'abord **enregistrés** (remboursement fait à la main, en espèces ou mobile money), puis **envoyés par la plateforme** sur le téléphone du patient (API PUSH de Chap Chap Pay, avec le code PIN de l'agent).
+2. **Reversements aux pharmacies — décision à prendre.** Les paiements par téléphone arrivent sur le compte Chap Chap Pay de la plateforme, pas chez la pharmacie. Recommandé : la plateforme encaisse puis reverse (écran « Reversements », ce qui est dû à chaque officine moins les frais, versé par l'API PUSH ou à la main), le QR marchand restant possible pour les officines qui en ont un. **À trancher : une commission de la plateforme, ou tout reverser moins les frais.**
+3. **P8, ce qui reste de la livraison** : créneaux (EF-10-03), suivi du trajet sur carte (EF-10-05), échec de livraison — nouvelle tentative, retour à la pharmacie, chaîne du froid, signalement (EF-10-08/09/10) —, carte et horaires des cliniques et laboratoires.
+4. **P10, assurance** : autorisation préalable, échange par API avec les compagnies, règle de rejet (suspendue à D4).
+5. **P11** : conventions des partenaires (EF-12-02).
+6. **P12, interopérabilité** : HL7 v2 et FHIR R4 étendus, connecteur CSV/XML, journal et rejeu des échanges.
+7. **P13, extension** : comptes aidants et mineurs, rappels de traitement, code d'urgence, statistiques anonymisées, **téléconsultation** (suspendue à D2 et à la décision du chef de projet).
+
+**Hors code — côté exploitation**
+
+- **Chap Chap Pay** : faire accorder la permission **API Pull** (et API Push) à l'Agent API — l'agent actuel n'a que « API Payout », et c'est Chap Chap Pay qui active ces services ; tester avec la clé Test et le numéro 720000001 ; puis passer aux clés **Production**. `CHAPCHAP_AGENT_CODE` est déjà posé dans Dokploy.
+- **Sauvegardes** : les mettre en service (livrées le 21/11, voir `docs/SAUVEGARDES.md`).
+- **Redis** : le constater une fois, par `/health` depuis le terminal du serveur.
+- **Mot de passe oublié** : l'essayer une fois en production.
+- **Serveur** : ajouter 2 à 4 Go de mémoire de secours (swap). Les sites se compilent désormais un par un (PR #209), ce qui a débloqué les déploiements ; la mémoire de secours est une marge de plus.
+- **Laboratoires** : leur faire déclarer les examens qu'ils réalisent.
+- **SMS** : en attente d'une API ; tout part par e-mail en attendant.
 
 ### Ce qui a été livré hors feuille de route, et qui compte
 
@@ -171,7 +195,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 - [x] Documents administratifs imprimables (EF-03-06) : bon d'examen HTML côté accueil et côté patient.
 - [x] Tableau de bord établissement (EF-03-07). Côté patient : page « Mon parcours » (épisodes, analyses, rendez-vous, frise).
 
-### P2 — Laboratoire · L · EF-04 · ⏳ **11 cases sur 12** (livré le 2026-09-19, 🔁 repris les 28 et 30/09) — reste la synchronisation hors connexion
+### P2 — Laboratoire · L · EF-04 · ✅ **fini le 2026-11-28** (livré le 2026-09-19, 🔁 repris les 28 et 30/09, saisie hors connexion le 28/11)
 - [x] Rôles `BIOLOGISTE` (validation) et `TECHNICIEN_LABO` (réception, prélèvement, saisie) ; type de structure `LABORATOIRE` (P1).
 - [x] ✅ **Livré le 2026-09-30** — **le rôle `BIOLOGISTE` est supprimé** : c'est le laborantin (`TECHNICIEN_LABO`) qui valide (addendum, point 4). La validation nominative **reste bloquante** — quelqu'un continue de signer. Migration des comptes existants obligatoire ; les comptes rendus déjà validés gardent le nom de leur valideur.
 - [x] File des demandes triée par urgence puis ancienneté (EF-04-01) ; tableau de bord du laboratoire.
@@ -181,7 +205,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 - [x] Résultats critiques : seuils `critiqueMin/Max` par examen, alerte prioritaire au prescripteur avec accusé de lecture, escalade automatique vers l'admin de structure par job (30 min), diffusion patient différée jusqu'à l'accusé ou 24 h (EF-04-07/08/09).
 - [x] Courbe d'évolution d'une valeur, côté patient et côté professionnel (EF-04-10).
 - [x] ✅ **Livré le 2026-09-28 (API + front)** — **le patient ne voit un résultat qu'après que le médecin l'a libéré**, avec la possibilité d'y joindre une explication en langage clair (addendum, point 7). Aujourd'hui un résultat non critique part au patient dès la validation du laboratoire, et un résultat critique finit par partir tout seul au bout de 24 h : **cette diffusion automatique disparaît**. Un garde-fou relance le médecin puis escalade vers l'admin de structure — jamais vers le patient.
-- [ ] Saisie hors connexion via la sync existante (EF-04-11) — reporté : la sync ne couvre que l'ASC pour l'instant.
+- [x] ✅ **Livré le 2026-11-28 (PR #205)** — **Saisie hors connexion** (EF-04-11) : le laborantin saisit sur la fiche ouverte même sans réseau ; la saisie part à la reconnexion par la synchronisation existante. Chaque saisie en attente porte son **auteur** (un poste de laboratoire est partagé), et le journal de synchronisation ne garde **aucune valeur d'analyse**, seulement leur nombre.
 - [x] Front : espace « Laboratoire » (tableau de bord, file, fiche demande avec frise, planification, prélèvement, saisie, validation biologiste, compte rendu), page « Alertes critiques » côté accueil, résultats dans la fiche épisode et dans « Mon parcours », page « Mes résultats » (courbe SVG + tableau) côté patient.
 - [x] ✅ **Livré le 2026-09-29** — Médecin prescripteur : écran « Dossier de la visite » côté médecin (analyses de l'épisode, prescription, clôture). L'API l'autorisait déjà ; c'est l'écran qui manquait. Dans le même mouvement, l'accueil perd prescription, lecture de résultats, bon d'examen, clôture et envoi aux pharmacies (addendum, point 9). Les valeurs d'analyse sont masquées dans la fiche d'épisode qu'il continue de voir : fermer les routes ne suffisait pas.
 
@@ -214,7 +238,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
   - Les deux durées et le plafond de renouvellements sont des **paramètres administrables** dans l'onglet « Ordonnances » du super-admin.
 - [x] Compte rendu de consultation structuré, daté, signé (EF-05-03). ✅ **Vérifié le 2026-11-21** : la consultation est structurée (constantes, diagnostics, ordonnances), **signée** (« Valider et signer »), datée par `signeLe`, et **s'imprime** (`GET /consultations/:id/compte-rendu`, livré le 06/11) depuis l'espace du patient comme depuis celui de l'agent. Le signataire est nommé selon son métier : « Dr » pour le médecin seul.
 
-### P4 — Identité patient, consentement, accès · L · EF-01 / EF-02 · ⏳ **8 faites + 1 partielle sur 9**
+### P4 — Identité patient, consentement, accès · L · EF-01 / EF-02 · ✅ **fini le 2026-11-29**
 - [x] **Livré le 2026-10-04** — champs identito-vigilance (lieu de naissance, nom de la mère) et niveaux d'identité `PROVISOIRE` / `VERIFIEE`, avec le **verrou du tiers payant** (EF-01-04/10). La contrainte SQL `patients_identite_verifiee_fondee` interdit une identité vérifiée sans pièce nommée : l'invariant est structurel, pas déclaratif. L'écran d'accueil dit que cela **ne conditionne pas les soins** — un agent qui refuserait quelqu'un sans papiers commettrait une faute grave. Le numéro de pièce n'est jamais réaffiché en entier.
   > **Ce que cela réparait** : l'assurance livrée le 02/10 facturait des tiers sur des identités simplement déclarées. Le verrou par défaut était `VERIFIEE`, donc tout appelant qui l'oubliait passait — avec 1036 tests au vert. Le paramètre est désormais obligatoire.
 - [x] **Livré le 2026-10-04** — **détection de doublons** (EF-01-05). Proposition de candidats à un agent ; **aucune fusion n'est automatique**. Les poids viennent des données réelles : 9 patients sur 10 portaient le 1er janvier 2000, donc la date ne vaut presque rien et ce sont le nom de la mère et le lieu de naissance qui tranchent. Deux bornes structurelles : sans concordance de nom, et sur une simple variante d'orthographe, le score ne franchit jamais le seuil « probable » — deux frères partagent mère, ville, téléphone et parfois date, et atteignaient 115. Tolérance d'écriture (« Diallo » / « Dialo »), parce que c'est ainsi que naissent la plupart des doublons.
@@ -230,7 +254,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
   > **Ce que les données ont montré** : sur les quatre consentements en base, **deux avaient été posés par le système** à la création du dossier, sans que personne ne voie rien. L'écran du patient l'affiche désormais en ces termes — « Accord présumé, jamais recueilli. Ce n'est pas un consentement » — et propose de confirmer. C'est tout l'objet du versionnage : distinguer un accord d'une case cochée à la place de quelqu'un.
   > **La langue fait partie du texte** : seul le français existe, et un patient en pular voit le texte français avec la mention « Ce texte n'existe pas encore dans votre langue ». Le manque se voit au lieu de se cacher.
   > **Un texte plus récent ne révoque pas l'accord donné** : révoquer d'office couperait l'accès au dossier de tous les patients le jour où l'on corrige une faute d'orthographe. On demande un renouvellement, on ne l'impose pas.
-- [~] **Granularité par professionnel et par document** (EF-02-05). ✅ **Vérifié le 2026-11-21** : le patient donne ou retire **à chaque praticien** l'accès à son historique, demandé à la prise du rendez-vous et borné à la visite (`AutorisationAccesDossier`, page « Accès à mon dossier »). **Reste la granularité par document.**
+- [x] **Granularité par professionnel et par document** (EF-02-05). ✅ **Vérifié le 2026-11-21** : le patient donne ou retire **à chaque praticien** l'accès à son historique, demandé à la prise du rendez-vous et borné à la visite (`AutorisationAccesDossier`, page « Accès à mon dossier »). ✅ **Livré le 2026-11-29 (PR #206)** : il choisit aussi **quelles parties** de son dossier ce praticien lit — cinq parties, toutes cochées par défaut et décochables. Une partie non partagée n'est pas lue par le serveur, et l'écran du médecin le dit (« non partagé »).
 - [x] **Livré le 2026-10-07** — **le consentement commande réellement l'accès au dossier.** Un retrait ferme le dossier aux soignants dès la demande suivante ; le bris de glace passe outre, parce que c'est sa raison d'être.
   > **Défaut permissif, et c'est un choix de déploiement assumé.** Pas de ligne de consentement = accès autorisé ; seul un refus explicite coupe. Exiger un accord positif aujourd'hui rendrait **11 dossiers sur 13 invisibles à tous les soignants** — mesuré avant de brancher quoi que ce soit — et treize bris de glace par jour ne sont pas une issue de secours, c'est la porte principale. Le jour où les patients auront répondu, basculer en accord positif tient en une ligne.
   > Le filtre vit **au seul endroit où tous les rôles passent** : le mettre dans chaque branche aurait laissé un rôle dehors tôt ou tard, et un rôle dehors ici, c'est un dossier lu sans droit. Les deux copies du bris de glace ont disparu au passage.
@@ -248,7 +272,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 - [x] Tous les documents téléchargeables/imprimables (EF-06-02/03). ✅ **Vérifié le 2026-11-21** : bon d'examen, compte rendu d'analyses, ordonnance, **compte rendu de consultation** (tableau de bord) et **reçu de paiement** (« Mes paiements ») s'impriment depuis l'espace patient, à l'en-tête de la structure émettrice.
 - [-] Déclaration des informations d'assurance (EF-06-04). **Abandonnée par décision le 2026-11-21** : un assuré voit tout dans son compte (« Mes cartes »), renseigné par sa compagnie inscrite sur la plateforme ; le patient n'a rien à déclarer lui-même.
 
-### P6 — Commande pharmacie **et gestion d'officine** · L · EF-07 / §3.2 · ⏳ **12 faites + 1 partielle sur 13** (recompté le 2026-11-22)
+### P6 — Commande pharmacie **et gestion d'officine** · L · EF-07 / §3.2 · ✅ **fini le 2026-11-29**
 
 > **Élargi le 2026-09-28** (addendum, point 1) : il ne s'agit plus seulement de servir des ordonnances, mais de **tenir une pharmacie**. S'ajoutent la vente au comptoir, l'import Excel du catalogue, l'approvisionnement par facture et les alertes de péremption.
 >
@@ -281,7 +305,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
   - (+ Échec, Annulée/Remboursée)
 - [x] ✅ **Vérifié le 2026-11-06** — Panier chiffré ligne par ligne depuis l'ordonnance (EF-07-02) : prix de référence plus marge de l'officine, total tenu égal à la somme des lignes par une contrainte différée.
 - [x] ✅ **Vérifié le 2026-11-06** — Validation nominative obligatoire du pharmacien (EF-07-03) ; substitution tracée et notifiée (EF-07-04) ; refus motivé (EF-07-05).
-- [~] Stock temps réel + pharmacie alternative (EF-07-06) ; délivrance partielle (EF-07-07) ; pas de retour (EF-07-11). ✅ **Vérifié le 2026-11-06** : stock par lots en temps réel, délivrance partielle et absence de retour livrées ; quand aucune officine n'a tout, la commande passe « sans pharmacie » et le patient décide. **Reste la proposition automatique d'une pharmacie alternative.**
+- [x] Stock temps réel + pharmacie alternative (EF-07-06) ; délivrance partielle (EF-07-07) ; pas de retour (EF-07-11). ✅ **Vérifié le 2026-11-06** : stock par lots en temps réel, délivrance partielle et absence de retour livrées. ✅ **Livré le 2026-11-29 (PR #207)** : quand aucune officine n'a tout, la commande dit **où trouver les médicaments** — des officines qui ont tout, ou à défaut deux officines qui, à elles deux, ont tout, au plus près ; le patient s'y rend avec son ordonnance, et l'écran conseille d'appeler avant.
 - [x] ✅ **Vérifié le 2026-11-06** — Historique et renouvellement (EF-07-09) : renouvellement au comptoir (P3), historique côté patient dans « Mes ordonnances » et « Mes commandes ».
 - [x] **API + front livrés le 2026-09-30** — **`LotStock`** : quantité, date de péremption, facture d'origine, prix d'achat. Sortie au plus proche de la péremption (`consommerLots`), et délivrance d'un lot périmé bloquée. `Stock.datePeremption` a disparu ; `Stock.quantite` est la somme de ses lots.
 - [x] **API + front livres le 2026-10-02** — **Vente au comptoir** : modeles `VenteComptoir` et `LigneVente`, panier, remise plafonnee par parametre, mode de paiement, vendeur, client **facultatif** (un passant n'a pas de dossier), ordonnance exigee pour un produit reglemente (EF-05-12) — l'ecran le dit **avant** d'encaisser — et verifiee par les memes regles qu'au guichet. Sortie de stock par `consommerLots`. Annulation d'une erreur de saisie qui remet **exactement** les lots sortis ; ce n'est pas un retour client (EF-07-11). Le volet assurance (tiers payant à la caisse) est livré avec P10.
@@ -292,7 +316,7 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 
 > **Hors liste, livré le 2026-11-22 (PR #164)** — **le stock au rythme des ventes** : vendus sur 30 et 90 jours, « À commander » (moins de 15 jours de stock), « Sans vente » (rien depuis 90 jours), recherche sans accents, filtres par catégorie et par forme.
 
-### P7 — Paiement · M · EF-08 · ⏳ **4 faites sur 5** — passerelle **réelle** livrée les 8 et 9/10, reçu le 06/11
+### P7 — Paiement · M · EF-08 · ⏳ **4 faites + 1 partielle sur 5** — passerelle **réelle** livrée les 8 et 9/10, reçu le 06/11, rapprochement le 29/11, paiement direct le 30/11 ; **restent les remboursements**
 
 > Le titre disait « fournisseur simulé ». Il l'était : `payment-provider.service.ts` fabriquait une référence et n'appelait personne, et une facture ne passait à `PAYEE` que si un humain la confirmait. **Chap Chap Pay** est désormais branché pour de vrai.
 >
@@ -304,15 +328,19 @@ Tailles : **S** ≈ 1 jour · **M** ≈ 2–3 jours · **L** ≈ 4–6 jours.
 - [x] **Statuts en attente et vérification (EF-08-04)** — `statutOperateur` sur la facture et sur la vente ; la relecture interroge la passerelle à la demande. **Pas de tâche de fond** : au comptoir, le pharmacien appuie quand le client dit avoir payé.
 - [x] **Aucune donnée de carte stockée (EF-08-05)** — la plateforme n'en voit jamais : le paiement se fait sur la page de l'opérateur.
 - [x] Détail du calcul avant paiement (EF-08-01) : fait à la caisse pour l'assurance ; **reçu téléchargeable** (EF-08-06) livré le 06/11 (`GET /paiements/factures/:id/recu`, réservé au patient). ✅ **Vérifié le 2026-11-21.**
-- [ ] Remboursements totaux/partiels motivés (EF-08-07) ; rapprochement quotidien avec signalement des écarts (EF-08-08). ✅ **Vérifié le 2026-11-06** : le remboursement d'une commande payée se fait au comptoir, hors plateforme, et le code le dit ; la clôture de caisse signale l'écart de la session, pas un rapprochement avec l'opérateur.
+- [~] Remboursements totaux/partiels motivés (EF-08-07) ; rapprochement quotidien avec signalement des écarts (EF-08-08). ✅ **Livré le 2026-11-29 (PR #208)** : chaque nuit, chaque paiement de la veille est relu chez Chap Chap Pay ; un paiement abouti mais non enregistré est rattrapé, les autres écarts (payé chez nous et pas chez l'opérateur, encaissé sur une vente annulée, autre montant) sont signalés au super administrateur et traités avec une note dans le back-office. **Restent les remboursements** : voir « Ce qui reste à faire ».
 
 > **La pharmacie avait un trou** : le pharmacien cochait « Orange Money » et la vente naissait `PAYEE` sans qu'un franc ait bougé. Une vente mobile naît maintenant `EN_ATTENTE`, affiche un QR que le client scanne avec son propre téléphone, et ne devient `PAYEE` qu'en portant `referenceTransaction` — deux contraintes SQL l'imposent.
+>
+> **Le 2026-11-30, le paiement se fait sur le téléphone du client** (PR #214), sur la demande du chef de projet : le QR Chap Chap Pay obligeait le client à choisir encore son moyen de paiement. Au comptoir, le pharmacien demande « vous payez comment ? », choisit Orange Money ou MTN et saisit le numéro ; chez lui, le patient fait de même (numéro du compte prérempli). La demande arrive sur le téléphone, le client confirme avec son code secret (**API PULL**, `CHAPCHAP_AGENT_CODE`). Sans code d'agent, le lien E-Commerce reste. Une pharmacie qui a son propre **QR marchand** l'utilise hors plateforme, la référence du SMS étant alors obligatoire. Une commande livrée ne se paie plus en espèces.
+>
+> **La référence officielle de l'API** (spécification OpenAPI 0.1.0, transmise le 2026-11-29) a confirmé `/ecommerce/create` et exigé une signature `CCP-HMAC-Signature` sur toute requête POST : nos créations de paiement partaient sans elle (PR #211).
 
-### P8 — Livraison + carte + annuaire · L · EF-10 · ⏳ **4 faites + 5 partielles sur 9** (recompté le 2026-11-21)
+### P8 — Livraison + carte + annuaire · L · EF-10 · ⏳ **5 faites + 4 partielles sur 9** (recompté le 2026-11-21, bon de remise le 30/11)
 - [x] ✅ **Vérifié le 2026-11-06** — Rôle `LIVREUR` (espace livreur, recrutement par l'administration) ; la **course** (`Course`, numéro `LV-…`) s'ouvre quand la commande est prête pour livraison, après paiement et préparation (EF-10-01).
 - [~] Adresse avec points de repère, instructions, position GPS (EF-10-02) ; créneaux (EF-10-03). ✅ **Vérifié le 2026-11-21** : l'adresse du patient porte un **point de repère et une position GPS consentie** (11/11), chiffrés au repos, et le motard ne la voit que le temps de livrer. **Restent les créneaux.**
 - [~] Affectation au livreur ; positions horodatées pour le **suivi du trajet** (EF-10-04/05). ✅ **Vérifié le 2026-11-06** : l'affectation se fait par le choix de l'offre (statuts `ATTRIBUEE`, `EN_COURS`, `LIVREE`). **Reste le suivi du trajet sur carte.**
-- [~] Preuve de remise : code à usage unique ou signature (EF-10-06) ; contrôle d'identité produits sensibles (EF-10-07). ✅ **Vérifié le 2026-11-06** : la pharmacie remet au motard, le patient déclare la réception. **Restent le code à usage unique et le contrôle d'identité à la porte.**
+- [x] Preuve de remise : code à usage unique ou signature (EF-10-06) ; contrôle d'identité produits sensibles (EF-10-07). ✅ **Livré le 2026-11-30 (PR #215)** — idée d'un membre de l'équipe : la pharmacie imprime un **bon de remise** et le donne au livreur avec le colis ; le client **scanne son QR code depuis son compte**, ou tape son code à six chiffres. Seul le compte du patient de la commande peut confirmer ; le QR est à usage unique ; rien de médical n'est imprimé. « Il y a un problème » prévient la pharmacie sans clore ; si le client ne peut ni scanner ni taper le code, la pharmacie confirme à sa place, avec un motif. **Les produits délivrés uniquement sur ordonnance ne se livrent plus** : le patient vient les chercher à la pharmacie, où son identité et son ordonnance sont vérifiées.
 - [~] Échec : nouvelle tentative, retour pharmacie, remboursement (EF-10-08) ; chaîne du froid (EF-10-09) ; signalement colis (EF-10-10). ✅ **Vérifié le 2026-11-06** : renoncer à la livraison et course « sans motard » existent. **Restent la nouvelle tentative, le retour à la pharmacie, la chaîne du froid et le signalement.**
 - [x] ✅ **Vérifié le 2026-11-06** — **Mise en concurrence des motards** (processus du 2026-09-26, voir `PARCOURS-COMMANDE-LIVRAISON.md`) : les motards des communes environnantes sont notifiés de la course, **chacun propose son prix**, et **le patient choisit**. La plateforme n'impose pas de tarif.
 - [x] Sur validation : la pharmacie reçoit **photo, numéro et identifiant** du motard, et **vérifie à son arrivée** avant de remettre les produits. ✅ **Vérifié le 2026-11-21** : photo, nom, téléphone et QR du livreur sont vus au comptoir (photo livrée le 06/11).
@@ -456,7 +484,7 @@ Constatée et vérifiée le 2026-09-25. Rien ici n'est bloquant pour développer
 | Redis | `docker-compose.prod.yml` pose `REDIS_URL` avec `REDIS_PASSWORD` **obligatoire** : sans lui, le déploiement s'arrête. Il tourne donc en production dès lors que le site est en ligne. **Reste à le constater** une fois : `/health` de l'API, depuis le terminal du serveur, doit afficher `"redis":"ok"` (commande dans `docs/PASSATION.md`). | XS |
 | E-mail | Constat du 2026-09-25, **probablement dépassé** : depuis, le repli de développement est **verrouillé en production** (`NODE_ENV=production` l'interdit, même à `true`), et un expéditeur manquant **empêche toute connexion professionnelle** (503). Les professionnels se connectant en ligne, un expéditeur est configuré (Brevo, SMTP ou Gmail, dans cet ordre). **Reste à le constater** : un « mot de passe oublié » en production doit faire arriver le code. | XS |
 | Référentiels | Interactions médicamenteuses **vides** en base : aucune donnée clinique n'a été inventée, et il faut une source médicale validée pour les remplir. L'import existe depuis le 03/10 (EF-12-03), par l'API ; seul le catalogue produits a son écran (22/11). | import livré, **données et écran des interactions à venir** |
-| Sync hors connexion | Ne couvre que l'ASC. Le laboratoire (EF-04-11) l'attend. | M |
+| Sync hors connexion | ~~Ne couvre que l'ASC.~~ ✅ **Réglé le 2026-11-28** : le laboratoire saisit hors connexion (PR #205). | — |
 
 ### Ce qui n'est pas du code
 
@@ -508,6 +536,8 @@ Hébergeur agréé santé et localisation des données (ENF-05), sauvegardes RPO
 
 | Date | Bloc | Commit / note |
 |---|---|---|
+| 2026-11-30 | P7, P8 | **Paiement sur le téléphone du client** (API PULL), QR marchand de la pharmacie avec la référence du SMS, pas d'espèces pour une commande livrée (PR #214). **Bon de remise** scanné par le client à la livraison, produits sous ordonnance retirés à la pharmacie (PR #215). « Le client renonce » s'ouvrait derrière l'attente de paiement (PR #213). Accueil : en-tête pleine largeur, chiffres sans les structures supprimées. **P8 : 5 faites.** 78 faites, 11 partielles, 9 restantes, 1 abandonnée. |
+| 2026-11-29 | P4, P6, P7, P2 | **P2, P4 et P6 finis** : saisie hors connexion du laboratoire (PR #205), parties du dossier partagées praticien par praticien (PR #206), pharmacie alternative (PR #207). **Rapprochement quotidien** des paiements (PR #208). **Déploiements débloqués** : le serveur (7,8 Go, sans swap) compilait les trois sites en même temps et restait figé ; aucune fusion depuis #199 n'était en ligne — les sites se compilent un par un (PR #209). Signature des requêtes Chap Chap Pay (PR #211). Back-office : supprimer un compte ou une structure, e-mail et téléphone libérés, l'historique des soins conservé (PR #210), avec un onglet Historique (PR #212). |
 | 2026-11-28 | P6, P2, dette | **Pharmacie** : code-barres des produits, lu à la douchette (PR #199) — y compris sur un clavier français (PR #200) — ou à la caméra du téléphone et à la webcam du PC (PR #201) ; **palmarès des ventes** (PR #202). **Laboratoire** : renvoyer une demande reçue vers un autre laboratoire de la plateforme, avant le prélèvement, avec un motif, prescripteur et patient prévenus (PR #203). **Site public** : page « Nos partenaires », pharmacies et assurances dans un onglet à part, l'accueil ne proposant de rejoindre que les structures de soin (PR #198). **Dette** : Swagger de la pharmacie complet (49 routes) et verrouillé par un test. Décisions : l'application Android native est abandonnée (on reste sur le web) ; pas de SMS tant qu'il n'y a pas de fournisseur, tout passe par e-mail. |
 | 2026-11-24 | P6 | **Rayons et rangement de l'officine** (PR #193), **reçu de vente au format ticket de caisse** (PR #194), **historique des mouvements en entrées et sorties** (PR #196), journal lisible (PR #195). Hors des cases du cahier des charges : les compteurs ne changent pas. Suite validée : code-barres des produits, palmarès des ventes. |
 | 2026-11-23 | P2, V2 | **Répartition des examens entre laboratoires de la plateforme** (PR #189) ; **mot de passe oublié par code à 6 chiffres** (PR #187) ; une page de connexion par espace (PR #186 à #191) ; CI de la V2 (PR #184). Hors des cases du cahier des charges : les compteurs ne changent pas. Suites prévues : redirection d'une demande par le laboratoire, code de réinitialisation par SMS. |
