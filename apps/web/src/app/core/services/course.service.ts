@@ -10,8 +10,7 @@ import type {
   OffreCourseView,
   ProposerOffreCourseDto,
   RenoncerALaLivraisonDto,
-  RemettreAuMotardDto,
-} from '@baobaoheath/shared-types';
+  RemettreAuMotardDto, BonDeRemiseView, ConfirmerReceptionDto, ReceptionView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -64,6 +63,21 @@ export class CourseService {
 
   renoncer(idCourse: string, dto: RenoncerALaLivraisonDto): Observable<ApiResponse<CourseView>> {
     return this.api.post<ApiResponse<CourseView>>(`/courses/${idCourse}/renoncer`, dto);
+  }
+
+  /** EF-10-06 : la pharmacie imprime le bon de remise (le code n'est rendu qu'ici). */
+  emettreBonDeRemise(idCourse: string): Observable<ApiResponse<BonDeRemiseView>> {
+    return this.api.post<ApiResponse<BonDeRemiseView>>(`/courses/${idCourse}/bon-de-remise`, {});
+  }
+
+  /** EF-10-06 : le patient confirme la reception, par le QR code ou le code du bon. */
+  confirmerReception(dto: ConfirmerReceptionDto): Observable<ApiResponse<ReceptionView>> {
+    return this.api.post<ApiResponse<ReceptionView>>('/courses/reception', dto);
+  }
+
+  /** EF-10-06 : le client n'a pu ni scanner ni taper le code ; la pharmacie confirme, avec un motif. */
+  confirmerReceptionParPharmacie(idCourse: string, motif: string): Observable<ApiResponse<ReceptionView>> {
+    return this.api.post<ApiResponse<ReceptionView>>(`/courses/${idCourse}/reception-pharmacie`, { motif });
   }
 
   remettreAuMotard(idCourse: string, dto: RemettreAuMotardDto): Observable<ApiResponse<CourseView>> {

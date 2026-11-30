@@ -314,6 +314,8 @@ enum TypeNotification {
   OFFRE_COURSE // P8-a : une offre nouvelle ou modifiee attend le choix du patient
   COURSE_ATTRIBUEE // P8-a : l'officine sait qu'un livreur a ete choisi
   COURSE_SANS_MOTARD // R1 : delai final atteint, le patient choisit relancer ou retrait
+  COMMANDE_RECUE // EF-10-06 : le patient a recu sa livraison (bon de remise)
+  RECEPTION_PROBLEME // EF-10-06 : le patient signale un probleme a la reception
   IDENTITE_DEMANDE_TRAITEE // R15 : l'accueil a accepte ou refuse la correction demandee
   ACCES_DOSSIER_DEMANDE // un medecin demande au patient l'acces a son historique
   ACCES_DOSSIER_ACCORDE // le patient a accorde l'acces : le medecin le sait
@@ -387,6 +389,7 @@ model Utilisateur {
   supprimePar           Utilisateur?     @relation("SuppressionsComptes", fields: [idSupprimePar], references: [id], onDelete: SetNull)
   suppressionsComptes   Utilisateur[]    @relation("SuppressionsComptes")
   suppressionsStructures StructureSante[] @relation("SuppressionsStructures")
+  receptionsConfirmees   Course[]         @relation("ReceptionsConfirmees")
 
   /// Les identites de patients qu'il a verifiees (EF-01-04).
   identitesVerifiees         PatientProfile[]            @relation("IdentitesVerifiees")
@@ -3155,6 +3158,26 @@ model Course {
   livreeLe            DateTime?
   annuleeLe           DateTime?
   motifAnnulation     String?
+
+  /// Le bon de remise (EF-10-06, 2026-11-30). La pharmacie l'imprime et le
+  /// remet au livreur avec le colis ; le patient scanne son QR code depuis
+  /// son compte, ou tape son code a six chiffres. **On n'en garde que les
+  /// empreintes** : le papier seul prouve la remise, et le reimprimer en
+  /// emet un nouveau, l'ancien ne valant plus.
+  jetonRemiseHash      String?  @unique
+  codeRemiseHash       String?
+  tentativesCodeRemise Int      @default(0)
+  /// Comment la reception a ete confirmee : QR, CODE, PHARMACIE (le client
+  /// n'a pu ni scanner ni taper le code ; motif exige), ou DECLARATION (les
+  /// courses sans bon de remise, d'avant cette regle).
+  receptionConfirmeePar   String?
+  motifReceptionPharmacie String?
+  idReceptionConfirmeePar String?
+  receptionConfirmeeParUtilisateur Utilisateur? @relation("ReceptionsConfirmees", fields: [idReceptionConfirmeePar], references: [id], onDelete: SetNull)
+  /// Un probleme signale par le patient a la reception (article manquant ou
+  /// abime) : la commande n'est pas close, la pharmacie est prevenue.
+  problemeReception     String?
+  problemeSignaleLe     DateTime?
 
   idCommande String
   commande   Commande @relation(fields: [idCommande], references: [id], onDelete: Restrict)

@@ -279,6 +279,12 @@
                   </button>
                 }
                 @case ('PRETE_POUR_LIVRAISON') {
+                  <!-- EF-10-06 : le bon part avec le colis ; le client le scanne a l'arrivee. -->
+                  <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="bon-de-remise"
+                          (click)="imprimerBon(c)" [disabled]="enCours() === c.id || !c.idCourse || c.statutCourse !== 'ATTRIBUEE'">
+                    <i class="pi pi-print" aria-hidden="true"></i>
+                    {{ (c.bonDeRemiseEmis ? 'PHARMACIEN.COMMANDES.BON_REIMPRIMER' : 'PHARMACIEN.COMMANDES.BON_IMPRIMER') | translate }}
+                  </button>
                   <button class="bb-cmd__btn" type="button"
                           (click)="ouvrirScanner(c)" [disabled]="enCours() === c.id || !c.idCourse">
                     <i class="pi pi-send" aria-hidden="true"></i>
@@ -295,6 +301,21 @@
                     <i class="pi pi-truck" aria-hidden="true"></i>
                     {{ 'PHARMACIEN.COMMANDES.ATTEND_LIVREUR' | translate }}
                   </p>
+                  @if (c.problemeReception) {
+                    <p class="bb-cmd__note bb-cmd__note--erreur" role="alert">
+                      {{ 'PHARMACIEN.COMMANDES.PROBLEME_RECEPTION' | translate: { detail: c.problemeReception } }}
+                    </p>
+                  }
+                  @if (c.idCourse && c.statutCourse === 'EN_COURS') {
+                    <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="bon-de-remise"
+                            (click)="imprimerBon(c)" [disabled]="enCours() === c.id">
+                      <i class="pi pi-print" aria-hidden="true"></i> {{ 'PHARMACIEN.COMMANDES.BON_REIMPRIMER' | translate }}
+                    </button>
+                    <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="reception-manuelle"
+                            (click)="demanderReceptionManuelle(c)" [disabled]="enCours() === c.id">
+                      <i class="pi pi-check" aria-hidden="true"></i> {{ 'PHARMACIEN.COMMANDES.RECEPTION_MANUELLE' | translate }}
+                    </button>
+                  }
                 }
               }
 
@@ -456,6 +477,28 @@
         <button class="bb-cmd__btn" type="button"
                 (click)="confirmerEncaissement()" [disabled]="!peutEncaisser()">
           {{ 'PHARMACIEN.COMMANDES.ENCAISSER' | translate }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- EF-10-06 : le client n'a pu ni scanner ni taper le code. -->
+@if (receptionManuelle(); as c) {
+  <div class="bb-cmd__voile" role="dialog" aria-modal="true" aria-labelledby="recep-manuelle-titre">
+    <section class="bb-cmd__modale">
+      <h2 id="recep-manuelle-titre" class="bb-cmd__modale-titre">{{ 'PHARMACIEN.COMMANDES.RECEPTION_MANUELLE' | translate }}</h2>
+      <p class="bb-cmd__modale-texte">{{ 'PHARMACIEN.COMMANDES.RECEPTION_MANUELLE_AIDE' | translate }}</p>
+      <textarea class="bb-cmd__motif" rows="3" maxlength="500"
+                [value]="motifReception()" (input)="motifReception.set($any($event.target).value)"
+                [placeholder]="'PHARMACIEN.COMMANDES.RECEPTION_MANUELLE_EXEMPLE' | translate"></textarea>
+      <div class="bb-cmd__actions">
+        <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" (click)="receptionManuelle.set(null)" [disabled]="!!enCours()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button class="bb-cmd__btn" type="button" (click)="confirmerReceptionManuelle()"
+                [disabled]="!!enCours() || motifReception().trim().length < 10">
+          {{ 'PHARMACIEN.COMMANDES.RECEPTION_MANUELLE_CONFIRMER' | translate }}
         </button>
       </div>
     </section>

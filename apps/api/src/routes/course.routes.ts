@@ -4,12 +4,15 @@ import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as course from '../services/course.service';
 import * as zone from '../services/livreur-zone.service';
+import * as remise from '../services/remise-livraison.service';
 import {
   choisirOffreCourseSchema,
   confirmerReceptionCourseSchema,
   definirCommunesDesserviesSchema,
   definirEnServiceSchema,
   proposerOffreCourseSchema,
+  receptionBonSchema,
+  receptionParPharmacieSchema,
   remettreAuMotardSchema,
   renoncerLivraisonSchema,
 } from '../validators/api.schemas';
@@ -50,6 +53,25 @@ router.get(
     res.json({ success: true, data });
   },
 );
+
+// EF-10-06 : le patient confirme la reception par le bon de remise. Avant
+// les routes en /:id, pour que « reception » ne soit pas pris pour un id.
+router.post('/reception', requireRole('PATIENT'), validateBody(receptionBonSchema), async (req: AuthRequest, res: Response) => {
+  const data = await remise.confirmerReception(req.user!, req.body);
+  res.json({ success: true, data });
+});
+
+// EF-10-06 : la pharmacie imprime le bon de remise, a donner au livreur avec le colis.
+router.post('/:id/bon-de-remise', requireRole('PHARMACIEN'), async (req: AuthRequest, res: Response) => {
+  const data = await remise.emettreBonDeRemise(req.user!, String(req.params['id']));
+  res.json({ success: true, data });
+});
+
+// EF-10-06 : le client n'a pu ni scanner ni taper le code ; la pharmacie confirme, avec un motif.
+router.post('/:id/reception-pharmacie', requireRole('PHARMACIEN'), validateBody(receptionParPharmacieSchema), async (req: AuthRequest, res: Response) => {
+  const data = await remise.confirmerReceptionParPharmacie(req.user!, String(req.params['id']), req.body.motif);
+  res.json({ success: true, data, message: 'Reception confirmee par la pharmacie' });
+});
 
 router.post(
   '/:id/offres',

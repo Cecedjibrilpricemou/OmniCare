@@ -935,16 +935,21 @@ export async function declarerRecu(user: JwtPayload, idCourse: string): Promise<
   return prisma.$transaction(async (tx) => {
     const course = await tx.course.findUnique({
       where: { id: idCourse },
-      select: { id: true, statut: true, idCommande: true },
+      select: { id: true, statut: true, idCommande: true, jetonRemiseHash: true },
     });
     if (!course) throw new NotFoundError('Course non trouvee');
     await commandeDuPatient(tx, user, course.idCommande);
+    // Un bon de remise a ete imprime : la reception se prouve par lui
+    // (EF-10-06). La simple declaration ne reste que pour les courses d'avant.
+    if (course.jetonRemiseHash) {
+      throw new ValidationError('Scannez le QR code du bon de remise, ou tapez son code a six chiffres');
+    }
     assertTransitionCourse(course.statut, StatutCourse.LIVREE);
 
     const maintenant = new Date();
     const majCourse = await tx.course.updateMany({
       where: { id: idCourse, statut: StatutCourse.EN_COURS },
-      data: { statut: StatutCourse.LIVREE, livreeLe: maintenant },
+      data: { statut: StatutCourse.LIVREE, livreeLe: maintenant, receptionConfirmeePar: 'DECLARATION' },
     });
     if (majCourse.count !== 1) throw new ConflictError('La course a change avant la confirmation');
     const majCommande = await tx.commande.updateMany({

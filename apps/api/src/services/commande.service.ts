@@ -27,6 +27,7 @@ import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { estStructureOfficinale, filtreStructuresOfficinales } from '../utils/officine.util';
 import { prochainNumero } from './numero.service';
+import { getValeursParametres } from './parametres.service';
 import {
   CHAMPS_RECHERCHE, filtrePrefecture, filtreZone, memePrefecture, memeZone, zoneDe, zoneDeLaCommande, type Lieu,
 } from '../utils/zone';
@@ -62,6 +63,9 @@ export function versCommandeView(
     id: c.id,
     idCourse: c.courses?.[0]?.id ?? null,
     statutCourse: c.courses?.[0]?.statut ?? null,
+    bonDeRemiseEmis: !!c.courses?.[0]?.jetonRemiseHash,
+    problemeReception: c.courses?.[0]?.problemeReception ?? null,
+    retraitObligatoire: servies.filter((l) => l.medicament?.estReglemente).map((l) => l.medicament.libelle),
     statut: c.statut,
     quartierRecherche: c.quartierRecherche,
     modeRemise: c.modeRemise,
@@ -200,6 +204,8 @@ const COMMANDE_INCLUDE = {
     select: {
       id: true,
       statut: true,
+      jetonRemiseHash: true,
+      problemeReception: true,
       livreur: {
         select: { utilisateur: { select: { prenom: true, nom: true, telephone: true, photoUrl: true } } },
       },
@@ -628,6 +634,30 @@ export async function retirerPriseEnCharge(user: JwtPayload, idCommande: string,
   return getCommande(idCommande, pharmacie.id);
 }
 
+/**
+ * Les produits de la commande qui ne se delivrent que sur ordonnance : les
+ * reglementes, et ceux d'une categorie que les parametres y soumettent — la
+ * meme regle qu'au comptoir (EF-05-12).
+ */
+async function produitsSousOrdonnance(idCommande: string): Promise<string[]> {
+  const commande = await prisma.commande.findUnique({
+    where: { id: idCommande },
+    select: {
+      lignesOrdonnance: true,
+      ordonnance: { select: { lignes: { select: { id: true, medicament: { select: { libelle: true, estReglemente: true, categorie: true } } } } } },
+    },
+  });
+  if (!commande) return [];
+  const servies = commande.lignesOrdonnance.length > 0
+    ? commande.ordonnance.lignes.filter((l) => commande.lignesOrdonnance.includes(l.id))
+    : commande.ordonnance.lignes;
+  const { pharmacie } = await getValeursParametres();
+  const soumises: readonly string[] = pharmacie.categoriesExigeantOrdonnance ?? [];
+  return [...new Set(servies
+    .filter((l) => l.medicament.estReglemente || soumises.includes(String(l.medicament.categorie)))
+    .map((l) => l.medicament.libelle))];
+}
+
 /** Le patient choisit comment il récupère ses produits. */
 export async function choisirModeRemise(user: JwtPayload, idCommande: string, mode: ModeRemise) {
   const commande = await prisma.commande.findUnique({
@@ -640,6 +670,19 @@ export async function choisirModeRemise(user: JwtPayload, idCommande: string, mo
   }
   if (commande.statut !== StatutCommande.PRISE_EN_CHARGE) {
     throw new ValidationError('Aucune pharmacie n a encore pris cette commande');
+  }
+
+  // **Un produit delivre uniquement sur ordonnance ne se livre pas** (decision
+  // du 2026-11-30) : le patient vient le chercher a la pharmacie, avec son
+  // ordonnance. Reglementes, et categories que les parametres y soumettent.
+  if (mode === ModeRemise.LIVRAISON) {
+    const sousOrdonnance = await produitsSousOrdonnance(idCommande);
+    if (sousOrdonnance.length > 0) {
+      throw new ValidationError(
+        `Cette commande contient un produit delivre uniquement sur ordonnance (${sousOrdonnance.join(', ')}) : `
+        + 'venez la chercher a la pharmacie avec votre ordonnance.',
+      );
+    }
   }
 
   await prisma.commande.update({ where: { id: idCommande }, data: { modeRemise: mode } });

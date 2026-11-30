@@ -517,6 +517,13 @@
     color: var(--bb-text-primary);
   }
 
+  // EF-10-06 : « il y a un probleme » a la reception.
+  &__case {
+    display: flex; align-items: center; gap: 8px; margin: 12px 0 6px;
+    font-size: 13.5px; font-weight: 700; color: var(--bb-text-primary); cursor: pointer;
+    input { accent-color: var(--bb-primary); width: 18px; height: 18px; }
+  }
+
   &__select {
     width: 100%; box-sizing: border-box; min-height: 44px; // ✦ Refonte UI
     padding: 10px 12px; border-radius: var(--bb-radius);
