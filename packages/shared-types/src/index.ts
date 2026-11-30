@@ -3587,6 +3587,8 @@ export interface VenteComptoirView {
    * abouti. Sans elle, « paye en Orange Money » n'est qu'une case cochee.
    */
   referenceTransaction?: string | null;
+  /** Paye par le QR marchand de la pharmacie : l'argent est alle directement a l'officine. */
+  encaisseParQrMarchand?: boolean;
   /**
    * La session de caisse de cette vente. **Toujours presente** : la colonne
    * est `NOT NULL` depuis la migration du 22/10/2026, et le service refuse
@@ -3609,6 +3611,12 @@ export interface CreerVenteDto {
   modePaiement: ModePaiement;
   /** Numero mobile money, hors paiement en especes. */
   numeroOperateur?: string;
+  /**
+   * Paye par le QR code marchand Orange ou MTN de la pharmacie, hors de la
+   * plateforme. `referenceTransaction` (celle du SMS) est alors obligatoire.
+   */
+  qrMarchand?: boolean;
+  referenceTransaction?: string;
   /** Facultatif : un passant n'a pas de dossier. */
   idPatient?: string;
   /**

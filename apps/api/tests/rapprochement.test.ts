@@ -20,12 +20,18 @@ jest.mock('../src/config/prisma', () => ({
     structureSante: { findMany: jest.fn() },
   },
 }));
-jest.mock('../src/services/chapchap.service', () => ({
-  chapchapEstConfigure: jest.fn(() => true),
-  configurationChapChap: jest.fn(() => ({ fraisPortesPar: 'deduct' })),
-  lireOperation: jest.fn(),
-  estPaye: (s: string | undefined) => s === 'success',
-}));
+// `relireOperation` aiguille entre E-Commerce et paiement direct ; ici, elle
+// passe par la meme simulation que `lireOperation`.
+jest.mock('../src/services/chapchap.service', () => {
+  const lireOperation = jest.fn();
+  return {
+    chapchapEstConfigure: jest.fn(() => true),
+    configurationChapChap: jest.fn(() => ({ fraisPortesPar: 'deduct' })),
+    lireOperation,
+    relireOperation: (id: string) => lireOperation(id),
+    estPaye: (s: string | undefined) => s === 'success',
+  };
+});
 jest.mock('../src/services/paiement.service', () => ({ appliquerStatutPasserelle: jest.fn() }));
 jest.mock('../src/services/vente.service', () => ({ appliquerPaiementVente: jest.fn() }));
 jest.mock('../src/services/notification.service', () => ({ notifierSansBloquer: jest.fn() }));

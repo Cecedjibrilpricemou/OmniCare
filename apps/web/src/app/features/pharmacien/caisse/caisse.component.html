@@ -316,10 +316,31 @@
       </div>
 
       @if (modePaiement() !== 'ESPECES') {
-        <div>
-          <label class="bb-caisse__label" for="c-numero">{{ 'PHARMACIEN.CAISSE.NUMERO' | translate }} *</label>
-          <input id="c-numero" class="bb-caisse__champ" type="tel" maxlength="40" [(ngModel)]="numeroOperateur" />
+        <!-- Deux voies, jamais melangees : la demande sur le telephone du
+             client, ou le QR marchand de la pharmacie (2026-11-30). -->
+        <div class="bb-caisse__voies" role="radiogroup" [attr.aria-label]="'PHARMACIEN.CAISSE.VOIE_ARIA' | translate">
+          <label class="bb-caisse__voie" [class.bb-caisse__voie--actif]="!qrMarchand()">
+            <input type="radio" name="voie" [checked]="!qrMarchand()" (change)="qrMarchand.set(false)" data-voie="telephone" />
+            {{ 'PHARMACIEN.CAISSE.VOIE_TELEPHONE' | translate }}
+          </label>
+          <label class="bb-caisse__voie" [class.bb-caisse__voie--actif]="qrMarchand()">
+            <input type="radio" name="voie" [checked]="qrMarchand()" (change)="qrMarchand.set(true)" data-voie="qr-marchand" />
+            {{ 'PHARMACIEN.CAISSE.VOIE_QR_MARCHAND' | translate }}
+          </label>
         </div>
+        @if (qrMarchand()) {
+          <div>
+            <label class="bb-caisse__label" for="c-reference">{{ 'PHARMACIEN.CAISSE.REFERENCE_SMS' | translate }} *</label>
+            <input id="c-reference" class="bb-caisse__champ" type="text" maxlength="80" autocomplete="off" [(ngModel)]="referenceQr" />
+            <small class="bb-caisse__aide">{{ 'PHARMACIEN.CAISSE.REFERENCE_AIDE' | translate }}</small>
+          </div>
+        } @else {
+          <div>
+            <label class="bb-caisse__label" for="c-numero">{{ 'PHARMACIEN.CAISSE.NUMERO_CLIENT' | translate }} *</label>
+            <input id="c-numero" class="bb-caisse__champ" type="tel" inputmode="tel" maxlength="40" [(ngModel)]="numeroOperateur" />
+            <small class="bb-caisse__aide">{{ 'PHARMACIEN.CAISSE.NUMERO_AIDE' | translate }}</small>
+          </div>
+        }
       }
 
       <div>
@@ -374,6 +395,7 @@
             <span class="bb-caisse__meta">
               {{ v.creeLe | date:'dd/MM/yyyy HH:mm' }}
               · {{ 'PAIEMENT.MODE.' + v.modePaiement | translate }}
+              @if (v.encaisseParQrMarchand) { ({{ 'PHARMACIEN.CAISSE.QR_MARCHAND_COURT' | translate }}) }
               · {{ v.vendeur.prenom }} {{ v.vendeur.nom }}
               @if (v.numeroOrdonnance) { · {{ v.numeroOrdonnance }} }
             </span>
@@ -440,18 +462,29 @@
     <section class="bb-caisse__attente">
       <h2 class="bb-caisse__attente-titre">{{ 'PHARMACIEN.CAISSE.ATTENTE_TITRE' | translate }}</h2>
       <p class="bb-caisse__attente-somme">{{ montantAPayer() | number:'1.0-0' }} GNF</p>
-      <p class="bb-caisse__attente-aide">{{ 'PHARMACIEN.CAISSE.ATTENTE_AIDE' | translate }}</p>
+      @if (v.urlPaiement) {
+        <p class="bb-caisse__attente-aide">{{ 'PHARMACIEN.CAISSE.ATTENTE_AIDE' | translate }}</p>
 
-      @if (qrImage()) {
-        <img class="bb-caisse__qr" [src]="qrImage()" alt="" />
+        @if (qrImage()) {
+          <img class="bb-caisse__qr" [src]="qrImage()" alt="" />
+        }
+
+        <!-- Le lien en clair aussi : un ecran sale, un telephone sans camera,
+             et le QR ne sert plus a rien. -->
+        <p class="bb-caisse__attente-lien">
+          {{ 'PHARMACIEN.CAISSE.ATTENTE_LIEN' | translate }}
+          <code>{{ v.urlPaiement }}</code>
+        </p>
+      } @else {
+        <!-- La demande est partie sur le telephone du client : rien a scanner. -->
+        <p class="bb-caisse__attente-aide bb-caisse__attente-direct">
+          <i class="pi pi-mobile" aria-hidden="true"></i>
+          {{ 'PHARMACIEN.CAISSE.ATTENTE_DIRECT' | translate: { numero: v.numeroOperateur ?? '' } }}
+        </p>
+        @if (v.statutOperateur === 'error') {
+          <p class="bb-caisse__attente-echec" role="alert">{{ 'PHARMACIEN.CAISSE.ATTENTE_ECHEC' | translate }}</p>
+        }
       }
-
-      <!-- Le lien en clair aussi : un ecran sale, un telephone sans camera,
-           et le QR ne sert plus a rien. -->
-      <p class="bb-caisse__attente-lien">
-        {{ 'PHARMACIEN.CAISSE.ATTENTE_LIEN' | translate }}
-        <code>{{ v.urlPaiement }}</code>
-      </p>
 
       <p class="bb-caisse__attente-rappel">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>

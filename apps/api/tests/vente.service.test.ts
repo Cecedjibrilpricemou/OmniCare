@@ -385,6 +385,30 @@ describe('creerVente', () => {
     })).rejects.toBeInstanceOf(ConflictError);
   });
 
+  // Le QR marchand de la pharmacie (2026-11-30) : paye hors de la plateforme,
+  // la reference du SMS est la seule preuve.
+  it('paye par le QR marchand : vente reglee aussitot, avec la reference du SMS', async () => {
+    prisma.stock.findMany.mockResolvedValue([STOCK_PARA]);
+    await creerVente(pharmacien, {
+      lignes: [{ idMedicament: 'm-para', quantite: 1 }], modePaiement: 'ORANGE_MONEY',
+      qrMarchand: true, referenceTransaction: ' MP241130.1522.A12345 ',
+    });
+    expect(prisma.venteComptoir.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        statut: 'PAYEE', encaisseParQrMarchand: true, referenceTransaction: 'MP241130.1522.A12345', idOperation: null,
+      }),
+    }));
+  });
+
+  it('refuse le QR marchand sans reference, ou en especes', async () => {
+    await expect(creerVente(pharmacien, {
+      lignes: [{ idMedicament: 'm-para', quantite: 1 }], modePaiement: 'MTN_MOMO', qrMarchand: true,
+    })).rejects.toThrow(/reference de la transaction/i);
+    await expect(creerVente(pharmacien, {
+      lignes: [{ idMedicament: 'm-para', quantite: 1 }], modePaiement: 'ESPECES', qrMarchand: true, referenceTransaction: 'ABCD1234',
+    })).rejects.toThrow(/Orange Money ou MTN/i);
+  });
+
   it('vend sans client : un passant n a pas de dossier', async () => {
     prisma.stock.findMany.mockResolvedValue([STOCK_PARA]);
 

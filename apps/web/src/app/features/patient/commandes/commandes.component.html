@@ -459,13 +459,14 @@
       <select id="cmd-mode" class="bb-cmd__select"
               [value]="modePaiement()"
               (change)="modePaiement.set($any($event.target).value)">
-        @for (m of modes; track m.valeur) {
+        @for (m of modesPour(c); track m.valeur) {
           <option [value]="m.valeur">{{ m.libelle }}</option>
         }
       </select>
 
       @if (modePaiement() !== 'ESPECES') {
         <label class="bb-cmd__label" for="cmd-numero">{{ 'PATIENT.COMMANDES.NUMERO' | translate }}</label>
+        <p class="bb-cmd__modale-texte">{{ 'PATIENT.COMMANDES.NUMERO_AIDE' | translate }}</p>
         <input id="cmd-numero" class="bb-cmd__motif" type="tel" inputmode="tel"
                [value]="numeroOperateur()"
                (input)="numeroOperateur.set($any($event.target).value)" />

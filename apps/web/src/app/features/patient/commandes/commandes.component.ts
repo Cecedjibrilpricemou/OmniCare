@@ -25,6 +25,7 @@ import type {
 import { RouterLink } from '@angular/router';
 import { CourseService } from '../../../core/services/course.service';
 import { PatientService } from '../../../core/services/patient.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -38,6 +39,7 @@ import { I18nService } from '../../../shared/services/i18n.service';
 })
 export class PatientCommandesComponent implements OnInit {
   private patient = inject(PatientService);
+  private auth = inject(AuthService);
   private coursesService = inject(CourseService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
@@ -221,9 +223,16 @@ export class PatientCommandesComponent implements OnInit {
     { valeur: 'ESPECES', libelle: 'Especes' },
   ];
 
+  /** Une commande livree se paie par telephone : pas d'especes a la porte (2026-11-30). */
+  modesPour(c: CommandeView): ReadonlyArray<{ valeur: ModePaiement; libelle: string }> {
+    return c.modeRemise === 'LIVRAISON' ? this.modes.filter((m) => m.valeur !== 'ESPECES') : this.modes;
+  }
+
   ouvrirPaiement(c: CommandeView): void {
     this.modePaiement.set('ORANGE_MONEY');
-    this.numeroOperateur.set('');
+    // Le numero du compte, deja rempli : la demande de paiement y arrivera.
+    // Le patient peut le changer pour payer depuis un autre telephone.
+    this.numeroOperateur.set(this.auth.currentUser()?.telephone ?? '');
     this.cible.set(c);
   }
 
@@ -261,7 +270,11 @@ export class PatientCommandesComponent implements OnInit {
         this.enCours.set(null);
         this.cible.set(null);
         const url = r.data?.urlPaiement;
-        if (url) {
+        if (!url && this.modePaiement() !== 'ESPECES') {
+          // La demande est partie sur son telephone : il confirme avec son
+          // code secret, par le menu de son operateur.
+          this.toastr.info(this.i18n.t('PATIENT.COMMANDES.PAIEMENT_TELEPHONE', { numero }), '', { timeOut: 12000 });
+        } else if (url) {
           // Un nouvel onglet : le patient revient sur la plateforme ensuite,
           // et ne perd pas sa place.
           window.open(url, '_blank', 'noopener');

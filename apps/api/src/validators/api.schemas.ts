@@ -206,6 +206,10 @@ export const creerVenteSchema = z.object({
   })).min(1).max(100),
   modePaiement: z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO']),
   numeroOperateur: z.string().trim().max(40).optional(),
+  // Paye par le QR marchand de la pharmacie (2026-11-30) : la reference du
+  // SMS est la seule preuve, elle est donc exigee.
+  qrMarchand: z.boolean().optional(),
+  referenceTransaction: z.string().trim().min(4).max(80).optional(),
   idPatient: id.optional(),
   idOrdonnance: id.optional(),
   // Tiers payant (EF-09). Le schema etant `.strict()`, oublier ce champ ici
@@ -216,6 +220,12 @@ export const creerVenteSchema = z.object({
   jetonCarteAssurance: jetonCarte.optional(),
   photoComparee: z.boolean().optional(),
 }).strict().superRefine((data, ctx) => {
+  if (data.qrMarchand && data.modePaiement === 'ESPECES') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['qrMarchand'], message: 'Le QR marchand se paie par Orange Money ou MTN MoMo.' });
+  }
+  if (data.qrMarchand && !data.referenceTransaction) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['referenceTransaction'], message: 'Saisissez la référence de la transaction reçue par SMS.' });
+  }
   if (data.avecAssurance && !data.jetonCarteAssurance) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,

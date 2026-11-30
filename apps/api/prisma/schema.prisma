@@ -3330,6 +3330,12 @@ model VenteComptoir {
   /// « paye en Orange Money » n'est qu'une case cochee par un agent.
   referenceTransaction String?
 
+  /// Paye par le QR code marchand Orange ou MTN **de la pharmacie** (2026-11-30) :
+  /// le client l'a scanne avec son application, hors de la plateforme, et
+  /// l'argent est alle directement a l'officine. Rien a relire : la preuve
+  /// est la reference du SMS, saisie par le pharmacien et obligatoire.
+  encaisseParQrMarchand Boolean @default(false)
+
   annuleeLe              DateTime?
   motifAnnulation        String?
   idAnnuleePar           String?

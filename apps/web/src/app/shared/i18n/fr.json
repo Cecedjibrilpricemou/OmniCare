@@ -857,6 +857,7 @@
       "ETABLISSEMENT_AIDE_CHOISIR": "Votre dossier n’indique pas d’établissement : choisissez où vous souhaitez être vu(e)."
     },
     "PAIEMENTS": {
+      "PAIEMENT_TELEPHONE": "Une demande de paiement a été envoyée au {{numero}}. Confirmez-la avec votre code secret, dans le menu Orange Money ou MTN de votre téléphone.",
       "TITRE": "Mes paiements",
       "SOUS_TITRE": "Ce que vous devez, et ce que vous avez déjà réglé.",
       "AUCUNE": "Aucune facture",
@@ -895,6 +896,8 @@
     },
     "NAV_PAIEMENTS": "Mes paiements",
     "COMMANDES": {
+      "NUMERO_AIDE": "La demande de paiement arrivera sur ce téléphone : confirmez-la avec votre code secret.",
+      "PAIEMENT_TELEPHONE": "Une demande de paiement a été envoyée au {{numero}}. Confirmez-la avec votre code secret, dans le menu Orange Money ou MTN de votre téléphone.",
       "TITRE": "Mes commandes",
       "SOUS_TITRE": "Vos ordonnances prises en charge par une pharmacie.",
       "ACTUALISER": "Actualiser",
@@ -2084,6 +2087,16 @@
     "NAV_CAISSE": "Caisse",
     "NAV_TABLEAU_DE_BORD": "Tableau de bord",
     "CAISSE": {
+      "VOIE_ARIA": "Comment le client paie",
+      "VOIE_TELEPHONE": "Sur le téléphone du client",
+      "VOIE_QR_MARCHAND": "QR marchand de la pharmacie",
+      "NUMERO_CLIENT": "Numéro Orange Money ou MTN du client",
+      "NUMERO_AIDE": "La demande de paiement arrive sur ce téléphone : le client la confirme avec son code secret.",
+      "REFERENCE_SMS": "Référence de la transaction (SMS)",
+      "REFERENCE_AIDE": "Le client a payé avec le QR marchand de la pharmacie : recopiez la référence du SMS reçu.",
+      "ATTENTE_DIRECT": "Demande envoyée au {{numero}}. Le client confirme avec son code secret, dans le menu Orange Money ou MTN de son téléphone.",
+      "ATTENTE_ECHEC": "Le paiement a échoué ou a été refusé. Le client peut réessayer sur son téléphone ; sinon, annulez la vente avec « Le client renonce ».",
+      "QR_MARCHAND_COURT": "QR marchand",
       "RECU": "Reçu",
       "RECU_PRET": "Vente {{numero}} réglée : le reçu est prêt.",
       "RECU_IMPRIMER": "Imprimer le reçu",

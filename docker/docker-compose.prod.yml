@@ -125,6 +125,10 @@ services:
       CHAPCHAP_API_KEY: ${CHAPCHAP_API_KEY:-}
       CHAPCHAP_HMAC_KEY: ${CHAPCHAP_HMAC_KEY:-}
       CHAPCHAP_CALLBACK_URL: ${CHAPCHAP_CALLBACK_URL:-}
+      # Le code d'acces (6 chiffres) de l'Agent API autorise a encaisser par PULL :
+      # la demande de paiement part directement sur le telephone du client.
+      # Vide : on garde le lien de paiement E-Commerce.
+      CHAPCHAP_AGENT_CODE: ${CHAPCHAP_AGENT_CODE:-}
     # Pas de `ports` : l'API n'est joignable que par le proxy nginx du service web.
     #
     # Les fichiers televerses ne vivent **pas** dans le conteneur : sans ces

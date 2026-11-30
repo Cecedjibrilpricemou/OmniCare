@@ -124,6 +124,14 @@ export class CaisseComponent implements OnInit, OnDestroy {
 
   modePaiement = signal<ModePaiement>('ESPECES');
   numeroOperateur = signal('');
+  /**
+   * Par quelle voie le client paie en Orange Money ou MTN (2026-11-30) :
+   * sur son telephone (la demande lui arrive, il confirme avec son code
+   * secret), ou par le QR code marchand de la pharmacie, hors de la
+   * plateforme — la reference du SMS est alors la preuve.
+   */
+  qrMarchand = signal(false);
+  referenceQr = signal('');
   idOrdonnance = signal('');
 
   readonly montantBrut = computed(() =>
@@ -156,7 +164,8 @@ export class CaisseComponent implements OnInit, OnDestroy {
     this.caisseOuverte() &&
     this.lignes().some((l) => l.idMedicament() && (l.quantite() ?? 0) > 0) &&
     this.depassements().length === 0 &&
-    (this.modePaiement() === 'ESPECES' || this.numeroOperateur().trim().length > 0) &&
+    (this.modePaiement() === 'ESPECES'
+      || (this.qrMarchand() ? this.referenceQr().trim().length >= 4 : this.numeroOperateur().trim().length > 0)) &&
     (this.exigentOrdonnance().length === 0 || this.idOrdonnance().trim().length > 0) &&
     // Le tiers payant demande une carte reconnue eligible, et un calcul fait
     // sur le panier tel qu'il est : l'API refuserait ou recalculerait de toute
@@ -493,7 +502,11 @@ export class CaisseComponent implements OnInit, OnDestroy {
     const dto: CreerVenteDto = {
       lignes,
       modePaiement: this.modePaiement(),
-      ...(this.modePaiement() !== 'ESPECES' ? { numeroOperateur: this.numeroOperateur().trim() } : {}),
+      ...(this.modePaiement() !== 'ESPECES'
+        ? (this.qrMarchand()
+            ? { qrMarchand: true, referenceTransaction: this.referenceQr().trim() }
+            : { numeroOperateur: this.numeroOperateur().trim() })
+        : {}),
       ...(this.idOrdonnance().trim() ? { idOrdonnance: this.idOrdonnance().trim() } : {}),
       ...(this.patient() ? { idPatient: this.patient()!.id } : {}),
       ...(this.avecAssurance() && this.peutAppliquerAssurance() && this.carte()
@@ -513,7 +526,9 @@ export class CaisseComponent implements OnInit, OnDestroy {
         // **Une vente mobile n'est pas payee parce qu'elle est enregistree.**
         // Elle attend que le client paie : on montre le QR au lieu d'annoncer
         // un succes qui n'a pas eu lieu.
-        if (vente?.statut === 'EN_ATTENTE' && vente.urlPaiement) {
+        // La demande est partie sur le telephone du client, ou le lien attend
+        // d'etre scanne : dans les deux cas, on attend sa confirmation.
+        if (vente?.statut === 'EN_ATTENTE') {
           this.ouvrirAttente(vente);
         } else {
           this.toastr.success(
@@ -689,6 +704,8 @@ export class CaisseComponent implements OnInit, OnDestroy {
     this.lignes.set([this.ligneVide()]);
     this.modePaiement.set('ESPECES');
     this.numeroOperateur.set('');
+    this.qrMarchand.set(false);
+    this.referenceQr.set('');
     this.idOrdonnance.set('');
   }
 }
