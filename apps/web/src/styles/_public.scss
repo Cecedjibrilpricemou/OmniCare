@@ -136,7 +136,10 @@ app-public-nav { display: contents; }
 .pub-nav {
   position: sticky; top: 0; z-index: 50;
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
-  padding: 12px max(#{$pub-gouttiere}, calc((100% - #{$pub-nav-largeur}) / 2 + 24px));
+  // Toute la largeur (2026-11-30) : le nom de la plateforme colle a gauche,
+  // les actions a droite. Centrer le tout dans 1440px rognait « Creer un
+  // compte » des qu'un onglet de plus s'ajoutait.
+  padding: 12px $pub-gouttiere;
   min-height: 64px;
   background: color-mix(in srgb, var(--bb-surface-ground) 76%, transparent);
   backdrop-filter: saturate(170%) blur(16px); -webkit-backdrop-filter: saturate(170%) blur(16px);
@@ -147,7 +150,7 @@ app-public-nav { display: contents; }
   &__logo { display: flex; align-items: center; flex-shrink: 0; text-decoration: none; color: var(--bb-text-primary); border-radius: 10px; &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); } }
   &__logo-name { font-size: 17px; letter-spacing: -.02em; }
 
-  &__links { display: flex; gap: 2px; }
+  &__links { display: flex; gap: 2px; flex: 1 1 auto; justify-content: center; min-width: 0; }
   &__link {
     position: relative; padding: 8px 12px; border-radius: var(--bb-radius-pill);
     font-family: var(--bb-font-display); font-size: 13.5px; font-weight: 600; white-space: nowrap;
@@ -221,7 +224,9 @@ app-public-nav { display: contents; }
   // n'a pas encore sa gouttiere pleine et l'espace utile est a son minimum.
   // Mesure faite dans le navigateur, en francais : a 1441px il ne restait que
   // 37px de marge, de quoi casser au premier libelle plus long.
-  @media (max-width: 1520px) {
+  // 1600px depuis le huitieme onglet (« Nos partenaires ») : mesure faite a
+  // 1536px, les onglets ne tenaient plus a taille normale.
+  @media (max-width: 1600px) {
     gap: 8px;
     &__link { padding: 8px 6px; font-size: 12.5px; }
     &__link::after { left: 6px; right: 6px; }
@@ -231,12 +236,13 @@ app-public-nav { display: contents; }
   // reclame 1245px pour loger le logo, les sept liens, le theme, la langue et
   // les deux actions. A 1210px « Creer un compte » etait encore rogne. La
   // marge absorbe un nom de plateforme plus long que celui de la demonstration.
-  @media (max-width: 1280px) {
+  // 1360px depuis le huitieme onglet : a 1341px, mesure faite, ils ne tenaient plus.
+  @media (max-width: 1360px) {
     position: sticky;
     &__links, &__desktop-only, &__login, &__register { display: none; }
     &__burger { display: inline-flex; }
   }
-  @media (min-width: 1281px) { &__menu { display: none; } }
+  @media (min-width: 1361px) { &__menu { display: none; } }
   @media (max-width: 600px) {
     padding-block: 10px; gap: 10px; min-height: 60px;
     &__logo-name { font-size: 15px; }
