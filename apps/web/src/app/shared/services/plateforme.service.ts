@@ -167,7 +167,10 @@ export class PlateformeService {
   private rafraichirOnglet(): void {
     const i = this.identiteSignal();
     this.title.setTitle(this.espaceOnglet?.nom ?? i.nom);
-    this.appliquerIcones(this.espaceOnglet ? this.espaceOnglet.logo : urlMedia(i.logoUrl));
+    // L'icone est toujours celle de la plateforme, pour tous les utilisateurs
+    // et dans tous les espaces (2026-11-30) : le logo d'une structure reste
+    // dans la page, a cote de son nom, plus dans l'onglet.
+    this.appliquerIcones(urlMedia(i.logoUrl));
   }
 
   /**
