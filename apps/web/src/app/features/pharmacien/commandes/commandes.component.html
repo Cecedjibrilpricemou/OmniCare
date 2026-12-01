@@ -151,6 +151,9 @@
                 <p class="bb-cmd__meta">
                   {{ c.numeroOrdonnance }} · {{ c.creeLe | date:'dd/MM/yyyy HH:mm' }}
                   @if (c.modeRemise) { · {{ libelleMode(c.modeRemise) }} }
+                  @if (c.livraisonSouhaiteeA) {
+                    · <strong data-role="heure-livraison">{{ 'PHARMACIEN.COMMANDES.HEURE_LIVRAISON' | translate: quand(c.livraisonSouhaiteeA) }}</strong>
+                  }
                 </p>
                 <p class="bb-cmd__etat">{{ libelleEtat(c.statut) }}</p>
               </div>

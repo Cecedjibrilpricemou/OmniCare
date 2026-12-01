@@ -30,6 +30,7 @@ import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-sca
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { heuresProposees, joursProposes, jourEtHeure, libelleHeure, libelleJour, versIso } from '../../../shared/utils/heure-livraison';
 
 @Component({
   selector: 'app-patient-commandes',
@@ -477,6 +478,76 @@ export class PatientCommandesComponent implements OnInit {
         this.toastr.error(e?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'));
       },
     });
+  }
+
+  // ── L'heure de livraison (EF-10-09) ──────────────────────────────────
+  // Le patient choisit un jour et une heure precise, par quart d'heure. A
+  // la premiere fois, aucune heure n'est preselectionnee : il la choisit.
+  readonly heurePour = signal<CommandeView | null>(null);
+  readonly jours = signal<string[]>([]);
+  readonly jourChoisi = signal('');
+  readonly heureChoisie = signal('');
+  readonly heures = computed(() => (this.jourChoisi() ? heuresProposees(this.jourChoisi()) : []));
+  private changementHeure = false;
+
+  ouvrirHeure(c: CommandeView, changement: boolean): void {
+    const jours = joursProposes();
+    const actuelle = changement && c.livraisonSouhaiteeA ? new Date(c.livraisonSouhaiteeA).toISOString() : null;
+    const jour = actuelle && jours.includes(actuelle.slice(0, 10)) ? actuelle.slice(0, 10) : (jours[0] ?? '');
+    this.jours.set(jours);
+    this.jourChoisi.set(jour);
+    const heure = actuelle?.slice(11, 16) ?? '';
+    this.heureChoisie.set(jour && heuresProposees(jour).includes(heure) ? heure : '');
+    this.changementHeure = changement;
+    this.heurePour.set(c);
+  }
+
+  choisirJour(jour: string): void {
+    this.jourChoisi.set(jour);
+    if (!heuresProposees(jour).includes(this.heureChoisie())) this.heureChoisie.set('');
+  }
+
+  confirmerHeure(): void {
+    const c = this.heurePour();
+    if (!c || !this.jourChoisi() || !this.heureChoisie() || this.enCours()) return;
+    const iso = versIso(this.jourChoisi(), this.heureChoisie());
+    const changement = this.changementHeure;
+    this.enCours.set(c.id);
+    const appel = changement
+      ? this.patient.changerHeureLivraison(c.id, iso)
+      : this.patient.choisirModeRemise(c.id, 'LIVRAISON', iso);
+    appel.subscribe({
+      next: () => {
+        this.enCours.set(null);
+        this.heurePour.set(null);
+        this.toastr.success(this.i18n.t(changement ? 'PATIENT.COMMANDES.HEURE_CHANGEE' : 'PATIENT.COMMANDES.CHOISI_LIVRAISON'));
+        this.charger();
+      },
+      error: (err) => {
+        this.enCours.set(null);
+        const e = err as { error?: { error?: string } };
+        this.toastr.error(e?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+      },
+    });
+  }
+
+  /** Tant que le colis n'est pas remis au livreur. */
+  heureModifiable(c: CommandeView): boolean {
+    return c.modeRemise === 'LIVRAISON'
+      && ['PRISE_EN_CHARGE', 'A_PAYER', 'PAYEE', 'EN_PREPARATION', 'PRETE_POUR_LIVRAISON'].includes(c.statut);
+  }
+
+  libelleJour(jour: string): string {
+    return libelleJour(jour, this.i18n.lang());
+  }
+
+  libelleHeure(heure: string): string {
+    return libelleHeure(heure, this.i18n.lang());
+  }
+
+  /** EF-10-09 : le jour et l'heure de livraison choisis par le patient. */
+  quand(iso: string | Date): { jour: string; heure: string } {
+    return jourEtHeure(iso, this.i18n.lang());
   }
 
   libelleMode(m: string | null | undefined): string {

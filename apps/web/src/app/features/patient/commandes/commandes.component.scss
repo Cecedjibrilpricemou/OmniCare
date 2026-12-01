@@ -141,3 +141,22 @@
     color: var(--bb-text-muted);
   }
 }
+
+// ── L'heure de livraison (EF-10-09) ──────────────────────────────────
+.bb-cmd__heure {
+  display: grid; gap: .75rem; margin-top: 1rem; padding: 1rem;
+  border: 1px solid var(--bb-border, #cbd5e1); border-radius: .65rem;
+  background: var(--bb-surface, #fff); color: var(--bb-text, #172033);
+  h3 { margin: 0; font-size: 1rem; }
+}
+.bb-cmd__heure-aide { margin: 0; color: var(--bb-text-muted, #475569); font-size: .875rem; }
+.bb-cmd__heure-champs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
+  label { display: grid; gap: .35rem; font-weight: 600; font-size: .875rem; }
+  select {
+    min-height: 44px; padding: 0 .6rem; font: inherit; font-weight: 400;
+    color: var(--bb-text, #172033); background: var(--bb-surface-0, #fff);
+    border: 1px solid var(--bb-border, #cbd5e1); border-radius: .5rem;
+  }
+  @media (max-width: 30rem) { grid-template-columns: 1fr; }
+}

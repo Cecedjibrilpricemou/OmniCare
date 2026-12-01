@@ -120,6 +120,7 @@ const COURSE_LIVREUR_OPEN_SELECT = {
   commande: {
     select: {
       pharmacie: { select: { id: true, nom: true } },
+      livraisonSouhaiteeA: true,
     },
   },
 } as const;
@@ -130,6 +131,7 @@ const COURSE_LIVREUR_ASSIGNED_SELECT = {
   commande: {
     select: {
       pharmacie: { select: { id: true, nom: true } },
+      livraisonSouhaiteeA: true,
       ordonnance: {
         select: {
           consultation: {
@@ -175,6 +177,7 @@ function versCourseLivreurView(course: CourseLivreurAssignedPayload): CourseLivr
     remiseLe: course.remiseLe?.toISOString() ?? null,
     livreeLe: course.livreeLe?.toISOString() ?? null,
     pharmacie: course.commande.pharmacie,
+    livraisonSouhaiteeA: course.commande.livraisonSouhaiteeA?.toISOString() ?? null,
     ...(course.idLivreur && patient
       ? { patient: { prenom: patient.prenom, nom: patient.nom, telephone: patient.telephone } }
       : {}),
@@ -717,6 +720,7 @@ export async function coursesOuvertesPour(user: JwtPayload): Promise<CourseLivre
     remiseLe: course.remiseLe?.toISOString() ?? null,
     livreeLe: course.livreeLe?.toISOString() ?? null,
     pharmacie: course.commande.pharmacie,
+    livraisonSouhaiteeA: course.commande.livraisonSouhaiteeA?.toISOString() ?? null,
   }));
 }
 

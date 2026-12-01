@@ -485,7 +485,7 @@ describe('choisirModeRemise', () => {
     await choisirModeRemise(PATIENT, 'cmd-1', 'RETRAIT_PHARMACIE' as never);
 
     expect(prisma.commande.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: { modeRemise: 'RETRAIT_PHARMACIE' },
+      data: { modeRemise: 'RETRAIT_PHARMACIE', livraisonSouhaiteeA: null },
     }));
   });
 

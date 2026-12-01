@@ -5,6 +5,7 @@ import type { CourseLivreurView, LivreurZoneView, ProposerOffreCourseDto } from 
 import { CourseService } from '../../../core/services/course.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { jourEtHeure } from '../../../shared/utils/heure-livraison';
 
 /** Communes desservies en plus de la sienne : la meme limite que l'API. */
 export const MAX_COMMUNES_DESSERVIES = 5;
@@ -119,6 +120,11 @@ export class LivreurCoursesComponent implements OnInit {
         this.toastr.error(this.messageErreur(error));
       },
     });
+  }
+
+  /** EF-10-09 : le jour et l'heure de livraison choisis par le patient. */
+  quand(iso: string | Date): { jour: string; heure: string } {
+    return jourEtHeure(iso, this.i18n.lang());
   }
 
   charger(): void {

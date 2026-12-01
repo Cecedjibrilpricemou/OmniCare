@@ -51,7 +51,7 @@ describe('livraison ou retrait', () => {
   it('le retrait a la pharmacie reste toujours possible', async () => {
     prisma.commande.findUnique.mockResolvedValue(commande([{ id: 'l2', medicament: med('Tramadol 50 mg', true) }]));
     await choisirModeRemise(PATIENT, 'cmd-1', 'RETRAIT_PHARMACIE' as never).catch(() => undefined);
-    expect(prisma.commande.update).toHaveBeenCalledWith({ where: { id: 'cmd-1' }, data: { modeRemise: 'RETRAIT_PHARMACIE' } });
+    expect(prisma.commande.update).toHaveBeenCalledWith({ where: { id: 'cmd-1' }, data: { modeRemise: 'RETRAIT_PHARMACIE', livraisonSouhaiteeA: null } });
   });
 
   it('livre une commande sans produit sous ordonnance ; ne regarde que les lignes servies', async () => {
@@ -60,7 +60,7 @@ describe('livraison ou retrait', () => {
       ['l1'],
     );
     prisma.commande.findUnique.mockResolvedValue(c);
-    await choisirModeRemise(PATIENT, 'cmd-1', 'LIVRAISON' as never).catch(() => undefined);
-    expect(prisma.commande.update).toHaveBeenCalledWith({ where: { id: 'cmd-1' }, data: { modeRemise: 'LIVRAISON' } });
+    await choisirModeRemise(PATIENT, 'cmd-1', 'LIVRAISON' as never, new Date(Date.now() + 86_400_000).toISOString().slice(0, 11) + '12:00:00.000Z').catch(() => undefined);
+    expect(prisma.commande.update).toHaveBeenCalledWith({ where: { id: 'cmd-1' }, data: expect.objectContaining({ modeRemise: 'LIVRAISON' }) });
   });
 });

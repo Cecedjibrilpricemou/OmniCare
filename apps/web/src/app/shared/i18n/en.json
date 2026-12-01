@@ -913,6 +913,17 @@
     },
     "NAV_PAIEMENTS": "My payments",
     "COMMANDES": {
+      "HEURE_TITRE": "What time do you want your delivery?",
+      "HEURE_AIDE": "Choose the day and the exact time you will be there. The rider will come at that time.",
+      "HEURE_JOUR": "Day",
+      "HEURE_HEURE": "Time",
+      "HEURE_CHOISIR": "Choose the time",
+      "HEURE_CONFIRMER": "Confirm delivery",
+      "HEURE_ENREGISTRER": "Save the new time",
+      "HEURE_PREVUE": "Delivery planned on {{jour}} at {{heure}}.",
+      "HEURE_CHANGER": "Change the time",
+      "HEURE_CHANGEE": "New time saved. The pharmacy has been notified.",
+      "HEURE_AUCUNE": "No time is available right now. Please try again later.",
       "ECHEC_LIVRAISON": "The rider could not deliver to you ({{motif}}). The pharmacy will contact you.",
       "RETRAIT_OBLIGATOIRE": "This order contains a prescription-only product ({{produits}}): collect it at the pharmacy with your prescription.",
       "NUMERO_AIDE": "The payment request will reach this phone: confirm it with your PIN.",
@@ -3265,6 +3276,7 @@
       "PERIODE_ARIA": "Report period"
     },
     "COMMANDES": {
+      "HEURE_LIVRAISON": "deliver on {{jour}} at {{heure}}",
       "ECHEC_LIVRAISON": "Delivery failed: {{motif}}. Call the customer, then choose.",
       "NOUVELLE_TENTATIVE": "New attempt",
       "RETOUR_COLIS": "The parcel is back",
@@ -3414,6 +3426,7 @@
       "ENREGISTREE": "Your area has been saved."
     },
     "COURSES": {
+      "A_LIVRER_LE": "Deliver on {{jour}} at {{heure}}",
       "TITRE": "Open deliveries",
       "SOUS_TITRE": "Offer a price and delivery time for courses in your area.",
       "AUCUNE": "No open delivery",

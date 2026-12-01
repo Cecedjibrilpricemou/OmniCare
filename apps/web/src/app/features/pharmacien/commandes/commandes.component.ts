@@ -29,6 +29,7 @@ import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-sca
 import { imprimerBonDeRemise } from '../../../shared/utils/bon-de-remise';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { jourEtHeure } from '../../../shared/utils/heure-livraison';
 
 @Component({
   selector: 'app-pharmacien-commandes',
@@ -547,6 +548,11 @@ export class PharmacienCommandesComponent implements OnInit {
   dosageUtile(libelle: string, dosage?: string | null): string | null {
     if (!dosage) return null;
     return libelle.toLowerCase().includes(dosage.toLowerCase()) ? null : dosage;
+  }
+
+  /** EF-10-09 : le jour et l'heure de livraison choisis par le patient. */
+  quand(iso: string | Date): { jour: string; heure: string } {
+    return jourEtHeure(iso, this.i18n.lang());
   }
 
   libelleMode(m: string | null | undefined): string {
