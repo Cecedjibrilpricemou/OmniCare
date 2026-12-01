@@ -266,6 +266,18 @@ export const annulerVenteSchema = z.object({
   }).strict().optional(),
 }).strict();
 
+/** Rembourser une vente (EF-08-07) : total ou partiel, motivé, titulaire ou son accord. */
+export const rembourserVenteSchema = z.object({
+  montantGnf: positiveInt.max(1_000_000_000),
+  modePaiement: z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO']),
+  referenceTransaction: z.string().trim().max(80).optional(),
+  motif: z.string().trim().min(5).max(500),
+  autorisationTitulaire: z.object({
+    telephone: z.string().trim().min(6).max(30),
+    motDePasse: z.string().min(1).max(256),
+  }).strict().optional(),
+}).strict();
+
 const categorieProduitOfficineSchema = z.nativeEnum(CategorieProduit).refine(
   (categorie) => categorie !== CategorieProduit.MEDICAMENT,
   'Une officine ne peut creer localement que des produits non medicamenteux',

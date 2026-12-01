@@ -5,7 +5,7 @@ import { ApiService } from './api.service';
 import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
-import type { RangementStockDto, RayonOfficineView } from '@baobaoheath/shared-types';
+import type { RangementStockDto, RayonOfficineView, RembourserVenteDto } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
   DefinirPositionDto,
@@ -286,6 +286,11 @@ export class PharmacienService {
    * Annule une erreur de saisie et remet les lots en stock. Ce n'est pas un
    * retour client : EF-07-11 l'interdit.
    */
+  /** EF-08-07 : enregistrer un remboursement fait a la main, total ou partiel. */
+  rembourserVente(idVente: string, dto: RembourserVenteDto): Observable<ApiResponse<VenteComptoirView>> {
+    return this.api.post<ApiResponse<VenteComptoirView>>(`/pharmacien/ventes/${idVente}/rembourser`, dto);
+  }
+
   annulerVente(idVente: string, dto: AnnulerVenteDto): Observable<ApiResponse<VenteComptoirView>> {
     return this.api.post<ApiResponse<VenteComptoirView>>(`/pharmacien/ventes/${idVente}/annuler`, dto);
   }

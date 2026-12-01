@@ -28,6 +28,7 @@ import { validateBody, validateQuery } from '../middlewares/validate.middleware'
 import * as ctrl from '../controllers/pharmacien.controller';
 import {
   annulerVenteSchema,
+  rembourserVenteSchema,
   createAgentPharmacieSchema,
   creerVenteSchema,
   delivrerOrdonnanceSchema,
@@ -219,6 +220,12 @@ router.get('/ventes/:id/paiement', async (req: AuthRequest, res: Response) => {
 router.get('/ventes/:id/recu', async (req: AuthRequest, res: Response) => {
   const html = await recuVente.documentRecuVente(req.user!, req.params['id'] as string);
   res.type('html').send(html);
+});
+
+// EF-08-07 : enregistrer un remboursement fait a la main, total ou partiel.
+router.post('/ventes/:id/rembourser', validateBody(rembourserVenteSchema), async (req: AuthRequest, res: Response) => {
+  const data: VenteComptoirView = await vente.rembourserVente(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Remboursement enregistre' });
 });
 
 router.post('/ventes/:id/annuler', validateBody(annulerVenteSchema), async (req: AuthRequest, res: Response) => {

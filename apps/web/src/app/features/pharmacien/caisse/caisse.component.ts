@@ -122,6 +122,80 @@ export class CaisseComponent implements OnInit, OnDestroy {
   motDePasseTitulaire = signal('');
   annulationEnCours = signal(false);
 
+  // ── Rembourser (EF-08-07) ─────────────────────────────────────────
+  // Un remboursement fait a la main, que la caisse consigne. Le titulaire
+  // rembourse seul ; un autre agent avec son accord (son mot de passe).
+  remboursementVente = signal<VenteComptoirView | null>(null);
+  montantRemboursement = signal<number | null>(null);
+  modeRemboursement = signal<ModePaiement>('ESPECES');
+  referenceRemboursement = signal('');
+  motifRemboursement = signal('');
+  remboursementEnCours = signal(false);
+
+  /** Ce qui reste a rendre : jamais plus que ce que le client a paye. */
+  resteRemboursable(v: VenteComptoirView): number {
+    return v.montantPatientGnf - (v.montantRembourseGnf ?? 0);
+  }
+
+  demanderRemboursement(v: VenteComptoirView): void {
+    this.remboursementVente.set(v);
+    this.montantRemboursement.set(this.resteRemboursable(v));
+    this.modeRemboursement.set(v.modePaiement);
+    this.referenceRemboursement.set('');
+    this.motifRemboursement.set('');
+    this.validationTitulaireRequise.set(false);
+    this.telephoneTitulaire.set('');
+    this.motDePasseTitulaire.set('');
+  }
+
+  fermerRemboursement(): void {
+    if (!this.remboursementEnCours()) this.remboursementVente.set(null);
+  }
+
+  peutRembourser(): boolean {
+    const v = this.remboursementVente();
+    const montant = Number(this.montantRemboursement());
+    return !!v && !this.remboursementEnCours()
+      && Number.isInteger(montant) && montant > 0 && montant <= this.resteRemboursable(v)
+      && this.motifRemboursement().trim().length >= 5
+      && (!this.validationTitulaireRequise() || (!!this.telephoneTitulaire().trim() && !!this.motDePasseTitulaire()));
+  }
+
+  confirmerRemboursement(): void {
+    const v = this.remboursementVente();
+    if (!v || !this.peutRembourser()) return;
+    this.remboursementEnCours.set(true);
+    this.pharma.rembourserVente(v.id, {
+      montantGnf: Number(this.montantRemboursement()),
+      modePaiement: this.modeRemboursement(),
+      ...(this.referenceRemboursement().trim() ? { referenceTransaction: this.referenceRemboursement().trim() } : {}),
+      motif: this.motifRemboursement().trim(),
+      ...(this.validationTitulaireRequise()
+        ? { autorisationTitulaire: { telephone: this.telephoneTitulaire().trim(), motDePasse: this.motDePasseTitulaire() } }
+        : {}),
+    }).subscribe({
+      next: (res) => {
+        this.remboursementEnCours.set(false);
+        this.remboursementVente.set(null);
+        this.motDePasseTitulaire.set('');
+        this.toastr.success(this.i18n.t('PHARMACIEN.CAISSE.REMBOURSE_OK', { numero: v.numero }), this.i18n.t('COMMON.SUCCESS'));
+        // Le recu se propose aussitot : il montre le remboursement.
+        if (res.data) this.recuAImprimer.set(res.data);
+        this.charger();
+      },
+      error: (err) => {
+        this.remboursementEnCours.set(false);
+        const e = err as { status?: number };
+        if (e?.status === 403 && !this.validationTitulaireRequise()) {
+          this.validationTitulaireRequise.set(true);
+          return;
+        }
+        this.motDePasseTitulaire.set('');
+        this.signaler(err, 'PHARMACIEN.CAISSE.ERR_REMBOURSER');
+      },
+    });
+  }
+
   modePaiement = signal<ModePaiement>('ESPECES');
   numeroOperateur = signal('');
   /**

@@ -132,3 +132,25 @@ describe('les cas particuliers', () => {
     expect(h).toContain('&lt;SCRIPT&gt;');
   });
 });
+
+// EF-08-07 : le recu dit ce qui a ete rendu, et ce qui reste paye.
+describe('le recu d une vente remboursee', () => {
+  it('montre chaque remboursement et le paye net', () => {
+    const html = rendreRecuVente(vente({
+      montantPatientGnf: 20000,
+      montantRembourseGnf: 5000,
+      remboursements: [{
+        id: 'r-1', montantGnf: 5000, modePaiement: 'ESPECES', referenceTransaction: null, motif: 'Produit abime',
+        creeLe: '2026-12-01T10:00:00.000Z', auteur: { id: 't', prenom: 'A', nom: 'B' }, autorisePar: null,
+      }],
+    }), OFFICINE, TITULAIRE);
+    expect(html).toContain('REMBOURSÉ 01/12/2026');
+    expect(html).toMatch(/-5\s000/);
+    expect(html).toContain('PAYÉ, NET DES REMBOURSEMENTS');
+    expect(html).toMatch(/15\s000/);
+  });
+
+  it('une vente sans remboursement n en parle pas', () => {
+    expect(rendreRecuVente(vente(), OFFICINE, TITULAIRE)).not.toContain('REMBOURS');
+  });
+});

@@ -45,7 +45,7 @@ function ajouter(ventes: Ventes, idMedicament: string, quantite: number, montant
 
 /** Ce qui est sorti contre de l'argent depuis `depuis`, produit par produit. */
 export async function ventesParProduit(idStructure: string, depuis: Date): Promise<Ventes> {
-  const [comptoir, delivrances] = await Promise.all([
+  const [comptoir, delivrances, rembourses] = await Promise.all([
     prisma.ligneVente.groupBy({
       by: ['idMedicament'],
       where: { vente: { idStructure, statut: 'PAYEE', creeLe: { gte: depuis } } },
@@ -57,10 +57,22 @@ export async function ventesParProduit(idStructure: string, depuis: Date): Promi
       where: { idStructure, acteLe: { gte: depuis }, quantite: { gt: 0 } },
       _sum: { quantite: true, montantGnf: true },
     }),
+    // EF-08-07 : l'argent rendu sort du montant vendu, reparti sur les
+    // produits de la vente au prorata de leur prix. Les boites, elles, sont
+    // bien parties : la quantite ne change pas.
+    prisma.remboursementVente.findMany({
+      where: { vente: { idStructure, statut: 'PAYEE', creeLe: { gte: depuis } } },
+      select: { montantGnf: true, vente: { select: { lignes: { select: { idMedicament: true, montantGnf: true } } } } },
+    }),
   ]);
   const ventes: Ventes = new Map();
   for (const l of comptoir) ajouter(ventes, l.idMedicament, l._sum.quantite ?? 0, l._sum.montantGnf ?? 0);
   for (const l of delivrances) ajouter(ventes, l.idMedicamentDelivre, l._sum.quantite ?? 0, l._sum.montantGnf ?? 0);
+  for (const r of rembourses) {
+    const total = r.vente.lignes.reduce((somme, l) => somme + l.montantGnf, 0);
+    if (total <= 0) continue;
+    for (const l of r.vente.lignes) ajouter(ventes, l.idMedicament, 0, -Math.round((r.montantGnf * l.montantGnf) / total));
+  }
   return ventes;
 }
 

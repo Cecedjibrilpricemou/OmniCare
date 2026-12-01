@@ -390,6 +390,8 @@ model Utilisateur {
   suppressionsComptes   Utilisateur[]    @relation("SuppressionsComptes")
   suppressionsStructures StructureSante[] @relation("SuppressionsStructures")
   receptionsConfirmees   Course[]         @relation("ReceptionsConfirmees")
+  remboursementsFaits      RemboursementVente[] @relation("RemboursementsFaits")
+  remboursementsAutorises  RemboursementVente[] @relation("RemboursementsAutorises")
 
   /// Les identites de patients qu'il a verifiees (EF-01-04).
   identitesVerifiees         PatientProfile[]            @relation("IdentitesVerifiees")
@@ -3275,6 +3277,38 @@ model ReponsePharmacie {
 /// de bord — elle exige un `idPatient`, alors qu'un client de passage n'a pas
 /// de dossier, et elle ne porte ni vendeur, ni remise, ni etablissement.
 /// Elle reste donc la note d'une consultation, et la vente vit ici.
+/// Un remboursement enregistre au comptoir (EF-08-07, 2026-12-01).
+///
+/// Fait a la main, en especes ou par mobile money : la plateforme le
+/// **consigne**, elle n'envoie pas l'argent. Total ou partiel, jamais plus que
+/// ce que le client a paye, motif obligatoire. Fait par le titulaire, ou par
+/// un agent avec l'accord du titulaire (son mot de passe) : les deux restent.
+/// Les boites ne reviennent pas en stock (EF-07-11) : seul l'argent change.
+model RemboursementVente {
+  id                   String       @id @default(cuid())
+  idVente              String
+  vente                VenteComptoir @relation(fields: [idVente], references: [id], onDelete: Restrict)
+  montantGnf           Int
+  /// Comment l'argent a ete rendu.
+  modePaiement         ModePaiement
+  referenceTransaction String?
+  motif                String
+  idAuteur             String
+  auteur               Utilisateur  @relation("RemboursementsFaits", fields: [idAuteur], references: [id], onDelete: Restrict)
+  idAutorisePar        String?
+  autorisePar          Utilisateur? @relation("RemboursementsAutorises", fields: [idAutorisePar], references: [id], onDelete: SetNull)
+  /// La session de caisse d'ou l'argent est sorti : sa cloture en tient compte.
+  idSessionCaisse      String
+  sessionCaisse        SessionCaisse @relation(fields: [idSessionCaisse], references: [id], onDelete: Restrict)
+  idStructure          String
+  creeLe               DateTime     @default(now())
+
+  @@index([idStructure, creeLe])
+  @@index([idSessionCaisse])
+  @@index([idVente])
+  @@map("remboursements_vente")
+}
+
 model VenteComptoir {
   id     String      @id @default(cuid())
   numero String      @unique
@@ -3358,6 +3392,12 @@ model VenteComptoir {
   /// l'argent est alle directement a l'officine. Rien a relire : la preuve
   /// est la reference du SMS, saisie par le pharmacien et obligatoire.
   encaisseParQrMarchand Boolean @default(false)
+
+  /// Ce qui a ete rendu au client (2026-12-01), somme des remboursements.
+  /// Jamais plus que ce qu'il a paye : une contrainte SQL le garde, et c'est
+  /// elle qui tranche quand deux remboursements arrivent en meme temps.
+  montantRembourseGnf Int @default(0)
+  remboursements      RemboursementVente[]
 
   annuleeLe              DateTime?
   motifAnnulation        String?
@@ -3477,6 +3517,7 @@ model SessionCaisse {
   utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Restrict)
 
   ventes VenteComptoir[]
+  remboursements RemboursementVente[]
 
   @@index([idStructure, ouverteLe(sort: Desc)])
   @@index([idUtilisateur, ouverteLe(sort: Desc)])

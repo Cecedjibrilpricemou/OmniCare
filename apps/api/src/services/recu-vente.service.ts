@@ -100,6 +100,13 @@ export function rendreRecuVente(
        <tr class="apayer"><td colspan="2">À PAYER</td><td class="m">${montant(v.montantPatientGnf)}</td></tr>`
     : '';
 
+  // EF-08-07 : ce qui a ete rendu au client, et ce qu'il a finalement paye.
+  const rembourse = v.montantRembourseGnf ?? 0;
+  const remboursements = rembourse > 0
+    ? `${(v.remboursements ?? []).map((r) => `<tr><td colspan="2">REMBOURSÉ ${e(new Date(r.creeLe).toLocaleDateString('fr-FR'))}</td><td class="m">-${montant(r.montantGnf)}</td></tr>`).join('')}
+       <tr class="apayer"><td colspan="2">PAYÉ, NET DES REMBOURSEMENTS</td><td class="m">${montant(v.montantPatientGnf - rembourse)}</td></tr>`
+    : '';
+
   const paiement = [MODE[v.modePaiement] ?? v.modePaiement, numeroMasque(v.numeroOperateur)].filter(Boolean).join(' ');
 
   return `<!DOCTYPE html>
@@ -141,6 +148,7 @@ ${avis}
 <tfoot>
 <tr class="total"><td colspan="2">TOTAL</td><td class="m">${montant(v.montantNetGnf)} GNF</td></tr>
 ${assurance}
+${remboursements}
 <tr><td colspan="3">${articles} ARTICLE(S) REÇU(S)</td></tr>
 </tfoot>
 </table>
