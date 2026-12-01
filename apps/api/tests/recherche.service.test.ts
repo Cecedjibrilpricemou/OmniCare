@@ -639,10 +639,10 @@ describe('listerPartenaires', () => {
     expect(ou.AND).toEqual([]);
   });
 
-  it('ne montre que les assureurs actifs, sans leur code ni leur e-mail', async () => {
+  it('ne montre que les assureurs actifs dont la structure n est ni desactivee ni supprimee, sans leur code ni leur e-mail', async () => {
     await listerPartenaires();
     const appel = prisma.assureur.findMany.mock.calls[0][0];
-    expect(appel.where).toEqual({ estActif: true });
+    expect(appel.where).toEqual({ estActif: true, structure: { is: { estActive: true, supprimeeLe: null } } });
     expect(appel.select).toEqual({ id: true, nom: true, telephone: true });
   });
 
