@@ -28,6 +28,7 @@ import { getValeursParametres } from './parametres.service';
 import { verifyPassword } from '../utils/password.utils';
 import type {
   AnnulerVenteDto,
+  RembourserVenteDto,
   CreerVenteDto,
   LigneVenteDto,
   ProduitVenduView,
@@ -51,6 +52,13 @@ const VENTE_INCLUDE = {
   contratAssurance: { select: { assureur: { select: { id: true, nom: true, code: true } } } },
   adhesionAssurance: {
     select: { contratCollectif: { select: { assureur: { select: { id: true, nom: true, code: true } } } } },
+  },
+  remboursements: {
+    include: {
+      auteur: { select: { id: true, prenom: true, nom: true } },
+      autorisePar: { select: { id: true, prenom: true, nom: true } },
+    },
+    orderBy: { creeLe: 'asc' as const },
   },
   lignes: {
     include: {
@@ -80,6 +88,12 @@ function versVue(v: VenteAvecInclude): VenteComptoirView {
     montantNetGnf: v.montantNetGnf,
     montantAssureGnf: v.montantAssureGnf,
     montantPatientGnf: v.montantPatientGnf,
+    montantRembourseGnf: v.montantRembourseGnf,
+    remboursements: (v.remboursements ?? []).map((r) => ({
+      id: r.id, montantGnf: r.montantGnf, modePaiement: r.modePaiement,
+      referenceTransaction: r.referenceTransaction, motif: r.motif, creeLe: r.creeLe.toISOString(),
+      auteur: r.auteur, autorisePar: r.autorisePar ?? null,
+    })),
     assureur: assureurDeLaVente(v),
     modePaiement: v.modePaiement,
     numeroOperateur: v.numeroOperateur,
@@ -496,6 +510,103 @@ const MIN_PASSERELLE_GNF = 3_000;
  * d'une erreur de saisie. Sans cette porte, une erreur de caisse ferait
  * deriver le stock de facon permanente, et le chiffre d'affaires avec lui.
  */
+/**
+ * L'accord du titulaire, donne par son mot de passe au poste d'un agent.
+ * Rend son identifiant : il reste attache a l'acte. Partage par
+ * l'annulation et le remboursement — une seule regle, un seul endroit.
+ */
+async function accordDuTitulaire(
+  idStructure: string,
+  autorisation: { telephone: string; motDePasse: string } | undefined,
+  pourQuoi: string,
+): Promise<string> {
+  if (!autorisation) throw new ForbiddenError(`La validation du titulaire est requise pour ${pourQuoi}`);
+  const approbateur = await prisma.utilisateur.findUnique({
+    where: { telephone: autorisation.telephone.trim() },
+    select: {
+      id: true, idStructure: true, role: true, estActif: true, motDePasseHash: true,
+      pharmacienProfile: { select: { roleOfficine: true } },
+    },
+  });
+  if (
+    !approbateur
+    || !approbateur.estActif
+    || approbateur.role !== 'PHARMACIEN'
+    || approbateur.idStructure !== idStructure
+    || approbateur.pharmacienProfile?.roleOfficine !== 'TITULAIRE'
+    || !(await verifyPassword(autorisation.motDePasse, approbateur.motDePasseHash))
+  ) {
+    throw new ForbiddenError('Validation du titulaire refusee');
+  }
+  return approbateur.id;
+}
+
+/**
+ * Enregistrer un remboursement fait a la main (EF-08-07, 2026-12-01).
+ *
+ * Total ou partiel, jamais plus que ce que le client a paye (la base en
+ * decide en dernier), motif obligatoire. Le titulaire rembourse seul ; un
+ * autre agent avec l'accord du titulaire, donne par son mot de passe. L'argent
+ * sort de la session de caisse ouverte de celui qui rembourse : sa cloture en
+ * tient compte. Les boites ne reviennent pas en stock (EF-07-11).
+ */
+export async function rembourserVente(user: JwtPayload, idVente: string, dto: RembourserVenteDto): Promise<VenteComptoirView> {
+  const idStructure = await officineDe(user.userId);
+  const motif = dto.motif?.trim() ?? '';
+  if (motif.length < 5) throw new ValidationError('Le motif du remboursement doit comporter au moins 5 caracteres');
+  if (!Number.isInteger(dto.montantGnf) || dto.montantGnf <= 0) throw new ValidationError('Le montant doit etre un entier positif');
+
+  const vente = await prisma.venteComptoir.findUnique({
+    where: { id: idVente },
+    select: { idStructure: true, statut: true, montantPatientGnf: true, montantRembourseGnf: true },
+  });
+  if (!vente) throw new NotFoundError('Vente non trouvee');
+  if (vente.idStructure !== idStructure) throw new ForbiddenError("Cette vente n'est pas celle de votre officine");
+  if (vente.statut !== StatutVente.PAYEE) throw new ValidationError('Seule une vente payee se rembourse');
+  const reste = vente.montantPatientGnf - vente.montantRembourseGnf;
+  if (dto.montantGnf > reste) {
+    throw new ValidationError(`Le remboursement depasse ce que le client a paye : ${reste.toLocaleString('fr-FR')} GNF au plus`);
+  }
+
+  const idAutorisePar = (await estTitulaire(user.userId))
+    ? null
+    : await accordDuTitulaire(idStructure, dto.autorisationTitulaire, 'rembourser cette vente');
+
+  const session = await prisma.sessionCaisse.findFirst({
+    where: { idStructure, idUtilisateur: user.userId, statut: 'OUVERTE' },
+    select: { id: true },
+  });
+  if (!session) throw new ConflictError('Ouvrez une session de caisse avant de rembourser');
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      // La contrainte SQL refuse de depasser le paye : deux remboursements
+      // simultanes ne passent pas a eux deux.
+      const maj = await tx.venteComptoir.updateMany({
+        where: { id: idVente, statut: StatutVente.PAYEE },
+        data: { montantRembourseGnf: { increment: dto.montantGnf } },
+      });
+      if (maj.count !== 1) throw new ConflictError('La vente a change avant le remboursement');
+      await tx.remboursementVente.create({
+        data: {
+          idVente, montantGnf: dto.montantGnf, modePaiement: dto.modePaiement,
+          referenceTransaction: dto.referenceTransaction?.trim() || null, motif,
+          idAuteur: user.userId, idAutorisePar, idSessionCaisse: session.id, idStructure,
+        },
+      });
+    });
+  } catch (e) {
+    if (/ventes_comptoir_rembourse_borne/.test(String((e as Error)?.message))) {
+      throw new ValidationError('Le remboursement depasse ce que le client a paye');
+    }
+    throw e;
+  }
+  logger.info('[VENTE] remboursement enregistre', { idVente, montantGnf: dto.montantGnf, parQui: user.userId, idAutorisePar });
+
+  const apres = await prisma.venteComptoir.findUniqueOrThrow({ where: { id: idVente }, include: VENTE_INCLUDE });
+  return versVue(apres);
+}
+
 export async function annulerVente(
   user: JwtPayload,
   idVente: string,
@@ -517,32 +628,7 @@ export async function annulerVente(
 
   let idAutoriseePar: string | null = null;
   if (!titulaire) {
-    const autorisation = dto.autorisationTitulaire;
-    if (!autorisation) {
-      throw new ForbiddenError("La validation du titulaire est requise pour annuler cette vente");
-    }
-    const approbateur = await prisma.utilisateur.findUnique({
-      where: { telephone: autorisation.telephone.trim() },
-      select: {
-        id: true,
-        idStructure: true,
-        role: true,
-        estActif: true,
-        motDePasseHash: true,
-        pharmacienProfile: { select: { roleOfficine: true } },
-      },
-    });
-    if (
-      !approbateur
-      || !approbateur.estActif
-      || approbateur.role !== 'PHARMACIEN'
-      || approbateur.idStructure !== idStructure
-      || approbateur.pharmacienProfile?.roleOfficine !== 'TITULAIRE'
-      || !(await verifyPassword(autorisation.motDePasse, approbateur.motDePasseHash))
-    ) {
-      throw new ForbiddenError("Validation du titulaire refusee");
-    }
-    idAutoriseePar = approbateur.id;
+    idAutoriseePar = await accordDuTitulaire(idStructure, dto.autorisationTitulaire, 'annuler cette vente');
   }
 
   await rendreLesLots(idVente, motif, user.userId, idAutoriseePar);
@@ -674,6 +760,16 @@ export async function tableauDeBord(user: JwtPayload, maintenant = new Date()): 
     ...(!titulaire ? { idVendeur: user.userId } : {}),
   };
 
+  // Ce qui a ete rendu aux clients aujourd'hui sort du chiffre du jour (EF-08-07).
+  const rendusDuJour = await prisma.remboursementVente.groupBy({
+    by: ['modePaiement'],
+    where: { idStructure, creeLe: { gte: jour }, ...(!titulaire ? { idAuteur: user.userId } : {}) },
+    _sum: { montantGnf: true },
+  });
+  const renduDuJour = (mode?: string) => rendusDuJour
+    .filter((g) => !mode || g.modePaiement === mode)
+    .reduce((total, g) => total + (g._sum.montantGnf ?? 0), 0);
+
   const [agregatJour, parMode, topLignes, ruptures, lotsAPerimer] = await Promise.all([
     prisma.venteComptoir.aggregate({ where: duJour, _sum: { montantNetGnf: true }, _count: true }),
     prisma.venteComptoir.groupBy({
@@ -715,7 +811,7 @@ export async function tableauDeBord(user: JwtPayload, maintenant = new Date()): 
     }),
   ]);
 
-  const chiffreDuJourGnf = agregatJour._sum.montantNetGnf ?? 0;
+  const chiffreDuJourGnf = (agregatJour._sum.montantNetGnf ?? 0) - renduDuJour();
   const nombreVentesDuJour = agregatJour._count;
 
   // Les libelles des produits du classement, en une requete plutot qu'une par
@@ -752,7 +848,7 @@ export async function tableauDeBord(user: JwtPayload, maintenant = new Date()): 
     panierMoyenGnf: nombreVentesDuJour > 0 ? Math.round(chiffreDuJourGnf / nombreVentesDuJour) : 0,
     encaissementsParMode: parMode.map((m) => ({
       modePaiement: m.modePaiement,
-      montantGnf: m._sum.montantNetGnf ?? 0,
+      montantGnf: (m._sum.montantNetGnf ?? 0) - renduDuJour(m.modePaiement),
       nombre: m._count,
     })),
     produitsLesPlusVendus,

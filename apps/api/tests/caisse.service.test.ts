@@ -16,6 +16,8 @@ jest.mock('../src/config/prisma', () => {
       updateMany: jest.fn(), findUniqueOrThrow: jest.fn(),
     },
     venteComptoir: { groupBy: jest.fn() },
+    // EF-08-07 : sans remboursement par defaut ; de simples fonctions, que resetAllMocks ne vide pas.
+    remboursementVente: { groupBy: async () => [], findMany: async () => [], create: async () => ({}) },
   };
   prisma['$transaction'] = jest.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
   return { prisma };

@@ -3557,10 +3557,38 @@ export interface LigneVenteView {
   motifExclusion?: string | null;
 }
 
+/** Un remboursement enregistre au comptoir (EF-08-07). */
+export interface RemboursementVenteView {
+  id: string;
+  montantGnf: number;
+  modePaiement: ModePaiement;
+  referenceTransaction: string | null;
+  motif: string;
+  creeLe: HorodatageApi;
+  auteur: { id: string; prenom: string; nom: string };
+  /** Le titulaire qui a donne son accord, quand ce n'est pas lui qui rembourse. */
+  autorisePar: { id: string; prenom: string; nom: string } | null;
+}
+
+/** POST /pharmacien/ventes/:id/rembourser */
+export interface RembourserVenteDto {
+  /** Total ou partiel ; jamais plus que ce qui reste a rembourser. */
+  montantGnf: number;
+  /** Comment l'argent a ete rendu. */
+  modePaiement: ModePaiement;
+  referenceTransaction?: string;
+  motif: string;
+  /** Exige quand ce n'est pas le titulaire qui rembourse. */
+  autorisationTitulaire?: { telephone: string; motDePasse: string };
+}
+
 export interface VenteComptoirView {
   id: string;
   numero: string;
   statut: StatutVente;
+  /** Deja rendu au client ; le reste remboursable est montantPatientGnf moins ceci. */
+  montantRembourseGnf?: number;
+  remboursements?: RemboursementVenteView[];
   montantBrutGnf: number;
   /** Champ historique conservé en lecture ; les nouvelles ventes ont toujours une valeur nulle. */
   remiseGnf: number;
@@ -3697,6 +3725,8 @@ export interface TableauDeBordOfficineView {
 export type StatutSessionCaisse = 'OUVERTE' | 'CLOTUREE';
 
 export interface SessionCaisseView {
+  /** Rendu aux clients (EF-08-07) : deja deduit des encaissements et du theorique. */
+  montantRembourseGnf?: number;
   id: string;
   statut: StatutSessionCaisse;
   montantOuvertureGnf: number;
@@ -3716,6 +3746,8 @@ export interface SessionCaisseView {
 }
 
 export interface RapportCaisseView {
+  /** Rendu aux clients (EF-08-07) : deja deduit des encaissements et du theorique. */
+  montantRembourseGnf?: number;
   periode: 'JOUR' | 'MOIS' | 'ANNEE';
   dateDebut: HorodatageApi;
   dateFin: HorodatageApi;

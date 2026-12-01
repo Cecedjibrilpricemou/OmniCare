@@ -41,6 +41,27 @@ function bornes(periode: 'JOUR' | 'MOIS' | 'ANNEE', date: string | undefined) {
   return { debut, fin };
 }
 
+type Client = Pick<typeof prisma, 'remboursementVente'>;
+
+/**
+ * Ce qui a ete rendu aux clients, par session et par mode (EF-08-07). L'argent
+ * sort de la session de celui qui rembourse : ses especes attendues baissent.
+ */
+async function remboursementsParSession(ids: string[], client: Client = prisma) {
+  const groupes = ids.length
+    ? await client.remboursementVente.groupBy({ by: ['idSessionCaisse', 'modePaiement'], where: { idSessionCaisse: { in: ids } }, _sum: { montantGnf: true } })
+    : [];
+  const parSession = new Map<string, Record<string, number>>();
+  for (const g of groupes) {
+    const modes = parSession.get(g.idSessionCaisse) ?? {};
+    modes[g.modePaiement] = (modes[g.modePaiement] ?? 0) + (g._sum.montantGnf ?? 0);
+    parSession.set(g.idSessionCaisse, modes);
+  }
+  return parSession;
+}
+
+const totalRembourse = (modes: Record<string, number> | undefined) => Object.values(modes ?? {}).reduce((a, b) => a + b, 0);
+
 async function versVuesSessions(sessions: SessionAvecUtilisateur[]): Promise<SessionCaisseView[]> {
   if (sessions.length === 0) return [];
   const groupes = await prisma.venteComptoir.groupBy({
@@ -57,17 +78,19 @@ async function versVuesSessions(sessions: SessionAvecUtilisateur[]): Promise<Ses
     parSession.set(groupe.idSessionCaisse, liste);
   }
 
+  const rembourses = await remboursementsParSession(sessions.map((session) => session.id));
   return sessions.map((session) => {
     const ventes = parSession.get(session.id) ?? [];
+    const rendus = rembourses.get(session.id) ?? {};
     const especes = ventes
       .filter((vente) => vente.statut === StatutVente.PAYEE && vente.modePaiement === 'ESPECES')
-      .reduce((total, vente) => total + (vente._sum.montantPatientGnf ?? 0), 0);
+      .reduce((total, vente) => total + (vente._sum.montantPatientGnf ?? 0), 0) - (rendus['ESPECES'] ?? 0);
     const orangeMoney = ventes
       .filter((vente) => vente.statut === StatutVente.PAYEE && vente.modePaiement === 'ORANGE_MONEY')
-      .reduce((total, vente) => total + (vente._sum.montantPatientGnf ?? 0), 0);
+      .reduce((total, vente) => total + (vente._sum.montantPatientGnf ?? 0), 0) - (rendus['ORANGE_MONEY'] ?? 0);
     const mtnMomo = ventes
       .filter((vente) => vente.statut === StatutVente.PAYEE && vente.modePaiement === 'MTN_MOMO')
-      .reduce((total, vente) => total + (vente._sum.montantPatientGnf ?? 0), 0);
+      .reduce((total, vente) => total + (vente._sum.montantPatientGnf ?? 0), 0) - (rendus['MTN_MOMO'] ?? 0);
     const count = (statut: StatutVente) => ventes
       .filter((vente) => vente.statut === statut)
       .reduce((total, vente) => total + vente._count, 0);
@@ -75,6 +98,7 @@ async function versVuesSessions(sessions: SessionAvecUtilisateur[]): Promise<Ses
       id: session.id,
       statut: session.statut,
       montantOuvertureGnf: session.montantOuvertureGnf,
+      montantRembourseGnf: totalRembourse(rendus),
       montantEspecesEncaisseGnf: session.montantEspecesEncaisseGnf ?? especes,
       montantOrangeMoneyGnf: session.montantOrangeMoneyGnf ?? orangeMoney,
       montantMtnMomoGnf: session.montantMtnMomoGnf ?? mtnMomo,
@@ -179,9 +203,11 @@ export async function cloturerSession(
       _sum: { montantPatientGnf: true },
       _count: true,
     });
+    // Ce qui a ete rendu aux clients sort de la caisse : on le deduit (EF-08-07).
+    const rendus = (await remboursementsParSession([session.id], tx)).get(session.id) ?? {};
     const montantMode = (mode: string) => groupes
       .filter((groupe) => groupe.statut === StatutVente.PAYEE && groupe.modePaiement === mode)
-      .reduce((total, groupe) => total + (groupe._sum.montantPatientGnf ?? 0), 0);
+      .reduce((total, groupe) => total + (groupe._sum.montantPatientGnf ?? 0), 0) - (rendus[mode] ?? 0);
     const nombreStatut = (statut: StatutVente) => groupes
       .filter((groupe) => groupe.statut === statut)
       .reduce((total, groupe) => total + groupe._count, 0);
@@ -235,7 +261,7 @@ export async function rapportCaisse(
     creeLe: { gte: debut, lt: fin },
     ...(!titulaire ? { idVendeur: user.userId } : {}),
   };
-  const [ventesParStatutMode, ventesParUtilisateur, sessions] = await Promise.all([
+  const [ventesParStatutMode, ventesParUtilisateur, sessions, remboursements] = await Promise.all([
     prisma.venteComptoir.groupBy({
       by: ['statut', 'modePaiement'],
       where: filtreVentes,
@@ -259,7 +285,16 @@ export async function rapportCaisse(
       include: SESSION_INCLUDE,
       orderBy: { ouverteLe: 'desc' },
     }),
+    // Un remboursement compte le jour ou il est fait (EF-08-07).
+    prisma.remboursementVente.groupBy({
+      by: ['modePaiement'],
+      where: { idStructure, creeLe: { gte: debut, lt: fin }, ...(!titulaire ? { idAuteur: user.userId } : {}) },
+      _sum: { montantGnf: true },
+    }),
   ]);
+  const rendu = (mode?: string) => remboursements
+    .filter((g) => !mode || g.modePaiement === mode)
+    .reduce((total, g) => total + (g._sum.montantGnf ?? 0), 0);
 
   const payees = ventesParStatutMode.filter((groupe) => groupe.statut === StatutVente.PAYEE);
   const nombreVentesPayees = payees.reduce((total, groupe) => total + groupe._count, 0);
@@ -282,7 +317,8 @@ export async function rapportCaisse(
     periode,
     dateDebut: debut.toISOString(),
     dateFin: new Date(fin.getTime() - 1).toISOString(),
-    chiffreAffairesGnf: payees.reduce((total, groupe) => total + (groupe._sum.montantNetGnf ?? 0), 0),
+    chiffreAffairesGnf: payees.reduce((total, groupe) => total + (groupe._sum.montantNetGnf ?? 0), 0) - rendu(),
+    montantRembourseGnf: rendu(),
     nombreVentesPayees,
     nombreVentesEnAttente: ventesParStatutMode
       .filter((groupe) => groupe.statut === StatutVente.EN_ATTENTE)
@@ -292,7 +328,7 @@ export async function rapportCaisse(
       .reduce((total, groupe) => total + groupe._count, 0),
     encaissementsParMode: payees.map((groupe) => ({
       modePaiement: groupe.modePaiement,
-      montantGnf: groupe._sum.montantPatientGnf ?? 0,
+      montantGnf: (groupe._sum.montantPatientGnf ?? 0) - rendu(groupe.modePaiement),
       nombre: groupe._count,
     })),
     parUtilisateur: utilisateurs.map((utilisateur) => ({

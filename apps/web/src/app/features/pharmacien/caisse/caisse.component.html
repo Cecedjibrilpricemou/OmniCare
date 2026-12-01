@@ -416,6 +416,16 @@
                     [attr.aria-label]="('PHARMACIEN.CAISSE.RECU' | translate) + ' — ' + v.numero">
               <i class="pi pi-print" aria-hidden="true"></i> {{ 'PHARMACIEN.CAISSE.RECU' | translate }}
             </button>
+            @if ((v.montantRembourseGnf ?? 0) > 0) {
+              <span class="bb-caisse__badge-rembourse" data-role="rembourse">
+                {{ 'PHARMACIEN.CAISSE.REMBOURSE_BADGE' | translate: { montant: (v.montantRembourseGnf | number) ?? '' } }}
+              </span>
+            }
+            @if (v.statut === 'PAYEE' && resteRemboursable(v) > 0) {
+              <button class="bb-caisse__annuler" type="button" data-action="rembourser" (click)="demanderRemboursement(v)">
+                <i class="pi pi-replay" aria-hidden="true"></i> {{ 'PHARMACIEN.CAISSE.REMBOURSER' | translate }}
+              </button>
+            }
             @if (v.statut === 'ANNULEE') {
               <span class="bb-caisse__badge-annulee">{{ 'PHARMACIEN.CAISSE.ANNULEE_BADGE' | translate }}</span>
             } @else {
@@ -540,6 +550,57 @@
         <button class="bb-caisse__btn" type="button"
                 [disabled]="annulationEnCours()" (click)="confirmerAnnulation()">
           {{ (annulationEnCours() ? 'COMMON.LOADING' : 'PHARMACIEN.CAISSE.ANNULER') | translate }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- EF-08-07 : enregistrer un remboursement fait a la main. -->
+@if (remboursementVente(); as vente) {
+  <div class="bb-caisse__annulation-voile" role="presentation" (click)="fermerRemboursement()">
+    <section class="bb-caisse__annulation" role="dialog" aria-modal="true"
+             aria-labelledby="remboursement-titre" (click)="$event.stopPropagation()">
+      <h2 id="remboursement-titre">{{ 'PHARMACIEN.CAISSE.REMBOURSEMENT_TITRE' | translate }}</h2>
+      <p>{{ vente.numero }} · {{ 'PHARMACIEN.CAISSE.REMBOURSEMENT_AIDE' | translate: { reste: (resteRemboursable(vente) | number) ?? '' } }}</p>
+
+      <label class="bb-caisse__label" for="montant-remboursement">{{ 'PHARMACIEN.CAISSE.REMBOURSEMENT_MONTANT' | translate }}</label>
+      <input id="montant-remboursement" class="bb-caisse__champ" type="number" min="1" [max]="resteRemboursable(vente)" step="1"
+             [value]="montantRemboursement()" (input)="montantRemboursement.set($any($event.target).valueAsNumber)" />
+
+      <label class="bb-caisse__label" for="mode-remboursement">{{ 'PHARMACIEN.CAISSE.REMBOURSEMENT_MODE' | translate }}</label>
+      <select id="mode-remboursement" class="bb-caisse__champ" [value]="modeRemboursement()" (change)="modeRemboursement.set($any($event.target).value)">
+        @for (m of modes; track m) { <option [value]="m">{{ 'PAIEMENT.MODE.' + m | translate }}</option> }
+      </select>
+      @if (modeRemboursement() !== 'ESPECES') {
+        <label class="bb-caisse__label" for="reference-remboursement">{{ 'PHARMACIEN.CAISSE.REMBOURSEMENT_REFERENCE' | translate }}</label>
+        <input id="reference-remboursement" class="bb-caisse__champ" type="text" maxlength="80"
+               [value]="referenceRemboursement()" (input)="referenceRemboursement.set($any($event.target).value)" />
+      }
+
+      <label class="bb-caisse__label" for="motif-remboursement">{{ 'PHARMACIEN.CAISSE.MOTIF' | translate }}</label>
+      <textarea id="motif-remboursement" class="bb-caisse__champ" rows="3" maxlength="500"
+                [value]="motifRemboursement()" (input)="motifRemboursement.set($any($event.target).value)"></textarea>
+
+      @if (validationTitulaireRequise()) {
+        <p class="bb-caisse__avis bb-caisse__avis--exige">
+          <i class="pi pi-lock" aria-hidden="true"></i>
+          {{ 'PHARMACIEN.CAISSE.AUTH_TITULAIRE_AIDE' | translate }}
+        </p>
+        <label class="bb-caisse__label" for="telephone-titulaire-r">{{ 'PHARMACIEN.CAISSE.TELEPHONE_TITULAIRE' | translate }}</label>
+        <input id="telephone-titulaire-r" class="bb-caisse__champ" type="tel" autocomplete="username"
+               [value]="telephoneTitulaire()" (input)="telephoneTitulaire.set($any($event.target).value)" />
+        <label class="bb-caisse__label" for="mdp-titulaire-r">{{ 'PHARMACIEN.CAISSE.MOT_DE_PASSE_TITULAIRE' | translate }}</label>
+        <input id="mdp-titulaire-r" class="bb-caisse__champ" type="password" autocomplete="current-password"
+               [value]="motDePasseTitulaire()" (input)="motDePasseTitulaire.set($any($event.target).value)" />
+      }
+
+      <div class="bb-caisse__annulation-actions">
+        <button class="bb-caisse__btn bb-caisse__btn--plat" type="button" [disabled]="remboursementEnCours()" (click)="fermerRemboursement()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button class="bb-caisse__btn" type="button" data-action="confirmer-remboursement" [disabled]="!peutRembourser()" (click)="confirmerRemboursement()">
+          {{ (remboursementEnCours() ? 'COMMON.LOADING' : 'PHARMACIEN.CAISSE.REMBOURSER') | translate }}
         </button>
       </div>
     </section>

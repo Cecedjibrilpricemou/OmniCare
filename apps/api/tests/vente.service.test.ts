@@ -30,6 +30,8 @@ jest.mock('../src/config/prisma', () => {
       fields: { seuilAlerte: { __field: 'seuilAlerte' } },
     },
     lotStock: { findMany: jest.fn(), update: jest.fn(), count: jest.fn() },
+    // EF-08-07 : sans remboursement par defaut ; de simples fonctions, que resetAllMocks ne vide pas.
+    remboursementVente: { groupBy: async () => [], findMany: async () => [], create: async () => ({}) },
     venteComptoir: {
       create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), findUniqueOrThrow: jest.fn(),
       updateMany: jest.fn(), aggregate: jest.fn(), groupBy: jest.fn(),
