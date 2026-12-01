@@ -3462,6 +3462,13 @@
     "STATUT_ANNULEE": "Cancelled"
   },
   "ADMIN_STRUCTURE": {
+    "NAV_POSITION": "My location",
+    "POSITION": {
+      "ESPACE": "My facility",
+      "SUB": "Show the exact location of your facility on the map. Patients will see it on the public map.",
+      "CARTE_ARIA": "Map to set the facility location",
+      "AIDE_CARTE": "Move the map to your facility, then click on it"
+    },
     "ROLE": "Facility Admin",
     "NAV_DASHBOARD": "Dashboard",
     "NAV_SERVICES": "Departments",
@@ -4694,6 +4701,34 @@
     }
   },
   "PUBLIC": {
+    "SOINS": {
+      "NAV": "Clinics and laboratories",
+      "TAG": "Care map",
+      "TITLE_A": "Find a clinic",
+      "TITLE_B": "or a laboratory near you",
+      "LEAD": "Clinics and laboratories registered on the platform, on a map. Call them or open directions.",
+      "FILTRE_ARIA": "Show clinics or laboratories",
+      "CLINIQUES": "Clinics",
+      "LABORATOIRES": "Laboratories",
+      "RECHERCHE": "Name, neighbourhood or district",
+      "AUTOUR": "Near me",
+      "AUTOUR_EN_COURS": "Locating…",
+      "AUTOUR_REFUSE": "Your location could not be read. Allow location in your browser, or search by neighbourhood.",
+      "POSITION_PRIVEE": "“Near me” uses your location on your phone only: it is never sent.",
+      "CARTE_ARIA": "Map of clinics and laboratories",
+      "TYPE_CLINIQUE": "Clinic",
+      "TYPE_LABORATOIRE": "Laboratory",
+      "APPELER": "Call",
+      "ITINERAIRE": "Directions",
+      "SANS_POSITION": "Location not provided",
+      "MOI": "You are here",
+      "AUCUNE": "No clinic or laboratory is registered yet.",
+      "AUCUN_RESULTAT": "No result for this search.",
+      "ERREUR": "The map could not be loaded.",
+      "REESSAYER": "Try again",
+      "REJOINDRE": "Do you run a clinic or a laboratory? Join the platform.",
+      "REJOINDRE_BTN": "Request to join"
+    },
     "ESPACE_PRO": "Professional space",
     "NAV_PROS": "Professionals",
     "NAV_PARTNERS": "Our partners",

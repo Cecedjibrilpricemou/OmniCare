@@ -2,10 +2,10 @@
   <header class="bb-page-head">
     <div class="bb-page-head__text">
       <span class="bb-page-head__tag">
-        <i class="pi pi-map-marker" aria-hidden="true"></i> {{ 'PHARMACIEN.ROLE' | translate }}
+        <i class="pi pi-map-marker" aria-hidden="true"></i> {{ textes.espace | translate }}
       </span>
       <h1 class="bb-page-head__title">{{ 'PHARMACIEN.POSITION.TITLE' | translate }}</h1>
-      <p class="bb-page-head__sub">{{ 'PHARMACIEN.POSITION.SUB' | translate }}</p>
+      <p class="bb-page-head__sub">{{ textes.sous | translate }}</p>
     </div>
   </header>
 
@@ -28,7 +28,7 @@
       #conteneurCarte
       class="bb-position__carte"
       role="application"
-      [attr.aria-label]="'PHARMACIEN.POSITION.CARTE_ARIA' | translate"
+      [attr.aria-label]="textes.aria | translate"
     ></div>
 
     @if (coordonneesAffichees(); as coordonnees) {
@@ -37,7 +37,7 @@
         <span>Lat. {{ coordonnees.latitude }} · Lon. {{ coordonnees.longitude }}</span>
       </p>
     } @else {
-      <p class="bb-position__aide">{{ 'PHARMACIEN.POSITION.AIDE_CARTE' | translate }}</p>
+      <p class="bb-position__aide">{{ textes.aide | translate }}</p>
     }
 
     @if (pointInterdit()) {

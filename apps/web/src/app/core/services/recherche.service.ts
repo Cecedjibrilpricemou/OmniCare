@@ -10,6 +10,7 @@ import type {
   PartenairesView,
   PharmacieDetailView,
   RechercheProduitsView,
+  StructureCarteView,
 } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 
@@ -39,6 +40,11 @@ export class RechercheService {
       `/recherche/pharmacies/${encodeURIComponent(id)}`,
       params,
     );
+  }
+
+  /** EF-11-01 : les cliniques et laboratoires de la carte publique. */
+  structuresCarte(): Observable<ApiResponse<StructureCarteView[]>> {
+    return this.api.get<ApiResponse<StructureCarteView[]>>('/recherche/structures-carte');
   }
 
   /** La page « Nos partenaires » : les pharmacies et les assurances inscrites. */

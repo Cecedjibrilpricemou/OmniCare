@@ -75,6 +75,7 @@ const PUBLIQUES: Record<string, string> = {
   // A1 : chercher un produit en pharmacie avant meme d'avoir un compte.
   'recherche GET /produits': "recherche publique de produits ; ne rend que des stocks declares par les pharmacies, jamais un produit reglemente, jamais une quantite",
   'recherche GET /pharmacies/:id': "page publique d'une officine : son rayon, son adresse et son telephone, rien de plus",
+  'recherche GET /structures-carte': 'carte publique des cliniques et laboratoires actifs : nom, lieu, telephone, position et horaires, ce qu une structure affiche a sa porte',
   'recherche GET /partenaires': "page publique « Nos partenaires » : nom, lieu et telephone des pharmacies et des assurances actives ; ni code d'assureur, ni e-mail",
 
   // Demander son rattachement a la plateforme. Un etablissement qui n'y est

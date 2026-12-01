@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  InjectionToken,
   OnInit,
   ViewEncapsulation,
   afterRenderEffect,
@@ -11,7 +12,8 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import * as L from 'leaflet';
-import type { DefinirPositionDto, PositionOfficineView } from '@baobaoheath/shared-types';
+import type { ApiResponse, DefinirPositionDto, PositionOfficineView } from '@baobaoheath/shared-types';
+import type { Observable } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -26,6 +28,32 @@ function marqueurDessine(): L.DivIcon {
   });
 }
 
+/**
+ * D'ou vient la position, et les textes propres a l'espace. Par defaut,
+ * l'officine du titulaire ; une clinique ou un laboratoire fournit la sienne
+ * par la route (EF-11-01). Une seule page, donc un seul comportement.
+ */
+export interface SourcePosition {
+  lire(): Observable<ApiResponse<PositionOfficineView>>;
+  definir(dto: DefinirPositionDto): Observable<ApiResponse<PositionOfficineView>>;
+  textes: { espace: string; sous: string; aria: string; aide: string };
+}
+
+export const SOURCE_POSITION = new InjectionToken<SourcePosition>('SOURCE_POSITION');
+
+function sourcePharmacie(service: PharmacienService): SourcePosition {
+  return {
+    lire: () => service.getPosition(),
+    definir: (dto) => service.definirPosition(dto),
+    textes: {
+      espace: 'PHARMACIEN.ROLE',
+      sous: 'PHARMACIEN.POSITION.SUB',
+      aria: 'PHARMACIEN.POSITION.CARTE_ARIA',
+      aide: 'PHARMACIEN.POSITION.AIDE_CARTE',
+    },
+  };
+}
+
 @Component({
   selector: 'app-pharmacien-position',
   standalone: true,
@@ -35,7 +63,9 @@ function marqueurDessine(): L.DivIcon {
   styleUrl: './position.component.scss',
 })
 export class PositionComponent implements OnInit {
-  private readonly service = inject(PharmacienService);
+  private readonly source: SourcePosition =
+    inject(SOURCE_POSITION, { optional: true }) ?? sourcePharmacie(inject(PharmacienService));
+  readonly textes = this.source.textes;
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
   private readonly conteneurCarte = viewChild<ElementRef<HTMLDivElement>>('conteneurCarte');
@@ -113,7 +143,7 @@ export class PositionComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.service.getPosition().subscribe({
+    this.source.lire().subscribe({
       next: (r) => {
         if (!r.data) {
           this.chargement.set(false);
@@ -184,7 +214,7 @@ export class PositionComponent implements OnInit {
 
   private envoyerPosition(dto: DefinirPositionDto, cleSucces: string): void {
     this.enregistrement.set(true);
-    this.service.definirPosition(dto).subscribe({
+    this.source.definir(dto).subscribe({
       next: (r) => {
         if (!r.data) {
           this.enregistrement.set(false);
