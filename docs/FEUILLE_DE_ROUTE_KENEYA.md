@@ -38,7 +38,7 @@ Recompté **case par case, en vérifiant le code** (routes, modèles, écrans), 
 
 > **Écart avec le décompte du 06/11** (66 faites) : le compte rendu de consultation et le reçu de paiement s'impriment (06/11), l'adresse du patient porte point de repère et position GPS (11/11), la photo du livreur est vue au comptoir (06/11), la carte des pharmacies existe (14/11), et le patient donne son accord à chaque praticien pour son historique (20/11).
 
-### Ce qui reste à faire — mis à jour le 2026-11-30
+### Ce qui reste à faire — mis à jour le 2026-12-01
 
 Dans l'ordre convenu avec le chef de projet. **Une fusion à la fois**, et on attend que le déploiement soit vert avant la suivante.
 
@@ -51,6 +51,8 @@ Dans l'ordre convenu avec le chef de projet. **Une fusion à la fois**, et on at
 5. **P11** : conventions des partenaires (EF-12-02).
 6. **P12, interopérabilité** : HL7 v2 et FHIR R4 étendus, connecteur CSV/XML, journal et rejeu des échanges.
 7. **P13, extension** : comptes aidants et mineurs, rappels de traitement, code d'urgence, statistiques anonymisées, **téléconsultation** (suspendue à D2 et à la décision du chef de projet).
+8. **Référencement Google (SEO)** — demandé le 2026-12-01, à faire plus tard. Aujourd'hui Google lit « Plateforme » comme titre (le vrai nom n'apparaît qu'une fois la page chargée), une description générale, ni  ni , aucun aperçu au partage. À faire, environ une demi-journée : un titre et une description en dur pour chaque page publique (accueil, trouver un médicament, partenaires, professionnels, sécurité, FAQ) ;  (pages publiques ouvertes, espaces patient, pro et admin fermés) et  ; l'aperçu au partage WhatsApp et Facebook (logo, titre, description). Plus tard si besoin : préparer les pages publiques à l'avance (pré-rendu), mieux lues par Google.
+9. **Chiffres « remis à zéro » après un déploiement** — signalé le 2026-12-01, à préciser : quel tableau, captures avant et après. Vérifié : un déploiement n'efface aucune donnée (volume permanent, aucune réinitialisation).
 
 **Hors code — côté exploitation**
 
@@ -61,6 +63,9 @@ Dans l'ordre convenu avec le chef de projet. **Une fusion à la fois**, et on at
 - **Serveur** : ajouter 2 à 4 Go de mémoire de secours (swap). Les sites se compilent désormais un par un (PR #209), ce qui a débloqué les déploiements ; la mémoire de secours est une marge de plus.
 - **Laboratoires** : leur faire déclarer les examens qu'ils réalisent.
 - **SMS** : en attente d'une API ; tout part par e-mail en attendant.
+- **Google** : inscrire le site dans Google Search Console (lui donner le plan du site une fois le point 8 fait) et créer une fiche Google Business Profile pour OmniCare.
+- **Sécurité des dépendances** : deux exceptions datées (PR #221). Le **2026-12-03**, la CI se rebloque sur engine.io : le monter en 6.6.12 ou plus. Le **2026-12-13**, même chose pour cross-spawn : le monter en 7.1.x.
+- **Logo de la plateforme** : vérifier que le logo avec la feuille est bien celui déposé dans Paramètres › Identité : c'est lui qui fait l'icône ronde de l'onglet.
 
 ### Ce qui a été livré hors feuille de route, et qui compte
 
@@ -536,6 +541,7 @@ Hébergeur agréé santé et localisation des données (ENF-05), sauvegardes RPO
 
 | Date | Bloc | Commit / note |
 |---|---|---|
+| 2026-12-01 | P6, hors liste | **Import du stock par Excel** : le titulaire charge son tableur, chaque produit est retrouvé dans le catalogue national (code-barres, AMM, nom exact), relu ligne par ligne, puis enregistré par l'approvisionnement. **Icône de l'onglet** : le logo de la plateforme partout (PR #218), découpé en rond. Accueil : en-tête pleine largeur et chiffres sans les structures supprimées. Deux exceptions de sécurité datées (PR #221). SEO ajouté à la feuille de route, à faire plus tard. |
 | 2026-11-30 | P7, P8 | **Paiement sur le téléphone du client** (API PULL), QR marchand de la pharmacie avec la référence du SMS, pas d'espèces pour une commande livrée (PR #214). **Bon de remise** scanné par le client à la livraison, produits sous ordonnance retirés à la pharmacie (PR #215). « Le client renonce » s'ouvrait derrière l'attente de paiement (PR #213). Accueil : en-tête pleine largeur, chiffres sans les structures supprimées. **P8 : 5 faites.** 78 faites, 11 partielles, 9 restantes, 1 abandonnée. |
 | 2026-11-29 | P4, P6, P7, P2 | **P2, P4 et P6 finis** : saisie hors connexion du laboratoire (PR #205), parties du dossier partagées praticien par praticien (PR #206), pharmacie alternative (PR #207). **Rapprochement quotidien** des paiements (PR #208). **Déploiements débloqués** : le serveur (7,8 Go, sans swap) compilait les trois sites en même temps et restait figé ; aucune fusion depuis #199 n'était en ligne — les sites se compilent un par un (PR #209). Signature des requêtes Chap Chap Pay (PR #211). Back-office : supprimer un compte ou une structure, e-mail et téléphone libérés, l'historique des soins conservé (PR #210), avec un onglet Historique (PR #212). |
 | 2026-11-28 | P6, P2, dette | **Pharmacie** : code-barres des produits, lu à la douchette (PR #199) — y compris sur un clavier français (PR #200) — ou à la caméra du téléphone et à la webcam du PC (PR #201) ; **palmarès des ventes** (PR #202). **Laboratoire** : renvoyer une demande reçue vers un autre laboratoire de la plateforme, avant le prélèvement, avec un motif, prescripteur et patient prévenus (PR #203). **Site public** : page « Nos partenaires », pharmacies et assurances dans un onglet à part, l'accueil ne proposant de rejoindre que les structures de soin (PR #198). **Dette** : Swagger de la pharmacie complet (49 routes) et verrouillé par un test. Décisions : l'application Android native est abandonnée (on reste sur le web) ; pas de SMS tant qu'il n'y a pas de fournisseur, tout passe par e-mail. |
