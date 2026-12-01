@@ -30,6 +30,32 @@ const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  */
 const EXCEPTIONS = [
   {
+    ghsa: 'GHSA-ghv9-86vm-4v8m',
+    paquet: 'cross-spawn',
+    reexamen: '2026-12-13',
+    motif:
+      "Injection de commande sous Windows, quand cross-spawn lance un fichier " +
+      "batch (.bat, .cmd). Corrige par cross-spawn 7.1.0, publie le " +
+      "2026-11-28 : trop recent pour la regle du projet (une version publiee " +
+      "depuis au moins deux semaines). cross-spawn ne sert qu a l outillage " +
+      "de developpement (eslint, execa, jest par foreground-child) ; le " +
+      "serveur de production tourne sous Linux, dans une image qui ne " +
+      "l execute pas. A reexaminer le 2026-12-13, quand 7.1.2 aura deux " +
+      "semaines : monter alors la version par un override.",
+  },
+  {
+    ghsa: 'GHSA-v775-f652-7rv6',
+    paquet: 'engine.io',
+    reexamen: '2026-12-03',
+    motif:
+      "Deni de service par une erreur de mise a niveau WebSocket non " +
+      "traitee. Touche le temps reel du serveur (socket.io). Corrige par " +
+      "engine.io 6.6.12, publie le 2026-11-19 : il n aura les deux semaines " +
+      "exigees par la regle du projet que le 2026-12-03. Exception courte, " +
+      "a dessein : le 2026-12-03 la CI se rebloque, et engine.io doit alors " +
+      "etre monte en 6.6.12 ou plus.",
+  },
+  {
     ghsa: 'GHSA-7589-6fvf-x4pw',
     paquet: 'effect',
     reexamen: '2027-01-31',
