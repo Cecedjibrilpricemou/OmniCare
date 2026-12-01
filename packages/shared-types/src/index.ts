@@ -5871,3 +5871,24 @@ export interface ChoisirModeRemiseDto {
   mode: ModeRemise;
   livraisonSouhaiteeA?: string;
 }
+
+/** POST /courses/:id/position, par le livreur pendant la livraison (EF-10-10). */
+export interface PositionLivreurDto {
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * GET /courses/:id/suivi, pour le patient (EF-10-10). La position du livreur
+ * n'est donnee que pendant la livraison, et si elle date de moins de dix
+ * minutes.
+ */
+export interface SuiviTrajetView {
+  idCourse: string;
+  statut: StatutCourse;
+  livreur: { prenom: string } | null;
+  position: { latitude: number; longitude: number; le: HorodatageApi } | null;
+  pharmacie: { nom: string; latitude: number; longitude: number } | null;
+  destination: { latitude: number; longitude: number } | null;
+  livraisonSouhaiteeA: HorodatageApi | null;
+}

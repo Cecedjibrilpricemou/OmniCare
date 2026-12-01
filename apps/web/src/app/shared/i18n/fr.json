@@ -420,6 +420,20 @@
     "FOOTER_MADE": "Made in Guinea 🇬🇳"
   },
   "PATIENT": {
+    "SUIVI": {
+      "BOUTON": "Suivre le livreur sur la carte",
+      "MASQUER": "Masquer la carte",
+      "TITRE": "Où est votre livreur ?",
+      "DISTANCE": "{{prenom}} est à environ {{distance}} de chez vous (à vol d’oiseau).",
+      "POSITION": "Position de {{prenom}} reçue.",
+      "MAJ": "Mise à jour à {{heure}}.",
+      "ATTENTE": "Le livreur n’a pas encore partagé sa position. La carte se met à jour toute seule.",
+      "TERMINE": "La livraison n’est plus en cours.",
+      "ERREUR": "Le suivi est indisponible pour le moment.",
+      "LE_LIVREUR": "Le livreur",
+      "LEGENDE_LIVREUR": "Livreur",
+      "LEGENDE_CHEZ_MOI": "Chez vous"
+    },
     "RECEPTION": {
       "TITRE": "Réception de votre commande",
       "AIDE": "Le livreur vous a remis un bon : scannez son QR code, ou tapez son code à 6 chiffres. Ne le faites qu’une fois le colis en main.",
@@ -2402,6 +2416,11 @@
     "NAV_COMMANDES": "Commandes"
   },
   "LIVREUR": {
+    "PARTAGE": {
+      "ACTIF": "Votre position est partagée avec le client pendant cette livraison. Gardez cette page ouverte.",
+      "REFUSE": "Autorisez la localisation dans votre navigateur pour que le client vous suive sur la carte.",
+      "INDISPONIBLE": "Ce téléphone ne donne pas sa position : le client ne pourra pas vous suivre sur la carte."
+    },
     "ECHEC": {
       "BOUTON": "Je n’ai pas pu livrer",
       "TITRE": "Livraison non aboutie",

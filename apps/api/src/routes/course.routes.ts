@@ -6,12 +6,14 @@ import * as course from '../services/course.service';
 import * as zone from '../services/livreur-zone.service';
 import * as remise from '../services/remise-livraison.service';
 import * as echec from '../services/echec-livraison.service';
+import * as suivi from '../services/suivi-trajet.service';
 import {
   choisirOffreCourseSchema,
   confirmerReceptionCourseSchema,
   definirCommunesDesserviesSchema,
   definirEnServiceSchema,
   echecLivraisonSchema,
+  positionLivreurSchema,
   proposerOffreCourseSchema,
   receptionBonSchema,
   receptionParPharmacieSchema,
@@ -60,6 +62,18 @@ router.get(
 // les routes en /:id, pour que « reception » ne soit pas pris pour un id.
 router.post('/reception', requireRole('PATIENT'), validateBody(receptionBonSchema), async (req: AuthRequest, res: Response) => {
   const data = await remise.confirmerReception(req.user!, req.body);
+  res.json({ success: true, data });
+});
+
+// EF-10-10 : le livreur envoie sa position pendant la livraison.
+router.post('/:id/position', requireRole('LIVREUR'), validateBody(positionLivreurSchema), async (req: AuthRequest, res: Response) => {
+  const data = await suivi.envoyerPosition(req.user!, String(req.params['id']), req.body);
+  res.json({ success: true, data });
+});
+
+// EF-10-10 : le patient suit sa livraison sur la carte.
+router.get('/:id/suivi', requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data = await suivi.suiviDeLaCourse(req.user!, String(req.params['id']));
   res.json({ success: true, data });
 });
 

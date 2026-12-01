@@ -38,6 +38,7 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'ADMIN.ENVOIS.STATUT_', valeurs: ['ENVOYE', 'ECHEC', 'ABANDONNE'] },
   { prefixe: 'ADMIN.ENVOIS.CANAL_', valeurs: ['SMS', 'EMAIL'] },
   { prefixe: 'LIVREUR.STATUT_', valeurs: ['APPEL_OFFRES', 'ATTRIBUEE', 'EN_COURS', 'LIVREE', 'SANS_MOTARD', 'ANNULEE', 'ECHEC_LIVRAISON', 'RETOURNEE'] },
+  { prefixe: 'LIVREUR.PARTAGE.', valeurs: ['ACTIF', 'REFUSE', 'INDISPONIBLE'] },
   { prefixe: 'LIVREUR.ECHEC.MOTIF_', valeurs: ['ABSENT', 'INJOIGNABLE', 'REFUS', 'ADRESSE_INTROUVABLE', 'AUTRE'] },
   { prefixe: 'PHARMACIEN.TDB.PERIODE_', valeurs: ['JOUR', 'MOIS', 'ANNEE'] },
   { prefixe: 'HOPITAL.IDENTITES.PIECE_', valeurs: ['CARTE_NATIONALE', 'PASSEPORT', 'ACTE_NAISSANCE', 'CARTE_CONSULAIRE', 'PERMIS_CONDUIRE', 'AUTRE'] },

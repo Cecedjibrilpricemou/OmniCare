@@ -1,0 +1,72 @@
+@import 'leaflet/dist/leaflet.css';
+
+// Le suivi du trajet (EF-10-10). Sans encapsulation : Leaflet cree ses
+// elements hors du gabarit, d'ou le prefixe par le selecteur du composant.
+app-suivi-trajet {
+  display: block;
+  min-width: 0;
+}
+
+app-suivi-trajet .suivi-trajet {
+  display: grid;
+  gap: .6rem;
+  margin-top: 1rem;
+  min-width: 0;
+
+  h3 { margin: 0; font-size: 1rem; }
+
+  &__texte { margin: 0; color: var(--bb-text-secondary); }
+
+  &__surface {
+    width: 100%;
+    height: 320px;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    background: var(--bb-surface-1);
+  }
+
+  &__legende {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: .875rem;
+    color: var(--bb-text-secondary);
+
+    li { display: inline-flex; align-items: center; gap: .4rem; }
+    .suivi-trajet__point { width: 14px; height: 14px; }
+  }
+}
+
+app-suivi-trajet .suivi-trajet__epingle {
+  background: none;
+  border: 0;
+}
+
+// Trois points, trois formes en plus des couleurs : le livreur est plein et
+// cercle, la pharmacie carree, le domicile un anneau. Rien ne repose sur la
+// couleur seule.
+app-suivi-trajet .suivi-trajet__point {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid var(--bb-surface-card);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+
+  &--livreur { background: var(--bb-primary); outline: 3px solid var(--bb-primary); outline-offset: 1px; }
+  &--pharmacie { border-radius: 4px; background: var(--bb-info); }
+  &--chez-moi { background: var(--bb-surface-card); border: 5px solid var(--bb-danger); }
+}
+
+app-suivi-trajet .leaflet-control-zoom a,
+app-suivi-trajet .leaflet-control-attribution {
+  color: var(--bb-text-primary);
+  background: var(--bb-surface-card);
+  border-color: var(--bb-border);
+}

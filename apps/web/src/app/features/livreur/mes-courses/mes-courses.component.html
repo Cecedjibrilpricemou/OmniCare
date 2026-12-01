@@ -93,6 +93,13 @@
                 <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ 'LIVREUR.ECHEC.BOUTON' | translate }}
               </button>
             }
+            <!-- EF-10-10 : le client suit la livraison sur la carte. -->
+            @if (course.statut === 'EN_COURS' && partage() !== 'inactif') {
+              <p class="bb-livreur__partage" data-role="partage" [attr.data-etat]="partage()">
+                <i class="pi" [class.pi-map-marker]="partage() === 'actif'" [class.pi-exclamation-triangle]="partage() !== 'actif'" aria-hidden="true"></i>
+                {{ ('LIVREUR.PARTAGE.' + partage().toUpperCase()) | translate }}
+              </p>
+            }
             @if (course.statut === 'ECHEC_LIVRAISON') {
               <p class="bb-livreur__meta" data-role="attente-pharmacie">{{ 'LIVREUR.ECHEC.ATTENTE' | translate }}</p>
             }

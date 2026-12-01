@@ -1,5 +1,5 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import QRCode from 'qrcode';
 import type { AdresseLivraisonView, CourseLivreurView, MotifEchecLivraison } from '@baobaoheath/shared-types';
@@ -8,6 +8,11 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { jourEtHeure } from '../../../shared/utils/heure-livraison';
 
+/** Une position toutes les vingt secondes suffit au client, et menage la batterie. */
+export const ENVOI_POSITION_MS = 20_000;
+/** Une course attribuee peut passer en livraison a tout moment : on relit la liste. */
+const RELECTURE_MS = 60_000;
+
 @Component({
   selector: 'app-livreur-mes-courses',
   standalone: true,
@@ -15,7 +20,7 @@ import { jourEtHeure } from '../../../shared/utils/heure-livraison';
   templateUrl: './mes-courses.component.html',
   styleUrl: './mes-courses.component.scss',
 })
-export class LivreurMesCoursesComponent implements OnInit {
+export class LivreurMesCoursesComponent implements OnInit, OnDestroy {
   private readonly coursesService = inject(CourseService);
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
@@ -28,6 +33,63 @@ export class LivreurMesCoursesComponent implements OnInit {
 
   ngOnInit(): void {
     this.charger();
+    this.relecture = setInterval(() => {
+      if (this.courses().some((c) => c.statut === 'ATTRIBUEE' || c.statut === 'EN_COURS')) this.charger(true);
+    }, RELECTURE_MS);
+  }
+
+  ngOnDestroy(): void {
+    if (this.relecture) clearInterval(this.relecture);
+    this.arreterPosition();
+  }
+
+  // ── Le partage de position pendant la livraison (EF-10-10) ──────────
+  // Seulement tant qu'une course est en cours et que cet ecran est ouvert.
+  // Le livreur le voit ecrit sur la course.
+  readonly partage = signal<'inactif' | 'actif' | 'refuse' | 'indisponible'>('inactif');
+  private relecture: ReturnType<typeof setInterval> | null = null;
+  private surveillance: number | null = null;
+  private courseSuivie: string | null = null;
+  private dernierEnvoi = 0;
+
+  private suivrePosition(): void {
+    const enCours = this.courses().find((c) => c.statut === 'EN_COURS');
+    if (!enCours) {
+      this.arreterPosition();
+      return;
+    }
+    if (this.courseSuivie !== enCours.id) this.dernierEnvoi = 0;
+    this.courseSuivie = enCours.id;
+    if (this.surveillance !== null) return;
+    const geo = typeof navigator !== 'undefined' ? navigator.geolocation : undefined;
+    if (!geo) {
+      this.partage.set('indisponible');
+      return;
+    }
+    this.surveillance = geo.watchPosition(
+      (p) => this.positionRecue(p.coords.latitude, p.coords.longitude),
+      // 1 : refuse par le livreur ; 2 : position introuvable ; 3 (delai) : on reessaie.
+      (e) => { if (e.code === 1) this.partage.set('refuse'); else if (e.code === 2) this.partage.set('indisponible'); },
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 },
+    );
+  }
+
+  positionRecue(latitude: number, longitude: number, maintenant = Date.now()): void {
+    if (!this.courseSuivie) return;
+    this.partage.set('actif');
+    if (maintenant - this.dernierEnvoi < ENVOI_POSITION_MS) return;
+    this.dernierEnvoi = maintenant;
+    this.coursesService.envoyerPosition(this.courseSuivie, { latitude, longitude }).subscribe({
+      // La course a change (livree, echec) : la liste le dira.
+      error: (err: { status?: number }) => { if (err?.status === 409) this.charger(true); },
+    });
+  }
+
+  private arreterPosition(): void {
+    if (this.surveillance !== null && typeof navigator !== 'undefined') navigator.geolocation?.clearWatch(this.surveillance);
+    this.surveillance = null;
+    this.courseSuivie = null;
+    this.partage.set('inactif');
   }
 
   // ── L'echec d'une livraison (EF-10-08) ─────────────────────────────
@@ -72,15 +134,16 @@ export class LivreurMesCoursesComponent implements OnInit {
     return jourEtHeure(iso, this.i18n.lang());
   }
 
-  charger(): void {
-    this.chargement.set(true);
+  charger(silencieux = false): void {
+    if (!silencieux) this.chargement.set(true);
     this.coursesService.mesCourses().subscribe({
       next: (response) => {
         const data = response.data;
         this.courses.set(data?.courses ?? []);
         this.qrCode.set(data?.qrCode ?? '');
         this.chargement.set(false);
-        if (data?.qrCode) void this.genererQr(data.qrCode);
+        if (data?.qrCode && !silencieux) void this.genererQr(data.qrCode);
+        this.suivrePosition();
       },
       error: (error: unknown) => {
         this.chargement.set(false);
