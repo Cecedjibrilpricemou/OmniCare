@@ -12,7 +12,8 @@ import { Router, Request, Response } from 'express';
 import { validateQuery } from '../middlewares/validate.middleware';
 import { cataloguePharmacieSchema, rechercheProduitsSchema } from '../validators/api.schemas';
 import { catalogueDe, chercherProduits, listerPartenaires } from '../services/recherche.service';
-import type { PartenairesView, PharmacieDetailView, RechercheProduitsView } from '@baobaoheath/shared-types';
+import { listerStructuresCarte } from '../services/structures-carte.service';
+import type { PartenairesView, PharmacieDetailView, RechercheProduitsView, StructureCarteView } from '@baobaoheath/shared-types';
 
 const router = Router();
 
@@ -48,6 +49,15 @@ router.get('/produits', validateQuery(rechercheProduitsSchema), async (req: Requ
  */
 router.get('/partenaires', async (_req: Request, res: Response) => {
   const data: PartenairesView = await listerPartenaires();
+  res.json({ success: true, data });
+});
+
+/**
+ * EF-11-01 : la carte des cliniques et des laboratoires. Publique : elle ne
+ * sert que ce qu'une structure affiche a sa porte.
+ */
+router.get('/structures-carte', async (_req: Request, res: Response) => {
+  const data: StructureCarteView[] = await listerStructuresCarte();
   res.json({ success: true, data });
 });
 

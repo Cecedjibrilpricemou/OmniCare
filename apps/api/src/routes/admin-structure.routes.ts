@@ -14,6 +14,7 @@ import { ValidationError } from '../utils/app-error';
 import * as plateau from '../services/plateau-technique.service';
 import type { StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
 import * as service from '../services/admin-structure.service';
+import * as carte from '../services/structures-carte.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import type {
@@ -47,6 +48,7 @@ import {
   modifierProfilAgentSchema,
   creerServiceSchema,
   modifierServiceSchema,
+  definirPositionSchema,
 } from '../validators/api.schemas';
 
 const router = Router();
@@ -189,6 +191,17 @@ router.post('/agents/:id/mot-de-passe', requireRole('ADMIN_STRUCTURE'), async (r
 router.get('/ma-structure', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
   const data: MaStructureView = await service.maStructure(req.user!.userId);
   res.json({ success: true, data });
+});
+
+// EF-11-01 : l'administrateur pose sa clinique ou son laboratoire sur la carte.
+router.get('/ma-position', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  const data = await carte.positionDeMaStructure(req.user!.userId);
+  res.json({ success: true, data });
+});
+
+router.put('/ma-position', requireRole('ADMIN_STRUCTURE'), validateBody(definirPositionSchema), async (req: AuthRequest, res: Response) => {
+  const data = await carte.definirPositionDeMaStructure(req.user!.userId, req.body);
+  res.json({ success: true, data, message: 'Position enregistree' });
 });
 
 router.get('/stats', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {

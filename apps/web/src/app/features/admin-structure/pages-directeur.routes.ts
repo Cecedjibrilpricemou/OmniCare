@@ -6,6 +6,8 @@
 // comme la pharmacie cache au caissier les menus du titulaire.
 import { Routes } from '@angular/router';
 import { roleGuard } from '../../core/guards/role.guard';
+import { SOURCE_POSITION } from '../pharmacien/position/position.component';
+import { sourcePositionStructure } from './position/source-position-structure';
 
 const DIRECTEUR = { canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE'] } };
 
@@ -16,6 +18,13 @@ export const PAGES_DIRECTEUR: Routes = [
   // Le dossier reglementaire de son etablissement : completer un dossier
   // ancien, et remplacer un agrement renouvele.
   { path: 'dossier', ...DIRECTEUR, loadComponent: () => import('./dossier/dossier.component').then(m => m.AdminStructureDossierComponent) },
+  // EF-11-01 : la structure se pose elle-meme sur la carte publique. La page
+  // est celle des pharmacies, avec la source de la structure.
+  {
+    path: 'position', ...DIRECTEUR,
+    providers: [{ provide: SOURCE_POSITION, useFactory: sourcePositionStructure }],
+    loadComponent: () => import('../pharmacien/position/position.component').then(m => m.PositionComponent),
+  },
   { path: 'apparence', ...DIRECTEUR, loadComponent: () => import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent) },
   // La relecture des acces d'urgence pris dans son etablissement, et eux
   // seuls : l'API limite au sien ce qu'elle lui montre.
