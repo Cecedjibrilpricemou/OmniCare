@@ -61,6 +61,8 @@ export class PlateformeService {
    * navigateur porte son nom et son logo, et non ceux de la plateforme.
    */
   private espaceOnglet: { nom: string; logo: string } | null = null;
+  /** Le logo dont l'icone ronde est en preparation. */
+  private logoOnglet = '';
 
   readonly identite = this.identiteSignal.asReadonly();
   readonly nom      = computed(() => this.identiteSignal().nom);
@@ -189,6 +191,7 @@ export class PlateformeService {
     let accueil = head.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
 
     if (!logo) {
+      this.logoOnglet = '';
       favicon.setAttribute('href', FAVICON_PAR_DEFAUT);
       favicon.type = 'image/x-icon';
       accueil?.remove();
@@ -198,6 +201,12 @@ export class PlateformeService {
     // « image/x-icon » d'index.html ne lui correspond plus.
     favicon.removeAttribute('type');
     favicon.setAttribute('href', logo);
+    // Le logo brut d'abord (rien n'attend), puis sa version ronde des qu'elle
+    // est prete — si le logo n'a pas change entre-temps.
+    this.logoOnglet = logo;
+    void iconeRonde(logo, this.document).then((rond) => {
+      if (rond && this.logoOnglet === logo) favicon!.setAttribute('href', rond);
+    });
     if (!accueil) {
       accueil = this.document.createElement('link');
       accueil.rel = 'apple-touch-icon';
@@ -209,3 +218,40 @@ export class PlateformeService {
 
 /** Le favicon livre avec l'application, pose par index.html. */
 const FAVICON_PAR_DEFAUT = 'favicon.ico';
+
+/**
+ * L'icone de l'onglet, comme le logo dans la page (2026-12-01) : decoupee en
+ * rond et agrandie pour remplir le cercle. Le fichier brut, carre et reduit
+ * a 16 pixels, ne montrait plus la feuille du logo.
+ *
+ * Rend null si l'image ne se dessine pas (navigateur sans canvas, logo
+ * servi sans autorisation CORS) : l'onglet garde alors le logo brut.
+ */
+export function iconeRonde(logo: string, doc: Document, taille = 64): Promise<string | null> {
+  return new Promise((resoudre) => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => {
+      try {
+        const canvas = doc.createElement('canvas');
+        canvas.width = canvas.height = taille;
+        const g = canvas.getContext('2d');
+        if (!g || !image.width || !image.height) return resoudre(null);
+        g.beginPath();
+        g.arc(taille / 2, taille / 2, taille / 2, 0, Math.PI * 2);
+        g.closePath();
+        g.clip();
+        // « cover » : le logo remplit le cercle, comme dans la page.
+        const echelle = Math.max(taille / image.width, taille / image.height);
+        const l = image.width * echelle;
+        const h = image.height * echelle;
+        g.drawImage(image, (taille - l) / 2, (taille - h) / 2, l, h);
+        resoudre(canvas.toDataURL('image/png'));
+      } catch {
+        resoudre(null);
+      }
+    };
+    image.onerror = () => resoudre(null);
+    image.src = logo;
+  });
+}
