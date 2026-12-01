@@ -553,7 +553,9 @@ export async function listerPartenaires(): Promise<Partenaires> {
   const [pharmacies, assureurs] = await Promise.all([
     officinesOuvertes([], PARTENAIRES_MAX),
     prisma.assureur.findMany({
-      where: { estActif: true },
+      // Seules les compagnies dont la structure est active : une structure
+      // desactivee ou supprimee n'est plus un partenaire (2026-12-01).
+      where: { estActif: true, structure: { is: { estActive: true, supprimeeLe: null } } },
       select: { id: true, nom: true, telephone: true },
       orderBy: { nom: 'asc' },
       take: PARTENAIRES_MAX,
