@@ -31,6 +31,7 @@ import type {
 import { QuantiteUnitePipe } from '../../../shared/pipes/quantite-unite.pipe';
 import { codeScanne } from '../../../shared/utils/code-scanne';
 import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
+import { ImportStockComponent } from './import-stock.component';
 
 type FiltreEtat = 'TOUS' | 'CRITIQUE' | 'FAIBLE' | 'NORMAL' | 'PEREMPTION' | 'A_COMMANDER' | 'SANS_VENTE';
 type ColonneTri = 'produit' | 'quantite' | 'ventes' | 'etat' | 'prix' | 'peremption';
@@ -63,7 +64,7 @@ const ORDRE_CATEGORIES: CategorieProduit[] = [
   standalone: true,
   imports: [ListeRechercheComponent, QuantiteUnitePipe, 
     CategorieProduitPipe, SeveriteVariantePipe,
-    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent],
+    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent, ImportStockComponent],
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss'
 })
@@ -95,6 +96,15 @@ export class PharmacienStocksComponent implements OnInit {
   isLoadingMouvements = signal(false);
   motifAjustement = '';
   readonly estTitulaire = computed(() => this.authService.currentUser()?.roleOfficine === 'TITULAIRE');
+  /** Import du stock par fichier Excel (2026-12-01). */
+  readonly importOuvert = signal(false);
+  readonly messageImport = signal('');
+
+  importTermine(n: number): void {
+    this.importOuvert.set(false);
+    this.messageImport.set(this.i18n.t('PHARMACIEN.IMPORT_STOCK.OK_MSG', { n }));
+    this.loadStocks();
+  }
   /** Ranger un produit : le titulaire, l'adjoint, le preparateur (comme l'API). */
   readonly peutRanger = computed(() =>
     ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'].includes(this.authService.currentUser()?.roleOfficine ?? ''));

@@ -1663,6 +1663,27 @@
     "NAV_BRIS": "Accès d'urgence"
   },
   "PHARMACIEN": {
+    "IMPORT_STOCK": {
+      "BOUTON": "Importer un fichier Excel",
+      "TITRE": "Importer le stock depuis un fichier Excel",
+      "AIDE": "Une ligne par produit. Colonnes reconnues : Produit (ou Code-barres, ou AMM), Quantité, et si vous les avez Lot, Péremption, Prix d’achat. Rien n’est enregistré avant votre confirmation.",
+      "BILAN": "{{ok}} ligne(s) prête(s) à importer sur {{total}}.",
+      "COL_LIGNE": "Ligne",
+      "COL_PRODUIT": "Produit",
+      "COL_QTE": "Quantité",
+      "COL_ETAT": "État",
+      "OK": "Prêt",
+      "INTROUVABLE": "Introuvable dans le catalogue : demandez son ajout",
+      "ERR_SANS_PRODUIT": "Produit manquant",
+      "ERR_QUANTITE": "Quantité invalide",
+      "ERR_DATE": "Date de péremption illisible",
+      "ERR_COLONNES_INTROUVABLES": "Colonnes introuvables : il faut au moins une colonne Produit (ou Code-barres, ou AMM) et une colonne Quantité.",
+      "ERR_TROP": "Fichier trop long : {{max}} lignes au plus par import.",
+      "FOURNISSEUR": "Fournisseur (ou origine du stock)",
+      "FOURNISSEUR_DEFAUT": "Stock initial (import Excel)",
+      "IMPORTER": "Importer {{n}} ligne(s)",
+      "OK_MSG": "{{n}} ligne(s) entrée(s) en stock."
+    },
     "ROLE": "Pharmacien",
     "NAV_ASSURANCES": "Assurances partenaires",
     "NAV_DOSSIER": "Dossier réglementaire",

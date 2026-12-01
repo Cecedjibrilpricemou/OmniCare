@@ -2644,6 +2644,27 @@
     }
   },
   "PHARMACIEN": {
+    "IMPORT_STOCK": {
+      "BOUTON": "Import an Excel file",
+      "TITRE": "Import stock from an Excel file",
+      "AIDE": "One row per product. Recognised columns: Product (or Barcode, or AMM), Quantity, and if you have them Batch, Expiry, Purchase price. Nothing is saved before you confirm.",
+      "BILAN": "{{ok}} row(s) ready to import out of {{total}}.",
+      "COL_LIGNE": "Row",
+      "COL_PRODUIT": "Product",
+      "COL_QTE": "Quantity",
+      "COL_ETAT": "Status",
+      "OK": "Ready",
+      "INTROUVABLE": "Not in the catalogue: request it to be added",
+      "ERR_SANS_PRODUIT": "Missing product",
+      "ERR_QUANTITE": "Invalid quantity",
+      "ERR_DATE": "Unreadable expiry date",
+      "ERR_COLONNES_INTROUVABLES": "Columns not found: at least a Product (or Barcode, or AMM) column and a Quantity column are needed.",
+      "ERR_TROP": "File too long: {{max}} rows at most per import.",
+      "FOURNISSEUR": "Supplier (or stock origin)",
+      "FOURNISSEUR_DEFAUT": "Initial stock (Excel import)",
+      "IMPORTER": "Import {{n}} row(s)",
+      "OK_MSG": "{{n}} row(s) added to stock."
+    },
     "ROLE": "Pharmacist",
     "NAV_ASSURANCES": "Partner insurers",
     "NAV_DOSSIER": "Regulatory file",
