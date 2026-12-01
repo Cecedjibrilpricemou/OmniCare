@@ -30,6 +30,89 @@ const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  */
 const EXCEPTIONS = [
   {
+    ghsa: 'GHSA-37g9-w4hg-h9qr',
+    paquet: 'ws',
+    reexamen: '2026-12-07',
+    motif:
+      "Deni de service par epuisement memoire : des pings en rafale font " +
+      "accumuler les reponses pong. Touche le temps reel du serveur (socket.io). " +
+      "Avis apparu dans la CI le 2026-12-01 ; corrige par ws 8.23.0, mais engine.io 6.6.12 " +
+      "et socket.io-adapter 2.5.8 l epinglent en ~8.21.0, et un override force " +
+      "fait retirer ws de l arbre par npm (essaye le 2026-12-01). Les versions " +
+      "qui passent a ws ^8.23.0, engine.io 6.6.13 et socket.io-adapter 2.5.9, " +
+      "datent du 2026-11-23 : elles auront les deux semaines exigees le " +
+      "2026-12-07. Exception courte, a dessein : le 2026-12-07 la CI se " +
+      "rebloque, et il faut alors monter engine.io et socket.io-adapter.",
+  },
+  {
+    ghsa: 'GHSA-g3hv-75wg-m249',
+    paquet: 'minimatch',
+    reexamen: '2026-12-31',
+    motif:
+      "Deni de service et correspondances fausses sur des motifs glob construits " +
+      "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
+      "11.0.8 et plus, alors que glob, ignore-walk, test-exclude et @tufjs/models " +
+      "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
+      "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
+      "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
+      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
+      "2026-12-31 : monter alors les outils qui l embarquent.",
+  },
+  {
+    ghsa: 'GHSA-cf2h-pxjq-68xw',
+    paquet: 'minimatch',
+    reexamen: '2026-12-31',
+    motif:
+      "Deni de service et correspondances fausses sur des motifs glob construits " +
+      "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
+      "11.0.8 et plus, alors que glob, ignore-walk, test-exclude et @tufjs/models " +
+      "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
+      "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
+      "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
+      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
+      "2026-12-31 : monter alors les outils qui l embarquent.",
+  },
+  {
+    ghsa: 'GHSA-c859-jr93-m5j4',
+    paquet: 'minimatch',
+    reexamen: '2026-12-31',
+    motif:
+      "Deni de service et correspondances fausses sur des motifs glob construits " +
+      "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
+      "11.0.8 et plus, alors que glob, ignore-walk, test-exclude et @tufjs/models " +
+      "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
+      "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
+      "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
+      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
+      "2026-12-31 : monter alors les outils qui l embarquent.",
+  },
+  {
+    ghsa: 'GHSA-hqmv-qgp3-jx75',
+    paquet: 'minimatch',
+    reexamen: '2026-12-31',
+    motif:
+      "Deni de service et correspondances fausses sur des motifs glob construits " +
+      "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
+      "11.0.8 et plus, alors que glob, ignore-walk, test-exclude et @tufjs/models " +
+      "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
+      "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
+      "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
+      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
+      "2026-12-31 : monter alors les outils qui l embarquent.",
+  },
+  {
+    ghsa: 'GHSA-25mm-r35j-6hgm',
+    paquet: 'tar',
+    reexamen: '2026-12-12',
+    motif:
+      "Une extraction synchrone ne se termine jamais apres une entree en echec. " +
+      "Avis apparu dans la CI le 2026-12-01 ; corrige seulement par tar 8.0.x, une " +
+      "nouvelle majeure publiee le 2026-11-28 : trop recente pour la regle du " +
+      "projet. tar ne sert qu a l outillage (@capacitor/cli, node-gyp, pacote " +
+      "pour Angular CLI), sur des archives du registre npm, et n est pas dans " +
+      "l image de production. A reexaminer le 2026-12-12.",
+  },
+  {
     ghsa: 'GHSA-ghv9-86vm-4v8m',
     paquet: 'cross-spawn',
     reexamen: '2026-12-13',
