@@ -5,11 +5,13 @@ import { validateBody } from '../middlewares/validate.middleware';
 import * as course from '../services/course.service';
 import * as zone from '../services/livreur-zone.service';
 import * as remise from '../services/remise-livraison.service';
+import * as echec from '../services/echec-livraison.service';
 import {
   choisirOffreCourseSchema,
   confirmerReceptionCourseSchema,
   definirCommunesDesserviesSchema,
   definirEnServiceSchema,
+  echecLivraisonSchema,
   proposerOffreCourseSchema,
   receptionBonSchema,
   receptionParPharmacieSchema,
@@ -59,6 +61,24 @@ router.get(
 router.post('/reception', requireRole('PATIENT'), validateBody(receptionBonSchema), async (req: AuthRequest, res: Response) => {
   const data = await remise.confirmerReception(req.user!, req.body);
   res.json({ success: true, data });
+});
+
+// EF-10-08 : le livreur n'a pas pu remettre le colis.
+router.post('/:id/echec', requireRole('LIVREUR'), validateBody(echecLivraisonSchema), async (req: AuthRequest, res: Response) => {
+  const data = await echec.signalerEchec(req.user!, String(req.params['id']), req.body);
+  res.json({ success: true, data, message: 'Echec de livraison signale' });
+});
+
+// EF-10-08 : la pharmacie relance le meme livreur.
+router.post('/:id/nouvelle-tentative', requireRole('PHARMACIEN'), async (req: AuthRequest, res: Response) => {
+  const data = await echec.nouvelleTentative(req.user!, String(req.params['id']));
+  res.json({ success: true, data, message: 'Nouvelle tentative de livraison' });
+});
+
+// EF-10-08 : le colis est revenu ; la commande passe au retrait.
+router.post('/:id/retour', requireRole('PHARMACIEN'), async (req: AuthRequest, res: Response) => {
+  const data = await echec.retourALaPharmacie(req.user!, String(req.params['id']));
+  res.json({ success: true, data, message: 'Colis revenu a la pharmacie' });
 });
 
 // EF-10-06 : la pharmacie imprime le bon de remise, a donner au livreur avec le colis.

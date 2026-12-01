@@ -65,6 +65,9 @@ export function versCommandeView(
     statutCourse: c.courses?.[0]?.statut ?? null,
     bonDeRemiseEmis: !!c.courses?.[0]?.jetonRemiseHash,
     problemeReception: c.courses?.[0]?.problemeReception ?? null,
+    echecLivraison: c.courses?.[0]?.motifEchec
+      ? { motif: c.courses[0].motifEchec, detail: c.courses[0].detailEchec ?? null, tentatives: c.courses[0].tentatives }
+      : null,
     retraitObligatoire: servies.filter((l) => l.medicament?.estReglemente).map((l) => l.medicament.libelle),
     statut: c.statut,
     quartierRecherche: c.quartierRecherche,
@@ -183,7 +186,7 @@ function livreurPourLaPharmacie(
 /** Qui voit tout : la surveillance de la plateforme, pas le soin. */
 const ROLES_ADMIN = new Set(['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']);
 
-const STATUTS_COURSE_TERMINAUX: StatutCourse[] = [StatutCourse.LIVREE, StatutCourse.ANNULEE];
+const STATUTS_COURSE_TERMINAUX: StatutCourse[] = [StatutCourse.LIVREE, StatutCourse.ANNULEE, StatutCourse.RETOURNEE];
 
 const COMMANDE_INCLUDE = {
   ordonnance: {
@@ -206,6 +209,9 @@ const COMMANDE_INCLUDE = {
       statut: true,
       jetonRemiseHash: true,
       problemeReception: true,
+      motifEchec: true,
+      detailEchec: true,
+      tentatives: true,
       livreur: {
         select: { utilisateur: { select: { prenom: true, nom: true, telephone: true, photoUrl: true } } },
       },

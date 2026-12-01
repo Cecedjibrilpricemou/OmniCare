@@ -183,3 +183,11 @@
     &:active:not(:disabled) { transform: scale(0.98); }
   }
 }
+
+// EF-10-08 : signaler un echec de livraison.
+.bb-livreur__button--secondary { color: var(--bb-text-primary); background: transparent; border: 1px solid var(--bb-border); }
+.bb-livreur__voile { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 50%); }
+.bb-livreur__modale { width: min(100%, 460px); display: grid; gap: 10px; padding: 20px; color: var(--bb-text-primary); background: var(--bb-surface-card); border: 1px solid var(--bb-border-light); border-radius: var(--bb-radius-lg); h2 { margin: 0; font-size: 18px; } p { margin: 0; color: var(--bb-text-secondary); } }
+.bb-livreur__choix { display: flex; gap: 8px; align-items: center; min-height: 40px; font-weight: 600; input { width: 18px; height: 18px; accent-color: var(--bb-primary); } }
+.bb-livreur__champ { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; color: var(--bb-text-primary); background: var(--bb-surface-0); border: 1px solid var(--bb-border); border-radius: var(--bb-radius); }
+.bb-livreur__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }

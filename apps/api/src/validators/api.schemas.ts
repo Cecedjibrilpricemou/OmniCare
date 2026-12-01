@@ -831,6 +831,16 @@ export const receptionBonSchema = z.object({
   }
 });
 
+/** EF-10-08 : le livreur n'a pas pu remettre le colis. */
+export const echecLivraisonSchema = z.object({
+  motif: z.enum(['ABSENT', 'INJOIGNABLE', 'REFUS', 'ADRESSE_INTROUVABLE', 'AUTRE']),
+  detail: z.string().trim().max(500).optional(),
+}).strict().superRefine((d, ctx) => {
+  if (d.motif === 'AUTRE' && (d.detail ?? '').length < 5) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['detail'], message: 'Precisez ce qui s est passe' });
+  }
+});
+
 export const receptionParPharmacieSchema = z.object({
   motif: z.string().trim().min(10).max(500),
 }).strict();

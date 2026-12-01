@@ -242,6 +242,14 @@
           }
         }
 
+        <!-- EF-10-08 : la livraison n'a pas abouti ; la pharmacie va appeler. -->
+        @if (c.statutCourse === 'ECHEC_LIVRAISON') {
+          <p class="bb-cmd__note" role="status" data-role="echec-livraison">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            {{ 'PATIENT.COMMANDES.ECHEC_LIVRAISON' | translate: { motif: ('LIVREUR.ECHEC.MOTIF_' + (c.echecLivraison?.motif ?? 'AUTRE')) | translate } }}
+          </p>
+        }
+
         @if (c.statutCourse === 'EN_COURS' && c.idCourse) {
           <div class="bb-cmd__actions">
             <button class="bb-cmd__btn" type="button"

@@ -2,7 +2,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import QRCode from 'qrcode';
-import type { AdresseLivraisonView, CourseLivreurView } from '@baobaoheath/shared-types';
+import type { AdresseLivraisonView, CourseLivreurView, MotifEchecLivraison } from '@baobaoheath/shared-types';
 import { CourseService } from '../../../core/services/course.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -27,6 +27,43 @@ export class LivreurMesCoursesComponent implements OnInit {
 
   ngOnInit(): void {
     this.charger();
+  }
+
+  // ── L'echec d'une livraison (EF-10-08) ─────────────────────────────
+  readonly motifsEchec: MotifEchecLivraison[] = ['ABSENT', 'INJOIGNABLE', 'REFUS', 'ADRESSE_INTROUVABLE', 'AUTRE'];
+  readonly echecPour = signal<CourseLivreurView | null>(null);
+  readonly motifEchec = signal<MotifEchecLivraison>('ABSENT');
+  readonly detailEchec = signal('');
+  readonly envoiEchec = signal(false);
+
+  ouvrirEchec(course: CourseLivreurView): void {
+    this.motifEchec.set('ABSENT');
+    this.detailEchec.set('');
+    this.echecPour.set(course);
+  }
+
+  peutSignalerEchec(): boolean {
+    return !this.envoiEchec() && (this.motifEchec() !== 'AUTRE' || this.detailEchec().trim().length >= 5);
+  }
+
+  signalerEchec(): void {
+    const course = this.echecPour();
+    if (!course || !this.peutSignalerEchec()) return;
+    this.envoiEchec.set(true);
+    const detail = this.detailEchec().trim();
+    this.coursesService.signalerEchec(course.id, { motif: this.motifEchec(), ...(detail ? { detail } : {}) }).subscribe({
+      next: () => {
+        this.envoiEchec.set(false);
+        this.echecPour.set(null);
+        this.toastr.info(this.i18n.t('LIVREUR.ECHEC.ENVOYE'));
+        this.charger();
+      },
+      error: (error: unknown) => {
+        this.envoiEchec.set(false);
+        const response = error as { error?: { error?: string } };
+        this.toastr.error(response?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+      },
+    });
   }
 
   charger(): void {

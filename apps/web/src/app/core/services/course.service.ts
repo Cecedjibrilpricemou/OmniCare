@@ -10,7 +10,7 @@ import type {
   OffreCourseView,
   ProposerOffreCourseDto,
   RenoncerALaLivraisonDto,
-  RemettreAuMotardDto, BonDeRemiseView, ConfirmerReceptionDto, ReceptionView } from '@baobaoheath/shared-types';
+  RemettreAuMotardDto, EchecLivraisonDto, BonDeRemiseView, ConfirmerReceptionDto, ReceptionView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -78,6 +78,21 @@ export class CourseService {
   /** EF-10-06 : le client n'a pu ni scanner ni taper le code ; la pharmacie confirme, avec un motif. */
   confirmerReceptionParPharmacie(idCourse: string, motif: string): Observable<ApiResponse<ReceptionView>> {
     return this.api.post<ApiResponse<ReceptionView>>(`/courses/${idCourse}/reception-pharmacie`, { motif });
+  }
+
+  /** EF-10-08 : le livreur n'a pas pu remettre le colis. */
+  signalerEchec(idCourse: string, dto: EchecLivraisonDto): Observable<ApiResponse<unknown>> {
+    return this.api.post<ApiResponse<unknown>>(`/courses/${idCourse}/echec`, dto);
+  }
+
+  /** EF-10-08 : la pharmacie relance le meme livreur. */
+  nouvelleTentative(idCourse: string): Observable<ApiResponse<unknown>> {
+    return this.api.post<ApiResponse<unknown>>(`/courses/${idCourse}/nouvelle-tentative`, {});
+  }
+
+  /** EF-10-08 : le colis est revenu a la pharmacie. */
+  retourColis(idCourse: string): Observable<ApiResponse<unknown>> {
+    return this.api.post<ApiResponse<unknown>>(`/courses/${idCourse}/retour`, {});
   }
 
   remettreAuMotard(idCourse: string, dto: RemettreAuMotardDto): Observable<ApiResponse<CourseView>> {

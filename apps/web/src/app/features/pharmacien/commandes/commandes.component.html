@@ -306,6 +306,19 @@
                       {{ 'PHARMACIEN.COMMANDES.PROBLEME_RECEPTION' | translate: { detail: c.problemeReception } }}
                     </p>
                   }
+                  <!-- EF-10-08 : le livreur n'a pas pu livrer ; la pharmacie decide. -->
+                  @if (c.idCourse && c.statutCourse === 'ECHEC_LIVRAISON') {
+                    <p class="bb-cmd__note bb-cmd__note--erreur" role="alert" data-role="echec-livraison">
+                      {{ 'PHARMACIEN.COMMANDES.ECHEC_LIVRAISON' | translate: { motif: ('LIVREUR.ECHEC.MOTIF_' + (c.echecLivraison?.motif ?? 'AUTRE')) | translate } }}
+                      @if (c.echecLivraison?.detail) { — {{ c.echecLivraison?.detail }} }
+                    </p>
+                    <button class="bb-cmd__btn" type="button" data-action="nouvelle-tentative" (click)="nouvelleTentative(c)" [disabled]="enCours() === c.id">
+                      <i class="pi pi-replay" aria-hidden="true"></i> {{ 'PHARMACIEN.COMMANDES.NOUVELLE_TENTATIVE' | translate }}
+                    </button>
+                    <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="retour-colis" (click)="retourColis(c)" [disabled]="enCours() === c.id">
+                      <i class="pi pi-undo" aria-hidden="true"></i> {{ 'PHARMACIEN.COMMANDES.RETOUR_COLIS' | translate }}
+                    </button>
+                  }
                   @if (c.idCourse && c.statutCourse === 'EN_COURS') {
                     <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="bon-de-remise"
                             (click)="imprimerBon(c)" [disabled]="enCours() === c.id">

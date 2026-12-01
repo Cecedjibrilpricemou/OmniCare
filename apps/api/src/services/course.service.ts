@@ -29,7 +29,11 @@ export type CourseTransactionClient = Parameters<Parameters<typeof prisma.$trans
 const TRANSITIONS: Readonly<Record<StatutCourse, readonly StatutCourse[]>> = {
   APPEL_OFFRES: [StatutCourse.ATTRIBUEE, StatutCourse.SANS_MOTARD, StatutCourse.ANNULEE],
   ATTRIBUEE: [StatutCourse.EN_COURS, StatutCourse.APPEL_OFFRES, StatutCourse.ANNULEE],
-  EN_COURS: [StatutCourse.LIVREE],
+  // EF-10-08 : le livreur n'a pas pu remettre ; la pharmacie relance (retour
+  // EN_COURS) ou fait revenir le colis (RETOURNEE).
+  EN_COURS: [StatutCourse.LIVREE, StatutCourse.ECHEC_LIVRAISON],
+  ECHEC_LIVRAISON: [StatutCourse.EN_COURS, StatutCourse.RETOURNEE],
+  RETOURNEE: [],
   SANS_MOTARD: [StatutCourse.APPEL_OFFRES, StatutCourse.ANNULEE],
   LIVREE: [],
   ANNULEE: [],
@@ -42,6 +46,8 @@ const LIBELLES: Readonly<Record<StatutCourse, string>> = {
   LIVREE: 'livree',
   SANS_MOTARD: 'sans motard',
   ANNULEE: 'annulee',
+  ECHEC_LIVRAISON: 'en echec de livraison',
+  RETOURNEE: 'revenue a la pharmacie',
 };
 
 export function transitionCoursePermise(de: StatutCourse, vers: StatutCourse): boolean {
@@ -648,7 +654,7 @@ export async function ouvrirCourse(
   }
 
   const existante = await tx.course.findFirst({
-    where: { idCommande, statut: { notIn: [StatutCourse.LIVREE, StatutCourse.ANNULEE] } },
+    where: { idCommande, statut: { notIn: [StatutCourse.LIVREE, StatutCourse.ANNULEE, StatutCourse.RETOURNEE] } },
     select: { id: true, statut: true },
   });
   if (existante) return existante;

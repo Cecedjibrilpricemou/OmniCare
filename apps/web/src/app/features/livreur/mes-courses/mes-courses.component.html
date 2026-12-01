@@ -84,9 +84,38 @@
               <p class="bb-livreur__meta">{{ 'LIVREUR.COURSES.PHARMACIE' | translate }} : <strong>{{ course.pharmacie.nom }}</strong></p>
             }
             <p class="bb-livreur__meta">{{ 'LIVREUR.COURSES.DESTINATION' | translate }} : <strong>{{ course.quartier }}</strong></p>
+            <!-- EF-10-08 : le client absent, injoignable, qui refuse... -->
+            @if (course.statut === 'EN_COURS') {
+              <button class="bb-livreur__button bb-livreur__button--secondary" type="button" data-action="echec" (click)="ouvrirEchec(course)">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ 'LIVREUR.ECHEC.BOUTON' | translate }}
+              </button>
+            }
+            @if (course.statut === 'ECHEC_LIVRAISON') {
+              <p class="bb-livreur__meta" data-role="attente-pharmacie">{{ 'LIVREUR.ECHEC.ATTENTE' | translate }}</p>
+            }
           </article>
         }
       </div>
     }
+  }
+  @if (echecPour(); as course) {
+    <div class="bb-livreur__voile" role="dialog" aria-modal="true" aria-labelledby="echec-titre">
+      <section class="bb-livreur__modale">
+        <h2 id="echec-titre">{{ 'LIVREUR.ECHEC.TITRE' | translate }} · {{ course.numero }}</h2>
+        <p>{{ 'LIVREUR.ECHEC.AIDE' | translate }}</p>
+        @for (m of motifsEchec; track m) {
+          <label class="bb-livreur__choix">
+            <input type="radio" name="motif-echec" [checked]="motifEchec() === m" (change)="motifEchec.set(m)" [attr.data-motif]="m" />
+            {{ 'LIVREUR.ECHEC.MOTIF_' + m | translate }}
+          </label>
+        }
+        <textarea class="bb-livreur__champ" rows="3" maxlength="500" [value]="detailEchec()"
+                  (input)="detailEchec.set($any($event.target).value)" [placeholder]="'LIVREUR.ECHEC.DETAIL' | translate"></textarea>
+        <div class="bb-livreur__actions">
+          <button class="bb-livreur__button bb-livreur__button--secondary" type="button" (click)="echecPour.set(null)" [disabled]="envoiEchec()">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button class="bb-livreur__button" type="button" data-action="confirmer-echec" (click)="signalerEchec()" [disabled]="!peutSignalerEchec()">{{ 'LIVREUR.ECHEC.CONFIRMER' | translate }}</button>
+        </div>
+      </section>
+    </div>
   }
 </section>

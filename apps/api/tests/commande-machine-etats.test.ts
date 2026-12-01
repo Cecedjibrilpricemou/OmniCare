@@ -80,6 +80,8 @@ const PERMIS: ReadonlyArray<readonly [string, string]> = [
   ['PRETE_POUR_LIVRAISON', 'RETIREE'],
   ['PRETE_POUR_LIVRAISON', 'ANNULEE'],
   ['RETIREE', 'CLOTUREE'],
+  // EF-10-08 : un colis revenu de livraison repasse au retrait.
+  ['RETIREE', 'PRETE_POUR_RETRAIT'],
   ['SANS_PHARMACIE', 'RECHERCHE_PHARMACIE'],
   ['SANS_PHARMACIE', 'ANNULEE'],
 ];
@@ -98,7 +100,7 @@ beforeEach(() => {
 });
 
 describe('la table des transitions', () => {
-  it('autorise les 21 passages prevus, et eux seuls', () => {
+  it('autorise les 22 passages prevus, et eux seuls', () => {
     const attendus = new Set(PERMIS.map(([de, vers]) => `${de}->${vers}`));
     const inattendus: string[] = [];
     const manquants: string[] = [];
