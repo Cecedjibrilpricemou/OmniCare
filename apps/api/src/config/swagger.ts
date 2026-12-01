@@ -794,6 +794,9 @@ export const swaggerDocument = {
     '/api/v1/pharmacien/stocks': {
       get: { tags: ['Pharmacien'], summary: 'Le stock de l’officine', description: 'Chaque ligne : quantité, seuil, marge, péremption la plus proche, ventes sur 30 et 90 jours, rayon, emplacement, froid et code-barres.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Lignes de stock' } } },
     },
+    '/api/v1/pharmacien/stocks/import/rapprocher': {
+      post: { tags: ['Pharmacien'], summary: 'Import Excel du stock : retrouver les produits du fichier', description: 'Titulaire seulement. Pour chaque ligne du tableur (code-barres, AMM ou nom), le produit du catalogue national : par code-barres dans cette officine, puis AMM, puis nom exact. Un nom porte par deux produits ne designe personne. Ici, rien ne s enregistre : les lignes reconnues entrent ensuite en stock par POST /pharmacien/approvisionnements.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['lignes'], properties: { lignes: { type: 'array', maxItems: 1000, items: { type: 'object', properties: { codeBarres: { type: 'string' }, amm: { type: 'string' }, libelle: { type: 'string' } } } } } } } } }, responses: { 200: { description: 'Une entree par ligne : idMedicament, libelle et par (CODE_BARRES, AMM, NOM), ou null' }, 403: { description: 'Reserve au titulaire' } } },
+    },
     '/api/v1/pharmacien/stocks/mouvements': {
       get: { tags: ['Pharmacien'], summary: 'Historique des entrées et sorties', description: 'Titulaire seul. Registre immuable : chaque mouvement est signé par son auteur.', security: [{ bearerAuth: [] }], parameters: [{ name: 'limite', in: 'query', schema: { type: 'integer', default: 100, maximum: 200 } }], responses: { 200: { description: 'Mouvements, le plus récent en tête' } } },
     },
