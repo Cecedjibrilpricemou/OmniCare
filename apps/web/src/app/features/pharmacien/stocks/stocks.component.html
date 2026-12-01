@@ -9,6 +9,10 @@
     </div>
     @if (estTitulaire()) {
       <div class="bb-page-head__actions">
+        <button class="bb-ph-stocks__add-btn" type="button" data-action="import-excel" (click)="importOuvert.set(true)">
+          <i class="pi pi-file-excel" aria-hidden="true"></i>
+          {{ 'PHARMACIEN.IMPORT_STOCK.BOUTON' | translate }}
+        </button>
         <button class="bb-ph-stocks__add-btn" type="button" (click)="ouvrirRayons()">
           <i class="pi pi-th-large" aria-hidden="true"></i>
           {{ 'PHARMACIEN.RAYONS.BOUTON' | translate }}
@@ -540,3 +544,10 @@
   }
 
 </div>
+
+@if (messageImport()) {
+  <p class="bb-ph-stocks__import-ok" role="status"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ messageImport() }}</p>
+}
+@if (estTitulaire() && importOuvert()) {
+  <app-import-stock (ferme)="importOuvert.set(false)" (importe)="importTermine($event)" />
+}

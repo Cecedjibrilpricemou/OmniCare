@@ -197,6 +197,11 @@ export class PharmacienService {
     return this.api.getBlob(`/pharmacien/approvisionnements/${encodeURIComponent(id)}/facture`);
   }
 
+  /** Import du stock par Excel : retrouver les produits du fichier dans le catalogue. */
+  rapprocherProduitsImport(lignes: { codeBarres?: string; amm?: string; libelle?: string }[]): Observable<ApiResponse<{ idMedicament: string | null; libelle: string | null; par: string | null }[]>> {
+    return this.api.post<ApiResponse<{ idMedicament: string | null; libelle: string | null; par: string | null }[]>>('/pharmacien/stocks/import/rapprocher', { lignes });
+  }
+
   enregistrerApprovisionnement(dto: CreerApprovisionnementDto): Observable<ApiResponse<ApprovisionnementView>> {
     return this.api.post<ApiResponse<ApprovisionnementView>>('/pharmacien/approvisionnements', dto);
   }

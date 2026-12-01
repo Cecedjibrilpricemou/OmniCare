@@ -1,4 +1,5 @@
 import * as appro from '../services/approvisionnement.service';
+import * as importStock from '../services/import-stock.service';
 import * as lecture from '../services/lecture-facture.service';
 import { recevoirFacture } from '../middlewares/upload.middleware';
 import { ValidationError } from '../utils/app-error';
@@ -19,7 +20,7 @@ import type {
   SessionCaisseView,
   RapportCaisseView,
 } from '@baobaoheath/shared-types';
-import { creerApprovisionnementSchema, definirHorairesSchema, definirPositionSchema } from '../validators/api.schemas';
+import { creerApprovisionnementSchema, definirHorairesSchema, definirPositionSchema, rapprocherProduitsSchema } from '../validators/api.schemas';
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireOfficineRole, requireRole } from '../middlewares/rbac.middleware';
@@ -126,6 +127,12 @@ router.get('/approvisionnements/:id/facture', requireTitulaire, async (req: Auth
 router.post('/approvisionnements', requireTitulaire, validateBody(creerApprovisionnementSchema), async (req: AuthRequest, res: Response) => {
   const data: ApprovisionnementView = await appro.enregistrerApprovisionnement(req.user!, req.body);
   res.status(201).json({ success: true, data, message: 'Entree en stock enregistree' });
+});
+
+// Import du stock par Excel (2026-12-01) : retrouver les produits du fichier dans le catalogue.
+router.post('/stocks/import/rapprocher', requireTitulaire, validateBody(rapprocherProduitsSchema), async (req: AuthRequest, res: Response) => {
+  const data = await importStock.rapprocherProduits(req.user!, req.body.lignes);
+  res.json({ success: true, data });
 });
 
 router.get('/approvisionnements', requireTitulaire, async (req: AuthRequest, res: Response) => {

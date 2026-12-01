@@ -610,3 +610,6 @@
   color: var(--bb-text-secondary);
 }
 .bb-ph-stocks__movement-type i { font-size: 11px; margin-right: 4px; }
+
+// Import Excel du stock : le bilan, une fois les lignes entrees.
+.bb-ph-stocks__import-ok { position: fixed; right: 16px; bottom: 16px; z-index: 1200; margin: 0; padding: 10px 14px; display: flex; gap: 8px; align-items: center; color: var(--bb-text-primary); background: var(--bb-success-bg); border: 1px solid var(--bb-success-border); border-radius: var(--bb-radius); }

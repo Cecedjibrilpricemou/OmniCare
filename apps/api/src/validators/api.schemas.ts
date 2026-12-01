@@ -235,6 +235,15 @@ export const creerVenteSchema = z.object({
   }
 });
 
+/** Import du stock par Excel : ce qui designe chaque produit du fichier. */
+export const rapprocherProduitsSchema = z.object({
+  lignes: z.array(z.object({
+    codeBarres: z.string().trim().max(64).optional(),
+    amm: z.string().trim().max(64).optional(),
+    libelle: z.string().trim().max(300).optional(),
+  }).strict()).min(1).max(1000),
+}).strict();
+
 export const ouvrirSessionCaisseSchema = z.object({
   montantOuvertureGnf: nonNegativeInt.max(2_000_000_000),
 }).strict();
