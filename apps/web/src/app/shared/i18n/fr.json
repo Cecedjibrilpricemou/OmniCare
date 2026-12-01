@@ -913,6 +913,7 @@
     },
     "NAV_PAIEMENTS": "Mes paiements",
     "COMMANDES": {
+      "ECHEC_LIVRAISON": "Le livreur n’a pas pu vous livrer ({{motif}}). La pharmacie va vous contacter.",
       "RETRAIT_OBLIGATOIRE": "Cette commande contient un produit délivré uniquement sur ordonnance ({{produits}}) : venez la chercher à la pharmacie avec votre ordonnance.",
       "NUMERO_AIDE": "La demande de paiement arrivera sur ce téléphone : confirmez-la avec votre code secret.",
       "PAIEMENT_TELEPHONE": "Une demande de paiement a été envoyée au {{numero}}. Confirmez-la avec votre code secret, dans le menu Orange Money ou MTN de votre téléphone.",
@@ -2283,6 +2284,11 @@
       "PERIODE_ARIA": "Période du rapport"
     },
     "COMMANDES": {
+      "ECHEC_LIVRAISON": "Livraison non aboutie : {{motif}}. Appelez le client, puis choisissez.",
+      "NOUVELLE_TENTATIVE": "Nouvelle tentative",
+      "RETOUR_COLIS": "Le colis est revenu",
+      "TENTATIVE_OK": "Le livreur est prévenu : nouvelle tentative.",
+      "RETOUR_OK": "Colis revenu : la commande attend le client au comptoir.",
       "BON_IMPRIMER": "Imprimer le bon de remise",
       "BON_REIMPRIMER": "Réimprimer le bon",
       "BON_FENETRE_BLOQUEE": "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres surgissantes pour ce site.",
@@ -2384,6 +2390,22 @@
     "NAV_COMMANDES": "Commandes"
   },
   "LIVREUR": {
+    "ECHEC": {
+      "BOUTON": "Je n’ai pas pu livrer",
+      "TITRE": "Livraison non aboutie",
+      "AIDE": "Gardez le colis : la pharmacie va décider d’une nouvelle tentative ou de son retour.",
+      "MOTIF_ABSENT": "Client absent",
+      "MOTIF_INJOIGNABLE": "Client injoignable",
+      "MOTIF_REFUS": "Le client refuse le colis",
+      "MOTIF_ADRESSE_INTROUVABLE": "Adresse introuvable",
+      "MOTIF_AUTRE": "Autre raison (à préciser)",
+      "DETAIL": "Précisez si besoin (obligatoire pour « autre »)",
+      "CONFIRMER": "Signaler",
+      "ENVOYE": "Signalé. La pharmacie est prévenue.",
+      "ATTENTE": "En attente de la décision de la pharmacie : gardez le colis."
+    },
+    "STATUT_ECHEC_LIVRAISON": "Livraison non aboutie",
+    "STATUT_RETOURNEE": "Colis rendu à la pharmacie",
     "ROLE": "Livreur",
     "NAV_COURSES": "Courses ouvertes",
     "NAV_MES_COURSES": "Mes courses",

@@ -145,6 +145,8 @@ export type TypeNotification =
   | 'COURSE_SANS_MOTARD'
   | 'COMMANDE_RECUE'
   | 'RECEPTION_PROBLEME'
+  | 'LIVRAISON_ECHEC'
+  | 'LIVRAISON_SUITE'
   | 'IDENTITE_DEMANDE_TRAITEE'
   | 'ACCES_DOSSIER_DEMANDE'
   | 'ACCES_DOSSIER_ACCORDE'
@@ -292,6 +294,8 @@ export interface CommandeView {
   bonDeRemiseEmis?: boolean;
   /** Le probleme signale par le patient a la reception, s'il y en a un. */
   problemeReception?: string | null;
+  /** EF-10-08 : la livraison n'a pas abouti ; la pharmacie decide de la suite. */
+  echecLivraison?: { motif: MotifEchecLivraison; detail: string | null; tentatives: number } | null;
   /**
    * Les produits delivres uniquement sur ordonnance (reglementes) : la
    * commande ne se livre pas, le patient vient la chercher a la pharmacie.
@@ -443,7 +447,18 @@ export type StatutCourse =
   | 'EN_COURS'
   | 'LIVREE'
   | 'SANS_MOTARD'
-  | 'ANNULEE';
+  | 'ANNULEE'
+  | 'ECHEC_LIVRAISON'
+  | 'RETOURNEE';
+
+/** Pourquoi une livraison a echoue (EF-10-08). */
+export type MotifEchecLivraison = 'ABSENT' | 'INJOIGNABLE' | 'REFUS' | 'ADRESSE_INTROUVABLE' | 'AUTRE';
+
+/** POST /courses/:id/echec, par le livreur. « AUTRE » se precise. */
+export interface EchecLivraisonDto {
+  motif: MotifEchecLivraison;
+  detail?: string;
+}
 
 /** Vue explicite de la course remise au patient et aux professionnels autorises. */
 export interface CourseView {

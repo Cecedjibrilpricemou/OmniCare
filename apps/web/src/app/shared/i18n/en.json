@@ -913,6 +913,7 @@
     },
     "NAV_PAIEMENTS": "My payments",
     "COMMANDES": {
+      "ECHEC_LIVRAISON": "The rider could not deliver to you ({{motif}}). The pharmacy will contact you.",
       "RETRAIT_OBLIGATOIRE": "This order contains a prescription-only product ({{produits}}): collect it at the pharmacy with your prescription.",
       "NUMERO_AIDE": "The payment request will reach this phone: confirm it with your PIN.",
       "PAIEMENT_TELEPHONE": "A payment request was sent to {{numero}}. Confirm it with your PIN, in the Orange Money or MTN menu of your phone.",
@@ -3264,6 +3265,11 @@
       "PERIODE_ARIA": "Report period"
     },
     "COMMANDES": {
+      "ECHEC_LIVRAISON": "Delivery failed: {{motif}}. Call the customer, then choose.",
+      "NOUVELLE_TENTATIVE": "New attempt",
+      "RETOUR_COLIS": "The parcel is back",
+      "TENTATIVE_OK": "The rider has been notified: new attempt.",
+      "RETOUR_OK": "Parcel back: the order awaits the customer at the counter.",
       "BON_IMPRIMER": "Print the delivery slip",
       "BON_REIMPRIMER": "Reprint the slip",
       "BON_FENETRE_BLOQUEE": "The browser blocked the print window: allow pop-ups for this site.",
@@ -3365,6 +3371,22 @@
     "NAV_COMMANDES": "Orders"
   },
   "LIVREUR": {
+    "ECHEC": {
+      "BOUTON": "I could not deliver",
+      "TITRE": "Delivery failed",
+      "AIDE": "Keep the parcel: the pharmacy will decide on a new attempt or its return.",
+      "MOTIF_ABSENT": "Customer absent",
+      "MOTIF_INJOIGNABLE": "Customer unreachable",
+      "MOTIF_REFUS": "Customer refuses the parcel",
+      "MOTIF_ADRESSE_INTROUVABLE": "Address not found",
+      "MOTIF_AUTRE": "Other reason (to specify)",
+      "DETAIL": "Specify if needed (required for \"other\")",
+      "CONFIRMER": "Report",
+      "ENVOYE": "Reported. The pharmacy has been notified.",
+      "ATTENTE": "Waiting for the pharmacy’s decision: keep the parcel."
+    },
+    "STATUT_ECHEC_LIVRAISON": "Delivery failed",
+    "STATUT_RETOURNEE": "Parcel back at the pharmacy",
     "ROLE": "Delivery courier",
     "NAV_COURSES": "Open deliveries",
     "NAV_MES_COURSES": "My deliveries",

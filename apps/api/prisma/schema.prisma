@@ -316,6 +316,8 @@ enum TypeNotification {
   COURSE_SANS_MOTARD // R1 : delai final atteint, le patient choisit relancer ou retrait
   COMMANDE_RECUE // EF-10-06 : le patient a recu sa livraison (bon de remise)
   RECEPTION_PROBLEME // EF-10-06 : le patient signale un probleme a la reception
+  LIVRAISON_ECHEC // EF-10-08 : le livreur n'a pas pu remettre le colis
+  LIVRAISON_SUITE // EF-10-08 : nouvelle tentative, ou colis revenu a la pharmacie
   IDENTITE_DEMANDE_TRAITEE // R15 : l'accueil a accepte ou refuse la correction demandee
   ACCES_DOSSIER_DEMANDE // un medecin demande au patient l'acces a son historique
   ACCES_DOSSIER_ACCORDE // le patient a accorde l'acces : le medecin le sait
@@ -3039,6 +3041,20 @@ enum StatutCourse {
   LIVREE
   SANS_MOTARD
   ANNULEE
+  /// Le livreur n'a pas pu remettre le colis (EF-10-08) : il l'a encore. La
+  /// pharmacie decide : nouvelle tentative, ou retour a la pharmacie.
+  ECHEC_LIVRAISON
+  /// Le colis est revenu a la pharmacie : le patient vient le chercher.
+  RETOURNEE
+}
+
+/// Pourquoi une livraison a echoue (EF-10-08).
+enum MotifEchecLivraison {
+  ABSENT
+  INJOIGNABLE
+  REFUS
+  ADRESSE_INTROUVABLE
+  AUTRE
 }
 
 /// Mode de remise, choisi par le patient (decision du 2026-09-26). La
@@ -3180,6 +3196,14 @@ model Course {
   /// abime) : la commande n'est pas close, la pharmacie est prevenue.
   problemeReception     String?
   problemeSignaleLe     DateTime?
+
+  /// L'echec d'une livraison (EF-10-08, 2026-12-01), signale par le livreur.
+  echecLe        DateTime?
+  motifEchec     MotifEchecLivraison?
+  detailEchec    String?
+  /// Le nombre de departs vers le patient : 1, puis +1 a chaque nouvelle tentative.
+  tentatives     Int       @default(1)
+  retourneeLe    DateTime?
 
   idCommande String
   commande   Commande @relation(fields: [idCommande], references: [id], onDelete: Restrict)

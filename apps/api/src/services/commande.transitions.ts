@@ -19,7 +19,8 @@ const TRANSITIONS: Readonly<Record<StatutCommande, readonly StatutCommande[]>> =
   EN_PREPARATION: ['PRETE_POUR_RETRAIT', 'PRETE_POUR_LIVRAISON', 'ANNULEE'],
   PRETE_POUR_RETRAIT: ['CLOTUREE', 'ANNULEE'],
   PRETE_POUR_LIVRAISON: ['PRETE_POUR_RETRAIT', 'RETIREE', 'ANNULEE'],
-  RETIREE: ['CLOTUREE'],
+  // EF-10-08 : un colis revenu de livraison repasse au retrait.
+  RETIREE: ['CLOTUREE', 'PRETE_POUR_RETRAIT'],
   CLOTUREE: [],
   SANS_PHARMACIE: ['RECHERCHE_PHARMACIE', 'ANNULEE'],
   ANNULEE: [],

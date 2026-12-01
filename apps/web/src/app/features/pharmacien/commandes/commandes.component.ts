@@ -254,6 +254,31 @@ export class PharmacienCommandesComponent implements OnInit {
     });
   }
 
+  // ── L'echec d'une livraison (EF-10-08) : la pharmacie decide ─────────
+  nouvelleTentative(c: CommandeView): void {
+    if (!c.idCourse || this.enCours()) return;
+    this.enCours.set(c.id);
+    this.coursesService.nouvelleTentative(c.idCourse).subscribe({
+      next: () => { this.enCours.set(null); this.toastr.success(this.i18n.t('PHARMACIEN.COMMANDES.TENTATIVE_OK')); this.charger(); },
+      error: (error: unknown) => this.erreurSuite(error),
+    });
+  }
+
+  retourColis(c: CommandeView): void {
+    if (!c.idCourse || this.enCours()) return;
+    this.enCours.set(c.id);
+    this.coursesService.retourColis(c.idCourse).subscribe({
+      next: () => { this.enCours.set(null); this.toastr.success(this.i18n.t('PHARMACIEN.COMMANDES.RETOUR_OK')); this.charger(); },
+      error: (error: unknown) => this.erreurSuite(error),
+    });
+  }
+
+  private erreurSuite(error: unknown): void {
+    this.enCours.set(null);
+    const e = error as { error?: { error?: string; message?: string } };
+    this.toastr.error(e?.error?.error ?? e?.error?.message ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+  }
+
   ouvrirScanner(c: CommandeView): void {
     this.erreurRemise.set(null);
     this.scannerPour.set(c);
