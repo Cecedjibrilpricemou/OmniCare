@@ -305,6 +305,8 @@ export interface CommandeView {
   /** Le quartier ou l'appel a ete lance. */
   quartierRecherche?: string | null;
   modeRemise?: ModeRemise | null;
+  /** EF-10-09 : l'heure de livraison choisie par le patient, ou nul. */
+  livraisonSouhaiteeA?: HorodatageApi | null;
   creeLe: HorodatageApi;
 
   numeroOrdonnance: string;
@@ -503,6 +505,8 @@ export interface CourseLivreurView {
    * en cours) : une fois livree, le motard n'a plus a savoir ou habite le patient.
    */
   adresseLivraison?: AdresseLivraisonView;
+  /** EF-10-09 : l'heure a laquelle le patient attend le colis, ou nul. */
+  livraisonSouhaiteeA?: HorodatageApi | null;
 }
 
 // ── M1 : referentiel geographique generique ──────────────────────────
@@ -5848,4 +5852,22 @@ export interface ReceptionView {
   numeroCommande: string;
   dejaConfirmee?: boolean;
   problemeSignale?: boolean;
+}
+
+/**
+ * EF-10-09 : les regles de l'heure de livraison, les memes a l'ecran et au
+ * serveur. Les heures sont celles de Conakry, qui vit en UTC toute l'annee.
+ */
+export const CRENEAU_LIVRAISON = {
+  pasMinutes: 15,
+  debut: '07:00',
+  fin: '21:00',
+  delaiMinimumMinutes: 60,
+  joursMaximum: 7,
+} as const;
+
+/** POST /commandes/:id/mode-remise. L'heure est exigee pour une livraison. */
+export interface ChoisirModeRemiseDto {
+  mode: ModeRemise;
+  livraisonSouhaiteeA?: string;
 }

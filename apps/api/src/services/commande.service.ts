@@ -37,6 +37,7 @@ import { voisinsDe } from './geographie.service';
 export { assertTransition, transitionPermise } from './commande.transitions';
 import { notifierLivreursCourse, ouvrirCourse } from './course.service';
 import { disponibilitesDansMonStock } from './disponibilite-stock.service';
+import { verifierHeureLivraison } from './creneau-livraison';
 
 /**
  * Ce qu'une commande montre, et ou s'arrete le partage.
@@ -72,6 +73,7 @@ export function versCommandeView(
     statut: c.statut,
     quartierRecherche: c.quartierRecherche,
     modeRemise: c.modeRemise,
+    livraisonSouhaiteeA: c.livraisonSouhaiteeA?.toISOString() ?? null,
     creeLe: c.creeLe.toISOString(),
     numeroOrdonnance: c.ordonnance.numero,
     patient: {
@@ -664,8 +666,11 @@ async function produitsSousOrdonnance(idCommande: string): Promise<string[]> {
     .map((l) => l.medicament.libelle))];
 }
 
-/** Le patient choisit comment il récupère ses produits. */
-export async function choisirModeRemise(user: JwtPayload, idCommande: string, mode: ModeRemise) {
+/**
+ * Le patient choisit comment il récupère ses produits. Pour une livraison,
+ * il choisit aussi l'heure precise (EF-10-09).
+ */
+export async function choisirModeRemise(user: JwtPayload, idCommande: string, mode: ModeRemise, livraisonSouhaiteeA?: string) {
   const commande = await prisma.commande.findUnique({
     where: { id: idCommande },
     include: { ordonnance: { select: { consultation: { select: { patient: { select: { idUtilisateur: true } } } } } } },
@@ -691,7 +696,66 @@ export async function choisirModeRemise(user: JwtPayload, idCommande: string, mo
     }
   }
 
-  await prisma.commande.update({ where: { id: idCommande }, data: { modeRemise: mode } });
+  const heure = mode === ModeRemise.LIVRAISON ? verifierHeureLivraison(livraisonSouhaiteeA) : null;
+  await prisma.commande.update({ where: { id: idCommande }, data: { modeRemise: mode, livraisonSouhaiteeA: heure } });
+  return getCommande(idCommande);
+}
+
+/** Tant que le colis n'est pas parti, l'heure de livraison peut changer. */
+const STATUTS_HEURE_MODIFIABLE: StatutCommande[] = [
+  StatutCommande.PRISE_EN_CHARGE, StatutCommande.A_PAYER, StatutCommande.PAYEE,
+  StatutCommande.EN_PREPARATION, StatutCommande.PRETE_POUR_LIVRAISON,
+];
+
+/**
+ * EF-10-09 : le patient change l'heure de sa livraison, tant que le colis
+ * n'est pas remis au livreur. La pharmacie et le livreur deja choisi sont
+ * prevenus.
+ */
+export async function changerHeureLivraison(user: JwtPayload, idCommande: string, livraisonSouhaiteeA: string): Promise<CommandeView> {
+  const commande = await prisma.commande.findUnique({
+    where: { id: idCommande },
+    select: {
+      statut: true, modeRemise: true, numero: true,
+      ordonnance: { select: { consultation: { select: { patient: { select: { idUtilisateur: true } } } } } },
+      courses: {
+        where: { statut: StatutCourse.ATTRIBUEE },
+        select: { id: true, livreur: { select: { idUtilisateur: true } } },
+        take: 1,
+      },
+    },
+  });
+  if (!commande) throw new NotFoundError('Commande non trouvee');
+  if (commande.ordonnance.consultation.patient.idUtilisateur !== user.userId) {
+    throw new ForbiddenError('Cette commande ne vous appartient pas');
+  }
+  if (commande.modeRemise !== ModeRemise.LIVRAISON) {
+    throw new ValidationError('Cette commande n est pas en livraison.');
+  }
+  if (!STATUTS_HEURE_MODIFIABLE.includes(commande.statut)) {
+    throw new ValidationError('Le colis est deja parti : l heure ne peut plus changer.');
+  }
+  const heure = verifierHeureLivraison(livraisonSouhaiteeA);
+  const maj = await prisma.commande.updateMany({
+    where: { id: idCommande, statut: commande.statut },
+    data: { livraisonSouhaiteeA: heure },
+  });
+  if (maj.count !== 1) throw new ConflictError('La commande a change pendant votre choix');
+
+  const lisible = heure.toISOString().slice(11, 16).replace(':', ' h ');
+  const jour = heure.toISOString().slice(0, 10).split('-').reverse().join('/');
+  const destinataires = await avecLaPharmacie(idCommande, []);
+  const livreur = commande.courses[0]?.livreur?.idUtilisateur;
+  for (const idUtilisateur of [...destinataires, ...(livreur ? [livreur] : [])]) {
+    await notifierSansBloquer({
+      idUtilisateur,
+      type: 'LIVRAISON_SUITE',
+      titre: 'Nouvelle heure de livraison',
+      contenu: `Commande ${commande.numero} : le patient sera disponible le ${jour} a ${lisible}.`,
+      lienAction: idUtilisateur === livreur ? '/livreur/courses' : '/pharmacien/commandes',
+      metadonnees: { idCommande, livraisonSouhaiteeA: heure.toISOString() },
+    });
+  }
   return getCommande(idCommande);
 }
 

@@ -3073,6 +3073,11 @@ model Commande {
   /// Reste nul tant que le patient n'a pas choisi.
   modeRemise ModeRemise?
 
+  /// EF-10-09 : l'heure precise a laquelle le patient veut etre livre (8 h 45,
+  /// 10 h 00...), par quart d'heure. Nulle pour un retrait, et pour les
+  /// livraisons choisies avant que l'heure existe.
+  livraisonSouhaiteeA DateTime?
+
   /// Quartier vise par l'appel, fige a la creation : le patient peut
   /// demenager, la commande doit rester lisible telle qu'elle a ete passee.
   quartierRecherche   String?

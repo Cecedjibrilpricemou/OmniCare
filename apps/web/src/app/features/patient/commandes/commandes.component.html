@@ -276,6 +276,21 @@
             <i class="pi pi-check-circle" aria-hidden="true"></i>
             {{ 'PATIENT.COMMANDES.MODE_CHOISI' | translate: { mode: libelleMode(c.modeRemise) } }}
           </p>
+          <!-- EF-10-09 : l'heure choisie, modifiable tant que le colis n'est pas parti. -->
+          @if (c.modeRemise === 'LIVRAISON' && c.livraisonSouhaiteeA) {
+            <p class="bb-cmd__note" data-role="heure-prevue">
+              <i class="pi pi-clock" aria-hidden="true"></i>
+              {{ 'PATIENT.COMMANDES.HEURE_PREVUE' | translate: quand(c.livraisonSouhaiteeA) }}
+            </p>
+          }
+          @if (heureModifiable(c) && heurePour()?.id !== c.id) {
+            <div class="bb-cmd__actions">
+              <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="changer-heure"
+                      (click)="ouvrirHeure(c, true)" [disabled]="enCours() === c.id">
+                <i class="pi pi-clock" aria-hidden="true"></i> {{ 'PATIENT.COMMANDES.HEURE_CHANGER' | translate }}
+              </button>
+            </div>
+          }
         } @else if (c.statut !== 'ATTENTE_ACCORD_PATIENT') {
           <!-- Les deux à égalité, aucun présélectionné : beaucoup de patients
                habitent à côté d'une pharmacie et iront chercher eux-mêmes.
@@ -292,7 +307,7 @@
             <!-- Un produit delivre uniquement sur ordonnance ne se livre pas : le
                  patient vient le chercher a la pharmacie (2026-11-30). -->
             <button class="bb-cmd__option" type="button" data-mode="LIVRAISON"
-                    (click)="choisir(c, 'LIVRAISON')" [disabled]="enCours() === c.id || !!c.retraitObligatoire?.length">
+                    (click)="ouvrirHeure(c, false)" [disabled]="enCours() === c.id || !!c.retraitObligatoire?.length">
               <i class="pi pi-send" aria-hidden="true"></i>
               <span class="bb-cmd__option-titre">{{ 'PATIENT.COMMANDES.LIVRAISON' | translate }}</span>
               <span class="bb-cmd__option-aide">{{ 'PATIENT.COMMANDES.LIVRAISON_AIDE' | translate }}</span>
@@ -304,6 +319,45 @@
               {{ 'PATIENT.COMMANDES.RETRAIT_OBLIGATOIRE' | translate: { produits: c.retraitObligatoire!.join(', ') } }}
             </p>
           }
+        }
+
+        <!-- EF-10-09 : le jour et l'heure precise de la livraison. -->
+        @if (heurePour()?.id === c.id) {
+          <section class="bb-cmd__heure" data-role="choix-heure" [attr.aria-labelledby]="'heure-' + c.id">
+            <h3 [id]="'heure-' + c.id">{{ 'PATIENT.COMMANDES.HEURE_TITRE' | translate }}</h3>
+            <p class="bb-cmd__heure-aide">{{ 'PATIENT.COMMANDES.HEURE_AIDE' | translate }}</p>
+            @if (jours().length) {
+              <div class="bb-cmd__heure-champs">
+                <label>
+                  <span>{{ 'PATIENT.COMMANDES.HEURE_JOUR' | translate }}</span>
+                  <select data-role="jour" (change)="choisirJour($any($event.target).value)">
+                    @for (j of jours(); track j) {
+                      <option [value]="j" [selected]="j === jourChoisi()">{{ libelleJour(j) }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  <span>{{ 'PATIENT.COMMANDES.HEURE_HEURE' | translate }}</span>
+                  <select data-role="heure" (change)="heureChoisie.set($any($event.target).value)">
+                    <option value="" [selected]="!heureChoisie()" disabled>{{ 'PATIENT.COMMANDES.HEURE_CHOISIR' | translate }}</option>
+                    @for (h of heures(); track h) {
+                      <option [value]="h" [selected]="h === heureChoisie()">{{ libelleHeure(h) }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+            } @else {
+              <p class="bb-cmd__note">{{ 'PATIENT.COMMANDES.HEURE_AUCUNE' | translate }}</p>
+            }
+            <div class="bb-cmd__actions">
+              <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" (click)="heurePour.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button class="bb-cmd__btn" type="button" data-action="confirmer-heure" (click)="confirmerHeure()"
+                      [disabled]="!heureChoisie() || enCours() === c.id">
+                <i class="pi pi-check" aria-hidden="true"></i>
+                {{ (c.modeRemise ? 'PATIENT.COMMANDES.HEURE_ENREGISTRER' : 'PATIENT.COMMANDES.HEURE_CONFIRMER') | translate }}
+              </button>
+            </div>
+          </section>
         }
       </article>
     }

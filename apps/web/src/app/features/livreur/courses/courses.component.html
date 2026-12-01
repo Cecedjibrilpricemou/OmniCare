@@ -110,6 +110,9 @@
                 {{ 'LIVREUR.COURSES.DESTINATION' | translate }} :
                 <strong>{{ course.quartier }}</strong>
               </p>
+              @if (course.livraisonSouhaiteeA) {
+                <p class="bb-course__meta" data-role="heure-livraison"><i class="pi pi-clock" aria-hidden="true"></i> <strong>{{ 'LIVREUR.COURSES.A_LIVRER_LE' | translate: quand(course.livraisonSouhaiteeA) }}</strong></p>
+              }
             </div>
             <time class="bb-course__time" [attr.datetime]="course.creeeLe">
               {{ course.creeeLe | date:'dd/MM/yyyy HH:mm' }}

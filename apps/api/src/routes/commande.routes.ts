@@ -13,6 +13,7 @@ import * as paiement from '../services/paiement.service';
 import {
   annulerCommandeSchema,
   choisirModeRemiseSchema,
+  heureLivraisonSchema,
   encaisserCommandeSchema,
   lancerRechercheSchema,
   payerCommandeSchema,
@@ -114,7 +115,18 @@ router.post(
   requireRole('PATIENT'),
   validateBody(choisirModeRemiseSchema),
   async (req: AuthRequest, res: Response) => {
-    const data = await commande.choisirModeRemise(req.user!, String(req.params.id), req.body.mode);
+    const data = await commande.choisirModeRemise(req.user!, String(req.params.id), req.body.mode, req.body.livraisonSouhaiteeA);
+    res.json({ success: true, data });
+  }
+);
+
+/** EF-10-09 : le patient change l'heure de sa livraison, tant que le colis n'est pas parti. */
+router.post(
+  '/:id/heure-livraison',
+  requireRole('PATIENT'),
+  validateBody(heureLivraisonSchema),
+  async (req: AuthRequest, res: Response) => {
+    const data = await commande.changerHeureLivraison(req.user!, String(req.params.id), req.body.livraisonSouhaiteeA);
     res.json({ success: true, data });
   }
 );

@@ -140,8 +140,14 @@ export class PatientService {
     return this.api.post<ApiResponse<CommandeView>>(`/commandes/${idCommande}/reponse-partielle`, { reponse });
   }
 
-  choisirModeRemise(idCommande: string, mode: ModeRemise): Observable<ApiResponse<CommandeView>> {
-    return this.api.post<ApiResponse<CommandeView>>(`/commandes/${idCommande}/mode-remise`, { mode });
+  /** Pour une livraison, l'heure precise est exigee (EF-10-09). */
+  choisirModeRemise(idCommande: string, mode: ModeRemise, livraisonSouhaiteeA?: string): Observable<ApiResponse<CommandeView>> {
+    return this.api.post<ApiResponse<CommandeView>>(`/commandes/${idCommande}/mode-remise`, livraisonSouhaiteeA ? { mode, livraisonSouhaiteeA } : { mode });
+  }
+
+  /** EF-10-09 : changer l'heure de livraison, tant que le colis n'est pas parti. */
+  changerHeureLivraison(idCommande: string, livraisonSouhaiteeA: string): Observable<ApiResponse<CommandeView>> {
+    return this.api.post<ApiResponse<CommandeView>>(`/commandes/${idCommande}/heure-livraison`, { livraisonSouhaiteeA });
   }
 
   /**

@@ -913,6 +913,17 @@
     },
     "NAV_PAIEMENTS": "Mes paiements",
     "COMMANDES": {
+      "HEURE_TITRE": "À quelle heure voulez-vous être livré ?",
+      "HEURE_AIDE": "Choisissez le jour et l’heure précise où vous serez là. Le livreur viendra à cette heure.",
+      "HEURE_JOUR": "Jour",
+      "HEURE_HEURE": "Heure",
+      "HEURE_CHOISIR": "Choisir l’heure",
+      "HEURE_CONFIRMER": "Confirmer la livraison",
+      "HEURE_ENREGISTRER": "Enregistrer la nouvelle heure",
+      "HEURE_PREVUE": "Livraison prévue le {{jour}} à {{heure}}.",
+      "HEURE_CHANGER": "Changer l’heure",
+      "HEURE_CHANGEE": "Nouvelle heure enregistrée. La pharmacie est prévenue.",
+      "HEURE_AUCUNE": "Aucune heure n’est possible pour le moment. Réessayez plus tard.",
       "ECHEC_LIVRAISON": "Le livreur n’a pas pu vous livrer ({{motif}}). La pharmacie va vous contacter.",
       "RETRAIT_OBLIGATOIRE": "Cette commande contient un produit délivré uniquement sur ordonnance ({{produits}}) : venez la chercher à la pharmacie avec votre ordonnance.",
       "NUMERO_AIDE": "La demande de paiement arrivera sur ce téléphone : confirmez-la avec votre code secret.",
@@ -2284,6 +2295,7 @@
       "PERIODE_ARIA": "Période du rapport"
     },
     "COMMANDES": {
+      "HEURE_LIVRAISON": "à livrer le {{jour}} à {{heure}}",
       "ECHEC_LIVRAISON": "Livraison non aboutie : {{motif}}. Appelez le client, puis choisissez.",
       "NOUVELLE_TENTATIVE": "Nouvelle tentative",
       "RETOUR_COLIS": "Le colis est revenu",
@@ -2433,6 +2445,7 @@
       "ENREGISTREE": "Votre zone est enregistrée."
     },
     "COURSES": {
+      "A_LIVRER_LE": "À livrer le {{jour}} à {{heure}}",
       "TITRE": "Courses ouvertes",
       "SOUS_TITRE": "Proposez un prix et un délai pour les courses dans votre zone.",
       "AUCUNE": "Aucune course ouverte",

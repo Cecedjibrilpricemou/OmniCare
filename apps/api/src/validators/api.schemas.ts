@@ -787,6 +787,13 @@ export const retirerPriseEnChargeSchema = z.object({
 
 export const choisirModeRemiseSchema = z.object({
   mode: z.enum(['RETRAIT_PHARMACIE', 'LIVRAISON']),
+  // EF-10-09 : exigee pour une livraison ; le service en verifie les regles.
+  livraisonSouhaiteeA: z.string().datetime().optional(),
+}).strict();
+
+/** EF-10-09 : le patient change l'heure de sa livraison. */
+export const heureLivraisonSchema = z.object({
+  livraisonSouhaiteeA: z.string().datetime(),
 }).strict();
 
 export const annulerCommandeSchema = z.object({

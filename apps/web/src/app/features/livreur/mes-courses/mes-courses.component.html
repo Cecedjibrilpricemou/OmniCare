@@ -84,6 +84,9 @@
               <p class="bb-livreur__meta">{{ 'LIVREUR.COURSES.PHARMACIE' | translate }} : <strong>{{ course.pharmacie.nom }}</strong></p>
             }
             <p class="bb-livreur__meta">{{ 'LIVREUR.COURSES.DESTINATION' | translate }} : <strong>{{ course.quartier }}</strong></p>
+            @if (course.livraisonSouhaiteeA) {
+              <p class="bb-livreur__meta" data-role="heure-livraison"><i class="pi pi-clock" aria-hidden="true"></i> <strong>{{ 'LIVREUR.COURSES.A_LIVRER_LE' | translate: quand(course.livraisonSouhaiteeA) }}</strong></p>
+            }
             <!-- EF-10-08 : le client absent, injoignable, qui refuse... -->
             @if (course.statut === 'EN_COURS') {
               <button class="bb-livreur__button bb-livreur__button--secondary" type="button" data-action="echec" (click)="ouvrirEchec(course)">
