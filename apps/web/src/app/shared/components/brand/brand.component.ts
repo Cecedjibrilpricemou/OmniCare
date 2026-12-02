@@ -6,10 +6,9 @@
 //
 // **Deux portees.** `plateforme` (par defaut) : le logo et le nom de la
 // plateforme - pages publiques, authentification, administration nationale.
-// `espace` : la structure de l'utilisateur, son logo ou son monogramme, et
-// l'onglet du navigateur a son nom. La plateforme n'apparait plus dans les
-// interfaces des structures.
-import { Component, OnDestroy, computed, effect, inject, input, signal } from '@angular/core';
+// `espace` : la structure de l'utilisateur, son logo ou son monogramme. L'onglet
+// du navigateur, lui, garde toujours la plateforme (2026-12-02).
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { PlateformeService } from '../../services/plateforme.service';
 import { EspaceService } from '../../services/espace.service';
 
@@ -75,7 +74,7 @@ import { EspaceService } from '../../services/espace.service';
     }
   `],
 })
-export class BrandComponent implements OnDestroy {
+export class BrandComponent {
   readonly plateforme = inject(PlateformeService);
   private espaces = inject(EspaceService);
 
@@ -92,15 +91,4 @@ export class BrandComponent implements OnDestroy {
 
   readonly espaceAffiche = computed(() => (this.portee() === 'espace' ? this.espaces.espace() : null));
 
-  constructor() {
-    effect(() => {
-      if (this.portee() !== 'espace') return;
-      const e = this.espaces.espace();
-      this.plateforme.entrerEspace(e ? { nom: e.nom, logo: e.logo } : null);
-    });
-  }
-
-  ngOnDestroy(): void {
-    if (this.portee() === 'espace') this.plateforme.entrerEspace(null);
-  }
 }

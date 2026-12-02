@@ -9,8 +9,17 @@
     [disableClose]="!layout.estMobile()"
     (closedStart)="closeSidebar()"
   >
+    <!-- Le patient se reconnait a sa photo et a son nom, pas au nom de sa
+         structure (2026-12-02). Un clic ouvre son profil. -->
     <div class="bb-nav__brand">
-      <app-brand class="bb-nav__brand-name" portee="espace"></app-brand>
+      <button type="button" class="bb-nav__moi" data-role="moi" (click)="showProfil.set(true)"
+              [attr.aria-label]="'PATIENT.NAV_PROFIL' | translate">
+        <app-avatar class="bb-nav__moi-photo" [photoUrl]="currentUser()?.photoUrl" [initiales]="getInitiales()" />
+        <span class="bb-nav__moi-texte">
+          <span class="bb-nav__moi-nom">{{ currentUser()?.prenom }} {{ currentUser()?.nom }}</span>
+          <span class="bb-nav__moi-role">{{ 'ESPACE.PATIENT' | translate }}</span>
+        </span>
+      </button>
     </div>
 
 
