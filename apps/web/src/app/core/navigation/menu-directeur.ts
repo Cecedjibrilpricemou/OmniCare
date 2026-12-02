@@ -97,6 +97,12 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
   if (!type || TYPES_AVEC_ACCUEIL.includes(type)) {
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_IDENTITES', icon: 'pi-id-card', route: '/hopital/identites' });
   }
+  // EF-11-01 : les structures de la carte publique s'y posent elles-memes ;
+  // toutes depuis le 2026-12-02 (hopitaux et centres compris).
+  if (type && (TYPES_AVEC_ACCUEIL.includes(type) || type === 'LABORATOIRE')) {
+    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_HORAIRES', icon: 'pi-clock', route: `${R}/horaires` });
+    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_POSITION', icon: 'pi-map-marker', route: `${R}/position` });
+  }
   etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_DOSSIER', icon: 'pi-folder-open', route: `${R}/dossier` });
   etablissement.push({ labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${R}/apparence` });
   rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_ETABLISSEMENT', items: etablissement });

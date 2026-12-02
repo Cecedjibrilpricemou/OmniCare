@@ -1993,6 +1993,15 @@
     "NAV_HORAIRES": "Horaires",
     "NAV_POSITION": "Ma position",
     "APPRO": {
+      "CREER_PRODUIT": "Créer ce produit",
+      "CREER_TITRE": "Nouveau produit dans votre catalogue",
+      "CREER_LIBELLE": "Nom du produit",
+      "CREER_CATEGORIE": "Catégorie",
+      "CREER_PRIX": "Prix de vente (GNF)",
+      "CREER_VALIDER": "Créer et choisir",
+      "CREER_OK": "Produit créé et choisi pour cette ligne.",
+      "CREER_MEDICAMENT": "C’est un médicament ? Il doit d’abord entrer au catalogue national :",
+      "CREER_DEMANDE": "demander son ajout",
       "TITLE": "Approvisionnement",
       "SCAN_TITRE": "Scanner la facture",
       "SCAN_AIDE": "Une photo ou un PDF de la facture du fournisseur : les champs se remplissent, vous relisez, puis vous enregistrez.",
@@ -3481,6 +3490,18 @@
     }
   },
   "ADMIN_STRUCTURE": {
+    "NAV_HORAIRES": "Horaires d’ouverture",
+    "HORAIRES": {
+      "SUB": "Définissez les jours et les heures d’ouverture de votre établissement.",
+      "NOTE": "Ces horaires sont affichés sur la carte publique des lieux de soins."
+    },
+    "NAV_POSITION": "Ma position",
+    "POSITION": {
+      "ESPACE": "Mon établissement",
+      "SUB": "Indiquez sur la carte l’emplacement exact de votre établissement. Les patients le verront sur la carte publique.",
+      "CARTE_ARIA": "Carte pour définir la position de l’établissement",
+      "AIDE_CARTE": "Déplacez la carte jusqu’à votre établissement, puis cliquez dessus"
+    },
     "ROLE": "Admin Structure",
     "NAV_DASHBOARD": "Tableau de bord",
     "NAV_SERVICES": "Services",
@@ -4713,6 +4734,33 @@
     }
   },
   "PUBLIC": {
+    "SOINS": {
+      "NAV": "Carte des soins",
+      "TAG": "Carte des soins",
+      "TITLE_A": "Trouvez un lieu de soins",
+      "TITLE_B": "près de chez vous",
+      "LEAD": "Les hôpitaux, centres de santé, cliniques et laboratoires inscrits sur la plateforme, sur une carte. Appelez-les ou ouvrez l’itinéraire.",
+      "FILTRE_ARIA": "Choisir les lieux de soins affichés",
+      "HOPITAUX": "Hôpitaux et centres",
+      "CLINIQUES": "Cliniques",
+      "LABORATOIRES": "Laboratoires",
+      "RECHERCHE": "Nom, quartier ou commune",
+      "AUTOUR": "Autour de moi",
+      "AUTOUR_EN_COURS": "Localisation…",
+      "AUTOUR_REFUSE": "Votre position n’a pas pu être lue. Autorisez la localisation dans votre navigateur, ou cherchez par quartier.",
+      "POSITION_PRIVEE": "« Autour de moi » utilise votre position sur votre téléphone seulement : elle n’est jamais envoyée.",
+      "CARTE_ARIA": "Carte des lieux de soins",
+      "APPELER": "Appeler",
+      "ITINERAIRE": "Itinéraire",
+      "SANS_POSITION": "Position non renseignée",
+      "MOI": "Vous êtes ici",
+      "AUCUNE": "Aucun lieu de soins n’est encore inscrit.",
+      "AUCUN_RESULTAT": "Aucun résultat pour cette recherche.",
+      "ERREUR": "La carte n’a pas pu être chargée.",
+      "REESSAYER": "Réessayer",
+      "REJOINDRE": "Vous dirigez un établissement de santé ? Rejoignez la plateforme.",
+      "REJOINDRE_BTN": "Demander un rattachement"
+    },
     "ESPACE_PRO": "Espace professionnel",
     "NAV_PROS": "Professionnels",
     "NAV_PARTNERS": "Nos partenaires",

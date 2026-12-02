@@ -5237,6 +5237,24 @@ export interface PositionOfficineView {
 }
 
 /** Les deux ensemble, ou aucune des deux : une demi-position ne situe rien. */
+/**
+ * GET /recherche/structures-carte (EF-11-01) : un lieu de soins (clinique,
+ * laboratoire, hopital, centre) pour la carte publique. Sans position, la structure n'apparait que dans la
+ * liste.
+ */
+export interface StructureCarteView {
+  id: string;
+  nom: string;
+  type: 'CLINIQUE' | 'LABORATOIRE' | 'POSTE' | 'CENTRE' | 'HOPITAL_PREF' | 'HOPITAL_REG' | 'CHU';
+  adresse: string | null;
+  commune: string | null;
+  quartier: string | null;
+  telephone: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  ouverture: EtatOuvertureView;
+}
+
 export interface DefinirPositionDto {
   latitude: number | null;
   longitude: number | null;

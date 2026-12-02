@@ -20,6 +20,12 @@ export const routes: Routes = [
       import('./features/public/recherche/recherche.component').then(m => m.RechercheComponent)
   },
 
+  // ── Carte des cliniques et laboratoires (EF-11-01) ───────────────────
+  {
+    path: 'cliniques-laboratoires',
+    loadComponent: () => import('./features/public/carte-soins/carte-soins.component').then(m => m.CarteSoinsComponent)
+  },
+
   // ── Demande publique de rattachement d'une structure ────────────────
   {
     path: 'demande-agrement',

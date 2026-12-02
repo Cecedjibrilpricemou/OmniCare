@@ -1,0 +1,111 @@
+<app-public-shell>
+  <header class="pub-hero">
+    <span class="pub-tag">{{ 'PUBLIC.SOINS.TAG' | translate }}</span>
+    <h1 class="pub-hero__title">{{ 'PUBLIC.SOINS.TITLE_A' | translate }} <span class="pub-hero__accent">{{ 'PUBLIC.SOINS.TITLE_B' | translate }}</span></h1>
+    <p class="pub-hero__lead">{{ 'PUBLIC.SOINS.LEAD' | translate }}</p>
+  </header>
+
+  <section class="pub-section soins">
+    <div class="soins__barre">
+      <div class="soins__filtres" role="group" [attr.aria-label]="'PUBLIC.SOINS.FILTRE_ARIA' | translate">
+        @for (filtre of filtres; track filtre.type) {
+          <button type="button" class="soins-filtre" [attr.data-type]="filtre.type"
+                  [class.soins-filtre--actif]="types()[filtre.type]" [attr.aria-pressed]="types()[filtre.type]"
+                  (click)="basculer(filtre.type)">
+            <span class="carte-soins__point" [class]="'carte-soins__point carte-soins__point--' + genreParFiltre[filtre.type]" aria-hidden="true"></span>
+            {{ filtre.cle | translate }}
+            @if (!chargement() && !erreur()) { <span class="soins-filtre__compte">{{ compte()[filtre.type] }}</span> }
+          </button>
+        }
+      </div>
+
+      <label class="soins__recherche">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input type="search" autocomplete="off"
+               [placeholder]="'PUBLIC.SOINS.RECHERCHE' | translate" [attr.aria-label]="'PUBLIC.SOINS.RECHERCHE' | translate"
+               [ngModel]="q()" (ngModelChange)="q.set($event)" />
+      </label>
+
+      <button type="button" class="pub-btn pub-btn--ghost soins__autour" data-action="autour-de-moi"
+              (click)="autourDeMoi()" [disabled]="localisation() === 'en-cours'">
+        <i class="pi" [class.pi-spinner]="localisation() === 'en-cours'" [class.pi-spin]="localisation() === 'en-cours'"
+           [class.pi-compass]="localisation() !== 'en-cours'" aria-hidden="true"></i>
+        {{ (localisation() === 'en-cours' ? 'PUBLIC.SOINS.AUTOUR_EN_COURS' : 'PUBLIC.SOINS.AUTOUR') | translate }}
+      </button>
+    </div>
+    <p class="soins__note">
+      @if (localisation() === 'refuse') {
+        <span role="alert">{{ 'PUBLIC.SOINS.AUTOUR_REFUSE' | translate }}</span>
+      } @else {
+        {{ 'PUBLIC.SOINS.POSITION_PRIVEE' | translate }}
+      }
+    </p>
+
+    @if (chargement()) {
+      <p class="soins__message" role="status">
+        <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'COMMON.LOADING' | translate }}
+      </p>
+    } @else if (erreur()) {
+      <div class="soins__message soins__message--erreur" role="alert">
+        <p>{{ 'PUBLIC.SOINS.ERREUR' | translate }}</p>
+        <button type="button" class="pub-btn pub-btn--ghost" (click)="charger()">
+          <i class="pi pi-refresh" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.REESSAYER' | translate }}
+        </button>
+      </div>
+    } @else {
+      <div #surface class="carte-soins__surface" role="region" [attr.aria-label]="'PUBLIC.SOINS.CARTE_ARIA' | translate"></div>
+
+      @if (lignes().length === 0) {
+        <p class="soins__message">
+          {{ (structures().length === 0 ? 'PUBLIC.SOINS.AUCUNE' : 'PUBLIC.SOINS.AUCUN_RESULTAT') | translate }}
+        </p>
+      } @else {
+        <ul class="soins-liste">
+          @for (l of lignes(); track l.structure.id) {
+            @let s = l.structure;
+            <li class="soins-carte" [attr.data-type]="s.type" [attr.data-groupe]="genreDe(s.type)">
+              <div class="soins-carte__tete">
+                <span class="soins-carte__type">
+                  <span [class]="'carte-soins__point carte-soins__point--' + genreDe(s.type)" aria-hidden="true"></span>
+                  {{ ('LANDING.STRUCT_TYPE_' + s.type) | translate }}
+                </span>
+                @if (l.distance !== null) {
+                  <span class="soins-carte__distance" data-role="distance">{{ distance(l.distance) }}</span>
+                }
+              </div>
+              <h2 class="soins-carte__nom">{{ s.nom }}</h2>
+              @if (lieuDe(s)) {
+                <p class="soins-carte__ligne"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ lieuDe(s) }}</p>
+              }
+              @let etat = etatDe(s.ouverture);
+              <p class="soins-carte__ligne soins-etat" [class]="'soins-etat--' + etat.ton">
+                <i class="pi pi-clock" aria-hidden="true"></i> {{ etat.cle | translate: { heure: etat.heure ?? '' } }}
+              </p>
+              <div class="soins-carte__actions">
+                @if (s.telephone) {
+                  <a class="pub-btn pub-btn--ghost" [href]="'tel:' + s.telephone">
+                    <i class="pi pi-phone" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.APPELER' | translate }}
+                  </a>
+                }
+                @if (itineraire(s); as lien) {
+                  <a class="pub-btn pub-btn--ghost" [href]="lien" target="_blank" rel="noopener noreferrer" data-role="itineraire">
+                    <i class="pi pi-directions" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.ITINERAIRE' | translate }}
+                  </a>
+                } @else {
+                  <span class="soins-carte__discret" data-role="sans-position">{{ 'PUBLIC.SOINS.SANS_POSITION' | translate }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    <aside class="soins__appel">
+      <p>{{ 'PUBLIC.SOINS.REJOINDRE' | translate }}</p>
+      <a routerLink="/demande-agrement" class="pub-btn pub-btn--primary">
+        <i class="pi pi-building" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.REJOINDRE_BTN' | translate }}
+      </a>
+    </aside>
+  </section>
+</app-public-shell>

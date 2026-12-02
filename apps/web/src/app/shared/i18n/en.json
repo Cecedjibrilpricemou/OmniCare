@@ -2974,6 +2974,15 @@
     "NAV_HORAIRES": "Opening hours",
     "NAV_POSITION": "My location",
     "APPRO": {
+      "CREER_PRODUIT": "Create this product",
+      "CREER_TITRE": "New product in your catalogue",
+      "CREER_LIBELLE": "Product name",
+      "CREER_CATEGORIE": "Category",
+      "CREER_PRIX": "Selling price (GNF)",
+      "CREER_VALIDER": "Create and select",
+      "CREER_OK": "Product created and selected for this line.",
+      "CREER_MEDICAMENT": "Is it a medicine? It must first be added to the national catalogue:",
+      "CREER_DEMANDE": "request it",
       "TITLE": "Stock intake",
       "SCAN_TITRE": "Scan the invoice",
       "SCAN_AIDE": "A photo or PDF of the supplier's invoice: the fields fill in, you check them, then you save.",
@@ -3481,6 +3490,18 @@
     "STATUT_ANNULEE": "Cancelled"
   },
   "ADMIN_STRUCTURE": {
+    "NAV_HORAIRES": "Opening hours",
+    "HORAIRES": {
+      "SUB": "Set the opening days and hours of your facility.",
+      "NOTE": "These hours are shown on the public map of places of care."
+    },
+    "NAV_POSITION": "My location",
+    "POSITION": {
+      "ESPACE": "My facility",
+      "SUB": "Show the exact location of your facility on the map. Patients will see it on the public map.",
+      "CARTE_ARIA": "Map to set the facility location",
+      "AIDE_CARTE": "Move the map to your facility, then click on it"
+    },
     "ROLE": "Facility Admin",
     "NAV_DASHBOARD": "Dashboard",
     "NAV_SERVICES": "Departments",
@@ -4713,6 +4734,33 @@
     }
   },
   "PUBLIC": {
+    "SOINS": {
+      "NAV": "Care map",
+      "TAG": "Care map",
+      "TITLE_A": "Find a place of care",
+      "TITLE_B": "near you",
+      "LEAD": "Hospitals, health centres, clinics and laboratories registered on the platform, on a map. Call them or open directions.",
+      "FILTRE_ARIA": "Choose the places of care shown",
+      "HOPITAUX": "Hospitals and centres",
+      "CLINIQUES": "Clinics",
+      "LABORATOIRES": "Laboratories",
+      "RECHERCHE": "Name, neighbourhood or district",
+      "AUTOUR": "Near me",
+      "AUTOUR_EN_COURS": "Locating…",
+      "AUTOUR_REFUSE": "Your location could not be read. Allow location in your browser, or search by neighbourhood.",
+      "POSITION_PRIVEE": "“Near me” uses your location on your phone only: it is never sent.",
+      "CARTE_ARIA": "Map of places of care",
+      "APPELER": "Call",
+      "ITINERAIRE": "Directions",
+      "SANS_POSITION": "Location not provided",
+      "MOI": "You are here",
+      "AUCUNE": "No place of care is registered yet.",
+      "AUCUN_RESULTAT": "No result for this search.",
+      "ERREUR": "The map could not be loaded.",
+      "REESSAYER": "Try again",
+      "REJOINDRE": "Do you run a healthcare facility? Join the platform.",
+      "REJOINDRE_BTN": "Request to join"
+    },
     "ESPACE_PRO": "Professional space",
     "NAV_PROS": "Professionals",
     "NAV_PARTNERS": "Our partners",

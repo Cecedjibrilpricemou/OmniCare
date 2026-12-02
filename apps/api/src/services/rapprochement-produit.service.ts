@@ -43,6 +43,11 @@ const MOTS_VIDES = new Set([
 /** « 500 mg » et « 500mg » sont le meme mot. */
 export function motsDe(texte: string): string[] {
   return normaliser(texte)
+    // Le conditionnement (« boite de 24 », « B/12 », « x30 ») n'est pas un
+    // dosage : compte comme tel, il contredisait le « 20/120 mg » du catalogue
+    // et le produit n'etait plus reconnu (constate le 2026-12-02).
+    .replace(/\b(?:boites?|btes?|bt|b|flacons?|fl|sachets?|tubes?|plaquettes?|blisters?|ampoules?|cartons?|paquets?|pots?)\s*(?:de|\/|x)?\s*\d+\b/g, ' ')
+    .replace(/\bx\s*\d+\b/g, ' ')
     .replace(/(\d)\s+(mg|g|ml|mcg|ui|%)\b/g, '$1$2')
     .replace(/[^a-z0-9%]+/g, ' ')
     .split(' ')

@@ -15,12 +15,14 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import type { ApprovisionnementView, DouteLigneFacture, LectureFactureView, LigneApprovisionnementDto } from '@baobaoheath/shared-types';
+import type { ApprovisionnementView, CategorieProduit, DouteLigneFacture, LectureFactureView, LigneApprovisionnementDto } from '@baobaoheath/shared-types';
 
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { MedicamentInfo } from '../../../core/models/pharmacien.model';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pipe';
+import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../shared/services/i18n.service';
 
 // Chaque champ est un signal, pas une propriété.
@@ -49,7 +51,7 @@ const FACTURE_SCANNEE = 'facture:';
 @Component({
   selector: 'app-pharmacien-approvisionnements',
   standalone: true,
-  imports: [ListeRechercheComponent, DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe, ExportListeComponent],
+  imports: [ListeRechercheComponent, DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe, ExportListeComponent, CategorieProduitPipe, RouterLink],
   templateUrl: './approvisionnements.component.html',
   styleUrl: './approvisionnements.component.scss',
 })
@@ -266,6 +268,59 @@ export class ApprovisionnementsComponent implements OnInit {
     this.lignes.set([this.ligneVide()]);
     this.lecture.set(null);
     this.relu.set(false);
+  }
+
+  // ── Un produit absent du catalogue (2026-12-02) ──────────────────────
+  // Une ligne lue qu'aucun produit ne reconnait : le titulaire cree le
+  // produit sur place, et il est aussitot choisi pour la ligne. Une officine
+  // ne cree que des produits non medicamenteux ; un medicament passe par une
+  // demande d'ajout au catalogue national.
+  readonly categoriesLocales: Exclude<CategorieProduit, 'MEDICAMENT'>[] = [
+    'LAIT_INFANTILE', 'COMPLEMENT_ALIMENTAIRE', 'COSMETIQUE', 'HYGIENE', 'PARAPHARMACIE', 'DISPOSITIF_MEDICAL', 'AUTRE',
+  ];
+  readonly creationPour = signal<LigneSaisie | null>(null);
+  readonly creationLibelle = signal('');
+  readonly creationCategorie = signal<Exclude<CategorieProduit, 'MEDICAMENT'>>('PARAPHARMACIE');
+  readonly creationPrix = signal<number | null>(null);
+  readonly creationEnCours = signal(false);
+
+  ouvrirCreation(l: LigneSaisie): void {
+    this.creationLibelle.set(l.libelleLu ?? '');
+    this.creationCategorie.set('PARAPHARMACIE');
+    this.creationPrix.set(l.prixAchatGnf());
+    this.creationPour.set(l);
+  }
+
+  peutCreer(): boolean {
+    return !this.creationEnCours() && this.creationLibelle().trim().length >= 2 && (this.creationPrix() ?? 0) > 0;
+  }
+
+  creerProduit(): void {
+    const ligne = this.creationPour();
+    if (!ligne || !this.peutCreer()) return;
+    this.creationEnCours.set(true);
+    this.pharma.creerProduitOfficine({
+      libelle: this.creationLibelle().trim(),
+      categorie: this.creationCategorie(),
+      prixUnitaireGnf: this.creationPrix()!,
+    }).subscribe({
+      next: (r) => {
+        this.creationEnCours.set(false);
+        const produit = r.data;
+        if (!produit) return;
+        this.medicaments.update((m) => [...m, produit]);
+        ligne.idMedicament.set(produit.id);
+        // Le produit est choisi par le titulaire : plus de doute sur lui.
+        ligne.doutes = ligne.doutes.filter((d) => d !== 'PRODUIT');
+        this.lignes.update((l) => [...l]);
+        this.creationPour.set(null);
+        this.toastr.success(this.i18n.t('PHARMACIEN.APPRO.CREER_OK'));
+      },
+      error: (err: { error?: { error?: string } }) => {
+        this.creationEnCours.set(false);
+        this.toastr.error(err?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+      },
+    });
   }
 
   /** Le produit de chaque ligne de facture : on peut taper pour filtrer. */

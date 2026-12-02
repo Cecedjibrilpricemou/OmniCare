@@ -43,6 +43,8 @@ export const ROUTES_FRONT_OFFICE: Routes = [
   { path: 'securite', loadComponent: () => import('../../app/features/public/securite/securite.component').then((m) => m.SecuriteComponent) },
   { path: 'professionnels', loadComponent: () => import('../../app/features/public/professionnels/professionnels.component').then((m) => m.ProfessionnelsComponent) },
   { path: 'a-propos', loadComponent: () => import('../../app/features/public/a-propos/a-propos.component').then((m) => m.AProposComponent) },
+  // EF-11-01 : la carte des cliniques et des laboratoires, publique.
+  { path: 'cliniques-laboratoires', loadComponent: () => import('../../app/features/public/carte-soins/carte-soins.component').then((m) => m.CarteSoinsComponent) },
   { path: 'partenaires', loadComponent: () => import('../../app/features/public/partenaires/partenaires.component').then((m) => m.PartenairesComponent) },
   { path: 'faq', loadComponent: () => import('../../app/features/public/faq/faq.component').then((m) => m.FaqComponent) },
   {

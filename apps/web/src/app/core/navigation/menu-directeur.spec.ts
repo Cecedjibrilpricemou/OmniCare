@@ -90,4 +90,11 @@ describe('les anciennes adresses de l administration', () => {
     expect(traduireAncienneAdresse('/admin-structure/laboratoire/demandes', 'LABORATOIRE')).toBe('/laboratoire/demandes');
     expect(traduireAncienneAdresse('/admin-structure/dossier?piece=x', 'LABORATOIRE')).toBe('/laboratoire/dossier?piece=x');
   });
+
+  it('tout etablissement de soins pose ses horaires et sa position pour la carte publique', () => {
+    expect(routes('CLINIQUE')).toEqual(expect.arrayContaining(['/hopital/horaires', '/hopital/position']));
+    expect(routes('LABORATOIRE')).toEqual(expect.arrayContaining(['/laboratoire/horaires', '/laboratoire/position']));
+    expect(routes('CHU', true)).toEqual(expect.arrayContaining(['/hopital/horaires', '/hopital/position']));
+    expect(routes('POSTE')).toEqual(expect.arrayContaining(['/hopital/horaires', '/hopital/position']));
+  });
 });

@@ -245,3 +245,26 @@
   .bb-appro__carte { animation: none; }
   .bb-appro__entree { transition: none; &:hover { transform: none; } }
 }
+
+// Un produit absent du catalogue, cree depuis la ligne (2026-12-02).
+.bb-appro__absent {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center;
+  margin: 0; font-size: 13px; color: var(--bb-text-secondary);
+  a { color: var(--bb-primary); font-weight: 600; }
+}
+.bb-appro__lien {
+  display: inline-flex; gap: 6px; align-items: center; padding: 0; font: inherit; font-weight: 700;
+  color: var(--bb-primary); background: none; border: 0; cursor: pointer;
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); border-radius: 4px; }
+}
+.bb-appro__creation {
+  grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px;
+  background: var(--bb-surface-1); border: 1px dashed var(--bb-border); border-radius: var(--bb-radius);
+}
+.bb-appro__creation-titre { margin: 0; font-weight: 700; color: var(--bb-text-primary); }
+.bb-appro__creation-champs {
+  display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px;
+  label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--bb-text-secondary); }
+  @media (max-width: 700px) { grid-template-columns: 1fr; }
+}
+.bb-appro__creation-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }

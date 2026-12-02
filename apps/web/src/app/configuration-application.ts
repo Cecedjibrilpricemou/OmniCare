@@ -3,7 +3,7 @@
 // La V1 et les trois espaces de la V2 (docs/V2-TROIS-ESPACES.md) ne different
 // que par leur table de routes et leur espace. **Ce fichier n'importe aucune
 // table de routes** : un espace qui l'importe n'embarque que ses propres ecrans.
-import { ApplicationConfig, provideZonelessChangeDetection, APP_INITIALIZER, LOCALE_ID, inject, isDevMode } from '@angular/core';
+import { ApplicationConfig, provideZonelessChangeDetection, APP_INITIALIZER, LOCALE_ID, inject, isDevMode, provideAppInitializer } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
@@ -20,6 +20,7 @@ import { ESPACE_APPLICATION, type EspaceApplication } from './core/espace/espace
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
 import { PlateformeService } from './shared/services/plateforme.service';
+import { MiseAJourApplicationService } from './core/services/mise-a-jour-application.service';
 
 // Nom, logo et coordonnees de la plateforme : lus avant le premier rendu pour
 // que la marque n'apparaisse jamais avec sa valeur de repli.
@@ -65,6 +66,8 @@ export function configurationApplication(tableDeRoutes: Routes, espace: EspaceAp
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
+    // Une nouvelle version deployee s'applique au changement de page suivant.
+    provideAppInitializer(() => inject(MiseAJourApplicationService).demarrer()),
     provideToastr({
       positionClass: 'toast-top-right',
       preventDuplicates: true,
