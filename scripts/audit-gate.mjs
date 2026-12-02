@@ -47,6 +47,10 @@ const TAR_2026_12_02 = [
   'GHSA-7c32-79xj-j3jp',
   'GHSA-72fp-85cc-g945',
   'GHSA-ph3c-p786-j4rp',
+  // Apparus le 2026-12-04, meme famille (archives qui epuisent la memoire),
+  // meme correctif (tar 8.x), meme echeance.
+  'GHSA-xm6h-2993-3ch9',
+  'GHSA-9hmx-4f52-v64x',
 ];
 
 const EXCEPTIONS = [
