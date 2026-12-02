@@ -56,11 +56,6 @@ export class PlateformeService {
   /** Les images des pages publiques ; `null` tant que l'API n'a pas repondu. */
   private visuelsSignal = signal<ParametresVisuelsView | null>(null);
   readonly visuels = this.visuelsSignal.asReadonly();
-  /**
-   * L'espace ouvert (une structure, ou un libelle neutre) : l'onglet du
-   * navigateur porte son nom et son logo, et non ceux de la plateforme.
-   */
-  private espaceOnglet: { nom: string; logo: string } | null = null;
   /** Le logo dont l'icone ronde est en preparation. */
   private logoOnglet = '';
 
@@ -157,21 +152,12 @@ export class PlateformeService {
     this.rafraichirOnglet();
   }
 
-  /**
-   * Un espace s'ouvre (la barre laterale d'une structure) ou se ferme
-   * (`null`) : l'onglet suit. Appele par la marque de l'espace.
-   */
-  entrerEspace(espace: { nom: string; logo: string } | null): void {
-    this.espaceOnglet = espace;
-    this.rafraichirOnglet();
-  }
-
   private rafraichirOnglet(): void {
     const i = this.identiteSignal();
-    this.title.setTitle(this.espaceOnglet?.nom ?? i.nom);
-    // L'icone est toujours celle de la plateforme, pour tous les utilisateurs
-    // et dans tous les espaces (2026-11-30) : le logo d'une structure reste
-    // dans la page, a cote de son nom, plus dans l'onglet.
+    // L'onglet est toujours celui de la plateforme, son nom et son logo, pour
+    // tous les utilisateurs et dans tous les espaces (icone le 2026-11-30, nom
+    // le 2026-12-02) : le nom et le logo d'une structure restent dans la page.
+    this.title.setTitle(i.nom);
     this.appliquerIcones(urlMedia(i.logoUrl));
   }
 

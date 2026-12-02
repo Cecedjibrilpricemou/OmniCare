@@ -59,9 +59,10 @@ describe('PlateformeService : icones du navigateur', () => {
     expect(service.identite().logoUrl).toBe('/uploads/logos/logo-1.png');
   });
 
-  it('garde le logo de la plateforme dans l onglet, meme dans l espace d une structure', () => {
-    service.appliquer({ ...IDENTITE_PAR_DEFAUT, logoUrl: 'https://cdn.example.org/logo.png' });
-    service.entrerEspace({ nom: 'Pharmacie Kipé', logo: 'https://cdn.example.org/pharmacie.png' });
+  it('l onglet porte toujours le nom et le logo de la plateforme', () => {
+    const espion = vi.spyOn(TestBed.inject(Title), 'setTitle');
+    service.appliquer({ ...IDENTITE_PAR_DEFAUT, nom: 'OmniCare', logoUrl: 'https://cdn.example.org/logo.png' });
+    expect(espion).toHaveBeenLastCalledWith('OmniCare');
     expect(icone('icon')?.getAttribute('href')).toBe('https://cdn.example.org/logo.png');
     expect(icone('apple-touch-icon')?.getAttribute('href')).toBe('https://cdn.example.org/logo.png');
   });

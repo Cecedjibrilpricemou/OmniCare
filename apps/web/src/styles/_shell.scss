@@ -100,6 +100,33 @@
     }
   }
 
+  // Le patient en tete de sa barre : sa photo et son nom (2026-12-02).
+  &__moi {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; min-width: 0; padding: 0;
+    font: inherit; text-align: left; color: inherit;
+    background: none; border: 0; border-radius: var(--bb-radius); cursor: pointer;
+
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  app-avatar#{&}__moi-photo {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; flex-shrink: 0; overflow: hidden; border-radius: 50%;
+    background: linear-gradient(135deg, var(--bb-primary), var(--bb-mid)); color: #fff;
+    font-family: var(--bb-font-display); font-size: 15px; font-weight: 700;
+  }
+
+  &__moi-texte { display: grid; min-width: 0; line-height: 1.2; }
+
+  &__moi-nom {
+    font-family: var(--bb-font-display); font-size: 16px; font-weight: 800;
+    color: var(--nav-ink-strong); letter-spacing: -0.3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  &__moi-role { font-size: 12.5px; color: var(--nav-ink); }
+
   // La carte profil du menu lateral a ete retiree : le profil s'ouvre
   // desormais uniquement depuis l'avatar de la barre superieure.
 
@@ -502,6 +529,9 @@
     }
 
     .bb-nav__brand-name .bb-brand__name { display: none; }
+    // Barre repliee : la photo du patient reste, son nom disparait.
+    .bb-nav__moi { justify-content: center; }
+    .bb-nav__moi-texte { display: none; }
 
     .bb-nav__brand {
       justify-content: center;
