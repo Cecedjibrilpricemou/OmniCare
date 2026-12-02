@@ -3462,6 +3462,11 @@
     "STATUT_ANNULEE": "Cancelled"
   },
   "ADMIN_STRUCTURE": {
+    "NAV_HORAIRES": "Opening hours",
+    "HORAIRES": {
+      "SUB": "Set the opening days and hours of your facility.",
+      "NOTE": "These hours are shown on the public map of clinics and laboratories."
+    },
     "NAV_POSITION": "My location",
     "POSITION": {
       "ESPACE": "My facility",

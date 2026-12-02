@@ -8,6 +8,8 @@ import { Routes } from '@angular/router';
 import { roleGuard } from '../../core/guards/role.guard';
 import { SOURCE_POSITION } from '../pharmacien/position/position.component';
 import { sourcePositionStructure } from './position/source-position-structure';
+import { SOURCE_HORAIRES } from '../pharmacien/horaires/horaires.component';
+import { sourceHorairesStructure } from './horaires/source-horaires-structure';
 
 const DIRECTEUR = { canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE'] } };
 
@@ -24,6 +26,12 @@ export const PAGES_DIRECTEUR: Routes = [
     path: 'position', ...DIRECTEUR,
     providers: [{ provide: SOURCE_POSITION, useFactory: sourcePositionStructure }],
     loadComponent: () => import('../pharmacien/position/position.component').then(m => m.PositionComponent),
+  },
+  // Ses horaires d'ouverture, montres sur la carte publique (2026-12-02).
+  {
+    path: 'horaires', ...DIRECTEUR,
+    providers: [{ provide: SOURCE_HORAIRES, useFactory: sourceHorairesStructure }],
+    loadComponent: () => import('../pharmacien/horaires/horaires.component').then(m => m.HorairesComponent),
   },
   { path: 'apparence', ...DIRECTEUR, loadComponent: () => import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent) },
   // La relecture des acces d'urgence pris dans son etablissement, et eux
