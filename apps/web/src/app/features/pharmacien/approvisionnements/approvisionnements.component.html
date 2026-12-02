@@ -123,6 +123,45 @@
               }
             </p>
           }
+
+          <!-- Un produit absent du catalogue : le creer ici (2026-12-02). -->
+          @if (l.libelleLu && !l.idMedicament()) {
+            @if (creationPour() === l) {
+              <div class="bb-appro__creation" data-role="creation">
+                <p class="bb-appro__creation-titre">{{ 'PHARMACIEN.APPRO.CREER_TITRE' | translate }}</p>
+                <div class="bb-appro__creation-champs">
+                  <label>
+                    <span>{{ 'PHARMACIEN.APPRO.CREER_LIBELLE' | translate }}</span>
+                    <input class="bb-appro__champ" type="text" maxlength="160" [(ngModel)]="creationLibelle" />
+                  </label>
+                  <label>
+                    <span>{{ 'PHARMACIEN.APPRO.CREER_CATEGORIE' | translate }}</span>
+                    <select class="bb-appro__champ" [(ngModel)]="creationCategorie">
+                      @for (c of categoriesLocales; track c) { <option [value]="c">{{ c | categorieProduit }}</option> }
+                    </select>
+                  </label>
+                  <label>
+                    <span>{{ 'PHARMACIEN.APPRO.CREER_PRIX' | translate }}</span>
+                    <input class="bb-appro__champ" type="number" min="1" [(ngModel)]="creationPrix" />
+                  </label>
+                </div>
+                <div class="bb-appro__creation-actions">
+                  <button matButton type="button" (click)="creationPour.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button matButton="filled" type="button" data-action="creer-produit" (click)="creerProduit()" [disabled]="!peutCreer()">
+                    {{ 'PHARMACIEN.APPRO.CREER_VALIDER' | translate }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <p class="bb-appro__absent">
+                <button class="bb-appro__lien" type="button" data-action="ouvrir-creation" (click)="ouvrirCreation(l)">
+                  <i class="pi pi-plus-circle" aria-hidden="true"></i> {{ 'PHARMACIEN.APPRO.CREER_PRODUIT' | translate }}
+                </button>
+                <span>{{ 'PHARMACIEN.APPRO.CREER_MEDICAMENT' | translate }}</span>
+                <a routerLink="/pharmacien/demandes-produits">{{ 'PHARMACIEN.APPRO.CREER_DEMANDE' | translate }}</a>
+              </p>
+            }
+          }
         </div>
       }
 

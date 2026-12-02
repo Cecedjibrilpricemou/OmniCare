@@ -9,6 +9,7 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
@@ -49,6 +50,7 @@ function monter(lecture: LectureFactureView = LECTURE) {
     lireFacture: vi.fn(() => of({ success: true, data: lecture })),
     enregistrerApprovisionnement: vi.fn(() => of({ success: true, data: { numero: 'AP-3' } })),
     factureApprovisionnement: vi.fn(() => of(new Blob(['%PDF']))),
+    creerProduitOfficine: vi.fn((dto: { libelle: string }) => of({ success: true, data: { id: 'nouveau', libelle: dto.libelle } })),
   };
   const toastr = { success: vi.fn(), error: vi.fn() };
   TestBed.resetTestingModule();
@@ -57,6 +59,7 @@ function monter(lecture: LectureFactureView = LECTURE) {
     providers: [
       provideZonelessChangeDetection(),
       provideNoopAnimations(),
+      provideRouter([]),
       { provide: PharmacienService, useValue: service },
       { provide: ToastrService, useValue: toastr },
       { provide: I18nService, useClass: I18nMaquette },
@@ -167,5 +170,42 @@ describe('scanner la facture', () => {
     expect(boutons).toHaveLength(1);
     (boutons[0] as HTMLButtonElement).click();
     expect(service.factureApprovisionnement).toHaveBeenCalledWith('ap-1');
+  });
+});
+
+describe('un produit absent du catalogue', () => {
+  const INCONNU: LectureFactureView = {
+    ...LECTURE,
+    lignes: [{ libelleLu: 'Gel hydroalcoolique 100 ml', idMedicament: null, quantite: 12, numeroLot: 'GH01', datePeremption: '2028-01-31', prixAchatGnf: 15000, doutes: ['PRODUIT'] }],
+  };
+
+  it('se cree depuis la ligne, et il est aussitot choisi', async () => {
+    const { c, el, fixture, service } = monter(INCONNU);
+    choisir(c);
+    await fixture.whenStable();
+    el.querySelector<HTMLButtonElement>('[data-action="ouvrir-creation"]')!.click();
+    fixture.detectChanges();
+    expect(c.creationLibelle()).toBe('Gel hydroalcoolique 100 ml');
+    expect(c.creationPrix()).toBe(15000);
+    c.creationCategorie.set('HYGIENE');
+    c.creerProduit();
+    expect(service.creerProduitOfficine).toHaveBeenCalledWith({ libelle: 'Gel hydroalcoolique 100 ml', categorie: 'HYGIENE', prixUnitaireGnf: 15000 });
+    expect(c.lignes()[0]!.idMedicament()).toBe('nouveau');
+    expect(c.lignes()[0]!.doutes).toEqual([]);
+    expect(c.optionsProduits().some((o) => o.valeur === 'nouveau')).toBe(true);
+  });
+
+  it('propose aussi la demande d ajout au catalogue, pour un medicament', async () => {
+    const { c, el, fixture } = monter(INCONNU);
+    choisir(c);
+    await fixture.whenStable();
+    expect(el.querySelector('a[href="/pharmacien/demandes-produits"]')).not.toBeNull();
+  });
+
+  it('rien a creer quand le produit est reconnu', async () => {
+    const { c, el, fixture } = monter();
+    choisir(c);
+    await fixture.whenStable();
+    expect(el.querySelector('[data-action="ouvrir-creation"]')).toBeNull();
   });
 });
