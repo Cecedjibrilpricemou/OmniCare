@@ -2001,6 +2001,18 @@ export const remiseFactureSchema = z.object({
   motif: z.string().trim().min(3).max(300),
   autorisation: autorisationAdminSchema.optional(),
 }).strict();
+// Lot 3b (2026-12-03) : payer sur son telephone, ou en ligne.
+const modeMobileSchema = z.enum(['ORANGE_MONEY', 'MTN_MOMO']);
+export const demanderPaiementTelephoneSchema = z.object({
+  montantGnf: z.number().int().positive().max(2_000_000_000),
+  modePaiement: modeMobileSchema,
+  numero: z.string().trim().min(8).max(20),
+}).strict();
+export const payerFactureVisiteSchema = z.object({
+  modePaiement: modeMobileSchema,
+  numero: z.string().trim().min(8).max(20).optional(),
+}).strict();
+
 export const annulerEncaissementSchema = z.object({
   motif: z.string().trim().min(3).max(300),
   autorisation: autorisationAdminSchema,

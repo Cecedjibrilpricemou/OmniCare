@@ -4402,14 +4402,24 @@ model EncaissementVisite {
   numero               String         @unique
   idFacture            String
   facture              FactureVisite  @relation(fields: [idFacture], references: [id], onDelete: Restrict)
-  idSession            String
-  session              SessionCaisse  @relation(fields: [idSession], references: [id], onDelete: Restrict)
+  /// Nulle pour un paiement en ligne du patient : il ne passe par aucune caisse.
+  idSession            String?
+  session              SessionCaisse? @relation(fields: [idSession], references: [id], onDelete: Restrict)
   idStructure          String
   montantGnf           Int
   modePaiement         ModePaiement
   /// La reference de la transaction mobile money, lue sur le SMS du patient.
   referenceTransaction String?
-  idCaissier           String
+  /// Nul pour un paiement en ligne du patient.
+  idCaissier           String?
+  /// Lot 3b (2026-12-03) : par ou l argent arrive, et s il est confirme. Un
+  /// paiement par telephone ou en ligne attend la confirmation de l operateur.
+  canal                CanalEncaissement  @default(GUICHET)
+  statut               StatutEncaissement @default(CONFIRME)
+  /// L operation Chap Chap Pay (prefixee pull: pour une demande sur le telephone).
+  idOperation          String?            @unique
+  numeroPayeur         String?
+  urlPaiement          String?
   creeLe               DateTime       @default(now())
   annuleLe             DateTime?
   motifAnnulation      String?
@@ -4419,4 +4429,19 @@ model EncaissementVisite {
   @@index([idStructure, creeLe])
   @@index([idFacture])
   @@map("encaissements_visite")
+}
+
+enum CanalEncaissement {
+  /// Au guichet : especes, ou mobile money avec la reference du SMS (QR marchand).
+  GUICHET
+  /// Une demande envoyee depuis la caisse sur le telephone du patient.
+  TELEPHONE
+  /// Le patient paie lui-meme, depuis son compte.
+  EN_LIGNE
+}
+
+enum StatutEncaissement {
+  EN_ATTENTE
+  CONFIRME
+  ECHOUE
 }

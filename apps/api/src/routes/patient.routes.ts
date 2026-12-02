@@ -33,7 +33,8 @@ import * as adresse from '../services/patient-adresse.service';
 import * as demandeCorrection from '../services/demande-correction.service';
 import * as accesDossier from '../services/acces-dossier.service';
 import type { AdressePatientView, DemandeCorrectionIdentiteView } from '@baobaoheath/shared-types';
-import { demanderCorrectionIdentiteSchema } from '../validators/api.schemas';
+import { demanderCorrectionIdentiteSchema, payerFactureVisiteSchema } from '../validators/api.schemas';
+import * as paiementVisite from '../services/paiement-visite.service';
 
 const router = Router();
 
@@ -145,5 +146,21 @@ router.get('/me/resultats/evolution', authenticate, requireRole('PATIENT'), asyn
 router.get('/', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientsController);
 router.get('/qr/:qrCode', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientByQrCodeController);
 router.get('/:id', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientByIdController);
+
+// ── Lot 3b de l'argent des cliniques (2026-12-03) : payer sa visite en ligne ──
+router.get('/factures-visite', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data = await paiementVisite.mesFacturesVisite(req.user!.userId);
+  res.json({ success: true, data });
+});
+
+router.post('/factures-visite/:id/payer', authenticate, requireRole('PATIENT'), validateBody(payerFactureVisiteSchema), async (req: AuthRequest, res: Response) => {
+  const data = await paiementVisite.payerFactureVisite(req.user!.userId, String(req.params['id']), req.body);
+  res.status(201).json({ success: true, data });
+});
+
+router.post('/paiements-visite/:id/verifier', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data = await paiementVisite.verifierPaiementVisite(req.user!.userId, String(req.params['id']));
+  res.json({ success: true, data });
+});
 
 export default router;

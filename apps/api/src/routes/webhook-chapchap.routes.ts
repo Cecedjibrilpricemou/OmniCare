@@ -1,6 +1,7 @@
 import express, { Request, Response, Router } from 'express';
 import { logger } from '../config/logger';
 import * as chapchap from '../services/chapchap.service';
+import { appliquerStatutEncaissement } from '../services/caisse-clinique.service';
 import { appliquerStatutPasserelle } from '../services/paiement.service';
 import { appliquerPaiementParOperation } from '../services/vente.service';
 
@@ -84,6 +85,24 @@ router.post(
     // pharmacie, `FAC-` la facture d'une consultation. Chercher dans les deux
     // tables a l'aveugle marcherait tant que les identifiants ne se croisent
     // pas — ce qu'aucune contrainte ne garantit.
+    // `FVI-` : un paiement de facture de visite (lot 3b, 2026-12-03), par
+    // telephone depuis la caisse ou en ligne par le patient.
+    if (commande.startsWith('FVI-')) {
+      try {
+        const issue = await appliquerStatutEncaissement(commande.slice(4), statut, { referenceTransaction: transaction?.payment_reference ?? null });
+        res.status(200).json({ success: true, message: issue.dejaPayee ? 'Deja reglee' : 'Statut applique' });
+      } catch (e) {
+        if (/non trouve/i.test((e as Error).message)) {
+          logger.warn('[CHAPCHAP] rappel pour un paiement de visite inconnu', { commande });
+          res.status(200).json({ success: true, message: 'Operation inconnue, rappel acquitte' });
+          return;
+        }
+        logger.error('[CHAPCHAP] rappel de visite non traite', { commande, statut, erreur: (e as Error).message });
+        res.status(500).json({ success: false, error: 'Traitement impossible' });
+      }
+      return;
+    }
+
     const vente = commande.startsWith('VNT-');
     const idCible = commande.replace(/^(VNT|FAC)-/, '');
 

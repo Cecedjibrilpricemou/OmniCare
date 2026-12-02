@@ -23,6 +23,7 @@ import { PaiementService } from '../../../core/services/paiement.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { FacturesVisitePatientComponent } from './factures-visite/factures-visite.component';
 import { I18nService } from '../../../shared/services/i18n.service';
 
 /** En dessous, la passerelle refuse : verifie contre son bac a sable. */
@@ -34,7 +35,7 @@ const MIN_PASSERELLE_GNF = 3_000;
   imports: [
     CommonModule, FormsModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, TranslatePipe,
-  ExportListeComponent,
+  ExportListeComponent, FacturesVisitePatientComponent,
   ],
   templateUrl: './paiements.component.html',
 })

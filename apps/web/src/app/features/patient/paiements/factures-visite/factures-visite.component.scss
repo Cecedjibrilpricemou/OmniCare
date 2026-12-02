@@ -1,0 +1,107 @@
+// Les factures des visites du patient (2026-12-03).
+
+.bb-fvp {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+
+  &__titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__liste { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+
+  &__carte {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__tete { display: grid; small { color: var(--bb-text-muted); } }
+
+  &__lignes {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+    color: var(--bb-text-secondary);
+
+    li { display: flex; gap: 0.5rem; justify-content: space-between; }
+    li span:last-child { white-space: nowrap; }
+  }
+
+  &__totaux {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--bb-border-light);
+
+    div { display: flex; justify-content: space-between; }
+    dt { color: var(--bb-text-secondary); }
+    dd { margin: 0; font-weight: 700; }
+  }
+
+  &__reste { font-size: 1.05rem; dd { font-weight: 800; color: var(--bb-text-primary); } }
+  &__ok { margin: 0; color: var(--bb-success); font-weight: 700; }
+  &__attente { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; color: var(--bb-text-secondary); }
+
+  &__btn {
+    display: inline-flex;
+    min-height: 44px;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--bb-text-inverse);
+    text-decoration: none;
+    cursor: pointer;
+    background: var(--bb-primary);
+    border: 0;
+    border-radius: var(--bb-radius);
+
+    &:disabled { opacity: 0.6; cursor: not-allowed; }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+    &--plat { color: var(--bb-primary); background: transparent; border: 1px solid var(--bb-border); }
+  }
+
+  &__paiement { display: grid; gap: 0.6rem; padding: 0.8rem; background: var(--bb-surface-1); border-radius: var(--bb-radius); p { margin: 0; } }
+  &__modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  &__mode {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius-pill);
+
+    input { accent-color: var(--bb-primary); }
+    &--choisi { border-color: var(--bb-primary); background: var(--bb-surface-card); }
+  }
+
+  &__numero {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--bb-text-secondary);
+
+    input {
+      min-height: 44px;
+      padding: 0 0.7rem;
+      font: inherit;
+      color: var(--bb-text-primary);
+      background: var(--bb-surface-card);
+      border: 1px solid var(--bb-border);
+      border-radius: var(--bb-radius);
+    }
+  }
+
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+}
