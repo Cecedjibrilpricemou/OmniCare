@@ -27,6 +27,10 @@ function monter(services: { id: string; nom: string; actif: boolean; nbMedecins:
       { id: 'sf1', prenom: 'Awa', nom: 'Keita', role: 'SAGE_FEMME', specialite: null, service: { id: 'sv-mat', nom: 'Maternité' } },
     ] }),
     listerServices: () => of({ success: true, data: services }),
+    actesFacturables: () => of({ success: true, data: [
+      { id: 'a-gen', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', specialite: null, prixGnf: 50000 },
+      { id: 'a-pans', libelle: 'Pansement simple', categorie: 'SOIN', specialite: null, prixGnf: 15000 },
+    ] }),
     rechercherPatients: (q: string) => { appels.recherche.push(q); return of({ success: true, data: [PATIENT] }); },
     creerEpisode: (dto: unknown) => { appels.episode.push(dto); reponseEpisode = new Subject(); return reponseEpisode; },
     creerPatientAuComptoir: (dto: unknown) => {
@@ -78,11 +82,21 @@ describe('hôpital : admission', () => {
   it('ouvre l’épisode avec des champs propres, puis y conduit', () => {
     const { c, appels, repondreEpisode } = monter();
     c.choisir(PATIENT as never);
-    c.formulaire = { motif: '  Fièvre persistante ', service: ' ', idResponsable: '', notes: 'Venu seul' };
+    c.formulaire = { motif: '  Fièvre persistante ', service: ' ', idResponsable: '', notes: 'Venu seul', idActeConsultation: '' };
     c.ouvrir();
-    expect(appels.episode).toEqual([{ idPatient: 'p1', motif: 'Fièvre persistante', service: undefined, idResponsable: undefined, notes: 'Venu seul' }]);
+    expect(appels.episode).toEqual([{ idPatient: 'p1', motif: 'Fièvre persistante', service: undefined, idResponsable: undefined, notes: 'Venu seul', idActeConsultation: undefined }]);
     repondreEpisode();
     expect(appels.navigation).toEqual([['/hopital/episodes', 'e9']]);
+  });
+
+  it('propose les consultations facturables seulement, et envoie celle choisie', () => {
+    const { c, appels } = monter();
+    expect(c.actesConsultation().map((a) => a.id)).toEqual(['a-gen']);
+    c.choisir(PATIENT as never);
+    c.formulaire.motif = 'Fièvre persistante';
+    c.formulaire.idActeConsultation = 'a-gen';
+    c.ouvrir();
+    expect(appels.episode[0]).toEqual(expect.objectContaining({ idActeConsultation: 'a-gen' }));
   });
 
   it('n’ouvre pas deux épisodes sur un double clic', () => {

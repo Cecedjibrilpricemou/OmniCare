@@ -1,0 +1,94 @@
+<section class="bb-hop-card bb-fv" aria-labelledby="fv-titre">
+  <div class="bb-fv__tete">
+    <h2 id="fv-titre" class="bb-hop-card__title"><i class="pi pi-receipt" aria-hidden="true"></i> {{ 'HOPITAL.FACTURE.TITRE' | translate }}</h2>
+    @if (facture(); as f) {
+      <span class="bb-fv__numero">{{ f.numero }}</span>
+    }
+  </div>
+
+  @if (chargement()) {
+    <p class="bb-fv__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else {
+    @if (facture(); as f) {
+      <table class="bb-fv__table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'HOPITAL.FACTURE.ACTE' | translate }}</th>
+            <th scope="col" class="bb-fv__nombre">{{ 'HOPITAL.FACTURE.QTE' | translate }}</th>
+            <th scope="col" class="bb-fv__nombre">{{ 'HOPITAL.FACTURE.PRIX' | translate }}</th>
+            <th scope="col" class="bb-fv__nombre">{{ 'HOPITAL.FACTURE.MONTANT' | translate }}</th>
+            <th scope="col"><span class="bb-fv__cache">{{ 'HOPITAL.FACTURE.ACTIONS' | translate }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of f.lignes; track l.id) {
+            <tr [class.bb-fv__annulee]="l.annulee" [attr.data-ligne]="l.libelle">
+              <td>
+                {{ l.libelle }}
+                @if (l.source === 'EXAMEN') { <span class="bb-fv__etiquette">{{ 'HOPITAL.FACTURE.EXAMEN' | translate }}</span> }
+                @if (l.annulee) { <small class="bb-fv__motif">{{ 'HOPITAL.FACTURE.ANNULEE' | translate }} : {{ l.motifAnnulation }}</small> }
+                @else if (l.prixUnitaireGnf === 0) { <small class="bb-fv__alerte">{{ 'HOPITAL.FACTURE.SANS_PRIX' | translate }}</small> }
+              </td>
+              <td class="bb-fv__nombre">{{ l.quantite }}</td>
+              <td class="bb-fv__nombre">{{ l.prixUnitaireGnf | number:'1.0-0' }}</td>
+              <td class="bb-fv__nombre">{{ l.montantGnf | number:'1.0-0' }}</td>
+              <td class="bb-fv__actions">
+                @if (ouverte() && !l.annulee) {
+                  <button matButton type="button" data-action="annuler-ligne" (click)="demanderAnnulation(l)" [disabled]="enCours()">{{ 'HOPITAL.FACTURE.ANNULER' | translate }}</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="3">{{ 'HOPITAL.FACTURE.TOTAL' | translate }}</th>
+            <td class="bb-fv__nombre bb-fv__total" data-role="total">{{ f.totalGnf | number:'1.0-0' }} GNF</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+      @if (sansPrix()) { <p class="bb-fv__alerte" role="status">{{ 'HOPITAL.FACTURE.SANS_PRIX_AIDE' | translate }}</p> }
+    } @else {
+      <p class="bb-fv__muet" data-role="vide">{{ 'HOPITAL.FACTURE.VIDE' | translate }}</p>
+    }
+
+    @if (aAnnuler(); as l) {
+      <div class="bb-fv__annulation" role="group" [attr.aria-label]="'HOPITAL.FACTURE.ANNULER' | translate">
+        <label>
+          <span>{{ 'HOPITAL.FACTURE.MOTIF' | translate: { acte: l.libelle } }}</span>
+          <input class="bb-fv__champ" type="text" maxlength="300" [ngModel]="motif()" (ngModelChange)="motif.set($event)" data-role="motif" />
+        </label>
+        <div class="bb-fv__boutons">
+          <button matButton type="button" (click)="aAnnuler.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" data-action="confirmer-annulation" (click)="confirmerAnnulation()" [disabled]="motif().trim().length < 3 || enCours()">
+            {{ 'HOPITAL.FACTURE.CONFIRMER_ANNULATION' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (ouverte()) {
+      @if (actes().length) {
+        <div class="bb-fv__ajout">
+          <label class="bb-fv__ajout-acte">
+            <span>{{ 'HOPITAL.FACTURE.AJOUTER_ACTE' | translate }}</span>
+            <select class="bb-fv__champ" [ngModel]="idActe()" (ngModelChange)="idActe.set($event)" data-role="acte">
+              <option value="">{{ 'HOPITAL.FACTURE.CHOISIR' | translate }}</option>
+              @for (a of actes(); track a.id) { <option [value]="a.id">{{ libelleActe(a) }}</option> }
+            </select>
+          </label>
+          <label>
+            <span>{{ 'HOPITAL.FACTURE.QTE' | translate }}</span>
+            <input class="bb-fv__champ bb-fv__qte" type="number" min="1" max="100" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" />
+          </label>
+          <button matButton="filled" type="button" data-action="ajouter-acte" (click)="ajouter()" [disabled]="!peutAjouter()">
+            <i class="pi pi-plus" aria-hidden="true"></i> {{ 'HOPITAL.FACTURE.AJOUTER' | translate }}
+          </button>
+        </div>
+      } @else {
+        <p class="bb-fv__muet" data-role="sans-tarifs">{{ 'HOPITAL.FACTURE.SANS_TARIFS' | translate }}</p>
+      }
+    }
+  }
+</section>

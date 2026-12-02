@@ -233,6 +233,11 @@
       }
     </section>
 
+    <!-- Lot 2 de l'argent des cliniques : la facture, pour l'accueil et l'administrateur. -->
+    @if (estAccueil()) {
+      <app-facture-visite [idEpisode]="ep.id" [modifiable]="ep.statut !== 'ANNULE'" />
+    }
+
     <section class="bb-hop-card">
       <h2 class="bb-hop-card__title"><i class="pi pi-calendar" aria-hidden="true"></i> {{ 'HOPITAL.DETAIL.RDV_TITLE' | translate }}</h2>
       @if (ep.rendezVous.length === 0) {

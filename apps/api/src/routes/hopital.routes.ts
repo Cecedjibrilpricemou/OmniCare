@@ -10,6 +10,7 @@ import * as hopital from '../services/hopital.service';
 import * as demandeRdv from '../services/demande-rendez-vous.service';
 import * as plateau from '../services/plateau-technique.service';
 import * as infirmier from '../services/infirmier.service';
+import * as facture from '../services/facture-visite.service';
 import {
   annulerDemandeSchema,
   choixLaboratoiresQuerySchema,
@@ -22,6 +23,8 @@ import {
   orienterDemandeRendezVousSchema,
   updateEpisodeSchema,
   creerPatientComptoirSchema,
+  ajouterActeFactureSchema,
+  annulerLigneFactureSchema,
 } from '../validators/api.schemas';
 import type {
   ChoixLaboratoiresView,
@@ -193,6 +196,30 @@ router.patch('/episodes/:id', validateBody(updateEpisodeSchema), async (req: Aut
 
 router.post('/episodes/:id/cloturer', ACTE_MEDICAL, async (req: AuthRequest, res: Response) => {
   const data: EpisodeSoinsView = await hopital.cloturerEpisode(req.user!, req.params['id'] as string, false);
+  res.json({ success: true, data });
+});
+
+// ── Lot 2 de l'argent des cliniques : la facture de la visite ─────────
+// Accueil et administrateur seulement : le medecin ne voit aucun montant.
+const FACTURATION = requireRole('AGENT_ACCUEIL', 'ADMIN_STRUCTURE');
+
+router.get('/actes-facturables', FACTURATION, async (req: AuthRequest, res: Response) => {
+  const data = await facture.actesFacturables(req.user!);
+  res.json({ success: true, data });
+});
+
+router.get('/episodes/:id/facture', FACTURATION, async (req: AuthRequest, res: Response) => {
+  const data = await facture.lireFacture(req.user!, String(req.params['id']));
+  res.json({ success: true, data });
+});
+
+router.post('/episodes/:id/facture/lignes', FACTURATION, validateBody(ajouterActeFactureSchema), async (req: AuthRequest, res: Response) => {
+  const data = await facture.ajouterActe(req.user!, String(req.params['id']), req.body);
+  res.status(201).json({ success: true, data });
+});
+
+router.post('/factures-visite/lignes/:id/annuler', FACTURATION, validateBody(annulerLigneFactureSchema), async (req: AuthRequest, res: Response) => {
+  const data = await facture.annulerLigne(req.user!, String(req.params['id']), req.body.motif);
   res.json({ success: true, data });
 });
 

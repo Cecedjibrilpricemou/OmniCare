@@ -22,6 +22,7 @@ import { getIdentitePlateforme } from './parametres.service';
 import { identiteDocument, structureDeDemandeAnalyse } from './document-emetteur.service';
 import { normaliserSpecialite } from '../utils/specialite.util';
 import { servicesOuverts } from './services-hospitaliers.service';
+import { annulerLignesDeDemande, facturerConsultation, facturerExamensInternes } from './facture-visite.service';
 import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import type {
   PresenceDuJourView,
@@ -374,10 +375,15 @@ export async function creerEpisode(user: JwtPayload, dto: CreateEpisodeDto): Pro
   if (ouvert) throw new ConflictError(`Un episode est deja ouvert pour ce patient dans votre structure (${ouvert.numero})`);
 
   if (dto.idResponsable) await verifierMedecinDeLaStructure(dto.idResponsable, idStructure);
+  // Lot 2 de l'argent des cliniques : seuls l'accueil et l'administrateur
+  // facturent ; le medecin ne touche a aucun montant.
+  if (dto.idActeConsultation && user.role !== 'AGENT_ACCUEIL' && user.role !== 'ADMIN_STRUCTURE') {
+    throw new ForbiddenError('Seuls l accueil et l administrateur facturent');
+  }
 
   const episode = await prisma.$transaction(async (tx) => {
     const numero = await prochainNumero('EP', tx);
-    return tx.episodeSoins.create({
+    const cree = await tx.episodeSoins.create({
       data: {
         numero,
         motif: dto.motif,
@@ -390,6 +396,10 @@ export async function creerEpisode(user: JwtPayload, dto: CreateEpisodeDto): Pro
       },
       include: EPISODE_INCLUDE,
     });
+    if (dto.idActeConsultation) {
+      await facturerConsultation(tx, { id: cree.id, idStructure, idPatient: dto.idPatient }, dto.idActeConsultation, user.userId);
+    }
+    return cree;
   });
 
   // Notification neutre : aucune information medicale dans le message (EF-11-02).
@@ -690,6 +700,8 @@ async function creerDemandes(
         },
         include: DEMANDE_INCLUDE,
       }));
+      // Lot 2 : un examen fait sur place entre dans la facture de la visite.
+      await facturerExamensInternes(tx, { id: idEpisode, idStructure: episode.idStructure, idPatient: episode.idPatient }, creees[creees.length - 1]!, user.userId);
     }
     if (episode.statut === 'OUVERT') await tx.episodeSoins.update({ where: { id: idEpisode }, data: { statut: 'EN_COURS' } });
     return creees;
@@ -733,10 +745,15 @@ export async function annulerDemandeAnalyse(user: JwtPayload, idDemande: string,
   const d = await prisma.demandeAnalyse.findFirst({ where: { id: idDemande, episode: { idStructure } }, select: { id: true, statut: true } });
   if (!d) throw new NotFoundError('Demande introuvable');
   if (!['TRANSMISE', 'RECUE'].includes(d.statut)) throw new ConflictError('Cette demande ne peut plus etre annulee (prelevement realise)');
-  const maj = await prisma.demandeAnalyse.update({
-    where: { id: idDemande },
-    data: { statut: 'ANNULEE', annuleeLe: new Date(), motifAnnulation: motif },
-    include: DEMANDE_INCLUDE,
+  const maj = await prisma.$transaction(async (tx) => {
+    const d2 = await tx.demandeAnalyse.update({
+      where: { id: idDemande },
+      data: { statut: 'ANNULEE', annuleeLe: new Date(), motifAnnulation: motif },
+      include: DEMANDE_INCLUDE,
+    });
+    // Lot 2 : ses examens sortent de la facture de la visite.
+    await annulerLignesDeDemande(tx, idDemande, motif, user.userId);
+    return d2;
   });
   return versDemandeView(maj);
 }

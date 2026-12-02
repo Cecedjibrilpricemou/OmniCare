@@ -1,0 +1,94 @@
+// La facture de la visite (2026-12-02).
+
+.bb-fv {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+
+  &__tete { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+  &__numero { font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__alerte { margin: 0; color: var(--bb-danger); font-size: 0.85rem; }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+
+    th, td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid var(--bb-border-light); vertical-align: top; }
+    thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bb-text-secondary); }
+    tfoot th, tfoot td { border-bottom: 0; font-weight: 800; color: var(--bb-text-primary); }
+
+    @media (max-width: 600px) {
+      font-size: 0.82rem;
+      th, td { padding: 0.4rem 0.3rem; }
+    }
+  }
+
+  &__nombre { text-align: right !important; white-space: nowrap; }
+  &__total { font-size: 1rem; }
+  &__actions { text-align: right; white-space: nowrap; }
+
+  &__annulee td { color: var(--bb-text-muted); text-decoration: line-through; }
+  &__annulee td:first-child { text-decoration: none; }
+  &__motif { display: block; color: var(--bb-text-muted); }
+
+  &__etiquette {
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--bb-info);
+    background: var(--bb-info-bg);
+    border-radius: var(--bb-radius-pill);
+  }
+
+  &__champ {
+    min-height: 42px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 0.7rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-0, var(--bb-surface-card));
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    &:focus { outline: none; border-color: var(--bb-primary); box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__qte { width: 90px; }
+
+  &__ajout {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0.75rem;
+    align-items: end;
+
+    label { display: grid; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--bb-text-secondary); min-width: 0; }
+
+    @media (max-width: 600px) { grid-template-columns: 1fr; }
+  }
+
+  &__annulation {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.8rem;
+    background: var(--bb-surface-1);
+    border: 1px dashed var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-primary); }
+  }
+
+  &__boutons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; }
+}
+
+.bb-fv__cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

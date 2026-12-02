@@ -3,7 +3,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import type { SoinInfirmierView } from '@baobaoheath/shared-types';
+import type { ActeFacturableView, AjouterActeFactureDto, FactureVisiteView, SoinInfirmierView } from '@baobaoheath/shared-types';
 import { ApiResponse } from '../models/api.model';
 import { environment } from '../../../environments/environment';
 import type {
@@ -72,6 +72,23 @@ export class HopitalService {
   /** Les soins infirmiers de la visite : pour le praticien seul. */
   soinsDeLaVisite(id: string): Observable<ApiResponse<SoinInfirmierView[]>> {
     return this.api.get<ApiResponse<SoinInfirmierView[]>>(`/hopital/episodes/${id}/soins`);
+  }
+
+  // ── Lot 2 de l'argent des cliniques : la facture de la visite ──────
+  actesFacturables(): Observable<ApiResponse<ActeFacturableView[]>> {
+    return this.api.get<ApiResponse<ActeFacturableView[]>>('/hopital/actes-facturables');
+  }
+
+  factureVisite(idEpisode: string): Observable<ApiResponse<FactureVisiteView | null>> {
+    return this.api.get<ApiResponse<FactureVisiteView | null>>(`/hopital/episodes/${idEpisode}/facture`);
+  }
+
+  ajouterActeFacture(idEpisode: string, dto: AjouterActeFactureDto): Observable<ApiResponse<FactureVisiteView>> {
+    return this.api.post<ApiResponse<FactureVisiteView>>(`/hopital/episodes/${idEpisode}/facture/lignes`, dto);
+  }
+
+  annulerLigneFacture(idLigne: string, motif: string): Observable<ApiResponse<FactureVisiteView>> {
+    return this.api.post<ApiResponse<FactureVisiteView>>(`/hopital/factures-visite/lignes/${idLigne}/annuler`, { motif });
   }
 
   creerEpisode(dto: CreateEpisodeDto): Observable<ApiResponse<EpisodeSoinsView>> {
