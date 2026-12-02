@@ -6,6 +6,7 @@ import type {
   AnnulerEncaissementDto,
   ApiResponse,
   CloturerCaisseCliniqueDto,
+  DemanderPaiementTelephoneDto,
   EncaisserFactureDto,
   FactureACaisserView,
   FactureCaisseView,
@@ -50,6 +51,21 @@ export class CaisseCliniqueService {
 
   annulerEncaissement(id: string, dto: AnnulerEncaissementDto): Observable<ApiResponse<FactureCaisseView>> {
     return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/encaissements/${id}/annuler`, dto);
+  }
+
+  /** Lot 3b : la demande de paiement part sur le telephone du patient. */
+  demanderTelephone(id: string, dto: DemanderPaiementTelephoneDto): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}/telephone`, dto);
+  }
+
+  /** Relit chez l'operateur un paiement qui attend sa confirmation. */
+  verifier(idEncaissement: string): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/encaissements/${idEncaissement}/verifier`, {});
+  }
+
+  /** Le patient n'a pas confirme : la demande est abandonnee (jamais un paiement acquis). */
+  abandonner(idEncaissement: string): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/encaissements/${idEncaissement}/abandonner`, {});
   }
 
   /** Le recu, au format ticket : il s'ouvre dans un onglet, pret pour l'imprimante. */

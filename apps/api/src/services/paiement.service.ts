@@ -67,7 +67,7 @@ const MAX_MONTANT_GNF = 10_000_000;
  * « Le montant doit etre superieur ou egal a 3 000 GNF » sans savoir que cela
  * vient de la passerelle et non de sa consultation.
  */
-const MIN_MONTANT_PASSERELLE_GNF = 3_000;
+export const MIN_MONTANT_PASSERELLE_GNF = 3_000;
 
 // Le super-admin peut desactiver un mode de paiement depuis la page
 // Parametres (onglet Facturation) : on le refuse ici, pas seulement dans l'UI.
@@ -102,7 +102,7 @@ async function assertModePaiementActif(modePaiement: InitierPaiementDto['modePai
  * confirme par le menu de son operateur. A defaut, le lien de paiement
  * E-Commerce, comme avant.
  */
-async function ouvrirPaiementMobile(dto: {
+export async function ouvrirPaiementMobile(dto: {
   montantGnf: number; modePaiement: string; numero: string; nomClient: string;
   orderId: string; description: string;
 }): Promise<chapchap.OperationChapChap> {

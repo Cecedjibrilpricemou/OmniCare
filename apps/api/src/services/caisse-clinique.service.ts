@@ -15,6 +15,7 @@ import type {
   AnnulerEncaissementDto,
   AutorisationAdminDto,
   CloturerCaisseCliniqueDto,
+  DemanderPaiementTelephoneDto,
   EncaissementVisiteView,
   EncaisserFactureDto,
   FactureACaisserView,
@@ -30,6 +31,9 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { verifyPassword } from '../utils/password.utils';
 import type { JwtPayload } from '../types/auth.types';
 import { identiteDocument } from './document-emetteur.service';
+import * as chapchap from './chapchap.service';
+import { MIN_MONTANT_PASSERELLE_GNF, ouvrirPaiementMobile } from './paiement.service';
+import { logger } from '../config/logger';
 import { SELECTION_FACTURE, versVue } from './facture-visite.service';
 import { prochainNumero } from './numero.service';
 import { TYPES_AVEC_TARIFS, lireReglesDeLaStructure } from './tarifs-clinique.service';
@@ -82,7 +86,7 @@ type SessionLue = { id: string; statut: StatutSessionCaisse; montantOuvertureGnf
 async function vueSession(s: SessionLue): Promise<SessionCaisseCliniqueView> {
   const groupes = await prisma.encaissementVisite.groupBy({
     by: ['modePaiement'],
-    where: { idSession: s.id, annuleLe: null },
+    where: { idSession: s.id, annuleLe: null, statut: 'CONFIRME' },
     _sum: { montantGnf: true },
     _count: true,
   });
@@ -145,7 +149,10 @@ export async function cloturerCaisse(user: JwtPayload, dto: CloturerCaisseCliniq
   const idSession = await sessionOuverte(idStructure, user.userId);
   const s = await prisma.$transaction(async (tx) => {
     const session = await tx.sessionCaisse.findUniqueOrThrow({ where: { id: idSession }, select: { montantOuvertureGnf: true } });
-    const groupes = await tx.encaissementVisite.groupBy({ by: ['modePaiement'], where: { idSession, annuleLe: null }, _sum: { montantGnf: true } });
+    // Une demande sur un telephone encore en attente : on ne ferme pas une caisse dont le compte peut encore bouger.
+    const enAttente = await tx.encaissementVisite.count({ where: { idSession, statut: 'EN_ATTENTE' } });
+    if (enAttente > 0) throw new ConflictError('Un paiement par telephone attend sa confirmation : verifiez-le ou abandonnez-le avant de fermer');
+    const groupes = await tx.encaissementVisite.groupBy({ by: ['modePaiement'], where: { idSession, annuleLe: null, statut: 'CONFIRME' }, _sum: { montantGnf: true } });
     const mode = (m: ModePaiement) => groupes.find((g) => g.modePaiement === m)?._sum.montantGnf ?? 0;
     const theorique = session.montantOuvertureGnf + mode('ESPECES');
     const ecart = compte - theorique;
@@ -169,6 +176,13 @@ export async function cloturerCaisse(user: JwtPayload, dto: CloturerCaisseCliniq
 // ── Les factures a encaisser ───────────────────────────────────────────
 
 const reste = (f: { totalGnf: number; remiseGnf: number; payeGnf: number }) => Math.max(0, f.totalGnf - f.remiseGnf - f.payeGnf);
+
+type Client = Pick<typeof prisma, 'encaissementVisite'>;
+/** Ce qui attend la confirmation de l'operateur : on ne le demande pas deux fois. */
+async function montantEnAttente(client: Client, idFacture: string): Promise<number> {
+  const a = await client.encaissementVisite.aggregate({ where: { idFacture, statut: 'EN_ATTENTE' }, _sum: { montantGnf: true } });
+  return a._sum.montantGnf ?? 0;
+}
 
 /** Les factures ouvertes qui attendent un paiement ; la recherche porte sur le nom ou le numero. */
 export async function facturesAEncaisser(user: JwtPayload, q?: string): Promise<FactureACaisserView[]> {
@@ -206,16 +220,16 @@ export async function facturesAEncaisser(user: JwtPayload, q?: string): Promise<
 }
 
 const SELECTION_ENCAISSEMENT = {
-  id: true, numero: true, montantGnf: true, modePaiement: true, referenceTransaction: true, creeLe: true, annuleLe: true, motifAnnulation: true, idCaissier: true,
+  id: true, numero: true, montantGnf: true, modePaiement: true, referenceTransaction: true, creeLe: true, annuleLe: true, motifAnnulation: true, idCaissier: true, canal: true, statut: true, numeroPayeur: true,
 } as const;
 
 async function vueEncaissements(liste: Prisma.EncaissementVisiteGetPayload<{ select: typeof SELECTION_ENCAISSEMENT }>[]): Promise<EncaissementVisiteView[]> {
-  const caissiers = await prisma.utilisateur.findMany({ where: { id: { in: [...new Set(liste.map((e) => e.idCaissier))] } }, select: { id: true, prenom: true, nom: true } });
+  const caissiers = await prisma.utilisateur.findMany({ where: { id: { in: [...new Set(liste.map((e) => e.idCaissier).filter((x): x is string => !!x))] } }, select: { id: true, prenom: true, nom: true } });
   const nom = new Map(caissiers.map((c) => [c.id, `${c.prenom} ${c.nom}`]));
   return liste.map((e) => ({
     id: e.id, numero: e.numero, montantGnf: e.montantGnf, modePaiement: e.modePaiement as ModePaiement,
-    referenceTransaction: e.referenceTransaction, creeLe: e.creeLe.toISOString(), caissier: nom.get(e.idCaissier) ?? '',
-    annule: e.annuleLe !== null, motifAnnulation: e.motifAnnulation,
+    referenceTransaction: e.referenceTransaction, creeLe: e.creeLe.toISOString(), caissier: e.idCaissier ? (nom.get(e.idCaissier) ?? '') : 'En ligne',
+    annule: e.annuleLe !== null, motifAnnulation: e.motifAnnulation, canal: e.canal, statut: e.statut, numeroPayeur: e.numeroPayeur,
   }));
 }
 
@@ -246,6 +260,7 @@ export async function lireFactureCaisse(user: JwtPayload, idFacture: string): Pr
     encaissements: await vueEncaissements(f.encaissements),
     plafondRemisePourcent: regles.plafondRemisePourcent,
     modesAcceptes: regles.modesAcceptes,
+    paiementTelephone: chapchap.pullEstConfigure(),
   };
 }
 
@@ -266,7 +281,8 @@ export async function encaisser(user: JwtPayload, idFacture: string, dto: Encais
     const f = await tx.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { statut: true, totalGnf: true, remiseGnf: true, payeGnf: true } });
     if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
     if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
-    if (montant > reste(f)) throw new ValidationError(`Il ne reste que ${reste(f)} GNF a payer sur cette facture`);
+    const disponible = reste(f) - (await montantEnAttente(tx as Client, idFacture));
+    if (montant > disponible) throw new ValidationError(`Il ne reste que ${Math.max(0, disponible)} GNF a payer sur cette facture`);
     // Le verrou : la facture n'a pas bouge depuis sa lecture.
     const maj = await tx.factureVisite.updateMany({
       where: { id: idFacture, payeGnf: f.payeGnf, remiseGnf: f.remiseGnf, totalGnf: f.totalGnf },
@@ -311,15 +327,16 @@ export async function annulerEncaissement(user: JwtPayload, idEncaissement: stri
   if (motif.length < 3) throw new ValidationError('Dites pourquoi cet encaissement est annule');
   const e = await prisma.encaissementVisite.findFirst({
     where: { id: idEncaissement, idStructure },
-    select: { id: true, idFacture: true, montantGnf: true, annuleLe: true, session: { select: { statut: true } } },
+    select: { id: true, idFacture: true, montantGnf: true, annuleLe: true, statut: true, session: { select: { statut: true } } },
   });
   if (!e) throw new NotFoundError('Encaissement introuvable dans votre etablissement');
   if (e.annuleLe) throw new ConflictError('Cet encaissement est deja annule');
-  if (e.session.statut !== StatutSessionCaisse.OUVERTE) throw new ConflictError('La caisse de cet encaissement est fermee : il ne s annule plus');
+  if (e.statut !== 'CONFIRME') throw new ConflictError('Seul un paiement confirme s annule ; un paiement en attente s abandonne');
+  if (!e.session || e.session.statut !== StatutSessionCaisse.OUVERTE) throw new ConflictError('La caisse de cet encaissement est fermee : il ne s annule plus');
   const idAutorisePar = await accordDeLAdministrateur(idStructure, dto.autorisation, 'annuler un encaissement');
   await prisma.$transaction(async (tx) => {
     const maj = await tx.encaissementVisite.updateMany({
-      where: { id: idEncaissement, annuleLe: null },
+      where: { id: idEncaissement, annuleLe: null, statut: 'CONFIRME' },
       data: { annuleLe: new Date(), motifAnnulation: motif.slice(0, 300), idAnnulePar: user.userId, idAutorisePar },
     });
     if (maj.count !== 1) throw new ConflictError('Cet encaissement est deja annule');
@@ -340,6 +357,7 @@ export async function recuEncaissement(user: JwtPayload, idEncaissement: string)
   const idStructure = await caisseDe(user);
   const e = await prisma.encaissementVisite.findFirst({ where: { id: idEncaissement, idStructure }, select: { idFacture: true, ...SELECTION_ENCAISSEMENT } });
   if (!e) throw new NotFoundError('Encaissement introuvable dans votre etablissement');
+  if (e.statut !== 'CONFIRME') throw new ConflictError('Le recu n existe qu une fois le paiement confirme');
   const f = await lireFactureCaisse(user, e.idFacture);
   const [vue] = await vueEncaissements([e]);
   const identite = await identiteDocument(idStructure);
@@ -377,4 +395,110 @@ ${vue!.annule ? `<p class="annule">ENCAISSEMENT ANNULE<br>${echapper(vue!.motifA
 <hr>
 <p class="c p">Caissier : ${echapper(vue!.caissier)}<br>${echapper(identite.copyright)}</p>
 </body></html>`;
+}
+
+// ── Lot 3b : la demande sur le telephone du patient (2026-12-03) ─────────
+//
+// La caisse envoie la demande ; le patient confirme sur son telephone avec
+// son code. L'argent n'est compte qu'une fois l'operateur l'a confirme : par
+// le rappel de Chap Chap Pay, ou quand le caissier verifie. **Un paiement
+// acquis ne redescend jamais.**
+
+/** Le prefixe des paiements de facture de visite chez Chap Chap Pay. */
+export const PREFIXE_COMMANDE_VISITE = 'FVI-';
+
+export async function demanderSurTelephone(user: JwtPayload, idFacture: string, dto: DemanderPaiementTelephoneDto): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const idSession = await sessionOuverte(idStructure, user.userId);
+  if (!chapchap.pullEstConfigure()) throw new ConflictError('Le paiement sur le telephone n est pas encore active pour la plateforme');
+  const regles = await lireReglesDeLaStructure(idStructure);
+  if (!regles.modesAcceptes.includes(dto.modePaiement)) throw new ValidationError('Ce mode de paiement n est pas accepte dans votre etablissement');
+  const montant = entierValide(dto.montantGnf, MIN_MONTANT_PASSERELLE_GNF, `Le paiement sur le telephone demande au moins ${MIN_MONTANT_PASSERELLE_GNF} GNF`);
+  const numero = (dto.numero ?? '').replace(/\s+/g, '');
+  if (!/^\+?\d{8,15}$/.test(numero)) throw new ValidationError('Le numero de telephone du patient est invalide');
+
+  const enc = await prisma.$transaction(async (tx) => {
+    const f = await tx.factureVisite.findFirst({
+      where: { id: idFacture, idStructure },
+      select: { statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } } },
+    });
+    if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
+    if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
+    const disponible = reste(f) - (await montantEnAttente(tx as Client, idFacture));
+    if (montant > disponible) throw new ValidationError(`Il ne reste que ${Math.max(0, disponible)} GNF a payer sur cette facture`);
+    const cree = await tx.encaissementVisite.create({
+      data: {
+        numero: await prochainNumero('RC', tx), idFacture, idSession, idStructure, montantGnf: montant, modePaiement: dto.modePaiement,
+        idCaissier: user.userId, canal: 'TELEPHONE', statut: 'EN_ATTENTE', numeroPayeur: numero,
+      },
+      select: { id: true },
+    });
+    return { id: cree.id, nomClient: `${f.patient.utilisateur.prenom} ${f.patient.utilisateur.nom}` };
+  });
+
+  try {
+    const operation = await ouvrirPaiementMobile({
+      montantGnf: montant, modePaiement: dto.modePaiement, numero, nomClient: enc.nomClient,
+      orderId: PREFIXE_COMMANDE_VISITE + enc.id, description: 'Facture de visite',
+    });
+    await prisma.encaissementVisite.update({ where: { id: enc.id }, data: { idOperation: operation.operationId, urlPaiement: operation.urlPaiement || null } });
+  } catch (e) {
+    // Refusee d'emblee (numero inconnu, compte bloque) : rien n'attend plus.
+    await prisma.encaissementVisite.update({ where: { id: enc.id }, data: { statut: 'ECHOUE' } });
+    throw e;
+  }
+  return lireFactureCaisse(user, idFacture);
+}
+
+/**
+ * **Le point unique de decision** pour un paiement de visite qui attend
+ * l'operateur : le rappel de Chap Chap Pay, la verification du caissier et
+ * celle du patient arrivent tous ici.
+ */
+export async function appliquerStatutEncaissement(
+  idEncaissement: string,
+  statut: string,
+  details: { referenceTransaction?: string | null } = {},
+): Promise<{ changee: boolean; dejaPayee: boolean }> {
+  const e = await prisma.encaissementVisite.findUnique({ where: { id: idEncaissement }, select: { id: true, statut: true, idFacture: true, montantGnf: true } });
+  if (!e) throw new NotFoundError('Encaissement non trouve');
+  if (e.statut === 'CONFIRME') return { changee: false, dejaPayee: true };
+  if (chapchap.estPaye(statut)) {
+    const fait = await prisma.$transaction(async (tx) => {
+      // Meme un paiement abandonne a la caisse : l'operateur a encaisse, l'argent est la.
+      const maj = await tx.encaissementVisite.updateMany({
+        where: { id: idEncaissement, statut: { in: ['EN_ATTENTE', 'ECHOUE'] } },
+        data: { statut: 'CONFIRME', ...(details.referenceTransaction ? { referenceTransaction: details.referenceTransaction } : {}) },
+      });
+      if (maj.count !== 1) return false;
+      await tx.factureVisite.update({ where: { id: e.idFacture }, data: { payeGnf: { increment: e.montantGnf } } });
+      return true;
+    });
+    if (fait) logger.info('[CAISSE] paiement de visite confirme par l operateur', { idEncaissement });
+    return { changee: fait, dejaPayee: !fait };
+  }
+  if (!chapchap.estEnCours(statut) && e.statut === 'EN_ATTENTE') {
+    await prisma.encaissementVisite.updateMany({ where: { id: idEncaissement, statut: 'EN_ATTENTE' }, data: { statut: 'ECHOUE' } });
+    return { changee: true, dejaPayee: false };
+  }
+  return { changee: false, dejaPayee: false };
+}
+
+/** Le caissier relit l'etat chez l'operateur. */
+export async function verifierEncaissement(user: JwtPayload, idEncaissement: string): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const e = await prisma.encaissementVisite.findFirst({ where: { id: idEncaissement, idStructure }, select: { idFacture: true, idOperation: true, statut: true } });
+  if (!e) throw new NotFoundError('Encaissement introuvable dans votre etablissement');
+  if (e.statut === 'EN_ATTENTE' && e.idOperation) {
+    const op = await chapchap.relireOperation(e.idOperation);
+    await appliquerStatutEncaissement(idEncaissement, op.statut ?? '', { referenceTransaction: op.referenceTransaction ?? null });
+  }
+  return lireFactureCaisse(user, e.idFacture);
+}
+
+/** Le patient n'a pas confirme : la caisse abandonne la demande. Relue d'abord, pour ne rien perdre. */
+export async function abandonnerEncaissement(user: JwtPayload, idEncaissement: string): Promise<FactureCaisseView> {
+  const vue = await verifierEncaissement(user, idEncaissement);
+  await prisma.encaissementVisite.updateMany({ where: { id: idEncaissement, statut: 'EN_ATTENTE' }, data: { statut: 'ECHOUE' } });
+  return lireFactureCaisse(user, vue.id);
 }

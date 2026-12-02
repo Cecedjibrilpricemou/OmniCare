@@ -5391,6 +5391,10 @@ export interface EncaissementVisiteView {
   caissier: string;
   annule: boolean;
   motifAnnulation: string | null;
+  /** Lot 3b : par ou l argent arrive, et s il est confirme par l operateur. */
+  canal: 'GUICHET' | 'TELEPHONE' | 'EN_LIGNE';
+  statut: 'EN_ATTENTE' | 'CONFIRME' | 'ECHOUE';
+  numeroPayeur: string | null;
 }
 
 /** La facture a la caisse : ses lignes, sa remise, ses encaissements. */
@@ -5402,6 +5406,8 @@ export interface FactureCaisseView extends FactureVisiteView {
   /** Le plafond de remise de l etablissement, et ses modes acceptes. */
   plafondRemisePourcent: number;
   modesAcceptes: ModePaiement[];
+  /** Lot 3b : la demande sur le telephone du patient est-elle possible ? */
+  paiementTelephone: boolean;
 }
 
 export interface OuvrirCaisseCliniqueDto { montantOuvertureGnf: number }
@@ -5409,6 +5415,34 @@ export interface CloturerCaisseCliniqueDto { montantCompteGnf: number; motifEcar
 export interface EncaisserFactureDto { montantGnf: number; modePaiement: ModePaiement; referenceTransaction?: string }
 export interface RemiseFactureDto { montantGnf: number; motif: string; autorisation?: AutorisationAdminDto }
 export interface AnnulerEncaissementDto { motif: string; autorisation: AutorisationAdminDto }
+
+// ── Lot 3b : payer sur son telephone, ou en ligne (2026-12-03) ─────────────
+
+export type ModePaiementMobile = 'ORANGE_MONEY' | 'MTN_MOMO';
+
+/** POST /caisse-clinique/factures/:id/telephone : la demande part sur le telephone du patient. */
+export interface DemanderPaiementTelephoneDto { montantGnf: number; modePaiement: ModePaiementMobile; numero: string }
+
+/** La facture d une visite, vue par le patient : ses actes et ce qui reste a payer. */
+export interface FactureVisitePatientView {
+  id: string;
+  numero: string;
+  structure: string;
+  creeLe: HorodatageApi;
+  lignes: { libelle: string; quantite: number; montantGnf: number }[];
+  totalGnf: number;
+  remiseGnf: number;
+  payeGnf: number;
+  resteGnf: number;
+  /** Un paiement lance qui attend la confirmation de l operateur. */
+  enAttente: { idEncaissement: string; montantGnf: number; urlPaiement: string | null } | null;
+}
+
+/** POST /patient/factures-visite/:id/payer. */
+export interface PayerFactureVisiteDto { modePaiement: ModePaiementMobile; numero?: string }
+
+/** Le paiement lance : un lien a ouvrir, ou une confirmation a donner sur le telephone. */
+export interface PaiementVisiteLanceView { idEncaissement: string; urlPaiement: string | null; statut: 'EN_ATTENTE' | 'CONFIRME' | 'ECHOUE' }
 
 export interface DefinirPositionDto {
   latitude: number | null;

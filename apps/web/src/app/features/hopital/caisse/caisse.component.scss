@@ -133,4 +133,5 @@
   }
 
   &__annule { opacity: 0.6; strong { text-decoration: line-through; } }
+  &__attente { display: block; font-weight: 700; color: var(--bb-warning); }
 }

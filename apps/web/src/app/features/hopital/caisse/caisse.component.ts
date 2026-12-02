@@ -6,6 +6,9 @@
 // l'administrateur (au-dela, l'accord de l'administrateur par son mot de
 // passe), annule un encaissement avec cet accord, imprime le recu, et ferme sa
 // caisse le soir en comptant les especes.
+//
+// Lot 3b : pour Orange Money ou MTN, la demande peut partir sur le telephone
+// du patient ; l'argent n'est compte qu'une fois confirme par l'operateur.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -62,11 +65,21 @@ export class CaisseComponent implements OnInit {
   readonly mode = signal<ModePaiement>('ESPECES');
   readonly reference = signal('');
   readonly dernierRecu = signal<string | null>(null);
+  /** Lot 3b : envoyer la demande sur le telephone, plutot que noter la reference du SMS. */
+  readonly surTelephone = signal(false);
+  readonly numeroPayeur = signal('');
+  /** Ce qui attend deja la confirmation de l'operateur : on ne le demande pas deux fois. */
+  readonly enAttenteGnf = computed(() => (this.facture()?.encaissements ?? [])
+    .filter((e) => e.statut === 'EN_ATTENTE').reduce((s, e) => s + e.montantGnf, 0));
+  readonly disponibleGnf = computed(() => Math.max(0, (this.facture()?.resteGnf ?? 0) - this.enAttenteGnf()));
+  readonly parTelephone = computed(() => this.mode() !== 'ESPECES' && !!this.facture()?.paiementTelephone && this.surTelephone());
   readonly peutEncaisser = computed(() => {
     const f = this.facture();
     const m = this.montant();
-    if (!f || !this.ouverte() || this.enCours() || m === null || !Number.isInteger(m) || m <= 0 || m > f.resteGnf) return false;
-    return this.mode() === 'ESPECES' || this.reference().trim().length >= 4;
+    if (!f || !this.ouverte() || this.enCours() || m === null || !Number.isInteger(m) || m <= 0 || m > this.disponibleGnf()) return false;
+    if (this.mode() === 'ESPECES') return true;
+    if (this.parTelephone()) return /^\+?\d{8,15}$/.test(this.numeroPayeur().replace(/\s+/g, ''));
+    return this.reference().trim().length >= 4;
   });
 
   // Remise
@@ -147,7 +160,9 @@ export class CaisseComponent implements OnInit {
 
   private afficher(f: FactureCaisseView | null): void {
     this.facture.set(f);
-    this.montant.set(f?.resteGnf ?? null);
+    this.montant.set(f ? this.disponibleGnf() : null);
+    this.surTelephone.set(!!f?.paiementTelephone);
+    this.numeroPayeur.set('');
     this.mode.set(f?.modesAcceptes.includes('ESPECES') ? 'ESPECES' : (f?.modesAcceptes[0] ?? 'ESPECES'));
     this.reference.set('');
     this.remiseOuverte.set(false);
@@ -158,6 +173,17 @@ export class CaisseComponent implements OnInit {
     const f = this.facture();
     if (!f || !this.peutEncaisser()) return;
     this.enCours.set(true);
+    if (this.parTelephone()) {
+      this.caisse.demanderTelephone(f.id, {
+        montantGnf: this.montant()!,
+        modePaiement: this.mode() as 'ORANGE_MONEY' | 'MTN_MOMO',
+        numero: this.numeroPayeur().replace(/\s+/g, ''),
+      }).subscribe({
+        next: (r) => { this.enCours.set(false); this.afficher(r.data ?? null); this.toastr.info(this.i18n.t('HOPITAL.CAISSE.DEMANDE_ENVOYEE')); },
+        error: (e) => this.erreur(e),
+      });
+      return;
+    }
     this.caisse.encaisser(f.id, {
       montantGnf: this.montant()!,
       modePaiement: this.mode(),
@@ -167,13 +193,48 @@ export class CaisseComponent implements OnInit {
         this.enCours.set(false);
         const maj = r.data ?? null;
         this.afficher(maj);
-        const recu = maj?.encaissements.filter((e) => !e.annule).at(-1);
+        const recu = maj?.encaissements.filter((e) => !e.annule && e.statut === 'CONFIRME').at(-1);
         this.dernierRecu.set(recu?.id ?? null);
         this.toastr.success(this.i18n.t('HOPITAL.CAISSE.ENCAISSE_OK'));
         this.chargerSession();
         this.chercher();
       },
       error: (e) => this.erreur(e),
+    });
+  }
+
+  /** Le patient dit avoir confirme : on relit l'etat chez l'operateur. */
+  verifier(e: EncaissementVisiteView): void {
+    if (this.enCours()) return;
+    this.enCours.set(true);
+    this.caisse.verifier(e.id).subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        const maj = r.data ?? null;
+        this.afficher(maj);
+        const statut = maj?.encaissements.find((x) => x.id === e.id)?.statut;
+        if (statut === 'CONFIRME') {
+          this.dernierRecu.set(e.id);
+          this.toastr.success(this.i18n.t('HOPITAL.CAISSE.ENCAISSE_OK'));
+          this.chargerSession();
+          this.chercher();
+        } else if (statut === 'ECHOUE') {
+          this.toastr.error(this.i18n.t('HOPITAL.CAISSE.PAIEMENT_ECHOUE'));
+        } else {
+          this.toastr.info(this.i18n.t('HOPITAL.CAISSE.TOUJOURS_EN_ATTENTE'));
+        }
+      },
+      error: (err) => this.erreur(err),
+    });
+  }
+
+  /** Le patient n'a pas confirme : on abandonne la demande pour en refaire une. */
+  abandonner(e: EncaissementVisiteView): void {
+    if (this.enCours()) return;
+    this.enCours.set(true);
+    this.caisse.abandonner(e.id).subscribe({
+      next: (r) => { this.enCours.set(false); this.afficher(r.data ?? null); this.chargerSession(); },
+      error: (err) => this.erreur(err),
     });
   }
 

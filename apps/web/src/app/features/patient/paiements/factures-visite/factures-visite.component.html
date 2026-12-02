@@ -1,0 +1,67 @@
+@if (factures().length) {
+  <section class="bb-fvp" aria-labelledby="fvp-titre">
+    <h2 id="fvp-titre" class="bb-fvp__titre">{{ 'PATIENT.FACTURES_VISITE.TITRE' | translate }}</h2>
+    <ul class="bb-fvp__liste">
+      @for (f of factures(); track f.id) {
+        <li class="bb-fvp__carte" [attr.data-facture]="f.numero">
+          <div class="bb-fvp__tete">
+            <strong>{{ f.structure }}</strong>
+            <small>{{ f.numero }} · {{ f.creeLe | date:'dd/MM/yyyy' }}</small>
+          </div>
+          <ul class="bb-fvp__lignes">
+            @for (l of f.lignes; track $index) {
+              <li><span>{{ l.libelle }}@if (l.quantite > 1) { × {{ l.quantite }} }</span><span>{{ l.montantGnf | number:'1.0-0' }} GNF</span></li>
+            }
+          </ul>
+          <dl class="bb-fvp__totaux">
+            <div><dt>{{ 'PATIENT.FACTURES_VISITE.TOTAL' | translate }}</dt><dd>{{ f.totalGnf | number:'1.0-0' }} GNF</dd></div>
+            @if (f.remiseGnf > 0) { <div><dt>{{ 'PATIENT.FACTURES_VISITE.REMISE' | translate }}</dt><dd>- {{ f.remiseGnf | number:'1.0-0' }} GNF</dd></div> }
+            <div><dt>{{ 'PATIENT.FACTURES_VISITE.PAYE' | translate }}</dt><dd>{{ f.payeGnf | number:'1.0-0' }} GNF</dd></div>
+            <div class="bb-fvp__reste"><dt>{{ 'PATIENT.FACTURES_VISITE.RESTE' | translate }}</dt><dd data-role="reste">{{ f.resteGnf | number:'1.0-0' }} GNF</dd></div>
+          </dl>
+
+          @if (f.resteGnf === 0) {
+            <p class="bb-fvp__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.FACTURES_VISITE.SOLDEE' | translate }}</p>
+          } @else if (f.enAttente; as att) {
+            <p class="bb-fvp__attente" role="status">
+              {{ 'PATIENT.FACTURES_VISITE.EN_ATTENTE' | translate: { montant: (att.montantGnf | number:'1.0-0') ?? '' } }}
+              <button type="button" class="bb-fvp__btn bb-fvp__btn--plat" data-action="verifier" (click)="verifier(att.idEncaissement)" [disabled]="enCours()">{{ 'PATIENT.FACTURES_VISITE.VERIFIER' | translate }}</button>
+            </p>
+          } @else if (aPayer()?.id !== f.id) {
+            <button type="button" class="bb-fvp__btn" data-action="payer" (click)="ouvrir(f)">
+              <i class="pi pi-mobile" aria-hidden="true"></i> {{ 'PATIENT.FACTURES_VISITE.PAYER' | translate: { montant: (f.resteGnf | number:'1.0-0') ?? '' } }}
+            </button>
+          }
+
+          @if (aPayer()?.id === f.id) {
+            <div class="bb-fvp__paiement">
+              @if (lance(); as l) {
+                <p role="status">{{ (l.urlPaiement ? 'PATIENT.FACTURES_VISITE.LIEN_OUVERT' : 'PATIENT.FACTURES_VISITE.CONFIRMEZ') | translate }}</p>
+                <div class="bb-fvp__boutons">
+                  @if (l.urlPaiement) { <a class="bb-fvp__btn bb-fvp__btn--plat" [href]="l.urlPaiement" target="_blank" rel="noopener">{{ 'PATIENT.FACTURES_VISITE.ROUVRIR' | translate }}</a> }
+                  <button type="button" class="bb-fvp__btn" data-action="verifier-paiement" (click)="verifier(l.idEncaissement)" [disabled]="enCours()">{{ 'PATIENT.FACTURES_VISITE.J_AI_PAYE' | translate }}</button>
+                </div>
+              } @else {
+                <div class="bb-fvp__modes" role="radiogroup" [attr.aria-label]="'PATIENT.FACTURES_VISITE.MODE' | translate">
+                  @for (m of modes; track m) {
+                    <label class="bb-fvp__mode" [class.bb-fvp__mode--choisi]="mode() === m">
+                      <input type="radio" name="mode-fvp" [checked]="mode() === m" (change)="mode.set(m)" /> {{ libelleMode(m) }}
+                    </label>
+                  }
+                </div>
+                <label class="bb-fvp__numero">
+                  <span>{{ 'PATIENT.FACTURES_VISITE.NUMERO' | translate }}</span>
+                  <input type="tel" [ngModel]="numero()" (ngModelChange)="numero.set($event)" [placeholder]="'PATIENT.FACTURES_VISITE.NUMERO_PH' | translate" />
+                </label>
+                <div class="bb-fvp__boutons">
+                  <button type="button" class="bb-fvp__btn bb-fvp__btn--plat" (click)="aPayer.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button type="button" class="bb-fvp__btn" data-action="lancer" (click)="payer()" [disabled]="enCours()">{{ 'PATIENT.FACTURES_VISITE.LANCER' | translate }}</button>
+                </div>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

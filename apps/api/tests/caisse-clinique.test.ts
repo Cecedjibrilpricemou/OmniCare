@@ -14,7 +14,7 @@ jest.mock('../src/config/prisma', () => {
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
     sessionCaisse: { findFirst: jest.fn(), create: jest.fn(), findUniqueOrThrow: jest.fn(), updateMany: jest.fn() },
     factureVisite: { findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
-    encaissementVisite: { create: jest.fn(), groupBy: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
+    encaissementVisite: { create: jest.fn(), groupBy: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn(), update: jest.fn(), aggregate: jest.fn(), count: jest.fn() },
     reglesCaisse: { findUnique: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -49,6 +49,8 @@ beforeEach(() => {
   prisma.factureVisite.findFirst.mockImplementation(async ({ select }: { select: Record<string, unknown> }) => (select['encaissements'] ? VUE_FACTURE : FACTURE));
   prisma.factureVisite.updateMany.mockResolvedValue({ count: 1 });
   prisma.encaissementVisite.updateMany.mockResolvedValue({ count: 1 });
+  prisma.encaissementVisite.aggregate.mockResolvedValue({ _sum: { montantGnf: null } });
+  prisma.encaissementVisite.count.mockResolvedValue(0);
 });
 
 describe('qui tient la caisse', () => {
@@ -108,14 +110,14 @@ describe('la remise', () => {
 });
 
 describe('annuler un encaissement', () => {
-  const ENC = { id: 'e-1', idFacture: 'fv-1', montantGnf: 30000, annuleLe: null, session: { statut: 'OUVERTE' } };
+  const ENC = { id: 'e-1', idFacture: 'fv-1', montantGnf: 30000, annuleLe: null, statut: 'CONFIRME', session: { statut: 'OUVERTE' } };
 
   it('toujours avec l accord de l administrateur ; le paye de la facture baisse', async () => {
     prisma.encaissementVisite.findFirst.mockResolvedValue(ENC);
     await expect(annulerEncaissement(CAISSIER, 'e-1', { motif: 'erreur de montant', autorisation: { telephone: '620000001', motDePasse: 'faux' } })).rejects.toBeInstanceOf(ForbiddenError);
     await annulerEncaissement(CAISSIER, 'e-1', { motif: 'erreur de montant', autorisation: { telephone: '620000001', motDePasse: 'bon-mot-de-passe' } });
     expect(prisma.encaissementVisite.updateMany).toHaveBeenCalledWith({
-      where: { id: 'e-1', annuleLe: null },
+      where: { id: 'e-1', annuleLe: null, statut: 'CONFIRME' },
       data: expect.objectContaining({ motifAnnulation: 'erreur de montant', idAnnulePar: 'u-cai', idAutorisePar: 'u-adm' }),
     });
     expect(prisma.factureVisite.update).toHaveBeenCalledWith({ where: { id: 'fv-1' }, data: { payeGnf: { decrement: 30000 } } });

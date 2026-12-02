@@ -137,9 +137,28 @@
               </div>
               <label>
                 <span>{{ 'HOPITAL.CAISSE.MONTANT' | translate }}</span>
-                <input class="bb-caisse-cl__champ" type="number" min="1" [max]="f.resteGnf" [ngModel]="montant()" (ngModelChange)="montant.set($event)" data-role="montant" />
+                <input class="bb-caisse-cl__champ" type="number" min="1" [max]="disponibleGnf()" [ngModel]="montant()" (ngModelChange)="montant.set($event)" data-role="montant" />
               </label>
-              @if (mode() !== 'ESPECES') {
+              @if (enAttenteGnf() > 0) {
+                <p class="bb-caisse-cl__muet" data-role="en-attente">{{ 'HOPITAL.CAISSE.DEJA_EN_ATTENTE' | translate: { montant: (enAttenteGnf() | number:'1.0-0') ?? '' } }}</p>
+              }
+              @if (mode() !== 'ESPECES' && f.paiementTelephone) {
+                <div class="bb-caisse-cl__modes" role="radiogroup" [attr.aria-label]="'HOPITAL.CAISSE.COMMENT' | translate">
+                  <label class="bb-caisse-cl__mode" [class.bb-caisse-cl__mode--choisi]="surTelephone()">
+                    <input type="radio" name="comment" [checked]="surTelephone()" (change)="surTelephone.set(true)" data-comment="telephone" /> {{ 'HOPITAL.CAISSE.SUR_TELEPHONE' | translate }}
+                  </label>
+                  <label class="bb-caisse-cl__mode" [class.bb-caisse-cl__mode--choisi]="!surTelephone()">
+                    <input type="radio" name="comment" [checked]="!surTelephone()" (change)="surTelephone.set(false)" data-comment="deja-paye" /> {{ 'HOPITAL.CAISSE.DEJA_PAYE_SMS' | translate }}
+                  </label>
+                </div>
+              }
+              @if (parTelephone()) {
+                <label>
+                  <span>{{ 'HOPITAL.CAISSE.NUMERO_PATIENT' | translate }}</span>
+                  <input class="bb-caisse-cl__champ" type="tel" maxlength="20" [ngModel]="numeroPayeur()" (ngModelChange)="numeroPayeur.set($event)" data-role="numero-payeur" />
+                  <small>{{ 'HOPITAL.CAISSE.NUMERO_PATIENT_AIDE' | translate }}</small>
+                </label>
+              } @else if (mode() !== 'ESPECES') {
                 <label>
                   <span>{{ 'HOPITAL.CAISSE.REFERENCE' | translate }}</span>
                   <input class="bb-caisse-cl__champ" type="text" maxlength="60" [ngModel]="reference()" (ngModelChange)="reference.set($event)" data-role="reference" />
@@ -149,7 +168,11 @@
               <div class="bb-caisse-cl__boutons">
                 <button matButton type="button" data-action="ouvrir-remise" (click)="ouvrirRemise()">{{ 'HOPITAL.CAISSE.FAIRE_REMISE' | translate }}</button>
                 <button matButton="filled" type="button" data-action="encaisser" (click)="encaisser()" [disabled]="!peutEncaisser()">
-                  <i class="pi pi-check" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.ENCAISSER' | translate }}
+                  @if (parTelephone()) {
+                    <i class="pi pi-mobile" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.ENVOYER_DEMANDE' | translate }}
+                  } @else {
+                    <i class="pi pi-check" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.ENCAISSER' | translate }}
+                  }
                 </button>
               </div>
             </div>
@@ -185,14 +208,27 @@
           <h3 class="bb-caisse-cl__sous-titre">{{ 'HOPITAL.CAISSE.ENCAISSEMENTS' | translate }}</h3>
           <ul class="bb-caisse-cl__encaissements">
             @for (e of f.encaissements; track e.id) {
-              <li [class.bb-caisse-cl__annule]="e.annule">
+              <li [class.bb-caisse-cl__annule]="e.annule || e.statut === 'ECHOUE'" [attr.data-statut]="e.statut">
                 <span>
                   <strong>{{ e.montantGnf | number:'1.0-0' }} GNF</strong> · {{ libelleMode(e.modePaiement) }}@if (e.referenceTransaction) { ({{ e.referenceTransaction }}) }
-                  <small>{{ e.numero }} · {{ e.creeLe | date:'dd/MM HH:mm' }} · {{ e.caissier }}@if (e.annule) { · {{ 'HOPITAL.FACTURE.ANNULEE' | translate }} : {{ e.motifAnnulation }} }</small>
+                  <small>{{ e.numero }} · {{ e.creeLe | date:'dd/MM HH:mm' }} · {{ e.caissier }}@if (e.numeroPayeur) { · {{ e.numeroPayeur }} }@if (e.annule) { · {{ 'HOPITAL.FACTURE.ANNULEE' | translate }} : {{ e.motifAnnulation }} }</small>
+                  @if (e.statut === 'EN_ATTENTE') {
+                    <small class="bb-caisse-cl__attente" data-role="statut">{{ 'HOPITAL.CAISSE.STATUT_EN_ATTENTE' | translate }}</small>
+                  } @else if (e.statut === 'ECHOUE') {
+                    <small data-role="statut">{{ 'HOPITAL.CAISSE.STATUT_ECHOUE' | translate }}</small>
+                  }
                 </span>
                 <span class="bb-caisse-cl__boutons">
-                  <button matButton type="button" (click)="imprimerRecu(e.id)"><i class="pi pi-print" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.RECU' | translate }}</button>
-                  @if (!e.annule && ouverte()) {
+                  @if (e.statut === 'EN_ATTENTE') {
+                    <button matButton type="button" data-action="verifier-encaissement" (click)="verifier(e)" [disabled]="enCours()">{{ 'HOPITAL.CAISSE.VERIFIER' | translate }}</button>
+                    @if (e.canal === 'TELEPHONE') {
+                      <button matButton type="button" data-action="abandonner-encaissement" (click)="abandonner(e)" [disabled]="enCours()">{{ 'HOPITAL.CAISSE.ABANDONNER' | translate }}</button>
+                    }
+                  }
+                  @if (e.statut === 'CONFIRME') {
+                    <button matButton type="button" (click)="imprimerRecu(e.id)"><i class="pi pi-print" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.RECU' | translate }}</button>
+                  }
+                  @if (!e.annule && e.statut === 'CONFIRME' && ouverte()) {
                     <button matButton type="button" data-action="annuler-encaissement" (click)="demanderAnnulation(e)">{{ 'HOPITAL.FACTURE.ANNULER' | translate }}</button>
                   }
                 </span>

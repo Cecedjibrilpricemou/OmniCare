@@ -10,6 +10,7 @@ import { validateBody } from '../middlewares/validate.middleware';
 import * as caisse from '../services/caisse-clinique.service';
 import {
   annulerEncaissementSchema,
+  demanderPaiementTelephoneSchema,
   cloturerCaisseCliniqueSchema,
   encaisserFactureSchema,
   ouvrirCaisseCliniqueSchema,
@@ -53,6 +54,22 @@ router.post('/factures/:id/encaisser', validateBody(encaisserFactureSchema), asy
 
 router.post('/factures/:id/remise', validateBody(remiseFactureSchema), async (req: AuthRequest, res: Response) => {
   const data = await caisse.accorderRemise(req.user!, String(req.params['id']), req.body);
+  res.json({ success: true, data });
+});
+
+// Lot 3b : la demande part sur le telephone du patient ; on la verifie, ou l'abandonne.
+router.post('/factures/:id/telephone', validateBody(demanderPaiementTelephoneSchema), async (req: AuthRequest, res: Response) => {
+  const data = await caisse.demanderSurTelephone(req.user!, String(req.params['id']), req.body);
+  res.status(201).json({ success: true, data });
+});
+
+router.post('/encaissements/:id/verifier', async (req: AuthRequest, res: Response) => {
+  const data = await caisse.verifierEncaissement(req.user!, String(req.params['id']));
+  res.json({ success: true, data });
+});
+
+router.post('/encaissements/:id/abandonner', async (req: AuthRequest, res: Response) => {
+  const data = await caisse.abandonnerEncaissement(req.user!, String(req.params['id']));
   res.json({ success: true, data });
 });
 
