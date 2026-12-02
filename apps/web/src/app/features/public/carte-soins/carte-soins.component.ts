@@ -1,9 +1,10 @@
 // features/public/carte-soins/carte-soins.component.ts
-// La carte publique des cliniques et des laboratoires (EF-11-01).
+// La carte publique des lieux de soins (EF-11-01) : hopitaux et centres de
+// sante, cliniques, laboratoires.
 //
 // Publique, comme la carte des pharmacies : seulement les structures inscrites,
 // actives et non supprimees, et ce qu'elles affichent a leur porte. Deux
-// filtres (cliniques, laboratoires), une recherche par nom ou par quartier, et
+// filtres (hopitaux et centres, cliniques, laboratoires), une recherche, et
 // « Autour de moi » : la position du visiteur centre la carte et trie la liste
 // par distance. **Elle reste dans le navigateur** : rien n'est envoye au
 // serveur.
@@ -33,7 +34,15 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { Point, distanceLisible, distanceMetres } from '../../../shared/utils/distance';
 
-export type TypeSoin = StructureCarteView['type'];
+/** Les trois filtres de la carte. Un hopital, un CHU, un centre ou un poste de sante vont ensemble. */
+export type TypeSoin = 'CLINIQUE' | 'LABORATOIRE' | 'HOPITAL';
+
+export function groupeDe(type: StructureCarteView['type']): TypeSoin {
+  return type === 'CLINIQUE' || type === 'LABORATOIRE' ? type : 'HOPITAL';
+}
+
+type Genre = 'clinique' | 'laboratoire' | 'hopital' | 'moi';
+const GENRE: Record<TypeSoin, Genre> = { CLINIQUE: 'clinique', LABORATOIRE: 'laboratoire', HOPITAL: 'hopital' };
 
 type Situee = StructureCarteView & { latitude: number; longitude: number };
 
@@ -59,7 +68,7 @@ export function lienItineraire(p: Point): string {
 }
 
 /** Les points sont dessines en CSS, comme sur la carte des pharmacies. */
-function point(genre: 'clinique' | 'laboratoire' | 'moi'): L.DivIcon {
+function point(genre: Genre): L.DivIcon {
   return L.divIcon({
     className: 'carte-soins__epingle',
     html: `<span class="carte-soins__point carte-soins__point--${genre}" aria-hidden="true"></span>`,
@@ -87,7 +96,7 @@ export class CarteSoinsComponent implements OnInit {
   readonly structures = signal<StructureCarteView[]>([]);
   readonly chargement = signal(true);
   readonly erreur = signal(false);
-  readonly types = signal<Record<TypeSoin, boolean>>({ CLINIQUE: true, LABORATOIRE: true });
+  readonly types = signal<Record<TypeSoin, boolean>>({ CLINIQUE: true, LABORATOIRE: true, HOPITAL: true });
   readonly q = signal('');
   readonly maPosition = signal<Point | null>(null);
   readonly localisation = signal<'inactif' | 'en-cours' | 'refuse'>('inactif');
@@ -98,7 +107,7 @@ export class CarteSoinsComponent implements OnInit {
     const mots = normaliser(this.q());
     const moi = this.maPosition();
     const lignes = this.structures()
-      .filter((s) => types[s.type])
+      .filter((s) => types[groupeDe(s.type)])
       .filter((s) => !mots || normaliser(`${s.nom} ${s.quartier ?? ''} ${s.commune ?? ''} ${s.adresse ?? ''}`).includes(mots))
       .map((structure) => ({
         structure,
@@ -111,10 +120,24 @@ export class CarteSoinsComponent implements OnInit {
   });
 
   readonly situees = computed(() => this.lignes().map((l) => l.structure).filter(estSituee));
-  readonly compte = computed(() => ({
-    CLINIQUE: this.structures().filter((s) => s.type === 'CLINIQUE').length,
-    LABORATOIRE: this.structures().filter((s) => s.type === 'LABORATOIRE').length,
-  }));
+  readonly compte = computed(() => {
+    const c: Record<TypeSoin, number> = { CLINIQUE: 0, LABORATOIRE: 0, HOPITAL: 0 };
+    for (const s of this.structures()) c[groupeDe(s.type)]++;
+    return c;
+  });
+
+  readonly genreParFiltre = GENRE;
+
+  /** Les filtres, dans l'ordre d'affichage. */
+  readonly filtres: { type: TypeSoin; cle: string }[] = [
+    { type: 'HOPITAL', cle: 'PUBLIC.SOINS.HOPITAUX' },
+    { type: 'CLINIQUE', cle: 'PUBLIC.SOINS.CLINIQUES' },
+    { type: 'LABORATOIRE', cle: 'PUBLIC.SOINS.LABORATOIRES' },
+  ];
+
+  genreDe(type: StructureCarteView['type']): Genre {
+    return GENRE[groupeDe(type)];
+  }
 
   private carte: L.Map | null = null;
   private couche: L.LayerGroup | null = null;
@@ -206,7 +229,7 @@ export class CarteSoinsComponent implements OnInit {
     this.couche!.clearLayers();
     for (const s of situees) {
       L.marker([s.latitude, s.longitude], {
-        icon: point(s.type === 'CLINIQUE' ? 'clinique' : 'laboratoire'),
+        icon: point(this.genreDe(s.type)),
         title: s.nom,
       }).bindPopup(this.infobulle(s)).addTo(this.couche!);
     }
@@ -238,7 +261,7 @@ export class CarteSoinsComponent implements OnInit {
     const nom = document.createElement('strong');
     nom.textContent = s.nom;
     const type = document.createElement('div');
-    type.textContent = this.i18n.t(`PUBLIC.SOINS.TYPE_${s.type}`);
+    type.textContent = this.i18n.t(`LANDING.STRUCT_TYPE_${s.type}`);
     div.append(nom, type);
     const lieu = this.lieuDe(s);
     if (lieu) {

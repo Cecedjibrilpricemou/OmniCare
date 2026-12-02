@@ -1,6 +1,6 @@
 @import 'leaflet/dist/leaflet.css';
 
-// La carte des cliniques et des laboratoires (EF-11-01). Sans encapsulation :
+// La carte des lieux de soins (EF-11-01). Sans encapsulation :
 // Leaflet cree ses elements hors du gabarit. Tout est donc prefixe par le
 // selecteur du composant, pour ne rien changer ailleurs.
 
@@ -209,9 +209,12 @@ app-carte-soins .carte-soins__point {
   border: 2px solid var(--bb-surface-card);
   box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
 
-  // La clinique : un rond ; le laboratoire : un carre ; vous : un anneau.
+  // La clinique : un rond ; le laboratoire : un carre ; l'hopital : un losange ;
+  // vous : un anneau.
   &--clinique { border-radius: 50%; background: var(--bb-primary); }
   &--laboratoire { border-radius: 4px; background: var(--bb-info); }
+  // L'hopital ou le centre : un losange vide, cercle d'un trait epais.
+  &--hopital { border-radius: 3px; background: var(--bb-surface-card); border: 4px solid var(--bb-primary); transform: rotate(45deg) scale(0.85); }
   &--moi { border-radius: 50%; background: var(--bb-surface-card); border: 5px solid var(--bb-danger); }
 }
 

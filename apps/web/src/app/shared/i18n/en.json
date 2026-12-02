@@ -3465,7 +3465,7 @@
     "NAV_HORAIRES": "Opening hours",
     "HORAIRES": {
       "SUB": "Set the opening days and hours of your facility.",
-      "NOTE": "These hours are shown on the public map of clinics and laboratories."
+      "NOTE": "These hours are shown on the public map of places of care."
     },
     "NAV_POSITION": "My location",
     "POSITION": {
@@ -4707,12 +4707,13 @@
   },
   "PUBLIC": {
     "SOINS": {
-      "NAV": "Clinics and laboratories",
+      "NAV": "Care map",
       "TAG": "Care map",
-      "TITLE_A": "Find a clinic",
-      "TITLE_B": "or a laboratory near you",
-      "LEAD": "Clinics and laboratories registered on the platform, on a map. Call them or open directions.",
-      "FILTRE_ARIA": "Show clinics or laboratories",
+      "TITLE_A": "Find a place of care",
+      "TITLE_B": "near you",
+      "LEAD": "Hospitals, health centres, clinics and laboratories registered on the platform, on a map. Call them or open directions.",
+      "FILTRE_ARIA": "Choose the places of care shown",
+      "HOPITAUX": "Hospitals and centres",
       "CLINIQUES": "Clinics",
       "LABORATOIRES": "Laboratories",
       "RECHERCHE": "Name, neighbourhood or district",
@@ -4720,18 +4721,16 @@
       "AUTOUR_EN_COURS": "Locating…",
       "AUTOUR_REFUSE": "Your location could not be read. Allow location in your browser, or search by neighbourhood.",
       "POSITION_PRIVEE": "“Near me” uses your location on your phone only: it is never sent.",
-      "CARTE_ARIA": "Map of clinics and laboratories",
-      "TYPE_CLINIQUE": "Clinic",
-      "TYPE_LABORATOIRE": "Laboratory",
+      "CARTE_ARIA": "Map of places of care",
       "APPELER": "Call",
       "ITINERAIRE": "Directions",
       "SANS_POSITION": "Location not provided",
       "MOI": "You are here",
-      "AUCUNE": "No clinic or laboratory is registered yet.",
+      "AUCUNE": "No place of care is registered yet.",
       "AUCUN_RESULTAT": "No result for this search.",
       "ERREUR": "The map could not be loaded.",
       "REESSAYER": "Try again",
-      "REJOINDRE": "Do you run a clinic or a laboratory? Join the platform.",
+      "REJOINDRE": "Do you run a healthcare facility? Join the platform.",
       "REJOINDRE_BTN": "Request to join"
     },
     "ESPACE_PRO": "Professional space",

@@ -3465,7 +3465,7 @@
     "NAV_HORAIRES": "Horaires d’ouverture",
     "HORAIRES": {
       "SUB": "Définissez les jours et les heures d’ouverture de votre établissement.",
-      "NOTE": "Ces horaires sont affichés sur la carte publique des cliniques et des laboratoires."
+      "NOTE": "Ces horaires sont affichés sur la carte publique des lieux de soins."
     },
     "NAV_POSITION": "Ma position",
     "POSITION": {
@@ -4707,12 +4707,13 @@
   },
   "PUBLIC": {
     "SOINS": {
-      "NAV": "Cliniques et laboratoires",
+      "NAV": "Carte des soins",
       "TAG": "Carte des soins",
-      "TITLE_A": "Trouvez une clinique",
-      "TITLE_B": "ou un laboratoire près de chez vous",
-      "LEAD": "Les cliniques et laboratoires inscrits sur la plateforme, sur une carte. Appelez-les ou ouvrez l’itinéraire.",
-      "FILTRE_ARIA": "Afficher les cliniques ou les laboratoires",
+      "TITLE_A": "Trouvez un lieu de soins",
+      "TITLE_B": "près de chez vous",
+      "LEAD": "Les hôpitaux, centres de santé, cliniques et laboratoires inscrits sur la plateforme, sur une carte. Appelez-les ou ouvrez l’itinéraire.",
+      "FILTRE_ARIA": "Choisir les lieux de soins affichés",
+      "HOPITAUX": "Hôpitaux et centres",
       "CLINIQUES": "Cliniques",
       "LABORATOIRES": "Laboratoires",
       "RECHERCHE": "Nom, quartier ou commune",
@@ -4720,18 +4721,16 @@
       "AUTOUR_EN_COURS": "Localisation…",
       "AUTOUR_REFUSE": "Votre position n’a pas pu être lue. Autorisez la localisation dans votre navigateur, ou cherchez par quartier.",
       "POSITION_PRIVEE": "« Autour de moi » utilise votre position sur votre téléphone seulement : elle n’est jamais envoyée.",
-      "CARTE_ARIA": "Carte des cliniques et des laboratoires",
-      "TYPE_CLINIQUE": "Clinique",
-      "TYPE_LABORATOIRE": "Laboratoire",
+      "CARTE_ARIA": "Carte des lieux de soins",
       "APPELER": "Appeler",
       "ITINERAIRE": "Itinéraire",
       "SANS_POSITION": "Position non renseignée",
       "MOI": "Vous êtes ici",
-      "AUCUNE": "Aucune clinique ni aucun laboratoire n’est encore inscrit.",
+      "AUCUNE": "Aucun lieu de soins n’est encore inscrit.",
       "AUCUN_RESULTAT": "Aucun résultat pour cette recherche.",
       "ERREUR": "La carte n’a pas pu être chargée.",
       "REESSAYER": "Réessayer",
-      "REJOINDRE": "Vous dirigez une clinique ou un laboratoire ? Rejoignez la plateforme.",
+      "REJOINDRE": "Vous dirigez un établissement de santé ? Rejoignez la plateforme.",
       "REJOINDRE_BTN": "Demander un rattachement"
     },
     "ESPACE_PRO": "Espace professionnel",
