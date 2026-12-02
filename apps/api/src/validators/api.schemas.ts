@@ -1951,6 +1951,28 @@ export const definirHorairesSchema = z.object({
  * produit un formulaire dont la saisie n'a pas abouti : l'accepter poserait
  * un marqueur au large du Ghana sans que personne comprenne pourquoi.
  */
+// L argent des cliniques, lot 1 (2026-12-02) : les prix et les regles de caisse.
+const categorieActeSchema = z.enum(['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE']);
+const champsActeTarife = {
+  libelle: z.string().trim().min(2).max(120),
+  categorie: categorieActeSchema,
+  specialite: z.string().trim().max(80).nullable().optional(),
+  prixGnf: z.number().int().positive().max(1_000_000_000),
+};
+export const creerActeTarifeSchema = z.object(champsActeTarife).strict();
+export const modifierActeTarifeSchema = z.object({
+  libelle: champsActeTarife.libelle.optional(),
+  categorie: champsActeTarife.categorie.optional(),
+  specialite: champsActeTarife.specialite,
+  prixGnf: champsActeTarife.prixGnf.optional(),
+  actif: z.boolean().optional(),
+}).strict().refine((dto) => Object.keys(dto).length > 0, 'Au moins un champ doit etre modifie');
+export const reglesCaisseSchema = z.object({
+  paiementAvantConsultation: z.boolean(),
+  modesAcceptes: z.array(z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'])).min(1).max(3),
+  plafondRemisePourcent: z.number().int().min(0).max(100),
+}).strict();
+
 export const definirPositionSchema = z.object({
   latitude: z.number().min(-90).max(90).nullable(),
   longitude: z.number().min(-180).max(180).nullable(),

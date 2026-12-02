@@ -97,4 +97,10 @@ describe('les anciennes adresses de l administration', () => {
     expect(routes('CHU', true)).toEqual(expect.arrayContaining(['/hopital/horaires', '/hopital/position']));
     expect(routes('POSTE')).toEqual(expect.arrayContaining(['/hopital/horaires', '/hopital/position']));
   });
+
+  it('un etablissement qui recoit des patients fixe ses prix ; pas un laboratoire', () => {
+    expect(routes('CLINIQUE')).toContain('/hopital/tarifs');
+    expect(routes('CHU', true)).toContain('/hopital/tarifs');
+    expect(routes('LABORATOIRE').some((r) => r.endsWith('/tarifs'))).toBe(false);
+  });
 });

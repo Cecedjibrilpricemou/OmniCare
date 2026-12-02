@@ -5255,6 +5255,42 @@ export interface StructureCarteView {
   ouverture: EtatOuvertureView;
 }
 
+// ── L argent des cliniques, lot 1 : les prix et les regles (2026-12-02) ─────
+
+export const CATEGORIES_ACTE = ['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE'] as const;
+export type CategorieActe = (typeof CATEGORIES_ACTE)[number];
+
+/** Un acte et son prix, fixes par l administrateur de l etablissement. */
+export interface ActeTarifeView {
+  id: string;
+  libelle: string;
+  categorie: CategorieActe;
+  /** Une valeur de SPECIALITES_MEDICALES, ou nul : le meme acte pour tous. */
+  specialite: string | null;
+  prixGnf: number;
+  actif: boolean;
+  modifieLe: HorodatageApi;
+}
+
+/** POST /admin-structure/tarifs. */
+export interface CreerActeTarifeDto {
+  libelle: string;
+  categorie: CategorieActe;
+  specialite?: string | null;
+  prixGnf: number;
+}
+
+/** PATCH /admin-structure/tarifs/:id : un acte se desactive, il ne se supprime pas. */
+export type ModifierActeTarifeDto = Partial<CreerActeTarifeDto> & { actif?: boolean };
+
+/** GET/PUT /admin-structure/regles-caisse : quand et comment on paie. */
+export interface ReglesCaisseView {
+  paiementAvantConsultation: boolean;
+  modesAcceptes: ModePaiement[];
+  /** La remise qu un caissier peut faire seul, en pourcentage. */
+  plafondRemisePourcent: number;
+}
+
 export interface DefinirPositionDto {
   latitude: number | null;
   longitude: number | null;

@@ -955,6 +955,9 @@ model StructureSante {
   conseilleePar         StructureConseillee[] @relation("StructureConseillee")
 
   services ServiceHospitalier[]
+  /// Lot 1 de l argent des cliniques (2026-12-02) : ses prix et ses regles de caisse.
+  actesTarifes ActeTarife[]
+  reglesCaisse ReglesCaisse?
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
 
   @@index([idStructureParente])
@@ -4252,4 +4255,54 @@ model UsageAssistant {
   @@index([idUtilisateur, creeLe])
   @@index([creeLe])
   @@map("usages_assistant")
+}
+
+// ── L argent des cliniques, lot 1 : les prix et les regles (2026-12-02) ─────
+//
+// C est l administrateur de l etablissement qui fixe tout : le prix de chaque
+// acte, et quand et comment on paie. Personne d autre ne touche a un prix.
+
+enum CategorieActe {
+  CONSULTATION
+  SOIN
+  URGENCE
+  ACCOUCHEMENT
+  CHIRURGIE
+  IMAGERIE
+  AUTRE
+}
+
+/// Un acte et son prix, dans un etablissement. On le desactive, on ne le
+/// supprime pas : une facture qui l a porte doit rester lisible.
+model ActeTarife {
+  id          String         @id @default(cuid())
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  libelle     String
+  categorie   CategorieActe
+  /// Une specialite de SPECIALITES_MEDICALES (shared-types), ou nulle : le
+  /// meme acte peut couter plus cher chez le specialiste.
+  specialite  String?
+  prixGnf     Int
+  actif       Boolean        @default(true)
+  creeLe      DateTime       @default(now())
+  modifieLe   DateTime       @updatedAt
+
+  @@unique([idStructure, libelle])
+  @@index([idStructure, actif])
+  @@map("actes_tarifes")
+}
+
+/// Quand et comment on paie dans un etablissement.
+model ReglesCaisse {
+  idStructure               String         @id
+  structure                 StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  /// Vrai : le patient paie a la caisse avant de voir le medecin (le ticket).
+  paiementAvantConsultation Boolean        @default(true)
+  modesAcceptes             ModePaiement[] @default([ESPECES, ORANGE_MONEY, MTN_MOMO])
+  /// La remise qu un caissier peut faire seul ; au-dela, l accord de l administrateur.
+  plafondRemisePourcent     Int            @default(0)
+  modifieLe                 DateTime       @updatedAt
+
+  @@map("regles_caisse")
 }

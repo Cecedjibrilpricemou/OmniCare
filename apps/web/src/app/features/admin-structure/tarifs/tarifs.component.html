@@ -1,0 +1,133 @@
+<div class="bb-tarifs">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-wallet" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN_STRUCTURE.TARIFS.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN_STRUCTURE.TARIFS.SUB' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- ── Comment on paie ───────────────────────────────────────────── -->
+  <section class="bb-tarifs__bloc" aria-labelledby="tarifs-regles">
+    <h2 id="tarifs-regles" class="bb-tarifs__titre">{{ 'ADMIN_STRUCTURE.TARIFS.REGLES_TITRE' | translate }}</h2>
+
+    <fieldset class="bb-tarifs__choix">
+      <legend>{{ 'ADMIN_STRUCTURE.TARIFS.QUAND' | translate }}</legend>
+      <label class="bb-tarifs__option">
+        <input type="radio" name="quand" [checked]="paiementAvant()" (change)="paiementAvant.set(true)" data-role="avant" />
+        <span><strong>{{ 'ADMIN_STRUCTURE.TARIFS.AVANT' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.AVANT_AIDE' | translate }}</span>
+      </label>
+      <label class="bb-tarifs__option">
+        <input type="radio" name="quand" [checked]="!paiementAvant()" (change)="paiementAvant.set(false)" data-role="apres" />
+        <span><strong>{{ 'ADMIN_STRUCTURE.TARIFS.APRES' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.APRES_AIDE' | translate }}</span>
+      </label>
+    </fieldset>
+
+    <fieldset class="bb-tarifs__choix">
+      <legend>{{ 'ADMIN_STRUCTURE.TARIFS.MODES' | translate }}</legend>
+      @for (m of modes; track m) {
+        <label class="bb-tarifs__option bb-tarifs__option--ligne">
+          <input type="checkbox" [checked]="modesAcceptes().includes(m)" (change)="basculerMode(m, $any($event.target).checked)" [attr.data-mode]="m" />
+          {{ ('PATIENT.PAIEMENTS.MODE_' + m) | translate }}
+        </label>
+      }
+      @if (modesAcceptes().length === 0) {
+        <p class="bb-tarifs__erreur" role="alert">{{ 'ADMIN_STRUCTURE.TARIFS.UN_MODE' | translate }}</p>
+      }
+    </fieldset>
+
+    <label class="bb-tarifs__plafond">
+      <span>{{ 'ADMIN_STRUCTURE.TARIFS.PLAFOND' | translate }}</span>
+      <span class="bb-tarifs__plafond-champ">
+        <input class="bb-tarifs__champ" type="number" min="0" max="100" step="1" [(ngModel)]="plafondRemise" data-role="plafond" /> %
+      </span>
+      <small>{{ 'ADMIN_STRUCTURE.TARIFS.PLAFOND_AIDE' | translate }}</small>
+    </label>
+
+    <div class="bb-tarifs__actions">
+      <button matButton="filled" type="button" data-action="enregistrer-regles" (click)="enregistrerRegles()" [disabled]="!reglesValides() || enCours()">
+        <i class="pi pi-check" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TARIFS.ENREGISTRER' | translate }}
+      </button>
+    </div>
+  </section>
+
+  <!-- ── Les prix des actes ────────────────────────────────────────── -->
+  <section class="bb-tarifs__bloc" aria-labelledby="tarifs-actes">
+    <h2 id="tarifs-actes" class="bb-tarifs__titre">{{ 'ADMIN_STRUCTURE.TARIFS.ACTES_TITRE' | translate }}</h2>
+    <p class="bb-tarifs__aide">{{ 'ADMIN_STRUCTURE.TARIFS.ACTES_AIDE' | translate }}</p>
+
+    <div class="bb-tarifs__ajout">
+      <label>
+        <span>{{ 'ADMIN_STRUCTURE.TARIFS.CATEGORIE' | translate }}</span>
+        <select class="bb-tarifs__champ" [ngModel]="nouvelleCategorie()" (ngModelChange)="nouvelleCategorie.set($event)" data-role="categorie">
+          @for (c of categories; track c) { <option [value]="c">{{ ('ADMIN_STRUCTURE.TARIFS.CAT_' + c) | translate }}</option> }
+        </select>
+      </label>
+      <label class="bb-tarifs__ajout-libelle">
+        <span>{{ 'ADMIN_STRUCTURE.TARIFS.LIBELLE' | translate }}</span>
+        <input class="bb-tarifs__champ" type="text" maxlength="120" [(ngModel)]="nouveauLibelle" data-role="libelle"
+               [placeholder]="'ADMIN_STRUCTURE.TARIFS.LIBELLE_PH' | translate" />
+      </label>
+      <label>
+        <span>{{ 'ADMIN_STRUCTURE.TARIFS.SPECIALITE' | translate }}</span>
+        <select class="bb-tarifs__champ" [(ngModel)]="nouvelleSpecialite">
+          <option value="">{{ 'ADMIN_STRUCTURE.TARIFS.TOUTES' | translate }}</option>
+          @for (s of specialites; track s) { <option [value]="s">{{ ('SPECIALITE.' + s) | translate }}</option> }
+        </select>
+      </label>
+      <label>
+        <span>{{ 'ADMIN_STRUCTURE.TARIFS.PRIX' | translate }}</span>
+        <input class="bb-tarifs__champ" type="number" min="1" step="500" [(ngModel)]="nouveauPrix" data-role="prix" />
+      </label>
+      <button matButton="filled" type="button" class="bb-tarifs__ajouter" data-action="ajouter" (click)="ajouter()" [disabled]="!peutAjouter()">
+        <i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TARIFS.AJOUTER' | translate }}
+      </button>
+    </div>
+    @if (suggestions().length) {
+      <div class="bb-tarifs__suggestions">
+        <span>{{ 'ADMIN_STRUCTURE.TARIFS.SUGGESTIONS' | translate }}</span>
+        @for (n of suggestions(); track n) {
+          <button type="button" class="bb-tarifs__suggestion" (click)="choisirSuggestion(n)">{{ n }}</button>
+        }
+      </div>
+    }
+
+    @if (chargement()) {
+      <p class="bb-tarifs__muet">{{ 'COMMON.LOADING' | translate }}</p>
+    } @else if (actes().length === 0) {
+      <p class="bb-tarifs__vide"><i class="pi pi-wallet" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TARIFS.VIDE' | translate }}</p>
+    } @else {
+      <input class="bb-tarifs__champ bb-tarifs__recherche" type="search" [(ngModel)]="recherche"
+             [placeholder]="'ADMIN_STRUCTURE.TARIFS.RECHERCHE' | translate" [attr.aria-label]="'ADMIN_STRUCTURE.TARIFS.RECHERCHE' | translate" />
+      @for (g of parCategorie(); track g.categorie) {
+        <h3 class="bb-tarifs__categorie">{{ ('ADMIN_STRUCTURE.TARIFS.CAT_' + g.categorie) | translate }}</h3>
+        <ul class="bb-tarifs__liste">
+          @for (a of g.actes; track a.id) {
+            <li class="bb-tarifs__acte" [class.bb-tarifs__acte--inactif]="!a.actif" [attr.data-acte]="a.libelle">
+              <div class="bb-tarifs__acte-nom">
+                <strong>{{ a.libelle }}</strong>
+                <small>{{ libelleSpecialite(a.specialite) }}@if (!a.actif) { · {{ 'ADMIN_STRUCTURE.TARIFS.INACTIF' | translate }} }</small>
+              </div>
+              <label class="bb-tarifs__acte-prix">
+                <span class="bb-sr-only">{{ 'ADMIN_STRUCTURE.TARIFS.PRIX' | translate }}</span>
+                <input class="bb-tarifs__champ" type="number" min="1" step="500" [(ngModel)]="a.prixSaisi" [disabled]="!a.actif" />
+                <span>GNF</span>
+              </label>
+              <div class="bb-tarifs__acte-actions">
+                @if (prixChange(a)) {
+                  <button matButton="filled" type="button" data-action="enregistrer-prix" (click)="enregistrerPrix(a)" [disabled]="enCours()">
+                    {{ 'ADMIN_STRUCTURE.TARIFS.ENREGISTRER' | translate }}
+                  </button>
+                }
+                <button matButton type="button" data-action="basculer" (click)="basculerActif(a)" [disabled]="enCours()">
+                  {{ (a.actif ? 'ADMIN_STRUCTURE.TARIFS.DESACTIVER' : 'ADMIN_STRUCTURE.TARIFS.REACTIVER') | translate }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+      <p class="bb-tarifs__note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TARIFS.NOTE_FIGE' | translate }}</p>
+    }
+  </section>
+</div>
