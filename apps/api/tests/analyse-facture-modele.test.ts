@@ -52,6 +52,42 @@ const PDF = [
   'TOTAL À PAYER (GNF) 4 929 100',
 ].join('\n');
 
+// Le PDF modele tel que les testeurs l'ont envoye, une zone de texte par ligne,
+// filigrane en tete.
+const PDF_MODELE = [
+  "EXEMPLE",
+  "[Nom du fournisseur]",
+  "Grossiste-répartiteur de médicaments · Zone industrielle Exemple, Conakry, Guinée",
+  "Tél. +224 600 11 22 33 · Agrément n° XXXX (fictif) · NIF n° XXXX (fictif)",
+  "FACTURE",
+  "N° FF-2026-004871",
+  "CLIENT",
+  "Pharmacie Lomou",
+  "Dr Exemple, pharmacien",
+  "Conakry, Guinée",
+  "Compte client n° C-0456",
+  "RÉFÉRENCES",
+  "Date de facture : 01/12/2026",
+  "Bon de commande : BC-2026-0192",
+  "Bon de livraison : BL-2026-007310",
+  "Date de livraison : 01/12/2026",
+  "RÈGLEMENT",
+  "Échéance : 31/12/2026",
+  "Délai : 30 jours",
+  "Virement ou Orange Money",
+  "Code Désignation Lot Péremption Qté Prix unit. Montant (GNF)",
+  "AMX500 Amoxicilline 500 mg, gélules, boîte de 12 A1234 03/2028 50 28 000 1 400 000",
+  "PAR500 Paracétamol 500 mg, cp, boîte de 16 P5678 09/2028 100 7 500 750 000",
+  "ALU024 Artéméther/luméfantrine, cp, boîte de 24 M9012 06/2027 40 48 000 1 920 000",
+  "SRO001 Sachets de réhydratation orale (SRO) S3456 12/2027 100 6 000 600 000",
+  "MET500 Métronidazole 500 mg, cp, boîte de 20 T7890 10/2028 30 12 000 360 000",
+  "Total brut 5 030 000",
+  "Remise commerciale (3 %) - 150 900",
+  "Net commercial 4 879 100",
+  "Frais de transport 50 000",
+  "TOTAL À PAYER (GNF) 4 929 100",
+].join('\n');
+
 const ATTENDU = [
   { libelle: 'Amoxicilline 500 mg, gélules, boîte de 12', quantite: 50, prixAchatGnf: 28000, datePeremption: '2028-03-31', numeroLot: 'A1234' },
   { libelle: 'Paracétamol 500 mg, cp, boîte de 16', quantite: 100, prixAchatGnf: 7500, datePeremption: '2028-09-30', numeroLot: 'P5678' },
@@ -61,7 +97,7 @@ const ATTENDU = [
 ];
 
 describe('la facture modele', () => {
-  it.each([['lue sur une photo', PHOTO], ['en PDF', PDF]])('%s : les cinq produits du tableau, et eux seuls', (_cas, texte) => {
+  it.each([['lue sur une photo', PHOTO], ['en PDF', PDF], ['le PDF modele envoye', PDF_MODELE]])('%s : les cinq produits du tableau, et eux seuls', (_cas, texte) => {
     const f = analyserTexteFacture(texte);
     expect(f.lignes).toHaveLength(5);
     f.lignes.forEach((l, i) => {
@@ -77,6 +113,13 @@ describe('la facture modele', () => {
     expect(f.lignes[4]!.numeroLot).toBe('T7890');
     expect(f.lignes[2]!.libelle).toBe('Artéméther/luméfantrine, cp, boîte de 24');
     expect(f.numeroFacture).toBe('FF-2026-004871');
+  });
+
+  it('le PDF modele : le fournisseur n est pas le filigrane, le numero et le dernier lot sont lus', () => {
+    const f = analyserTexteFacture(PDF_MODELE);
+    expect(f.fournisseur).toBe('[Nom du fournisseur]');
+    expect(f.numeroFacture).toBe('FF-2026-004871');
+    expect(f.lignes[4]!.numeroLot).toBe('T7890');
   });
 
   it('sur la photo, un numero illisible reste vide plutot que de prendre une date', () => {

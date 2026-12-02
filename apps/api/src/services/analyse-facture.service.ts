@@ -391,6 +391,8 @@ export function lireFournisseur(lignes: string[], connus: string[]): string | nu
     const lettres = bas.replace(/[^a-z]/g, '').length;
     if (lettres < 3 || propre.length > 80) continue;
     if (/\b(facture|invoice|date|tel|rccm|nif|bp|client|adresse)\b/.test(bas)) continue;
+    // Le filigrane (« EXEMPLE », « COPIE ») vient souvent en tete du texte d'un PDF.
+    if (/^(exemple|copie|duplicata|specimen|original|brouillon|annule)$/.test(bas)) continue;
     if (lettres < propre.replace(/\s/g, '').length / 2) continue;
     // Un vrai nom a surtout des mots : « - E PS LL — - LS », lu dans un bandeau
     // sombre, n'en a aucun (constate le 2026-12-02). Mieux vaut un champ vide.
