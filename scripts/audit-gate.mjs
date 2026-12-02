@@ -165,18 +165,6 @@ const EXCEPTIONS = [
       "semaines : monter alors la version par un override.",
   },
   {
-    ghsa: 'GHSA-v775-f652-7rv6',
-    paquet: 'engine.io',
-    reexamen: '2026-12-03',
-    motif:
-      "Deni de service par une erreur de mise a niveau WebSocket non " +
-      "traitee. Touche le temps reel du serveur (socket.io). Corrige par " +
-      "engine.io 6.6.12, publie le 2026-11-19 : il n aura les deux semaines " +
-      "exigees par la regle du projet que le 2026-12-03. Exception courte, " +
-      "a dessein : le 2026-12-03 la CI se rebloque, et engine.io doit alors " +
-      "etre monte en 6.6.12 ou plus.",
-  },
-  {
     ghsa: 'GHSA-7589-6fvf-x4pw',
     paquet: 'effect',
     reexamen: '2027-01-31',
