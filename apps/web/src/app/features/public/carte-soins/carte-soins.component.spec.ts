@@ -35,9 +35,9 @@ vi.mock('leaflet', () => mocks);
 
 const SANS_HORAIRES = { ouvert: null, fermeA: null, prochaine: null };
 
-function structure(id: string, type: 'CLINIQUE' | 'LABORATOIRE', latitude: number | null, longitude: number | null): StructureCarteView {
+function structure(id: string, type: StructureCarteView['type'], latitude: number | null, longitude: number | null): StructureCarteView {
   return {
-    id, nom: `${type === 'CLINIQUE' ? 'Clinique' : 'Labo'} ${id}`, type, adresse: null, commune: 'Ratoma', quartier: 'Kipé',
+    id, nom: `${type} ${id}`, type, adresse: null, commune: 'Ratoma', quartier: 'Kipé',
     telephone: '620000000', latitude, longitude, ouverture: SANS_HORAIRES,
   };
 }
@@ -46,6 +46,7 @@ const STRUCTURES = [
   structure('loin', 'CLINIQUE', 9.70, -13.60),
   structure('pres', 'LABORATOIRE', 9.61, -13.60),
   structure('nulle-part', 'CLINIQUE', null, null),
+  structure('chu', 'CHU', 9.65, -13.60),
 ];
 
 async function monter() {
@@ -71,8 +72,8 @@ describe('carte des cliniques et des laboratoires', () => {
 
   it('met sur la carte les structures situees, et toutes dans la liste', async () => {
     const { el } = await monter();
-    expect(mocks.marker).toHaveBeenCalledTimes(2);
-    expect(el.querySelectorAll('.soins-carte')).toHaveLength(3);
+    expect(mocks.marker).toHaveBeenCalledTimes(3);
+    expect(el.querySelectorAll('.soins-carte')).toHaveLength(4);
     expect(el.querySelector('[data-role="sans-position"]')).not.toBeNull();
   });
 
@@ -82,7 +83,7 @@ describe('carte des cliniques et des laboratoires', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const types = [...el.querySelectorAll('.soins-carte')].map((li) => li.getAttribute('data-type'));
-    expect(types).toEqual(['LABORATOIRE']);
+    expect(types).toEqual(['LABORATOIRE', 'CHU']);
     expect(mocks.couche.clearLayers).toHaveBeenCalled();
   });
 
@@ -95,7 +96,7 @@ describe('carte des cliniques et des laboratoires', () => {
     c.autourDeMoi();
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(c.lignes().map((l) => l.structure.id)).toEqual(['pres', 'loin', 'nulle-part']);
+    expect(c.lignes().map((l) => l.structure.id)).toEqual(['pres', 'chu', 'loin', 'nulle-part']);
     expect(el.querySelector('[data-role="distance"]')!.textContent).toContain('1,1 km');
     expect(mocks.carte.setView).toHaveBeenCalledWith([9.6, -13.6], 14);
   });
@@ -103,9 +104,20 @@ describe('carte des cliniques et des laboratoires', () => {
   it('la recherche trouve sans accents', async () => {
     const { c } = await monter();
     c.q.set('kipe');
-    expect(c.lignes()).toHaveLength(3);
+    expect(c.lignes()).toHaveLength(4);
     c.q.set('pres');
     expect(c.lignes().map((l) => l.structure.id)).toEqual(['pres']);
+  });
+
+  it('hopitaux et centres : un 3e filtre, un losange, et le libelle du type', async () => {
+    const { fixture, el } = await monter();
+    const chu = el.querySelector('.soins-carte[data-type="CHU"]')!;
+    expect(chu.getAttribute('data-groupe')).toBe('hopital');
+    expect(chu.querySelector('.carte-soins__point--hopital')).not.toBeNull();
+    expect(el.querySelector('[data-type="HOPITAL"]')!.textContent).toContain('1');
+    el.querySelector<HTMLButtonElement>('[data-type="HOPITAL"]')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.soins-carte[data-type="CHU"]')).toBeNull();
   });
 
   it('l itineraire s ouvre dans les cartes du telephone', () => {

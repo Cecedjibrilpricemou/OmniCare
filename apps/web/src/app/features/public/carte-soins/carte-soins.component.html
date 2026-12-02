@@ -8,20 +8,15 @@
   <section class="pub-section soins">
     <div class="soins__barre">
       <div class="soins__filtres" role="group" [attr.aria-label]="'PUBLIC.SOINS.FILTRE_ARIA' | translate">
-        <button type="button" class="soins-filtre" data-type="CLINIQUE"
-                [class.soins-filtre--actif]="types().CLINIQUE" [attr.aria-pressed]="types().CLINIQUE"
-                (click)="basculer('CLINIQUE')">
-          <span class="carte-soins__point carte-soins__point--clinique" aria-hidden="true"></span>
-          {{ 'PUBLIC.SOINS.CLINIQUES' | translate }}
-          @if (!chargement() && !erreur()) { <span class="soins-filtre__compte">{{ compte().CLINIQUE }}</span> }
-        </button>
-        <button type="button" class="soins-filtre" data-type="LABORATOIRE"
-                [class.soins-filtre--actif]="types().LABORATOIRE" [attr.aria-pressed]="types().LABORATOIRE"
-                (click)="basculer('LABORATOIRE')">
-          <span class="carte-soins__point carte-soins__point--laboratoire" aria-hidden="true"></span>
-          {{ 'PUBLIC.SOINS.LABORATOIRES' | translate }}
-          @if (!chargement() && !erreur()) { <span class="soins-filtre__compte">{{ compte().LABORATOIRE }}</span> }
-        </button>
+        @for (filtre of filtres; track filtre.type) {
+          <button type="button" class="soins-filtre" [attr.data-type]="filtre.type"
+                  [class.soins-filtre--actif]="types()[filtre.type]" [attr.aria-pressed]="types()[filtre.type]"
+                  (click)="basculer(filtre.type)">
+            <span class="carte-soins__point" [class]="'carte-soins__point carte-soins__point--' + genreParFiltre[filtre.type]" aria-hidden="true"></span>
+            {{ filtre.cle | translate }}
+            @if (!chargement() && !erreur()) { <span class="soins-filtre__compte">{{ compte()[filtre.type] }}</span> }
+          </button>
+        }
       </div>
 
       <label class="soins__recherche">
@@ -68,12 +63,11 @@
         <ul class="soins-liste">
           @for (l of lignes(); track l.structure.id) {
             @let s = l.structure;
-            <li class="soins-carte" [attr.data-type]="s.type">
+            <li class="soins-carte" [attr.data-type]="s.type" [attr.data-groupe]="genreDe(s.type)">
               <div class="soins-carte__tete">
                 <span class="soins-carte__type">
-                  <span class="carte-soins__point" [class.carte-soins__point--clinique]="s.type === 'CLINIQUE'"
-                        [class.carte-soins__point--laboratoire]="s.type === 'LABORATOIRE'" aria-hidden="true"></span>
-                  {{ ('PUBLIC.SOINS.TYPE_' + s.type) | translate }}
+                  <span [class]="'carte-soins__point carte-soins__point--' + genreDe(s.type)" aria-hidden="true"></span>
+                  {{ ('LANDING.STRUCT_TYPE_' + s.type) | translate }}
                 </span>
                 @if (l.distance !== null) {
                   <span class="soins-carte__distance" data-role="distance">{{ distance(l.distance) }}</span>

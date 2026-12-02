@@ -27,7 +27,7 @@ import {
 beforeEach(() => jest.clearAllMocks());
 
 describe('la carte publique', () => {
-  it('ne cherche que les cliniques et laboratoires actifs et non supprimes', async () => {
+  it('ne cherche que les lieux de soins actifs et non supprimes : ni pharmacie, ni assurance', async () => {
     prisma.structureSante.findMany.mockResolvedValue([{
       id: 's-1', nom: 'Clinique Ambroise', type: 'CLINIQUE', adresse: 'Route du Niger', commune: 'Ratoma',
       quartier: 'Kipé', telephone: '620000000', latitude: 9.6, longitude: -13.6, horaires: null,
@@ -35,7 +35,7 @@ describe('la carte publique', () => {
     const vue = await listerStructuresCarte();
 
     const requete = prisma.structureSante.findMany.mock.calls[0][0];
-    expect(requete.where).toEqual({ type: { in: ['CLINIQUE', 'LABORATOIRE'] }, estActive: true, supprimeeLe: null });
+    expect(requete.where).toEqual({ type: { in: ['CLINIQUE', 'LABORATOIRE', 'POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU'] }, estActive: true, supprimeeLe: null });
     expect(Object.keys(requete.select).sort()).toEqual(
       ['adresse', 'commune', 'horaires', 'id', 'latitude', 'longitude', 'nom', 'quartier', 'telephone', 'type'],
     );

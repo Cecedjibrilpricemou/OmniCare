@@ -1,4 +1,5 @@
-// La carte des cliniques et des laboratoires (EF-11-01, 2026-12-02).
+// La carte des lieux de soins (EF-11-01, 2026-12-02) : cliniques, laboratoires,
+// hopitaux et centres de sante.
 //
 // **Publique, comme la carte des pharmacies** : elle ne sert que ce qu'une
 // structure affiche deja a sa porte (nom, adresse, telephone, horaires). Seules
@@ -16,13 +17,19 @@ import { ForbiddenError, ValidationError } from '../utils/app-error';
 import { etatOuverture, horairesDepuisLaBase, joursInvalides } from '../utils/horaires';
 import type { Horaires } from '../utils/horaires';
 
-/** Les types montres sur la carte. Les hopitaux et centres viendront plus tard. */
-export const TYPES_CARTE: TypeStructure[] = [TypeStructure.CLINIQUE, TypeStructure.LABORATOIRE];
+/**
+ * Les types montres sur la carte : tout lieu de soins, sauf les pharmacies
+ * (leur propre carte) et les assurances. Hopitaux et centres le 2026-12-02.
+ */
+export const TYPES_CARTE: TypeStructure[] = [
+  TypeStructure.CLINIQUE, TypeStructure.LABORATOIRE,
+  TypeStructure.POSTE, TypeStructure.CENTRE, TypeStructure.HOPITAL_PREF, TypeStructure.HOPITAL_REG, TypeStructure.CHU,
+];
 
 /** Assez pour tout le pays aujourd'hui ; une borne, pour ne jamais tout servir. */
 const MAX_CARTE = 1000;
 
-/** Les cliniques et laboratoires a montrer, positionnes ou non (la liste montre aussi les seconds). */
+/** Les lieux de soins a montrer, positionnes ou non (la liste montre aussi les seconds). */
 export async function listerStructuresCarte(): Promise<StructureCarteView[]> {
   const structures = await prisma.structureSante.findMany({
     where: { type: { in: TYPES_CARTE }, estActive: true, supprimeeLe: null },
