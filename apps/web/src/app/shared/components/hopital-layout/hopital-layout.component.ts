@@ -111,6 +111,10 @@ export class HopitalLayoutComponent {
    * reste pour l'administrateur de structure, vers qui les escalades partent.
    */
   readonly navItems = computed(() => {
+    // Le caissier : sa caisse, et rien d'autre (2026-12-02).
+    if (this.currentUser()?.role === 'CAISSIER') {
+      return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }];
+    }
     const items = [
       { labelKey: 'HOPITAL.NAV_DASHBOARD', icon: 'pi-th-large',  route: '/hopital/tableau-de-bord' },
       { labelKey: 'HOPITAL.NAV_ADMISSION', icon: 'pi-user-plus', route: '/hopital/admission' },
@@ -118,6 +122,8 @@ export class HopitalLayoutComponent {
       { labelKey: 'HOPITAL.NAV_PRESENCES', icon: 'pi-user-edit', route: '/hopital/presences' },
       { labelKey: 'HOPITAL.NAV_DEMANDES',  icon: 'pi-directions', route: '/hopital/demandes' },
       { labelKey: 'HOPITAL.NAV_IDENTITES', icon: 'pi-id-card',   route: '/hopital/identites' },
+      // L'accueil peut tenir la caisse, si la clinique la lui confie.
+      { labelKey: 'HOPITAL.NAV_CAISSE',    icon: 'pi-wallet',    route: '/hopital/caisse' },
     ];
     if (this.currentUser()?.role !== 'AGENT_ACCUEIL') {
       items.push({ labelKey: 'HOPITAL.NAV_ALERTES', icon: 'pi-bell', route: '/hopital/alertes' });

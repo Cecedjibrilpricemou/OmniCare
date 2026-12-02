@@ -1,0 +1,236 @@
+<div class="bb-caisse-cl">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-wallet" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'HOPITAL.CAISSE.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'HOPITAL.CAISSE.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- ── Ma caisse ──────────────────────────────────────────────────── -->
+  <section class="bb-hop-card bb-caisse-cl__session" aria-labelledby="cc-session">
+    <h2 id="cc-session" class="bb-hop-card__title"><i class="pi pi-inbox" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.MA_CAISSE' | translate }}</h2>
+    @if (!sessionChargee()) {
+      <p class="bb-caisse-cl__muet">{{ 'COMMON.LOADING' | translate }}</p>
+    } @else if (ouverte()) {
+      @let s = session()!;
+      <p class="bb-caisse-cl__etat bb-caisse-cl__etat--ouverte" data-role="etat-caisse">
+        {{ 'HOPITAL.CAISSE.OUVERTE_DEPUIS' | translate: { heure: (s.ouverteLe | date:'HH:mm') ?? '' } }}
+      </p>
+      <dl class="bb-caisse-cl__totaux">
+        <div><dt>{{ 'HOPITAL.CAISSE.FOND' | translate }}</dt><dd>{{ s.montantOuvertureGnf | number:'1.0-0' }} GNF</dd></div>
+        @for (m of modes; track m) {
+          <div><dt>{{ libelleMode(m) }}</dt><dd>{{ s.totaux[m] | number:'1.0-0' }} GNF</dd></div>
+        }
+        <div class="bb-caisse-cl__fort"><dt>{{ 'HOPITAL.CAISSE.TIROIR' | translate }}</dt><dd>{{ s.montantTheoriqueGnf | number:'1.0-0' }} GNF</dd></div>
+      </dl>
+      @if (!fermeture()) {
+        <button matButton type="button" data-action="fermer-caisse" (click)="fermeture.set(true)">
+          <i class="pi pi-lock" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.FERMER' | translate }}
+        </button>
+      } @else {
+        <div class="bb-caisse-cl__formulaire">
+          <label>
+            <span>{{ 'HOPITAL.CAISSE.COMPTE' | translate }}</span>
+            <input class="bb-caisse-cl__champ" type="number" min="0" [ngModel]="compte()" (ngModelChange)="compte.set($event)" data-role="compte" />
+          </label>
+          @if (ecartPrevu() !== null && ecartPrevu() !== 0) {
+            <p class="bb-caisse-cl__alerte" role="status">{{ 'HOPITAL.CAISSE.ECART' | translate: { ecart: (ecartPrevu() | number:'1.0-0') ?? '' } }}</p>
+            <label>
+              <span>{{ 'HOPITAL.CAISSE.MOTIF_ECART' | translate }}</span>
+              <input class="bb-caisse-cl__champ" type="text" maxlength="300" [ngModel]="motifEcart()" (ngModelChange)="motifEcart.set($event)" />
+            </label>
+          }
+          <div class="bb-caisse-cl__boutons">
+            <button matButton type="button" (click)="fermeture.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button matButton="filled" type="button" data-action="confirmer-fermeture" (click)="fermer()"
+                    [disabled]="enCours() || compte() === null || (ecartPrevu() !== 0 && motifEcart().trim().length < 5)">
+              {{ 'HOPITAL.CAISSE.CONFIRMER_FERMETURE' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+    } @else {
+      @if (session(); as s) {
+        <p class="bb-caisse-cl__etat" data-role="etat-caisse">
+          {{ 'HOPITAL.CAISSE.FERMEE_A' | translate: { heure: (s.clotureeLe | date:'HH:mm') ?? '' } }}
+          @if (s.ecartGnf) { — {{ 'HOPITAL.CAISSE.ECART' | translate: { ecart: (s.ecartGnf | number:'1.0-0') ?? '' } }} }
+        </p>
+      } @else {
+        <p class="bb-caisse-cl__etat" data-role="etat-caisse">{{ 'HOPITAL.CAISSE.FERMEE' | translate }}</p>
+      }
+      <div class="bb-caisse-cl__formulaire bb-caisse-cl__formulaire--ligne">
+        <label>
+          <span>{{ 'HOPITAL.CAISSE.FOND' | translate }}</span>
+          <input class="bb-caisse-cl__champ" type="number" min="0" [ngModel]="fond()" (ngModelChange)="fond.set($event)" data-role="fond" />
+        </label>
+        <button matButton="filled" type="button" data-action="ouvrir-caisse" (click)="ouvrir()" [disabled]="enCours() || fond() === null">
+          <i class="pi pi-unlock" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.OUVRIR' | translate }}
+        </button>
+      </div>
+    }
+  </section>
+
+  <div class="bb-caisse-cl__corps">
+    <!-- ── Les factures a encaisser ──────────────────────────────────── -->
+    <section class="bb-hop-card" aria-labelledby="cc-factures">
+      <h2 id="cc-factures" class="bb-hop-card__title"><i class="pi pi-list" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.A_ENCAISSER' | translate }}</h2>
+      <input class="bb-caisse-cl__champ" type="search" [ngModel]="recherche()" (ngModelChange)="recherche.set($event); chercher()"
+             [placeholder]="'HOPITAL.CAISSE.RECHERCHE' | translate" [attr.aria-label]="'HOPITAL.CAISSE.RECHERCHE' | translate" />
+      @if (factures().length === 0) {
+        <p class="bb-caisse-cl__muet" data-role="aucune">{{ 'HOPITAL.CAISSE.AUCUNE' | translate }}</p>
+      } @else {
+        <ul class="bb-caisse-cl__liste">
+          @for (f of factures(); track f.id) {
+            <li>
+              <button type="button" class="bb-caisse-cl__facture" [class.bb-caisse-cl__facture--choisie]="facture()?.id === f.id" (click)="choisir(f.id)" [attr.data-facture]="f.numero">
+                <span><strong>{{ f.patient.prenom }} {{ f.patient.nom }}</strong><small>{{ f.numeroVisite }} · {{ f.creeLe | date:'dd/MM HH:mm' }}</small></span>
+                <span class="bb-caisse-cl__reste">{{ f.resteGnf | number:'1.0-0' }} GNF</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- ── La facture choisie ───────────────────────────────────────── -->
+    @if (facture(); as f) {
+      <section class="bb-hop-card bb-caisse-cl__detail" aria-labelledby="cc-detail">
+        <h2 id="cc-detail" class="bb-hop-card__title">{{ f.patient.prenom }} {{ f.patient.nom }} · {{ f.numero }}</h2>
+        <table class="bb-caisse-cl__table">
+          <tbody>
+            @for (l of f.lignes; track l.id) {
+              @if (!l.annulee) {
+                <tr><td>{{ l.libelle }}@if (l.quantite > 1) { × {{ l.quantite }} }</td><td class="bb-caisse-cl__nombre">{{ l.montantGnf | number:'1.0-0' }}</td></tr>
+              }
+            }
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">{{ 'HOPITAL.FACTURE.TOTAL' | translate }}</th><td class="bb-caisse-cl__nombre">{{ f.totalGnf | number:'1.0-0' }} GNF</td></tr>
+            @if (f.remiseGnf > 0) {
+              <tr><th scope="row">{{ 'HOPITAL.CAISSE.REMISE' | translate }} <small>({{ f.motifRemise }})</small></th><td class="bb-caisse-cl__nombre">- {{ f.remiseGnf | number:'1.0-0' }} GNF</td></tr>
+            }
+            <tr><th scope="row">{{ 'HOPITAL.CAISSE.DEJA_PAYE' | translate }}</th><td class="bb-caisse-cl__nombre">{{ f.payeGnf | number:'1.0-0' }} GNF</td></tr>
+            <tr class="bb-caisse-cl__fort"><th scope="row">{{ 'HOPITAL.CAISSE.RESTE' | translate }}</th><td class="bb-caisse-cl__nombre" data-role="reste">{{ f.resteGnf | number:'1.0-0' }} GNF</td></tr>
+          </tfoot>
+        </table>
+
+        @if (dernierRecu(); as idRecu) {
+          <p class="bb-caisse-cl__succes" role="status">
+            <i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.ENCAISSE_OK' | translate }}
+            <button matButton type="button" data-action="imprimer-recu" (click)="imprimerRecu(idRecu)"><i class="pi pi-print" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.IMPRIMER' | translate }}</button>
+          </p>
+        }
+
+        @if (f.resteGnf > 0) {
+          @if (!ouverte()) {
+            <p class="bb-caisse-cl__alerte" role="status">{{ 'HOPITAL.CAISSE.OUVRIR_AVANT' | translate }}</p>
+          } @else {
+            <div class="bb-caisse-cl__formulaire">
+              <h3>{{ 'HOPITAL.CAISSE.ENCAISSER' | translate }}</h3>
+              <div class="bb-caisse-cl__modes" role="radiogroup" [attr.aria-label]="'HOPITAL.CAISSE.MODE' | translate">
+                @for (m of f.modesAcceptes; track m) {
+                  <label class="bb-caisse-cl__mode" [class.bb-caisse-cl__mode--choisi]="mode() === m">
+                    <input type="radio" name="mode" [checked]="mode() === m" (change)="mode.set(m)" [attr.data-mode]="m" /> {{ libelleMode(m) }}
+                  </label>
+                }
+              </div>
+              <label>
+                <span>{{ 'HOPITAL.CAISSE.MONTANT' | translate }}</span>
+                <input class="bb-caisse-cl__champ" type="number" min="1" [max]="f.resteGnf" [ngModel]="montant()" (ngModelChange)="montant.set($event)" data-role="montant" />
+              </label>
+              @if (mode() !== 'ESPECES') {
+                <label>
+                  <span>{{ 'HOPITAL.CAISSE.REFERENCE' | translate }}</span>
+                  <input class="bb-caisse-cl__champ" type="text" maxlength="60" [ngModel]="reference()" (ngModelChange)="reference.set($event)" data-role="reference" />
+                  <small>{{ 'HOPITAL.CAISSE.REFERENCE_AIDE' | translate }}</small>
+                </label>
+              }
+              <div class="bb-caisse-cl__boutons">
+                <button matButton type="button" data-action="ouvrir-remise" (click)="ouvrirRemise()">{{ 'HOPITAL.CAISSE.FAIRE_REMISE' | translate }}</button>
+                <button matButton="filled" type="button" data-action="encaisser" (click)="encaisser()" [disabled]="!peutEncaisser()">
+                  <i class="pi pi-check" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.ENCAISSER' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
+          <p class="bb-caisse-cl__succes" data-role="soldee"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.SOLDEE' | translate }}</p>
+        }
+
+        @if (remiseOuverte()) {
+          <div class="bb-caisse-cl__formulaire bb-caisse-cl__formulaire--encadre">
+            <h3>{{ 'HOPITAL.CAISSE.REMISE' | translate }}</h3>
+            <p class="bb-caisse-cl__muet">{{ 'HOPITAL.CAISSE.PLAFOND' | translate: { plafond: f.plafondRemisePourcent } }}</p>
+            <label>
+              <span>{{ 'HOPITAL.CAISSE.MONTANT_REMISE' | translate }}</span>
+              <input class="bb-caisse-cl__champ" type="number" min="0" [ngModel]="remise()" (ngModelChange)="remise.set($event)" data-role="remise" />
+            </label>
+            <label>
+              <span>{{ 'HOPITAL.CAISSE.MOTIF' | translate }}</span>
+              <input class="bb-caisse-cl__champ" type="text" maxlength="300" [ngModel]="motifRemise()" (ngModelChange)="motifRemise.set($event)" />
+            </label>
+            @if (remiseAuDelaDuPlafond()) {
+              <p class="bb-caisse-cl__alerte" data-role="accord-requis">{{ 'HOPITAL.CAISSE.ACCORD_REQUIS' | translate }}</p>
+              <ng-container *ngTemplateOutlet="accord"></ng-container>
+            }
+            <div class="bb-caisse-cl__boutons">
+              <button matButton type="button" (click)="remiseOuverte.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button matButton="filled" type="button" data-action="accorder-remise" (click)="accorderRemise()" [disabled]="!peutRemettre()">{{ 'HOPITAL.CAISSE.ACCORDER' | translate }}</button>
+            </div>
+          </div>
+        }
+
+        @if (f.encaissements.length) {
+          <h3 class="bb-caisse-cl__sous-titre">{{ 'HOPITAL.CAISSE.ENCAISSEMENTS' | translate }}</h3>
+          <ul class="bb-caisse-cl__encaissements">
+            @for (e of f.encaissements; track e.id) {
+              <li [class.bb-caisse-cl__annule]="e.annule">
+                <span>
+                  <strong>{{ e.montantGnf | number:'1.0-0' }} GNF</strong> · {{ libelleMode(e.modePaiement) }}@if (e.referenceTransaction) { ({{ e.referenceTransaction }}) }
+                  <small>{{ e.numero }} · {{ e.creeLe | date:'dd/MM HH:mm' }} · {{ e.caissier }}@if (e.annule) { · {{ 'HOPITAL.FACTURE.ANNULEE' | translate }} : {{ e.motifAnnulation }} }</small>
+                </span>
+                <span class="bb-caisse-cl__boutons">
+                  <button matButton type="button" (click)="imprimerRecu(e.id)"><i class="pi pi-print" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.RECU' | translate }}</button>
+                  @if (!e.annule && ouverte()) {
+                    <button matButton type="button" data-action="annuler-encaissement" (click)="demanderAnnulation(e)">{{ 'HOPITAL.FACTURE.ANNULER' | translate }}</button>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (aAnnuler(); as e) {
+          <div class="bb-caisse-cl__formulaire bb-caisse-cl__formulaire--encadre">
+            <h3>{{ 'HOPITAL.CAISSE.ANNULER_TITRE' | translate: { numero: e.numero } }}</h3>
+            <label>
+              <span>{{ 'HOPITAL.CAISSE.MOTIF' | translate }}</span>
+              <input class="bb-caisse-cl__champ" type="text" maxlength="300" [ngModel]="motifAnnulation()" (ngModelChange)="motifAnnulation.set($event)" />
+            </label>
+            <p class="bb-caisse-cl__alerte">{{ 'HOPITAL.CAISSE.ACCORD_REQUIS' | translate }}</p>
+            <ng-container *ngTemplateOutlet="accord"></ng-container>
+            <div class="bb-caisse-cl__boutons">
+              <button matButton type="button" (click)="aAnnuler.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button matButton="filled" type="button" data-action="confirmer-annulation" (click)="annuler()" [disabled]="!peutAnnuler()">{{ 'HOPITAL.CAISSE.CONFIRMER_ANNULATION' | translate }}</button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  </div>
+</div>
+
+<!-- L'accord de l'administrateur : son telephone et son mot de passe, saisis par lui. -->
+<ng-template #accord>
+  <div class="bb-caisse-cl__accord">
+    <label>
+      <span>{{ 'HOPITAL.CAISSE.ACCORD_TELEPHONE' | translate }}</span>
+      <input class="bb-caisse-cl__champ" type="tel" autocomplete="off" [ngModel]="accordTelephone()" (ngModelChange)="accordTelephone.set($event)" />
+    </label>
+    <label>
+      <span>{{ 'HOPITAL.CAISSE.ACCORD_MOT_DE_PASSE' | translate }}</span>
+      <input class="bb-caisse-cl__champ" type="password" autocomplete="off" [ngModel]="accordMotDePasse()" (ngModelChange)="accordMotDePasse.set($event)" />
+    </label>
+  </div>
+</ng-template>

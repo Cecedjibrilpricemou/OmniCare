@@ -21,7 +21,7 @@ import {
 } from './piece-agrement.service';
 import { langueDe } from './message-sortant.service';
 
-const ROLES_AUTORISES: Role[] = [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.TECHNICIEN_LABO];
+const ROLES_AUTORISES: Role[] = [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.CAISSIER, Role.TECHNICIEN_LABO];
 
 /**
  * Les comptes qu'une structure cree, selon ce qu'elle fait.
@@ -37,14 +37,14 @@ const ROLES_AUTORISES: Role[] = [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Ro
 export function rolesCreablesPour(type: TypeStructure | null | undefined): Role[] {
     switch (type) {
         case TypeStructure.POSTE:
-            return [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL];
+            return [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.CAISSIER];
         case TypeStructure.CENTRE:
-            return [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.TECHNICIEN_LABO];
+            return [Role.ASC, Role.ASC_SUPERVISOR, Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.CAISSIER, Role.TECHNICIEN_LABO];
         case TypeStructure.HOPITAL_PREF:
         case TypeStructure.HOPITAL_REG:
         case TypeStructure.CHU:
         case TypeStructure.CLINIQUE:
-            return [Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.TECHNICIEN_LABO];
+            return [Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.CAISSIER, Role.TECHNICIEN_LABO];
         case TypeStructure.LABORATOIRE:
             return [Role.TECHNICIEN_LABO];
         default:

@@ -1,0 +1,136 @@
+// La caisse de l'etablissement (2026-12-02).
+
+.bb-caisse-cl {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__alerte { margin: 0; color: var(--bb-danger); font-weight: 600; }
+  &__succes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; color: var(--bb-success); font-weight: 700; }
+
+  &__etat { margin: 0 0 0.6rem; font-weight: 700; color: var(--bb-text-secondary); &--ouverte { color: var(--bb-success); } }
+
+  &__totaux {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.5rem;
+    margin: 0 0 0.8rem;
+
+    div { padding: 0.5rem 0.7rem; background: var(--bb-surface-1); border-radius: var(--bb-radius); }
+    dt { font-size: 0.78rem; color: var(--bb-text-secondary); }
+    dd { margin: 0; font-weight: 800; color: var(--bb-text-primary); }
+  }
+
+  &__fort { font-weight: 800; }
+  &__totaux &__fort { background: var(--bb-success-bg); }
+
+  &__corps {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) 2fr;
+    gap: 1rem;
+    align-items: start;
+
+    @media (max-width: 900px) { grid-template-columns: 1fr; }
+  }
+
+  &__champ {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 0 0.7rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-0, var(--bb-surface-card));
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    &:focus { outline: none; border-color: var(--bb-primary); box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__liste { display: grid; gap: 0.4rem; margin: 0.7rem 0 0; padding: 0; list-style: none; }
+
+  &__facture {
+    display: flex;
+    width: 100%;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.7rem;
+    font: inherit;
+    text-align: left;
+    color: var(--bb-text-primary);
+    cursor: pointer;
+    background: var(--bb-surface-1);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+
+    span:first-child { display: grid; min-width: 0; }
+    small { color: var(--bb-text-muted); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+    &--choisie { border-color: var(--bb-primary); background: var(--bb-surface-card); }
+  }
+
+  &__reste { font-weight: 800; white-space: nowrap; }
+
+  &__detail { display: grid; gap: 0.9rem; }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th, td { padding: 0.35rem 0; text-align: left; border-bottom: 1px solid var(--bb-border-light); }
+    tfoot th { font-weight: 600; color: var(--bb-text-secondary); }
+  }
+
+  &__nombre { text-align: right !important; white-space: nowrap; }
+
+  &__formulaire {
+    display: grid;
+    gap: 0.6rem;
+
+    h3 { margin: 0; font-size: 1rem; }
+    label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+    small { font-weight: 400; color: var(--bb-text-muted); }
+
+    &--ligne { grid-template-columns: 1fr auto; align-items: end; @media (max-width: 520px) { grid-template-columns: 1fr; } }
+    &--encadre { padding: 0.8rem; background: var(--bb-surface-1); border: 1px dashed var(--bb-border); border-radius: var(--bb-radius); }
+  }
+
+  &__modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  &__mode {
+    display: inline-flex !important;
+    grid-auto-flow: column;
+    gap: 0.4rem !important;
+    align-items: center;
+    padding: 0.5rem 0.8rem;
+    color: var(--bb-text-primary) !important;
+    cursor: pointer;
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius-pill);
+
+    input { accent-color: var(--bb-primary); }
+    &--choisi { border-color: var(--bb-primary); background: var(--bb-surface-1); }
+  }
+
+  &__accord { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; @media (max-width: 520px) { grid-template-columns: 1fr; } }
+
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
+
+  &__sous-titre { margin: 0; font-size: 0.95rem; }
+
+  &__encaissements {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; padding: 0.5rem 0.7rem; background: var(--bb-surface-1); border-radius: var(--bb-radius); }
+    li > span:first-child { display: grid; min-width: 0; }
+    small { color: var(--bb-text-muted); }
+  }
+
+  &__annule { opacity: 0.6; strong { text-decoration: line-through; } }
+}

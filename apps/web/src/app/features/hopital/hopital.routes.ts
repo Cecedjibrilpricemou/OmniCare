@@ -27,6 +27,11 @@ export const HOPITAL_ROUTES: Routes = [
       { path: 'episodes', loadComponent: () => import('./episodes/episodes.component').then(m => m.EpisodesComponent) },
       { path: 'episodes/:id', loadComponent: () => import('./episode-detail/episode-detail.component').then(m => m.EpisodeDetailComponent) },
       { path: 'alertes', loadComponent: () => import('./alertes/alertes.component').then(m => m.AlertesComponent) },
+      // L'argent des cliniques, lot 3 (2026-12-02) : la caisse, pour le caissier et l'accueil.
+      {
+        path: 'caisse', canActivate: [roleGuard], data: { roles: ['CAISSIER', 'AGENT_ACCUEIL'] },
+        loadComponent: () => import('./caisse/caisse.component').then(m => m.CaisseComponent),
+      },
       // ── Le directeur : ses menus de gestion, dans cet espace ──────────
       ...PAGES_DIRECTEUR_ETABLISSEMENT,
       // Le laboratoire de l'etablissement, suivi par son directeur sans

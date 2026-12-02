@@ -17,7 +17,7 @@ class I18nMaquette {
 }
 
 const FACTURE: FactureVisiteView = {
-  id: 'fv-1', numero: 'FV-2026-000001', statut: 'OUVERTE', totalGnf: 90000, creeLe: '2026-12-02T10:00:00.000Z',
+  id: 'fv-1', numero: 'FV-2026-000001', statut: 'OUVERTE', totalGnf: 90000, remiseGnf: 0, payeGnf: 40000, resteGnf: 50000, creeLe: '2026-12-02T10:00:00.000Z',
   lignes: [
     { id: 'l-1', source: 'ACTE', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', prixUnitaireGnf: 50000, quantite: 1, montantGnf: 50000, ajouteeLe: '', annulee: false, motifAnnulation: null },
     { id: 'l-2', source: 'EXAMEN', libelle: 'NFS', categorie: 'EXAMEN', prixUnitaireGnf: 40000, quantite: 1, montantGnf: 40000, ajouteeLe: '', annulee: false, motifAnnulation: null },
@@ -56,6 +56,11 @@ describe('facture de la visite', () => {
     expect(el.querySelectorAll('tbody tr')).toHaveLength(3);
     expect(el.querySelector('[data-role="total"]')!.textContent).toMatch(/90.000/);
     expect(el.textContent).toContain('HOPITAL.FACTURE.SANS_PRIX_AIDE');
+  });
+
+  it('montre ce qui est deja paye et ce qui reste', () => {
+    const { el } = monter();
+    expect(el.querySelector('[data-role="reste"]')!.textContent).toMatch(/50.000/);
   });
 
   it('sans rien de facture, le dit', () => {

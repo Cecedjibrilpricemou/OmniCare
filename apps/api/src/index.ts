@@ -36,6 +36,7 @@ import uploadRoutes from './routes/upload.routes';
 import parametresRoutes from './routes/parametres.routes';
 import apparenceRoutes from './routes/apparence.routes';
 import hopitalRoutes from './routes/hopital.routes';
+import caisseCliniqueRoutes from './routes/caisse-clinique.routes';
 import laboratoireRoutes from './routes/laboratoire.routes';
 import resultatsRoutes from './routes/resultats.routes';
 import assuranceRoutes from './routes/assurance.routes';
@@ -357,6 +358,8 @@ app.use('/api/v1/apparence', apparenceRoutes);
 // A1 : sans authentification, comme /parametres/publics.
 app.use('/api/v1/recherche', rechercheRoutes);
 app.use('/api/v1/hopital', hopitalRoutes);
+// L argent des cliniques, lot 3 (2026-12-02) : la caisse.
+app.use('/api/v1/caisse-clinique', caisseCliniqueRoutes);
 app.use('/api/v1/laboratoire', laboratoireRoutes);
 app.use('/api/v1/resultats', resultatsRoutes);
 app.use('/api/v1/assurance', assuranceRoutes);

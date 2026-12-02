@@ -32,6 +32,9 @@ enum Role {
   /// assureur qui lirait un diagnostic pourrait refuser un contrat dessus.
   ASSUREUR
   ADMIN_STRUCTURE
+  /// Le caissier d un etablissement de soins (2026-12-02) : il encaisse les
+  /// factures des visites, sans rien lire du dossier medical.
+  CAISSIER
   ADMIN_REGIONAL
   ADMIN_NATIONAL
   SUPER_ADMIN
@@ -3562,6 +3565,8 @@ model SessionCaisse {
 
   ventes VenteComptoir[]
   remboursements RemboursementVente[]
+  /// Lot 3 de l argent des cliniques : les encaissements des factures de visite.
+  encaissementsVisite EncaissementVisite[]
 
   @@index([idStructure, ouverteLe(sort: Desc)])
   @@index([idUtilisateur, ouverteLe(sort: Desc)])
@@ -4339,6 +4344,11 @@ model FactureVisite {
   statut      StatutFactureVisite @default(OUVERTE)
   /// La somme des lignes non annulees, tenue a jour a chaque changement.
   totalGnf    Int                 @default(0)
+  /// Lot 3 (la caisse) : la remise accordee, et ce qui a ete encaisse (hors annulations).
+  remiseGnf           Int     @default(0)
+  motifRemise         String?
+  idRemiseAccordeePar String?
+  payeGnf             Int     @default(0)
   idEpisode   String              @unique
   episode     EpisodeSoins        @relation(fields: [idEpisode], references: [id], onDelete: Restrict)
   idStructure String
@@ -4348,6 +4358,7 @@ model FactureVisite {
   creeLe      DateTime            @default(now())
   modifieLe   DateTime            @updatedAt
   lignes      LigneFactureVisite[]
+  encaissements EncaissementVisite[]
 
   @@index([idStructure, creeLe])
   @@map("factures_visite")
@@ -4377,4 +4388,35 @@ model LigneFactureVisite {
 
   @@index([idFacture])
   @@map("lignes_facture_visite")
+}
+
+// ── L argent des cliniques, lot 3 : la caisse (2026-12-02) ────────────────
+//
+// Un encaissement d une facture de visite, dans la session de caisse ouverte
+// de celui qui encaisse. Il ne se supprime pas : il s annule avec un motif
+// et l accord de l administrateur.
+
+model EncaissementVisite {
+  id                   String         @id @default(cuid())
+  /// Le numero du recu remis au patient.
+  numero               String         @unique
+  idFacture            String
+  facture              FactureVisite  @relation(fields: [idFacture], references: [id], onDelete: Restrict)
+  idSession            String
+  session              SessionCaisse  @relation(fields: [idSession], references: [id], onDelete: Restrict)
+  idStructure          String
+  montantGnf           Int
+  modePaiement         ModePaiement
+  /// La reference de la transaction mobile money, lue sur le SMS du patient.
+  referenceTransaction String?
+  idCaissier           String
+  creeLe               DateTime       @default(now())
+  annuleLe             DateTime?
+  motifAnnulation      String?
+  idAnnulePar          String?
+  idAutorisePar        String?
+
+  @@index([idStructure, creeLe])
+  @@index([idFacture])
+  @@map("encaissements_visite")
 }

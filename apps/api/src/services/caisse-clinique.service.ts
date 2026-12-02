@@ -1,0 +1,380 @@
+// L'argent des cliniques, lot 3 : la caisse (2026-12-02).
+//
+// Le caissier (ou l'accueil, si la clinique lui confie la caisse) ouvre sa
+// caisse avec un fond, encaisse les factures des visites, et la ferme le soir
+// en comptant les especes : l'ecart se voit et se justifie.
+//
+// Les regles viennent de l'administrateur (lot 1) : les modes acceptes, et la
+// remise qu'un caissier peut faire seul. Au-dela, et pour toute annulation
+// d'un encaissement, il faut l'accord de l'administrateur, donne par son
+// telephone et son mot de passe - comme le titulaire en pharmacie.
+//
+// **La caisse ne lit rien du dossier medical** : le nom du patient, les actes
+// factures, des montants.
+import type {
+  AnnulerEncaissementDto,
+  AutorisationAdminDto,
+  CloturerCaisseCliniqueDto,
+  EncaissementVisiteView,
+  EncaisserFactureDto,
+  FactureACaisserView,
+  FactureCaisseView,
+  ModePaiement,
+  OuvrirCaisseCliniqueDto,
+  RemiseFactureDto,
+  SessionCaisseCliniqueView,
+} from '@baobaoheath/shared-types';
+import { Prisma, Role, StatutSessionCaisse } from '../config/generated/client/client';
+import { prisma } from '../config/prisma';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { verifyPassword } from '../utils/password.utils';
+import type { JwtPayload } from '../types/auth.types';
+import { identiteDocument } from './document-emetteur.service';
+import { SELECTION_FACTURE, versVue } from './facture-visite.service';
+import { prochainNumero } from './numero.service';
+import { TYPES_AVEC_TARIFS, lireReglesDeLaStructure } from './tarifs-clinique.service';
+
+const PLAFOND_GNF = 2_000_000_000;
+const ROLES_CAISSE: string[] = [Role.CAISSIER, Role.AGENT_ACCUEIL];
+const MODES: ModePaiement[] = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'];
+/** Une facture plus vieille ne s'affiche plus dans la liste a encaisser ; elle se cherche. */
+const JOURS_LISTE = 30;
+
+async function caisseDe(user: JwtPayload): Promise<string> {
+  if (!ROLES_CAISSE.includes(user.role)) throw new ForbiddenError('Reserve a la caisse de l etablissement');
+  const u = await prisma.utilisateur.findUnique({
+    where: { id: user.userId },
+    select: { idStructure: true, structure: { select: { type: true } } },
+  });
+  if (!u?.idStructure || !u.structure || !TYPES_AVEC_TARIFS.includes(u.structure.type)) {
+    throw new ForbiddenError('Aucun etablissement de soins rattache a votre compte');
+  }
+  return u.idStructure;
+}
+
+/** L'accord de l'administrateur de CET etablissement, verifie par son mot de passe. */
+export async function accordDeLAdministrateur(idStructure: string, autorisation: AutorisationAdminDto | undefined, pourQuoi: string): Promise<string> {
+  if (!autorisation?.telephone || !autorisation.motDePasse) {
+    throw new ForbiddenError(`L accord de l administrateur est requis pour ${pourQuoi}`);
+  }
+  const admin = await prisma.utilisateur.findUnique({
+    where: { telephone: autorisation.telephone.trim() },
+    select: { id: true, idStructure: true, role: true, estActif: true, motDePasseHash: true },
+  });
+  if (
+    !admin || !admin.estActif || admin.role !== Role.ADMIN_STRUCTURE || admin.idStructure !== idStructure
+    || !(await verifyPassword(autorisation.motDePasse, admin.motDePasseHash))
+  ) {
+    throw new ForbiddenError('Accord de l administrateur refuse');
+  }
+  return admin.id;
+}
+
+function entierValide(v: number, min: number, message: string): number {
+  if (!Number.isInteger(v) || v < min || v > PLAFOND_GNF) throw new ValidationError(message);
+  return v;
+}
+
+// ── La session de caisse ───────────────────────────────────────────────
+
+type SessionLue = { id: string; statut: StatutSessionCaisse; montantOuvertureGnf: number; ouverteLe: Date; clotureeLe: Date | null; montantCompteGnf: number | null; ecartGnf: number | null; motifEcart: string | null };
+
+async function vueSession(s: SessionLue): Promise<SessionCaisseCliniqueView> {
+  const groupes = await prisma.encaissementVisite.groupBy({
+    by: ['modePaiement'],
+    where: { idSession: s.id, annuleLe: null },
+    _sum: { montantGnf: true },
+    _count: true,
+  });
+  const totaux = Object.fromEntries(MODES.map((m) => [m, groupes.find((g) => g.modePaiement === m)?._sum.montantGnf ?? 0])) as Record<ModePaiement, number>;
+  return {
+    id: s.id,
+    statut: s.statut,
+    montantOuvertureGnf: s.montantOuvertureGnf,
+    ouverteLe: s.ouverteLe.toISOString(),
+    clotureeLe: s.clotureeLe?.toISOString() ?? null,
+    totaux,
+    nombreEncaissements: groupes.reduce((t, g) => t + g._count, 0),
+    montantTheoriqueGnf: s.montantOuvertureGnf + totaux.ESPECES,
+    montantCompteGnf: s.montantCompteGnf,
+    ecartGnf: s.ecartGnf,
+    motifEcart: s.motifEcart,
+  };
+}
+
+const SELECTION_SESSION = {
+  id: true, statut: true, montantOuvertureGnf: true, ouverteLe: true, clotureeLe: true, montantCompteGnf: true, ecartGnf: true, motifEcart: true,
+} as const;
+
+/** La caisse ouverte du caissier, sinon sa derniere du jour. */
+export async function maCaisse(user: JwtPayload): Promise<SessionCaisseCliniqueView | null> {
+  const idStructure = await caisseDe(user);
+  const debutJour = new Date();
+  debutJour.setHours(0, 0, 0, 0);
+  const s = await prisma.sessionCaisse.findFirst({
+    where: { idStructure, idUtilisateur: user.userId, OR: [{ statut: StatutSessionCaisse.OUVERTE }, { ouverteLe: { gte: debutJour } }] },
+    select: SELECTION_SESSION,
+    orderBy: { ouverteLe: 'desc' },
+  });
+  return s ? vueSession(s) : null;
+}
+
+export async function ouvrirCaisse(user: JwtPayload, dto: OuvrirCaisseCliniqueDto): Promise<SessionCaisseCliniqueView> {
+  const idStructure = await caisseDe(user);
+  const fond = entierValide(dto.montantOuvertureGnf, 0, 'Le fond de caisse est un montant entier, positif ou nul');
+  const ouverte = await prisma.sessionCaisse.findFirst({ where: { idStructure, idUtilisateur: user.userId, statut: StatutSessionCaisse.OUVERTE }, select: { id: true } });
+  if (ouverte) throw new ConflictError('Votre caisse est deja ouverte');
+  try {
+    const s = await prisma.sessionCaisse.create({ data: { idStructure, idUtilisateur: user.userId, montantOuvertureGnf: fond }, select: SELECTION_SESSION });
+    return vueSession(s);
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictError('Votre caisse est deja ouverte');
+    throw e;
+  }
+}
+
+async function sessionOuverte(idStructure: string, userId: string) {
+  const s = await prisma.sessionCaisse.findFirst({ where: { idStructure, idUtilisateur: userId, statut: StatutSessionCaisse.OUVERTE }, select: { id: true } });
+  if (!s) throw new ConflictError('Ouvrez votre caisse avant d encaisser');
+  return s.id;
+}
+
+export async function cloturerCaisse(user: JwtPayload, dto: CloturerCaisseCliniqueDto): Promise<SessionCaisseCliniqueView> {
+  const idStructure = await caisseDe(user);
+  const compte = entierValide(dto.montantCompteGnf, 0, 'Le montant compte est un montant entier, positif ou nul');
+  const idSession = await sessionOuverte(idStructure, user.userId);
+  const s = await prisma.$transaction(async (tx) => {
+    const session = await tx.sessionCaisse.findUniqueOrThrow({ where: { id: idSession }, select: { montantOuvertureGnf: true } });
+    const groupes = await tx.encaissementVisite.groupBy({ by: ['modePaiement'], where: { idSession, annuleLe: null }, _sum: { montantGnf: true } });
+    const mode = (m: ModePaiement) => groupes.find((g) => g.modePaiement === m)?._sum.montantGnf ?? 0;
+    const theorique = session.montantOuvertureGnf + mode('ESPECES');
+    const ecart = compte - theorique;
+    const motif = dto.motifEcart?.trim() || null;
+    if (ecart !== 0 && (!motif || motif.length < 5)) throw new ValidationError('La caisse presente un ecart : dites pourquoi, en quelques mots');
+    const maj = await tx.sessionCaisse.updateMany({
+      where: { id: idSession, statut: StatutSessionCaisse.OUVERTE },
+      data: {
+        statut: StatutSessionCaisse.CLOTUREE, clotureeLe: new Date(),
+        montantEspecesEncaisseGnf: mode('ESPECES'), montantOrangeMoneyGnf: mode('ORANGE_MONEY'), montantMtnMomoGnf: mode('MTN_MOMO'),
+        montantTheoriqueGnf: theorique, montantCompteGnf: compte, ecartGnf: ecart, motifEcart: ecart === 0 ? null : motif,
+        version: { increment: 1 },
+      },
+    });
+    if (maj.count !== 1) throw new ConflictError('Cette caisse est deja fermee');
+    return tx.sessionCaisse.findUniqueOrThrow({ where: { id: idSession }, select: SELECTION_SESSION });
+  });
+  return vueSession(s);
+}
+
+// ── Les factures a encaisser ───────────────────────────────────────────
+
+const reste = (f: { totalGnf: number; remiseGnf: number; payeGnf: number }) => Math.max(0, f.totalGnf - f.remiseGnf - f.payeGnf);
+
+/** Les factures ouvertes qui attendent un paiement ; la recherche porte sur le nom ou le numero. */
+export async function facturesAEncaisser(user: JwtPayload, q?: string): Promise<FactureACaisserView[]> {
+  const idStructure = await caisseDe(user);
+  const terme = (q ?? '').trim();
+  const depuis = new Date(Date.now() - JOURS_LISTE * 24 * 3_600_000);
+  const factures = await prisma.factureVisite.findMany({
+    where: {
+      idStructure,
+      statut: 'OUVERTE',
+      totalGnf: { gt: 0 },
+      ...(terme.length >= 2
+        ? { OR: [
+          { numero: { contains: terme, mode: 'insensitive' } },
+          { episode: { numero: { contains: terme, mode: 'insensitive' } } },
+          { patient: { utilisateur: { OR: [{ nom: { contains: terme, mode: 'insensitive' } }, { prenom: { contains: terme, mode: 'insensitive' } }] } } },
+        ] }
+        : { creeLe: { gte: depuis } }),
+    },
+    select: {
+      id: true, numero: true, totalGnf: true, remiseGnf: true, payeGnf: true, creeLe: true,
+      episode: { select: { numero: true } },
+      patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },
+    },
+    orderBy: { creeLe: 'desc' },
+    take: 100,
+  });
+  return factures
+    .filter((f) => reste(f) > 0)
+    .map((f) => ({
+      id: f.id, numero: f.numero, numeroVisite: f.episode.numero,
+      patient: { prenom: f.patient.utilisateur.prenom, nom: f.patient.utilisateur.nom },
+      totalGnf: f.totalGnf, remiseGnf: f.remiseGnf, payeGnf: f.payeGnf, resteGnf: reste(f), creeLe: f.creeLe.toISOString(),
+    }));
+}
+
+const SELECTION_ENCAISSEMENT = {
+  id: true, numero: true, montantGnf: true, modePaiement: true, referenceTransaction: true, creeLe: true, annuleLe: true, motifAnnulation: true, idCaissier: true,
+} as const;
+
+async function vueEncaissements(liste: Prisma.EncaissementVisiteGetPayload<{ select: typeof SELECTION_ENCAISSEMENT }>[]): Promise<EncaissementVisiteView[]> {
+  const caissiers = await prisma.utilisateur.findMany({ where: { id: { in: [...new Set(liste.map((e) => e.idCaissier))] } }, select: { id: true, prenom: true, nom: true } });
+  const nom = new Map(caissiers.map((c) => [c.id, `${c.prenom} ${c.nom}`]));
+  return liste.map((e) => ({
+    id: e.id, numero: e.numero, montantGnf: e.montantGnf, modePaiement: e.modePaiement as ModePaiement,
+    referenceTransaction: e.referenceTransaction, creeLe: e.creeLe.toISOString(), caissier: nom.get(e.idCaissier) ?? '',
+    annule: e.annuleLe !== null, motifAnnulation: e.motifAnnulation,
+  }));
+}
+
+async function factureDeLaCaisse(idStructure: string, idFacture: string) {
+  const f = await prisma.factureVisite.findFirst({
+    where: { id: idFacture, idStructure },
+    select: {
+      ...SELECTION_FACTURE,
+      motifRemise: true,
+      episode: { select: { numero: true } },
+      patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },
+      encaissements: { select: SELECTION_ENCAISSEMENT, orderBy: { creeLe: 'asc' } },
+    },
+  });
+  if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
+  return f;
+}
+
+export async function lireFactureCaisse(user: JwtPayload, idFacture: string): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const f = await factureDeLaCaisse(idStructure, idFacture);
+  const regles = await lireReglesDeLaStructure(idStructure);
+  return {
+    ...versVue(f),
+    numeroVisite: f.episode.numero,
+    patient: { prenom: f.patient.utilisateur.prenom, nom: f.patient.utilisateur.nom },
+    motifRemise: f.motifRemise,
+    encaissements: await vueEncaissements(f.encaissements),
+    plafondRemisePourcent: regles.plafondRemisePourcent,
+    modesAcceptes: regles.modesAcceptes,
+  };
+}
+
+// ── Encaisser, remettre, annuler ───────────────────────────────────────
+
+export async function encaisser(user: JwtPayload, idFacture: string, dto: EncaisserFactureDto): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const idSession = await sessionOuverte(idStructure, user.userId);
+  const regles = await lireReglesDeLaStructure(idStructure);
+  if (!regles.modesAcceptes.includes(dto.modePaiement)) throw new ValidationError('Ce mode de paiement n est pas accepte dans votre etablissement');
+  const montant = entierValide(dto.montantGnf, 1, 'Le montant est un nombre entier de francs, plus grand que zero');
+  const reference = dto.referenceTransaction?.trim() || null;
+  if (dto.modePaiement !== 'ESPECES' && (!reference || reference.length < 4)) {
+    throw new ValidationError('Saisissez la reference de la transaction, lue sur le SMS du patient');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const f = await tx.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { statut: true, totalGnf: true, remiseGnf: true, payeGnf: true } });
+    if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
+    if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
+    if (montant > reste(f)) throw new ValidationError(`Il ne reste que ${reste(f)} GNF a payer sur cette facture`);
+    // Le verrou : la facture n'a pas bouge depuis sa lecture.
+    const maj = await tx.factureVisite.updateMany({
+      where: { id: idFacture, payeGnf: f.payeGnf, remiseGnf: f.remiseGnf, totalGnf: f.totalGnf },
+      data: { payeGnf: { increment: montant } },
+    });
+    if (maj.count !== 1) throw new ConflictError('La facture a change pendant l encaissement : recommencez');
+    await tx.encaissementVisite.create({
+      data: {
+        numero: await prochainNumero('RC', tx), idFacture, idSession, idStructure, montantGnf: montant,
+        modePaiement: dto.modePaiement, referenceTransaction: reference, idCaissier: user.userId,
+      },
+    });
+  });
+  return lireFactureCaisse(user, idFacture);
+}
+
+export async function accorderRemise(user: JwtPayload, idFacture: string, dto: RemiseFactureDto): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const motif = (dto.motif ?? '').trim();
+  if (motif.length < 3) throw new ValidationError('Dites pourquoi cette remise');
+  const montant = entierValide(dto.montantGnf, 0, 'La remise est un montant entier, positif ou nul');
+  const f = await prisma.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { statut: true, totalGnf: true, payeGnf: true } });
+  if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
+  if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
+  if (montant > f.totalGnf - f.payeGnf) throw new ValidationError('La remise depasse ce qui reste a payer');
+  const regles = await lireReglesDeLaStructure(idStructure);
+  const pourcent = f.totalGnf > 0 ? (montant * 100) / f.totalGnf : 0;
+  const idAccordePar = pourcent > regles.plafondRemisePourcent
+    ? await accordDeLAdministrateur(idStructure, dto.autorisation, `une remise de plus de ${regles.plafondRemisePourcent} %`)
+    : user.userId;
+  const maj = await prisma.factureVisite.updateMany({
+    where: { id: idFacture, statut: 'OUVERTE', payeGnf: f.payeGnf },
+    data: { remiseGnf: montant, motifRemise: montant === 0 ? null : motif, idRemiseAccordeePar: montant === 0 ? null : idAccordePar },
+  });
+  if (maj.count !== 1) throw new ConflictError('La facture a change : recommencez');
+  return lireFactureCaisse(user, idFacture);
+}
+
+export async function annulerEncaissement(user: JwtPayload, idEncaissement: string, dto: AnnulerEncaissementDto): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const motif = (dto.motif ?? '').trim();
+  if (motif.length < 3) throw new ValidationError('Dites pourquoi cet encaissement est annule');
+  const e = await prisma.encaissementVisite.findFirst({
+    where: { id: idEncaissement, idStructure },
+    select: { id: true, idFacture: true, montantGnf: true, annuleLe: true, session: { select: { statut: true } } },
+  });
+  if (!e) throw new NotFoundError('Encaissement introuvable dans votre etablissement');
+  if (e.annuleLe) throw new ConflictError('Cet encaissement est deja annule');
+  if (e.session.statut !== StatutSessionCaisse.OUVERTE) throw new ConflictError('La caisse de cet encaissement est fermee : il ne s annule plus');
+  const idAutorisePar = await accordDeLAdministrateur(idStructure, dto.autorisation, 'annuler un encaissement');
+  await prisma.$transaction(async (tx) => {
+    const maj = await tx.encaissementVisite.updateMany({
+      where: { id: idEncaissement, annuleLe: null },
+      data: { annuleLe: new Date(), motifAnnulation: motif.slice(0, 300), idAnnulePar: user.userId, idAutorisePar },
+    });
+    if (maj.count !== 1) throw new ConflictError('Cet encaissement est deja annule');
+    await tx.factureVisite.update({ where: { id: e.idFacture }, data: { payeGnf: { decrement: e.montantGnf } } });
+  });
+  return lireFactureCaisse(user, e.idFacture);
+}
+
+// ── Le recu ────────────────────────────────────────────────────────────
+
+const echapper = (v: string | null | undefined) =>
+  (v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+const gnf = (n: number) => new Intl.NumberFormat('fr-FR').format(n).replace(/ | /g, ' ');
+const LIBELLE_MODE: Record<ModePaiement, string> = { ESPECES: 'Especes', ORANGE_MONEY: 'Orange Money', MTN_MOMO: 'MTN Mobile Money' };
+
+/** Le recu d'un encaissement, au format ticket (80 mm), a imprimer. */
+export async function recuEncaissement(user: JwtPayload, idEncaissement: string): Promise<string> {
+  const idStructure = await caisseDe(user);
+  const e = await prisma.encaissementVisite.findFirst({ where: { id: idEncaissement, idStructure }, select: { idFacture: true, ...SELECTION_ENCAISSEMENT } });
+  if (!e) throw new NotFoundError('Encaissement introuvable dans votre etablissement');
+  const f = await lireFactureCaisse(user, e.idFacture);
+  const [vue] = await vueEncaissements([e]);
+  const identite = await identiteDocument(idStructure);
+  const lignes = f.lignes.filter((l) => !l.annulee)
+    .map((l) => `<tr><td>${echapper(l.libelle)}${l.quantite > 1 ? ` x${l.quantite}` : ''}</td><td class="m">${gnf(l.montantGnf)}</td></tr>`).join('');
+  const date = new Date(e.creeLe).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Recu ${echapper(e.numero)}</title>
+<style>
+  body{font-family:Arial,sans-serif;width:72mm;margin:0 auto;padding:4mm;color:#000;font-size:12px}
+  h1{font-size:15px;margin:0;text-align:center} .c{text-align:center} .p{color:#333;font-size:11px}
+  table{width:100%;border-collapse:collapse;margin:6px 0} td{padding:2px 0;vertical-align:top} .m{text-align:right;white-space:nowrap}
+  hr{border:0;border-top:1px dashed #000;margin:6px 0} .t td{font-weight:700;font-size:13px}
+  .annule{border:2px solid #000;padding:4px;text-align:center;font-weight:700;margin-top:6px}
+  @media print{@page{size:80mm auto;margin:0}}
+</style></head><body>
+<h1>${echapper(identite.nom)}</h1>
+${identite.emailContact ? `<p class="c p">${echapper(identite.emailContact)}</p>` : ''}
+${identite.telephone ? `<p class="c p">Tel. ${echapper(identite.telephone)}</p>` : ''}
+<hr>
+<p>Recu <strong>${echapper(e.numero)}</strong><br>${date}<br>Facture ${echapper(f.numero)} · Visite ${echapper(f.numeroVisite)}<br>Patient : ${echapper(f.patient.prenom)} ${echapper(f.patient.nom)}</p>
+<hr>
+<table>${lignes}
+<tr class="t"><td>Total</td><td class="m">${gnf(f.totalGnf)} GNF</td></tr>
+${f.remiseGnf > 0 ? `<tr><td>Remise</td><td class="m">- ${gnf(f.remiseGnf)} GNF</td></tr>` : ''}
+</table>
+<hr>
+<table>
+<tr class="t"><td>Paye ce jour</td><td class="m">${gnf(e.montantGnf)} GNF</td></tr>
+<tr><td>Mode</td><td class="m">${LIBELLE_MODE[e.modePaiement as ModePaiement]}</td></tr>
+${e.referenceTransaction ? `<tr><td>Reference</td><td class="m">${echapper(e.referenceTransaction)}</td></tr>` : ''}
+<tr><td>Deja paye au total</td><td class="m">${gnf(f.payeGnf)} GNF</td></tr>
+<tr class="t"><td>Reste a payer</td><td class="m">${gnf(f.resteGnf)} GNF</td></tr>
+</table>
+${vue!.annule ? `<p class="annule">ENCAISSEMENT ANNULE<br>${echapper(vue!.motifAnnulation)}</p>` : ''}
+<hr>
+<p class="c p">Caissier : ${echapper(vue!.caissier)}<br>${echapper(identite.copyright)}</p>
+</body></html>`;
+}

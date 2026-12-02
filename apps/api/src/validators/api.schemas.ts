@@ -346,7 +346,7 @@ export const libererResultatsSchema = z.object({
 
 // Pas de PHARMACIEN : le personnel d'une pharmacie est cree par son titulaire,
 // et une pharmacie d'hopital passe par une demande validee par l'administration.
-export const roleAgentStructureSchema = z.enum(['ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME', 'INFIRMIER', 'AGENT_ACCUEIL', 'TECHNICIEN_LABO']);
+export const roleAgentStructureSchema = z.enum(['ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME', 'INFIRMIER', 'AGENT_ACCUEIL', 'CAISSIER', 'TECHNICIEN_LABO']);
 
 /** Le numero d'inscription a l'ordre : lettres, chiffres, tirets, barres. */
 const numeroOrdre = z.string().trim().max(40).regex(/^[A-Za-z0-9 ./-]*$/, "Numero d'ordre : lettres, chiffres, tirets et barres seulement");
@@ -1983,6 +1983,27 @@ export const reglesCaisseSchema = z.object({
   paiementAvantConsultation: z.boolean(),
   modesAcceptes: z.array(z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'])).min(1).max(3),
   plafondRemisePourcent: z.number().int().min(0).max(100),
+}).strict();
+
+// L argent des cliniques, lot 3 (2026-12-02) : la caisse.
+const autorisationAdminSchema = z.object({ telephone: z.string().trim().min(6).max(30), motDePasse: z.string().min(1).max(200) }).strict();
+const modePaiementSchema = z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO']);
+const montantCaisse = z.number().int().min(0).max(2_000_000_000);
+export const ouvrirCaisseCliniqueSchema = z.object({ montantOuvertureGnf: montantCaisse }).strict();
+export const cloturerCaisseCliniqueSchema = z.object({ montantCompteGnf: montantCaisse, motifEcart: z.string().trim().max(300).optional() }).strict();
+export const encaisserFactureSchema = z.object({
+  montantGnf: z.number().int().positive().max(2_000_000_000),
+  modePaiement: modePaiementSchema,
+  referenceTransaction: z.string().trim().max(60).optional(),
+}).strict();
+export const remiseFactureSchema = z.object({
+  montantGnf: montantCaisse,
+  motif: z.string().trim().min(3).max(300),
+  autorisation: autorisationAdminSchema.optional(),
+}).strict();
+export const annulerEncaissementSchema = z.object({
+  motif: z.string().trim().min(3).max(300),
+  autorisation: autorisationAdminSchema,
 }).strict();
 
 export const definirPositionSchema = z.object({

@@ -1,0 +1,59 @@
+// core/services/caisse-clinique.service.ts — la caisse d'un etablissement de
+// soins (l'argent des cliniques, lot 3, 2026-12-02).
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import type {
+  AnnulerEncaissementDto,
+  ApiResponse,
+  CloturerCaisseCliniqueDto,
+  EncaisserFactureDto,
+  FactureACaisserView,
+  FactureCaisseView,
+  OuvrirCaisseCliniqueDto,
+  RemiseFactureDto,
+  SessionCaisseCliniqueView,
+} from '@baobaoheath/shared-types';
+import { ApiService } from './api.service';
+import { environment } from '../../../environments/environment';
+
+@Injectable({ providedIn: 'root' })
+export class CaisseCliniqueService {
+  private readonly api = inject(ApiService);
+
+  maCaisse(): Observable<ApiResponse<SessionCaisseCliniqueView | null>> {
+    return this.api.get<ApiResponse<SessionCaisseCliniqueView | null>>('/caisse-clinique/session');
+  }
+
+  ouvrir(dto: OuvrirCaisseCliniqueDto): Observable<ApiResponse<SessionCaisseCliniqueView>> {
+    return this.api.post<ApiResponse<SessionCaisseCliniqueView>>('/caisse-clinique/session', dto);
+  }
+
+  cloturer(dto: CloturerCaisseCliniqueDto): Observable<ApiResponse<SessionCaisseCliniqueView>> {
+    return this.api.post<ApiResponse<SessionCaisseCliniqueView>>('/caisse-clinique/session/cloturer', dto);
+  }
+
+  factures(q = ''): Observable<ApiResponse<FactureACaisserView[]>> {
+    return this.api.get<ApiResponse<FactureACaisserView[]>>('/caisse-clinique/factures', q.trim() ? { q: q.trim() } : undefined);
+  }
+
+  facture(id: string): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.get<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}`);
+  }
+
+  encaisser(id: string, dto: EncaisserFactureDto): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}/encaisser`, dto);
+  }
+
+  remise(id: string, dto: RemiseFactureDto): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}/remise`, dto);
+  }
+
+  annulerEncaissement(id: string, dto: AnnulerEncaissementDto): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/encaissements/${id}/annuler`, dto);
+  }
+
+  /** Le recu, au format ticket : il s'ouvre dans un onglet, pret pour l'imprimante. */
+  ouvrirRecu(idEncaissement: string): void {
+    window.open(`${environment.apiUrl}/caisse-clinique/encaissements/${idEncaissement}/recu`, '_blank', 'noopener');
+  }
+}

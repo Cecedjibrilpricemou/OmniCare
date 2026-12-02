@@ -17,6 +17,7 @@ export const ACCUEIL_PAR_ROLE: Readonly<Record<string, string>> = {
   INFIRMIER:       '/infirmier/patients',
   PHARMACIEN:      '/pharmacien/tableau-de-bord',
   AGENT_ACCUEIL:   '/hopital/tableau-de-bord',
+  CAISSIER:        '/hopital/caisse',
   TECHNICIEN_LABO: '/laboratoire/tableau-de-bord',
   ASSUREUR:        '/assureur/tableau-de-bord',
   LIVREUR:         '/livreur/courses',

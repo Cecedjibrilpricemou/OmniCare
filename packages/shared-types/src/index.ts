@@ -36,6 +36,8 @@ export type Role =
   | 'INFIRMIER'
   | 'PHARMACIEN'
   | 'AGENT_ACCUEIL'
+  /** Caissier d un etablissement de soins (2026-12-02) : il encaisse, sans lire de dossier. */
+  | 'CAISSIER'
   | 'TECHNICIEN_LABO'
   | 'LIVREUR'
   /** Agent d'un assureur : il se connecte lui-meme, et ne lit aucun dossier medical. */
@@ -3154,6 +3156,8 @@ export interface RendezVousMedecinView {
   };
   idEpisode?: string | null;
   numeroEpisode?: string | null;
+  /** Lot 3 : la visite est-elle payee ? Jamais de montant ; nul sans facture. */
+  paiement?: 'PAYE' | 'A_PAYER' | null;
 }
 
 /** GET /hopital/presences — les patients attendus aujourd'hui, vus de l'accueil. */
@@ -5325,6 +5329,10 @@ export interface FactureVisiteView {
   numero: string;
   statut: 'OUVERTE' | 'CLOTUREE' | 'ANNULEE';
   totalGnf: number;
+  /** Lot 3 : la remise accordee, ce qui a ete encaisse, ce qui reste a payer. */
+  remiseGnf: number;
+  payeGnf: number;
+  resteGnf: number;
   creeLe: HorodatageApi;
   lignes: LigneFactureVisiteView[];
 }
@@ -5334,6 +5342,73 @@ export interface AjouterActeFactureDto {
   idActe: string;
   quantite?: number;
 }
+
+// ── L argent des cliniques, lot 3 : la caisse (2026-12-02) ────────────────
+
+/** L accord de l administrateur, donne par son telephone et son mot de passe. */
+export interface AutorisationAdminDto {
+  telephone: string;
+  motDePasse: string;
+}
+
+export interface SessionCaisseCliniqueView {
+  id: string;
+  statut: 'OUVERTE' | 'CLOTUREE';
+  montantOuvertureGnf: number;
+  ouverteLe: HorodatageApi;
+  clotureeLe: HorodatageApi | null;
+  /** Ce qui a ete encaisse, mode par mode, annulations deduites. */
+  totaux: Record<ModePaiement, number>;
+  nombreEncaissements: number;
+  /** Le fond, plus les especes encaissees : ce qui doit etre dans le tiroir. */
+  montantTheoriqueGnf: number;
+  montantCompteGnf: number | null;
+  ecartGnf: number | null;
+  motifEcart: string | null;
+}
+
+/** Une facture qui attend un paiement, vue de la caisse : jamais de detail medical. */
+export interface FactureACaisserView {
+  id: string;
+  numero: string;
+  numeroVisite: string;
+  patient: { prenom: string; nom: string };
+  totalGnf: number;
+  remiseGnf: number;
+  payeGnf: number;
+  resteGnf: number;
+  creeLe: HorodatageApi;
+}
+
+export interface EncaissementVisiteView {
+  id: string;
+  /** Le numero du recu. */
+  numero: string;
+  montantGnf: number;
+  modePaiement: ModePaiement;
+  referenceTransaction: string | null;
+  creeLe: HorodatageApi;
+  caissier: string;
+  annule: boolean;
+  motifAnnulation: string | null;
+}
+
+/** La facture a la caisse : ses lignes, sa remise, ses encaissements. */
+export interface FactureCaisseView extends FactureVisiteView {
+  numeroVisite: string;
+  patient: { prenom: string; nom: string };
+  motifRemise: string | null;
+  encaissements: EncaissementVisiteView[];
+  /** Le plafond de remise de l etablissement, et ses modes acceptes. */
+  plafondRemisePourcent: number;
+  modesAcceptes: ModePaiement[];
+}
+
+export interface OuvrirCaisseCliniqueDto { montantOuvertureGnf: number }
+export interface CloturerCaisseCliniqueDto { montantCompteGnf: number; motifEcart?: string }
+export interface EncaisserFactureDto { montantGnf: number; modePaiement: ModePaiement; referenceTransaction?: string }
+export interface RemiseFactureDto { montantGnf: number; motif: string; autorisation?: AutorisationAdminDto }
+export interface AnnulerEncaissementDto { motif: string; autorisation: AutorisationAdminDto }
 
 export interface DefinirPositionDto {
   latitude: number | null;
@@ -5521,7 +5596,7 @@ export const SPECIALITES_MEDICALES = [
 export type SpecialiteMedicale = (typeof SPECIALITES_MEDICALES)[number];
 
 /** Les roles qu'un administrateur de structure cree, selon ce que fait sa structure. */
-export type RoleAgentStructure = 'ASC' | 'ASC_SUPERVISOR' | 'MEDECIN' | 'SAGE_FEMME' | 'INFIRMIER' | 'AGENT_ACCUEIL' | 'TECHNICIEN_LABO';
+export type RoleAgentStructure = 'ASC' | 'ASC_SUPERVISOR' | 'MEDECIN' | 'SAGE_FEMME' | 'INFIRMIER' | 'AGENT_ACCUEIL' | 'CAISSIER' | 'TECHNICIEN_LABO';
 
 // ─── L'infirmier ──────────────────────────────────────────────────────────────
 
@@ -5905,6 +5980,7 @@ export const ESPACE_DU_ROLE: Readonly<Record<Role, EspacePlateforme>> = {
   INFIRMIER: 'pro',
   PHARMACIEN: 'pro',
   AGENT_ACCUEIL: 'pro',
+  CAISSIER: 'pro',
   TECHNICIEN_LABO: 'pro',
   ASSUREUR: 'pro',
   LIVREUR: 'pro',

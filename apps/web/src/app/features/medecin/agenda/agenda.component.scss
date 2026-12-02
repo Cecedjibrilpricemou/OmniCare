@@ -162,3 +162,11 @@
 
 // ✦ Refonte UI : couleurs sombres codees en dur retirees — --bb-info et
 // --bb-danger sont redefinis en sombre (styles.scss).
+
+// Lot 3 de l'argent des cliniques : la coche payee / a payer, sans montant.
+.bb-agenda__paiement {
+  display: inline-flex; gap: 0.3rem; align-items: center; width: fit-content;
+  padding: 0.1rem 0.5rem; font-size: 0.78rem; font-weight: 700;
+  color: var(--bb-danger); background: var(--bb-danger-bg); border-radius: var(--bb-radius-pill);
+  &--paye { color: var(--bb-success); background: var(--bb-success-bg); }
+}
