@@ -2,9 +2,9 @@
 import { estMetierMedical, estRolePraticien, libelleSpecialite, metierDe, metiersPour, SPECIALITES_DE_SPECIALISTE, versCreation } from './metiers-personnel';
 
 describe('les metiers du personnel', () => {
-  it('un hopital : medecins, dentistes, sages-femmes, infirmiers, accueil, laboratoire ; pas d agents communautaires', () => {
+  it('un hopital : medecins, dentistes, sages-femmes, infirmiers, accueil, caisse, laboratoire ; pas d agents communautaires', () => {
     expect(metiersPour('CHU')).toEqual([
-      'MEDECIN_GENERALISTE', 'MEDECIN_SPECIALISTE', 'CHIRURGIEN_DENTISTE', 'SAGE_FEMME', 'INFIRMIER', 'AGENT_ACCUEIL', 'TECHNICIEN_LABO',
+      'MEDECIN_GENERALISTE', 'MEDECIN_SPECIALISTE', 'CHIRURGIEN_DENTISTE', 'SAGE_FEMME', 'INFIRMIER', 'AGENT_ACCUEIL', 'CAISSIER', 'TECHNICIEN_LABO',
     ]);
   });
 

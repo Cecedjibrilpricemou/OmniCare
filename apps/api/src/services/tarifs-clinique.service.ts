@@ -133,13 +133,17 @@ export async function modifierActe(idUtilisateur: string, idActe: string, dto: M
   return versVue(await prisma.acteTarife.update({ where: { id: idActe }, data, select: SELECTION }));
 }
 
-export async function lireReglesCaisse(idUtilisateur: string): Promise<ReglesCaisseView> {
-  const idStructure = await etablissementDe(idUtilisateur);
+/** Les regles d un etablissement, pour la caisse : sans controle de role, l appelant l a fait. */
+export async function lireReglesDeLaStructure(idStructure: string): Promise<ReglesCaisseView> {
   const regles = await prisma.reglesCaisse.findUnique({
     where: { idStructure },
     select: { paiementAvantConsultation: true, modesAcceptes: true, plafondRemisePourcent: true },
   });
   return regles ? { ...regles, modesAcceptes: regles.modesAcceptes as ModePaiement[] } : REGLES_PAR_DEFAUT;
+}
+
+export async function lireReglesCaisse(idUtilisateur: string): Promise<ReglesCaisseView> {
+  return lireReglesDeLaStructure(await etablissementDe(idUtilisateur));
 }
 
 export async function definirReglesCaisse(idUtilisateur: string, dto: ReglesCaisseView): Promise<ReglesCaisseView> {

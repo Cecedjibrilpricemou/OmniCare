@@ -98,7 +98,7 @@ export const routes: Routes = [
     // en plus les menus de gestion (comme le titulaire en pharmacie).
     path: 'hopital',
     canActivate: [authGuard, roleGuard, espaceDirecteurGuard('/hopital')],
-    data: { roles: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE'] },
+    data: { roles: ['AGENT_ACCUEIL', 'CAISSIER', 'ADMIN_STRUCTURE'] },
     loadChildren: () =>
       import('./features/hopital/hopital.routes').then(m => m.HOPITAL_ROUTES)
   },

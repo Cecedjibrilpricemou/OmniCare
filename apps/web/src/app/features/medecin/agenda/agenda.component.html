@@ -77,6 +77,13 @@
             </span>
             @if (r.motif) { <span class="bb-agenda__motif">{{ r.motif }}</span> }
             <span class="bb-agenda__attente"><i class="pi pi-clock" aria-hidden="true"></i> {{ attente(r) }}</span>
+            <!-- Lot 3 de l'argent des cliniques : paye ou non, jamais combien. -->
+            @if (r.paiement) {
+              <span class="bb-agenda__paiement" [class.bb-agenda__paiement--paye]="r.paiement === 'PAYE'" [attr.data-paiement]="r.paiement">
+                <i class="pi" [class.pi-check-circle]="r.paiement === 'PAYE'" [class.pi-exclamation-circle]="r.paiement !== 'PAYE'" aria-hidden="true"></i>
+                {{ ('MEDECIN.AGENDA.PAIEMENT_' + r.paiement) | translate }}
+              </span>
+            }
           </div>
           <div class="bb-agenda__droite">
             <div class="bb-agenda__actions">

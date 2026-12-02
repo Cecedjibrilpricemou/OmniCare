@@ -57,7 +57,7 @@ export const ROUTES_ESPACE_PRO: Routes = [
     // L'etablissement : son accueil, et son directeur avec ses menus de gestion.
     path: 'hopital',
     canActivate: [...garde, espaceDirecteurGuard('/hopital')],
-    data: { roles: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE'] },
+    data: { roles: ['AGENT_ACCUEIL', 'CAISSIER', 'ADMIN_STRUCTURE'] },
     loadChildren: () => import('../../app/features/hopital/hopital.routes').then((m) => m.HOPITAL_ROUTES),
   },
   {

@@ -843,6 +843,7 @@ export async function envoyerEmailAgent(dto: {
         'ASC': 'Agent de Santé Communautaire',
         'ASC_SUPERVISOR': 'Superviseur ASC',
         'AGENT_ACCUEIL': "Agent d'accueil",
+        'CAISSIER': 'Caissier',
         'MEDECIN': 'Médecin',
         'SAGE_FEMME': 'Sage-femme',
         'INFIRMIER': 'Infirmier',

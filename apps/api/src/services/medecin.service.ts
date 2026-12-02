@@ -695,7 +695,8 @@ const RDV_MEDECIN_INCLUDE = {
             utilisateur: { select: { prenom: true, nom: true, telephone: true } },
         },
     },
-    episode: { select: { id: true, numero: true } },
+    // Lot 3 de l argent des cliniques : payee ou non, jamais combien.
+    episode: { select: { id: true, numero: true, factureVisite: { select: { totalGnf: true, remiseGnf: true, payeGnf: true } } } },
 } satisfies Prisma.RendezVousInclude;
 
 type RdvMedecinRow = Prisma.RendezVousGetPayload<{ include: typeof RDV_MEDECIN_INCLUDE }>;
@@ -717,5 +718,12 @@ function versRendezVousMedecin(r: RdvMedecinRow): RendezVousMedecinView {
         },
         idEpisode: r.episode?.id ?? null,
         numeroEpisode: r.episode?.numero ?? null,
+        paiement: etatPaiement(r.episode?.factureVisite ?? null),
     };
+}
+
+/** La coche du medecin : payee, a payer, ou rien a payer ici. Jamais de montant (2026-12-02). */
+function etatPaiement(f: { totalGnf: number; remiseGnf: number; payeGnf: number } | null): 'PAYE' | 'A_PAYER' | null {
+    if (!f || f.totalGnf <= 0) return null;
+    return f.totalGnf - f.remiseGnf - f.payeGnf <= 0 ? 'PAYE' : 'A_PAYER';
 }

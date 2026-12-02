@@ -151,17 +151,18 @@ export async function annulerLignesDeDemande(tx: Tx, idDemande: string, motif: s
 
 // ── Pour l'accueil et l'administrateur ─────────────────────────────────
 
-const SELECTION_FACTURE = {
-  id: true, numero: true, statut: true, totalGnf: true, creeLe: true,
+export const SELECTION_FACTURE = {
+  id: true, numero: true, statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, creeLe: true,
   lignes: {
     select: { id: true, source: true, libelle: true, categorie: true, prixUnitaireGnf: true, quantite: true, montantGnf: true, ajouteeLe: true, annuleeLe: true, motifAnnulation: true },
     orderBy: { ajouteeLe: 'asc' as const },
   },
 } as const;
 
-function versVue(f: Prisma.FactureVisiteGetPayload<{ select: typeof SELECTION_FACTURE }>): FactureVisiteView {
+export function versVue(f: Prisma.FactureVisiteGetPayload<{ select: typeof SELECTION_FACTURE }>): FactureVisiteView {
   return {
     id: f.id, numero: f.numero, statut: f.statut, totalGnf: f.totalGnf, creeLe: f.creeLe.toISOString(),
+    remiseGnf: f.remiseGnf, payeGnf: f.payeGnf, resteGnf: Math.max(0, f.totalGnf - f.remiseGnf - f.payeGnf),
     lignes: f.lignes.map((l): LigneFactureVisiteView => ({
       id: l.id, source: l.source, libelle: l.libelle, categorie: l.categorie, prixUnitaireGnf: l.prixUnitaireGnf,
       quantite: l.quantite, montantGnf: l.montantGnf, ajouteeLe: l.ajouteeLe.toISOString(),

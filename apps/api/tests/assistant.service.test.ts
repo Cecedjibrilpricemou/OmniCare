@@ -152,7 +152,7 @@ describe('la consigne', () => {
       expect(s[0]!.cache_control).toEqual({ type: 'ephemeral' });
       expect(s[1]!.text).toBe('Reponds en francais.');
     }
-    expect(Object.keys(GUIDE_PAR_ROLE)).toHaveLength(15);
+    expect(Object.keys(GUIDE_PAR_ROLE)).toHaveLength(16);
   });
 });
 
