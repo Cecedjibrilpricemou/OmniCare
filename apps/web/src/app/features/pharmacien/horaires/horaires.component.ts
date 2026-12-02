@@ -8,11 +8,12 @@
 // Un creneau par jour, ou ferme. Les jours s'affichent du lundi au dimanche,
 // mais leurs cles suivent `Date.getDay()` — 0 pour dimanche — pour qu'aucune
 // conversion ne traine entre l'ecran, l'API et la base.
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, InjectionToken, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import type { EtatOuvertureView, HorairesView } from '@baobaoheath/shared-types';
+import type { ApiResponse, DefinirHorairesDto, EtatOuvertureView, HorairesOfficineView, HorairesView } from '@baobaoheath/shared-types';
+import type { Observable } from 'rxjs';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { PharmacienService } from '../../../core/services/pharmacien.service';
@@ -41,6 +42,27 @@ const JOURS: { cle: string; nom: string }[] = [
 
 const PAR_DEFAUT = { ouvre: '08:00', ferme: '20:00' };
 
+/**
+ * D'ou viennent les horaires, et les textes propres a l'espace. Par defaut,
+ * l'officine du titulaire ; une clinique ou un laboratoire fournit les siens
+ * par la route (2026-12-02). Une seule page, donc une seule regle.
+ */
+export interface SourceHoraires {
+  lire(): Observable<ApiResponse<HorairesOfficineView>>;
+  definir(dto: DefinirHorairesDto): Observable<ApiResponse<HorairesOfficineView>>;
+  textes: { espace: string; sous: string; note: string };
+}
+
+export const SOURCE_HORAIRES = new InjectionToken<SourceHoraires>('SOURCE_HORAIRES');
+
+function sourcePharmacie(service: PharmacienService): SourceHoraires {
+  return {
+    lire: () => service.getHoraires(),
+    definir: (dto) => service.definirHoraires(dto),
+    textes: { espace: 'PHARMACIEN.ROLE', sous: 'PHARMACIEN.HORAIRES.SUB', note: 'PHARMACIEN.HORAIRES.NOTE' },
+  };
+}
+
 @Component({
   selector: 'app-pharmacien-horaires',
   standalone: true,
@@ -49,7 +71,9 @@ const PAR_DEFAUT = { ouvre: '08:00', ferme: '20:00' };
   styleUrl: './horaires.component.scss',
 })
 export class HorairesComponent implements OnInit {
-  private readonly service = inject(PharmacienService);
+  private readonly source: SourceHoraires =
+    inject(SOURCE_HORAIRES, { optional: true }) ?? sourcePharmacie(inject(PharmacienService));
+  readonly textes = this.source.textes;
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
 
@@ -68,7 +92,7 @@ export class HorairesComponent implements OnInit {
   readonly aucunJourOuvert = computed(() => this.lignes().every((l) => !l.ouvert));
 
   ngOnInit(): void {
-    this.service.getHoraires().subscribe({
+    this.source.lire().subscribe({
       next: (r) => {
         this.appliquer(r.data?.horaires ?? null);
         this.etat.set(r.data?.etat ?? null);
@@ -127,7 +151,7 @@ export class HorairesComponent implements OnInit {
     }
 
     this.enregistrement.set(true);
-    this.service.definirHoraires({ horaires }).subscribe({
+    this.source.definir({ horaires }).subscribe({
       next: (r) => {
         this.etat.set(r.data?.etat ?? null);
         this.enregistrement.set(false);

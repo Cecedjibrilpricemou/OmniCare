@@ -3462,6 +3462,11 @@
     }
   },
   "ADMIN_STRUCTURE": {
+    "NAV_HORAIRES": "Horaires d’ouverture",
+    "HORAIRES": {
+      "SUB": "Définissez les jours et les heures d’ouverture de votre établissement.",
+      "NOTE": "Ces horaires sont affichés sur la carte publique des cliniques et des laboratoires."
+    },
     "NAV_POSITION": "Ma position",
     "POSITION": {
       "ESPACE": "Mon établissement",

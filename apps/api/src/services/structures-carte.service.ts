@@ -4,13 +4,17 @@
 // structure affiche deja a sa porte (nom, adresse, telephone, horaires). Seules
 // les structures inscrites, actives et non supprimees y figurent.
 //
+// Les horaires (2026-12-02) se saisissent comme ceux des pharmacies, par
+// l'administrateur de la structure (page « Horaires d'ouverture »).
+//
 // La position est posee par l'administrateur de la structure (page « Ma
 // position »), ou par l'administrateur de la plateforme (« Situer »).
-import type { DefinirPositionDto, PositionOfficineView, StructureCarteView } from '@baobaoheath/shared-types';
-import { Role, TypeStructure } from '../config/generated/client/client';
+import type { DefinirPositionDto, HorairesOfficineView, PositionOfficineView, StructureCarteView } from '@baobaoheath/shared-types';
+import { Prisma, Role, TypeStructure } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { ForbiddenError, ValidationError } from '../utils/app-error';
-import { etatOuverture, horairesDepuisLaBase } from '../utils/horaires';
+import { etatOuverture, horairesDepuisLaBase, joursInvalides } from '../utils/horaires';
+import type { Horaires } from '../utils/horaires';
 
 /** Les types montres sur la carte. Les hopitaux et centres viendront plus tard. */
 export const TYPES_CARTE: TypeStructure[] = [TypeStructure.CLINIQUE, TypeStructure.LABORATOIRE];
@@ -79,4 +83,34 @@ export async function definirPositionDeMaStructure(idUtilisateur: string, dto: D
     data: { latitude: dto.latitude, longitude: dto.longitude },
     select: SELECTION_POSITION,
   });
+}
+
+/** Les horaires que la structure annonce, et ce qu'ils disent maintenant. */
+export async function horairesDeMaStructure(idUtilisateur: string): Promise<HorairesOfficineView> {
+  const id = await structureDeLAdmin(idUtilisateur);
+  const structure = await prisma.structureSante.findUniqueOrThrow({ where: { id }, select: { horaires: true } });
+  const horaires = horairesDepuisLaBase(structure.horaires);
+  return { horaires, etat: etatOuverture(horaires) };
+}
+
+/**
+ * L'administrateur enregistre ses horaires. Annoncer au public qu'on est
+ * ouvert engage l'etablissement : un patient se deplace sur cette foi.
+ */
+export async function definirHorairesDeMaStructure(idUtilisateur: string, dto: { horaires: Horaires }): Promise<HorairesOfficineView> {
+  const id = await structureDeLAdmin(idUtilisateur);
+  const fautifs = joursInvalides(dto.horaires);
+  if (fautifs.length > 0) {
+    // Une fermeture avant l'ouverture afficherait la structure close toute la
+    // journee, sans que personne comprenne pourquoi.
+    throw new ValidationError("L'heure de fermeture doit suivre l'heure d'ouverture (jours : " + fautifs.join(', ') + ')');
+  }
+  const structure = await prisma.structureSante.update({
+    where: { id },
+    // Deja valides par le schema Zod et par `joursInvalides`.
+    data: { horaires: dto.horaires as unknown as Prisma.InputJsonObject },
+    select: { horaires: true },
+  });
+  const horaires = horairesDepuisLaBase(structure.horaires);
+  return { horaires, etat: etatOuverture(horaires) };
 }

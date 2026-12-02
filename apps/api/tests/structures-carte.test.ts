@@ -20,7 +20,9 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: { structureSante: { findMany: M; findUniqueOrThrow: M; update: M }; utilisateur: { findUnique: M } };
 };
 
-import { definirPositionDeMaStructure, listerStructuresCarte, positionDeMaStructure } from '../src/services/structures-carte.service';
+import {
+  definirHorairesDeMaStructure, definirPositionDeMaStructure, horairesDeMaStructure, listerStructuresCarte, positionDeMaStructure,
+} from '../src/services/structures-carte.service';
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -71,5 +73,32 @@ describe('ma position', () => {
     prisma.utilisateur.findUnique.mockResolvedValueOnce({ ...ADMIN, role: 'MEDECIN' });
     await expect(positionDeMaStructure('u')).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.structureSante.findUniqueOrThrow).not.toHaveBeenCalled();
+  });
+});
+
+describe('mes horaires', () => {
+  const ADMIN = { role: 'ADMIN_STRUCTURE', idStructure: 'lab-1', structure: { type: 'LABORATOIRE' } };
+  const SEMAINE = { '1': { ouvre: '08:00', ferme: '18:00' }, '0': null };
+
+  it('l administrateur enregistre les horaires de sa structure', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(ADMIN);
+    prisma.structureSante.update.mockResolvedValue({ horaires: SEMAINE });
+    const vue = await definirHorairesDeMaStructure('u-adm', { horaires: SEMAINE });
+    expect(prisma.structureSante.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'lab-1' }, data: { horaires: SEMAINE } }));
+    expect(vue.horaires).not.toBeNull();
+  });
+
+  it('refuse une fermeture avant l ouverture', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(ADMIN);
+    await expect(definirHorairesDeMaStructure('u-adm', { horaires: { '1': { ouvre: '18:00', ferme: '08:00' } } })).rejects.toBeInstanceOf(ValidationError);
+    expect(prisma.structureSante.update).not.toHaveBeenCalled();
+  });
+
+  it('sans horaires saisis, on ne devine pas ; pas pour une pharmacie', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValueOnce(ADMIN);
+    prisma.structureSante.findUniqueOrThrow.mockResolvedValue({ horaires: null });
+    expect((await horairesDeMaStructure('u-adm')).etat.ouvert).toBeNull();
+    prisma.utilisateur.findUnique.mockResolvedValueOnce({ ...ADMIN, structure: { type: 'PHARMACIE' } });
+    await expect(horairesDeMaStructure('u-adm')).rejects.toBeInstanceOf(ForbiddenError);
   });
 });

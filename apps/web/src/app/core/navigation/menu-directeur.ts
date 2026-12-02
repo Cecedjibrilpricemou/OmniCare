@@ -99,6 +99,7 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
   }
   // EF-11-01 : les structures de la carte publique s'y posent elles-memes.
   if (type === 'CLINIQUE' || type === 'LABORATOIRE') {
+    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_HORAIRES', icon: 'pi-clock', route: `${R}/horaires` });
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_POSITION', icon: 'pi-map-marker', route: `${R}/position` });
   }
   etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_DOSSIER', icon: 'pi-folder-open', route: `${R}/dossier` });

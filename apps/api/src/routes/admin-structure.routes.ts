@@ -49,6 +49,7 @@ import {
   creerServiceSchema,
   modifierServiceSchema,
   definirPositionSchema,
+  definirHorairesSchema,
 } from '../validators/api.schemas';
 
 const router = Router();
@@ -202,6 +203,17 @@ router.get('/ma-position', requireRole('ADMIN_STRUCTURE'), async (req: AuthReque
 router.put('/ma-position', requireRole('ADMIN_STRUCTURE'), validateBody(definirPositionSchema), async (req: AuthRequest, res: Response) => {
   const data = await carte.definirPositionDeMaStructure(req.user!.userId, req.body);
   res.json({ success: true, data, message: 'Position enregistree' });
+});
+
+// Ses horaires d'ouverture, montres sur la carte publique.
+router.get('/mes-horaires', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  const data = await carte.horairesDeMaStructure(req.user!.userId);
+  res.json({ success: true, data });
+});
+
+router.put('/mes-horaires', requireRole('ADMIN_STRUCTURE'), validateBody(definirHorairesSchema), async (req: AuthRequest, res: Response) => {
+  const data = await carte.definirHorairesDeMaStructure(req.user!.userId, req.body);
+  res.json({ success: true, data, message: 'Horaires enregistres' });
 });
 
 router.get('/stats', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
