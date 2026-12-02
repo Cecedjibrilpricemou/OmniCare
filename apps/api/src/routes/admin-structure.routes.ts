@@ -15,6 +15,7 @@ import * as plateau from '../services/plateau-technique.service';
 import type { StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
 import * as service from '../services/admin-structure.service';
 import * as carte from '../services/structures-carte.service';
+import * as tarifs from '../services/tarifs-clinique.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import type {
@@ -50,6 +51,9 @@ import {
   modifierServiceSchema,
   definirPositionSchema,
   definirHorairesSchema,
+  creerActeTarifeSchema,
+  modifierActeTarifeSchema,
+  reglesCaisseSchema,
 } from '../validators/api.schemas';
 
 const router = Router();
@@ -203,6 +207,33 @@ router.get('/ma-position', requireRole('ADMIN_STRUCTURE'), async (req: AuthReque
 router.put('/ma-position', requireRole('ADMIN_STRUCTURE'), validateBody(definirPositionSchema), async (req: AuthRequest, res: Response) => {
   const data = await carte.definirPositionDeMaStructure(req.user!.userId, req.body);
   res.json({ success: true, data, message: 'Position enregistree' });
+});
+
+// L argent des cliniques, lot 1 (2026-12-02) : l administrateur fixe ses prix
+// et ses regles de caisse. Personne d autre ne touche a un prix.
+router.get('/tarifs', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  const data = await tarifs.listerActes(req.user!.userId);
+  res.json({ success: true, data });
+});
+
+router.post('/tarifs', requireRole('ADMIN_STRUCTURE'), validateBody(creerActeTarifeSchema), async (req: AuthRequest, res: Response) => {
+  const data = await tarifs.creerActe(req.user!.userId, req.body);
+  res.status(201).json({ success: true, data });
+});
+
+router.patch('/tarifs/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierActeTarifeSchema), async (req: AuthRequest, res: Response) => {
+  const data = await tarifs.modifierActe(req.user!.userId, String(req.params['id']), req.body);
+  res.json({ success: true, data });
+});
+
+router.get('/regles-caisse', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  const data = await tarifs.lireReglesCaisse(req.user!.userId);
+  res.json({ success: true, data });
+});
+
+router.put('/regles-caisse', requireRole('ADMIN_STRUCTURE'), validateBody(reglesCaisseSchema), async (req: AuthRequest, res: Response) => {
+  const data = await tarifs.definirReglesCaisse(req.user!.userId, req.body);
+  res.json({ success: true, data, message: 'Regles enregistrees' });
 });
 
 // Ses horaires d'ouverture, montres sur la carte publique.

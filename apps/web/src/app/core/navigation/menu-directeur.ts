@@ -86,6 +86,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
   rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_EQUIPE', items: equipe });
 
   const etablissement: EntreeNav[] = [];
+  // L'argent de l'etablissement (2026-12-02) : ses prix, decides par lui seul.
+  if (type && TYPES_AVEC_ACCUEIL.includes(type)) {
+    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_TARIFS', icon: 'pi-wallet', route: `${R}/tarifs` });
+  }
   if (hospitaliere) {
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_PHARMACIES', icon: 'pi-building', route: `${R}/pharmacies` });
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances` });

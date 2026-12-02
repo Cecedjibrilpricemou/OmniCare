@@ -42,6 +42,8 @@ export const PAGES_DIRECTEUR: Routes = [
 /** Les pages d'un etablissement qui recoit des patients. */
 export const PAGES_DIRECTEUR_ETABLISSEMENT: Routes = [
   ...PAGES_DIRECTEUR,
+  // L'argent de l'etablissement, lot 1 (2026-12-02) : ses prix et ses regles de caisse.
+  { path: 'tarifs', ...DIRECTEUR, loadComponent: () => import('./tarifs/tarifs.component').then(m => m.TarifsComponent) },
   { path: 'services', ...DIRECTEUR, loadComponent: () => import('./services/services.component').then(m => m.ServicesComponent) },
   { path: 'pharmacies', ...DIRECTEUR, loadComponent: () => import('./pharmacies/pharmacies.component').then(m => m.PharmaciesComponent) },
   { path: 'assurances', ...DIRECTEUR, loadComponent: () => import('./assurances/assurances.component').then(m => m.AssurancesComponent) },

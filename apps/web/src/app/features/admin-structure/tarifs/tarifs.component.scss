@@ -1,0 +1,140 @@
+// Les prix et les regles de caisse de l'etablissement (2026-12-02).
+
+.bb-tarifs {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+
+  &__bloc {
+    display: grid;
+    gap: 0.9rem;
+    padding: 1.1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__titre { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__aide, &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__erreur { margin: 0; color: var(--bb-danger); font-size: 0.875rem; }
+
+  &__choix {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend { margin-bottom: 0.4rem; font-weight: 700; color: var(--bb-text-primary); }
+  }
+
+  &__option {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    color: var(--bb-text-secondary);
+
+    input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--bb-primary); flex: none; }
+    strong { color: var(--bb-text-primary); }
+
+    &--ligne { align-items: center; color: var(--bb-text-primary); }
+  }
+
+  &__plafond {
+    display: grid;
+    gap: 0.35rem;
+    font-weight: 700;
+    color: var(--bb-text-primary);
+
+    small { font-weight: 400; color: var(--bb-text-muted); }
+  }
+
+  &__plafond-champ { display: inline-flex; gap: 0.4rem; align-items: center; font-weight: 400; .bb-tarifs__champ { width: 90px; } }
+
+  &__champ {
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 0 0.7rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-0, var(--bb-surface-card));
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    &:focus { outline: none; border-color: var(--bb-primary); box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__actions { display: flex; justify-content: flex-end; }
+
+  &__ajout {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr 1fr auto;
+    gap: 0.75rem;
+    align-items: end;
+
+    label { display: grid; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--bb-text-secondary); min-width: 0; }
+
+    @media (max-width: 900px) { grid-template-columns: 1fr 1fr; .bb-tarifs__ajout-libelle { grid-column: 1 / -1; } }
+    @media (max-width: 520px) { grid-template-columns: 1fr; }
+  }
+
+  &__ajouter { min-height: 42px; }
+
+  &__suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--bb-text-muted);
+  }
+
+  &__suggestion {
+    padding: 0.3rem 0.7rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    cursor: pointer;
+    background: var(--bb-surface-1);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-pill);
+
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__vide { margin: 0; padding: 1.5rem; text-align: center; color: var(--bb-text-secondary); background: var(--bb-surface-1); border-radius: var(--bb-radius-lg); }
+  &__recherche { width: 100%; max-width: 360px; }
+
+  &__categorie { margin: 0.5rem 0 0; font-size: 0.95rem; font-weight: 800; color: var(--bb-text-primary); }
+
+  &__liste { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+
+  &__acte {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.6rem 0.8rem;
+    background: var(--bb-surface-1);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+
+    &--inactif { opacity: 0.65; }
+
+    @media (max-width: 640px) { grid-template-columns: 1fr; }
+  }
+
+  &__acte-nom { display: grid; min-width: 0; small { color: var(--bb-text-muted); } strong { overflow-wrap: anywhere; } }
+  &__acte-prix { display: inline-flex; gap: 0.4rem; align-items: center; color: var(--bb-text-secondary); .bb-tarifs__champ { width: 130px; } }
+  &__acte-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+  &__note { margin: 0; font-size: 0.85rem; color: var(--bb-text-muted); }
+}
+
+.bb-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

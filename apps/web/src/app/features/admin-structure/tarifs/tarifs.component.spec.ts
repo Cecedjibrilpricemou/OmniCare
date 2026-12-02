@@ -1,0 +1,102 @@
+// Les prix et les regles de caisse de l'etablissement (2026-12-02).
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
+import { vi } from 'vitest';
+import type { ActeTarifeView } from '@baobaoheath/shared-types';
+
+import { TarifsComponent } from './tarifs.component';
+import { ApiService } from '../../../core/services/api.service';
+import { I18nService } from '../../../shared/services/i18n.service';
+
+class I18nMaquette {
+  readonly lang = signal<'fr' | 'en'>('fr');
+  t(cle: string): string { return cle; }
+}
+
+const ACTES: ActeTarifeView[] = [
+  { id: 'a-1', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', specialite: null, prixGnf: 50000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z' },
+  { id: 'a-2', libelle: 'Pansement simple', categorie: 'SOIN', specialite: null, prixGnf: 15000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z' },
+];
+
+function monter() {
+  const api = {
+    get: vi.fn((url: string) => of({ success: true, data: url.endsWith('regles-caisse')
+      ? { paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], plafondRemisePourcent: 0 }
+      : ACTES })),
+    post: vi.fn((_url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...dto, id: 'a-3', actif: true, modifieLe: '' } })),
+    patch: vi.fn((url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...ACTES[0], ...dto } })),
+    put: vi.fn((_url: string, dto: unknown) => of({ success: true, data: dto })),
+  };
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    imports: [TarifsComponent],
+    providers: [
+      provideZonelessChangeDetection(),
+      { provide: ApiService, useValue: api },
+      { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
+      { provide: I18nService, useClass: I18nMaquette },
+    ],
+  });
+  const fixture = TestBed.createComponent(TarifsComponent);
+  fixture.detectChanges();
+  return { fixture, c: fixture.componentInstance, el: fixture.nativeElement as HTMLElement, api };
+}
+
+describe('tarifs et paiement', () => {
+  it('range les actes par categorie', () => {
+    const { el, fixture } = monter();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.bb-tarifs__categorie')).toHaveLength(2);
+    expect(el.querySelector('[data-acte="Pansement simple"]')).not.toBeNull();
+  });
+
+  it('ajoute un acte avec sa categorie, sa specialite et son prix', () => {
+    const { c, api } = monter();
+    c.nouvelleCategorie.set('CONSULTATION');
+    c.nouveauLibelle.set('Consultation cardiologue');
+    c.nouvelleSpecialite.set('CARDIOLOGIE');
+    c.nouveauPrix.set(150000);
+    c.ajouter();
+    expect(api.post).toHaveBeenCalledWith('/admin-structure/tarifs', {
+      libelle: 'Consultation cardiologue', categorie: 'CONSULTATION', specialite: 'CARDIOLOGIE', prixGnf: 150000,
+    });
+    expect(c.actes().map((a) => a.id)).toContain('a-3');
+  });
+
+  it('refuse un acte sans prix, et propose les actes courants non encore declares', () => {
+    const { c } = monter();
+    c.nouveauLibelle.set('Injection');
+    c.nouveauPrix.set(0);
+    expect(c.peutAjouter()).toBe(false);
+    c.nouvelleCategorie.set('SOIN');
+    expect(c.suggestions()).toContain('Injection');
+    expect(c.suggestions()).not.toContain('Pansement simple');
+  });
+
+  it('change un prix, desactive un acte', () => {
+    const { c, api } = monter();
+    const acte = c.actes()[0]!;
+    acte.prixSaisi = 60000;
+    expect(c.prixChange(acte)).toBe(true);
+    c.enregistrerPrix(acte);
+    expect(api.patch).toHaveBeenCalledWith('/admin-structure/tarifs/a-1', { prixGnf: 60000 });
+    c.basculerActif(c.actes()[0]!);
+    expect(api.patch).toHaveBeenLastCalledWith('/admin-structure/tarifs/a-1', { actif: false });
+  });
+
+  it('enregistre les regles ; jamais sans mode de paiement', () => {
+    const { c, api } = monter();
+    c.paiementAvant.set(false);
+    c.basculerMode('MTN_MOMO', false);
+    c.plafondRemise.set(10);
+    c.enregistrerRegles();
+    expect(api.put).toHaveBeenCalledWith('/admin-structure/regles-caisse', {
+      paiementAvantConsultation: false, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], plafondRemisePourcent: 10,
+    });
+    c.basculerMode('ESPECES', false);
+    c.basculerMode('ORANGE_MONEY', false);
+    expect(c.reglesValides()).toBe(false);
+  });
+});

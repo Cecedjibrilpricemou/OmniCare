@@ -385,15 +385,15 @@ model Utilisateur {
   /// telephone remplace par `supprime-<id>` : les deux redeviennent libres pour
   /// une nouvelle inscription. Le nom reste, pour que l'historique des soins
   /// dise toujours qui a soigne.
-  supprimeLe            DateTime?
-  motifSuppression      String?
-  idSupprimePar         String?
-  supprimePar           Utilisateur?     @relation("SuppressionsComptes", fields: [idSupprimePar], references: [id], onDelete: SetNull)
-  suppressionsComptes   Utilisateur[]    @relation("SuppressionsComptes")
-  suppressionsStructures StructureSante[] @relation("SuppressionsStructures")
-  receptionsConfirmees   Course[]         @relation("ReceptionsConfirmees")
-  remboursementsFaits      RemboursementVente[] @relation("RemboursementsFaits")
-  remboursementsAutorises  RemboursementVente[] @relation("RemboursementsAutorises")
+  supprimeLe              DateTime?
+  motifSuppression        String?
+  idSupprimePar           String?
+  supprimePar             Utilisateur?         @relation("SuppressionsComptes", fields: [idSupprimePar], references: [id], onDelete: SetNull)
+  suppressionsComptes     Utilisateur[]        @relation("SuppressionsComptes")
+  suppressionsStructures  StructureSante[]     @relation("SuppressionsStructures")
+  receptionsConfirmees    Course[]             @relation("ReceptionsConfirmees")
+  remboursementsFaits     RemboursementVente[] @relation("RemboursementsFaits")
+  remboursementsAutorises RemboursementVente[] @relation("RemboursementsAutorises")
 
   /// Les identites de patients qu'il a verifiees (EF-01-04).
   identitesVerifiees         PatientProfile[]            @relation("IdentitesVerifiees")
@@ -429,70 +429,70 @@ model Utilisateur {
   idStructure String?
   structure   StructureSante? @relation(fields: [idStructure], references: [id])
 
-  patientProfile            PatientProfile?
-  ascProfile                AscProfile?
-  actesDelivrance           ActeDelivrance[]         @relation("ActeDelivrancePharmacien")
-  medecinProfile            MedecinProfile?
-  pharmacienProfile         PharmacienProfile?
-  livreurProfile            LivreurProfile?
-  sessions                  Session[]
-  evenementsConnexion       EvenementConnexion[]
-  authOtps                  AuthOtp[]
-  changementsTelephone      ChangementTelephone[]
-  motDePasseResets          MotDePasseReset[]
-  auditLogs                 JournalAudit[]
-  messagesEnvoyes           Message[]                @relation("Expediteur")
-  messagesRecus             Message[]                @relation("Destinataire")
-  consultationsSigne        Consultation[]           @relation("MedecinValideur")
-  ordonnancesSigne          Ordonnance[]             @relation("MedecinSignataire")
-  vaccinsAdministres        Vaccination[]
-  referencementsValide      Referencement[]          @relation("MedecinValideurRef")
-  episodesOuverts           EpisodeSoins[]           @relation("EpisodeOuvertPar")
-  episodesResponsable       EpisodeSoins[]           @relation("EpisodeResponsable")
-  demandesPrescrites        DemandeAnalyse[]         @relation("Prescripteur")
-  redirectionsAnalyse       RedirectionDemandeAnalyse[] @relation("RedirectionAuteur")
-  demandesValidees          DemandeAnalyse[]         @relation("Valideur")
-  demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
-  echantillonsPreleves      Echantillon[]            @relation("Preleveur")
-  resultatsSaisis           ResultatAnalyse[]        @relation("SaisiPar")
-  alertesCritiques          AlerteResultatCritique[] @relation("DestinataireAlerte")
-  alertesEscaladees         AlerteResultatCritique[] @relation("EscaladeVers")
-  rendezVousMedecin         RendezVous[]             @relation("RendezVousMedecin")
-  rendezVousPointes         RendezVous[]             @relation("PointageArrivee")
-  demandesRdvVisees         DemandeRendezVous[]      @relation("DemandesRendezVousMedecin")
-  demandesRdvTraitees       DemandeRendezVous[]      @relation("DemandesRendezVousTraitees")
-  approvisionnementsSaisis  Approvisionnement[]      @relation("ApprovisionnementsSaisis")
-  ventesVendues             VenteComptoir[]          @relation("VentesVendeur")
-  sessionsCaisse            SessionCaisse[]
-  mouvementsStock           MouvementStock[]
-  ventesAnnulees            VenteComptoir[]          @relation("VentesAnnulees")
-  ecartsPaiementTraites     EcartPaiement[]          @relation("EcartsTraites")
-  ventesAnnulationAutorisee VenteComptoir[]          @relation("VentesAnnulationAutorisee")
-  reglementsAssureurSaisis  ReglementAssureur[]      @relation("ReglementsAssureur")
-  finsAdhesionEnregistrees  AdhesionAssurance[]      @relation("FinsAdhesion")
-  personnesAssureesSaisies  PersonneAssuree[]        @relation("PersonnesAssureesSaisies")
-  piecesAgrementDeposees    PieceAgrement[]          @relation("PiecesAgrementDeposees")
-  demandesAgrementExaminees DemandeAgrement[]        @relation("DemandesAgrementExaminees")
-  demandesAgrementDeposees  DemandeAgrement[]        @relation("DemandesAgrementDeposees")
-  soinsInfirmiers           SoinInfirmier[]
-  evenementsDemandeAgrement EvenementDemandeAgrement[] @relation("EvenementsDemandeAgrement")
-  candidaturesLivreurExaminees CandidatureLivreur[]  @relation("CandidaturesLivreurExaminees")
+  patientProfile               PatientProfile?
+  ascProfile                   AscProfile?
+  actesDelivrance              ActeDelivrance[]            @relation("ActeDelivrancePharmacien")
+  medecinProfile               MedecinProfile?
+  pharmacienProfile            PharmacienProfile?
+  livreurProfile               LivreurProfile?
+  sessions                     Session[]
+  evenementsConnexion          EvenementConnexion[]
+  authOtps                     AuthOtp[]
+  changementsTelephone         ChangementTelephone[]
+  motDePasseResets             MotDePasseReset[]
+  auditLogs                    JournalAudit[]
+  messagesEnvoyes              Message[]                   @relation("Expediteur")
+  messagesRecus                Message[]                   @relation("Destinataire")
+  consultationsSigne           Consultation[]              @relation("MedecinValideur")
+  ordonnancesSigne             Ordonnance[]                @relation("MedecinSignataire")
+  vaccinsAdministres           Vaccination[]
+  referencementsValide         Referencement[]             @relation("MedecinValideurRef")
+  episodesOuverts              EpisodeSoins[]              @relation("EpisodeOuvertPar")
+  episodesResponsable          EpisodeSoins[]              @relation("EpisodeResponsable")
+  demandesPrescrites           DemandeAnalyse[]            @relation("Prescripteur")
+  redirectionsAnalyse          RedirectionDemandeAnalyse[] @relation("RedirectionAuteur")
+  demandesValidees             DemandeAnalyse[]            @relation("Valideur")
+  demandesLiberees             DemandeAnalyse[]            @relation("LibereParMedecin")
+  echantillonsPreleves         Echantillon[]               @relation("Preleveur")
+  resultatsSaisis              ResultatAnalyse[]           @relation("SaisiPar")
+  alertesCritiques             AlerteResultatCritique[]    @relation("DestinataireAlerte")
+  alertesEscaladees            AlerteResultatCritique[]    @relation("EscaladeVers")
+  rendezVousMedecin            RendezVous[]                @relation("RendezVousMedecin")
+  rendezVousPointes            RendezVous[]                @relation("PointageArrivee")
+  demandesRdvVisees            DemandeRendezVous[]         @relation("DemandesRendezVousMedecin")
+  demandesRdvTraitees          DemandeRendezVous[]         @relation("DemandesRendezVousTraitees")
+  approvisionnementsSaisis     Approvisionnement[]         @relation("ApprovisionnementsSaisis")
+  ventesVendues                VenteComptoir[]             @relation("VentesVendeur")
+  sessionsCaisse               SessionCaisse[]
+  mouvementsStock              MouvementStock[]
+  ventesAnnulees               VenteComptoir[]             @relation("VentesAnnulees")
+  ecartsPaiementTraites        EcartPaiement[]             @relation("EcartsTraites")
+  ventesAnnulationAutorisee    VenteComptoir[]             @relation("VentesAnnulationAutorisee")
+  reglementsAssureurSaisis     ReglementAssureur[]         @relation("ReglementsAssureur")
+  finsAdhesionEnregistrees     AdhesionAssurance[]         @relation("FinsAdhesion")
+  personnesAssureesSaisies     PersonneAssuree[]           @relation("PersonnesAssureesSaisies")
+  piecesAgrementDeposees       PieceAgrement[]             @relation("PiecesAgrementDeposees")
+  demandesAgrementExaminees    DemandeAgrement[]           @relation("DemandesAgrementExaminees")
+  demandesAgrementDeposees     DemandeAgrement[]           @relation("DemandesAgrementDeposees")
+  soinsInfirmiers              SoinInfirmier[]
+  evenementsDemandeAgrement    EvenementDemandeAgrement[]  @relation("EvenementsDemandeAgrement")
+  candidaturesLivreurExaminees CandidatureLivreur[]        @relation("CandidaturesLivreurExaminees")
   /// Le dossier sur lequel ce livreur a ete admis. Absent pour un livreur cree
   /// avant que le dossier soit exige.
-  candidatureLivreur        CandidatureLivreur?      @relation("CandidatureDuLivreur")
-  controlesEligibilite     ControleEligibilite[]    @relation("ControlesEligibilite")
-  syncEvents                SyncEvent[]
-  syncMutations             SyncMutation[]
-  consentementsDonnes       ConsentementPatient[]
-  ussdSessions              UssdSession[]
-  notifications             Notification[]
+  candidatureLivreur           CandidatureLivreur?         @relation("CandidatureDuLivreur")
+  controlesEligibilite         ControleEligibilite[]       @relation("ControlesEligibilite")
+  syncEvents                   SyncEvent[]
+  syncMutations                SyncMutation[]
+  consentementsDonnes          ConsentementPatient[]
+  ussdSessions                 UssdSession[]
+  notifications                Notification[]
 
   conseilsDeclares StructureConseillee[] @relation("ConseilsDeclares")
 
   autorisationsAccesMedecin AutorisationAccesDossier[] @relation("AutorisationsAccesMedecin")
-  demandesProduit         DemandeProduit[] @relation("DemandesProduitDemandeur")
-  demandesProduitTraitees DemandeProduit[] @relation("DemandesProduitTraitees")
-  usagesAssistant         UsageAssistant[]
+  demandesProduit           DemandeProduit[]           @relation("DemandesProduitDemandeur")
+  demandesProduitTraitees   DemandeProduit[]           @relation("DemandesProduitTraitees")
+  usagesAssistant           UsageAssistant[]
 
   @@map("utilisateurs")
 }
@@ -928,7 +928,7 @@ model StructureSante {
   /// La demande d'agrement dont cette structure est issue, s'il y en a une.
   /// Les structures publiques et celles creees a la main par l'administration
   /// n'en ont pas : le champ est vide, il n'est pas faux.
-  demandeAgrement DemandeAgrement? @relation("StructureIssueDemande")
+  demandeAgrement   DemandeAgrement?  @relation("StructureIssueDemande")
   /// Les pharmacies que cet hopital a demande d'ouvrir en son sein.
   demandesPharmacie DemandeAgrement[] @relation("DemandesPharmacieHospitaliere")
 
@@ -941,21 +941,24 @@ model StructureSante {
   pharmacienProfiles    PharmacienProfile[]
   stocks                Stock[]
   rayonsOfficine        RayonOfficine[]
-  patientsPreferent     PatientProfile[]      @relation("StructurePreferee")
-  demandesRendezVous    DemandeRendezVous[]   @relation("DemandesRendezVous")
-  approvisionnements    Approvisionnement[]   @relation("ApprovisionnementsStructure")
-  referencementsSource  Referencement[]       @relation("StructureSource")
-  referencementsCible   Referencement[]       @relation("StructureCible")
+  patientsPreferent     PatientProfile[]            @relation("StructurePreferee")
+  demandesRendezVous    DemandeRendezVous[]         @relation("DemandesRendezVous")
+  approvisionnements    Approvisionnement[]         @relation("ApprovisionnementsStructure")
+  referencementsSource  Referencement[]             @relation("StructureSource")
+  referencementsCible   Referencement[]             @relation("StructureCible")
   episodes              EpisodeSoins[]
-  demandesAnalyseRecues DemandeAnalyse[]      @relation("Laboratoire")
+  demandesAnalyseRecues DemandeAnalyse[]            @relation("Laboratoire")
   redirectionsEnvoyees  RedirectionDemandeAnalyse[] @relation("RedirectionDepart")
   redirectionsRecues    RedirectionDemandeAnalyse[] @relation("RedirectionArrivee")
   plateauTechnique      PlateauTechnique[]
-  conseille             StructureConseillee[] @relation("StructureQuiConseille")
-  conseilleePar         StructureConseillee[] @relation("StructureConseillee")
+  conseille             StructureConseillee[]       @relation("StructureQuiConseille")
+  conseilleePar         StructureConseillee[]       @relation("StructureConseillee")
 
-  services ServiceHospitalier[]
-  demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
+  services        ServiceHospitalier[]
+  /// Lot 1 de l argent des cliniques (2026-12-02) : ses prix et ses regles de caisse.
+  actesTarifes    ActeTarife[]
+  reglesCaisse    ReglesCaisse?
+  demandesProduit DemandeProduit[]     @relation("DemandesProduitStructure")
 
   @@index([idStructureParente])
   @@map("structures")
@@ -1091,7 +1094,7 @@ model DemandeAgrement {
   structureParente   StructureSante? @relation("DemandesPharmacieHospitaliere", fields: [idStructureParente], references: [id], onDelete: Cascade)
   idDeposePar        String?
   deposePar          Utilisateur?    @relation("DemandesAgrementDeposees", fields: [idDeposePar], references: [id], onDelete: SetNull)
-  examineLe    DateTime?
+  examineLe          DateTime?
 
   /// Assurance seulement : le code que la compagnie propose pour les cartes de
   /// ses assures, et son mode d'echange des decomptes. L'administration peut
@@ -1420,6 +1423,7 @@ model PatientProfile {
   demandesAnalyse      DemandeAnalyse[]
 
   autorisationsAcces AutorisationAccesDossier[]
+
   @@index([prefecture])
   @@index([idStructurePreferee])
   @@index([idAscPrincipal])
@@ -1991,6 +1995,7 @@ model RendezVous {
   consultation   Consultation? @relation(fields: [idConsultation], references: [id])
 
   autorisationsAcces AutorisationAccesDossier[]
+
   @@index([idPatient])
   @@index([idAsc])
   @@index([idMedecin, prevuLe])
@@ -2662,6 +2667,7 @@ model EpisodeSoins {
 
   autorisationsAcces AutorisationAccesDossier[]
   soinsInfirmiers    SoinInfirmier[]
+
   @@index([idStructure, statut, ouvertLe(sort: Desc)])
   @@index([idPatient, ouvertLe(sort: Desc)])
   @@map("episodes_soins")
@@ -3187,28 +3193,28 @@ model Course {
   /// son compte, ou tape son code a six chiffres. **On n'en garde que les
   /// empreintes** : le papier seul prouve la remise, et le reimprimer en
   /// emet un nouveau, l'ancien ne valant plus.
-  jetonRemiseHash      String?  @unique
-  codeRemiseHash       String?
-  tentativesCodeRemise Int      @default(0)
+  jetonRemiseHash                  String?      @unique
+  codeRemiseHash                   String?
+  tentativesCodeRemise             Int          @default(0)
   /// Comment la reception a ete confirmee : QR, CODE, PHARMACIE (le client
   /// n'a pu ni scanner ni taper le code ; motif exige), ou DECLARATION (les
   /// courses sans bon de remise, d'avant cette regle).
-  receptionConfirmeePar   String?
-  motifReceptionPharmacie String?
-  idReceptionConfirmeePar String?
+  receptionConfirmeePar            String?
+  motifReceptionPharmacie          String?
+  idReceptionConfirmeePar          String?
   receptionConfirmeeParUtilisateur Utilisateur? @relation("ReceptionsConfirmees", fields: [idReceptionConfirmeePar], references: [id], onDelete: SetNull)
   /// Un probleme signale par le patient a la reception (article manquant ou
   /// abime) : la commande n'est pas close, la pharmacie est prevenue.
-  problemeReception     String?
-  problemeSignaleLe     DateTime?
+  problemeReception                String?
+  problemeSignaleLe                DateTime?
 
   /// L'echec d'une livraison (EF-10-08, 2026-12-01), signale par le livreur.
-  echecLe        DateTime?
-  motifEchec     MotifEchecLivraison?
-  detailEchec    String?
+  echecLe     DateTime?
+  motifEchec  MotifEchecLivraison?
+  detailEchec String?
   /// Le nombre de departs vers le patient : 1, puis +1 a chaque nouvelle tentative.
-  tentatives     Int       @default(1)
-  retourneeLe    DateTime?
+  tentatives  Int                  @default(1)
+  retourneeLe DateTime?
 
   idCommande String
   commande   Commande @relation(fields: [idCommande], references: [id], onDelete: Restrict)
@@ -3314,7 +3320,7 @@ model ReponsePharmacie {
 /// un agent avec l'accord du titulaire (son mot de passe) : les deux restent.
 /// Les boites ne reviennent pas en stock (EF-07-11) : seul l'argent change.
 model RemboursementVente {
-  id                   String       @id @default(cuid())
+  id                   String        @id @default(cuid())
   idVente              String
   vente                VenteComptoir @relation(fields: [idVente], references: [id], onDelete: Restrict)
   montantGnf           Int
@@ -3323,14 +3329,14 @@ model RemboursementVente {
   referenceTransaction String?
   motif                String
   idAuteur             String
-  auteur               Utilisateur  @relation("RemboursementsFaits", fields: [idAuteur], references: [id], onDelete: Restrict)
+  auteur               Utilisateur   @relation("RemboursementsFaits", fields: [idAuteur], references: [id], onDelete: Restrict)
   idAutorisePar        String?
-  autorisePar          Utilisateur? @relation("RemboursementsAutorises", fields: [idAutorisePar], references: [id], onDelete: SetNull)
+  autorisePar          Utilisateur?  @relation("RemboursementsAutorises", fields: [idAutorisePar], references: [id], onDelete: SetNull)
   /// La session de caisse d'ou l'argent est sorti : sa cloture en tient compte.
   idSessionCaisse      String
   sessionCaisse        SessionCaisse @relation(fields: [idSessionCaisse], references: [id], onDelete: Restrict)
   idStructure          String
-  creeLe               DateTime     @default(now())
+  creeLe               DateTime      @default(now())
 
   @@index([idStructure, creeLe])
   @@index([idSessionCaisse])
@@ -3425,7 +3431,7 @@ model VenteComptoir {
   /// Ce qui a ete rendu au client (2026-12-01), somme des remboursements.
   /// Jamais plus que ce qu'il a paye : une contrainte SQL le garde, et c'est
   /// elle qui tranche quand deux remboursements arrivent en meme temps.
-  montantRembourseGnf Int @default(0)
+  montantRembourseGnf Int                  @default(0)
   remboursements      RemboursementVente[]
 
   annuleeLe              DateTime?
@@ -3500,10 +3506,10 @@ model EcartPaiement {
   corrigeAuto         Boolean           @default(false)
   creeLe              DateTime          @default(now())
 
-  idFacture  String?
-  facture    Facture?       @relation(fields: [idFacture], references: [id], onDelete: SetNull)
-  idVente    String?
-  vente      VenteComptoir? @relation(fields: [idVente], references: [id], onDelete: SetNull)
+  idFacture   String?
+  facture     Facture?       @relation(fields: [idFacture], references: [id], onDelete: SetNull)
+  idVente     String?
+  vente       VenteComptoir? @relation(fields: [idVente], references: [id], onDelete: SetNull)
   /// La structure qui a encaisse, pour savoir qui appeler.
   idStructure String?
 
@@ -3545,7 +3551,7 @@ model SessionCaisse {
   idUtilisateur String
   utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Restrict)
 
-  ventes VenteComptoir[]
+  ventes         VenteComptoir[]
   remboursements RemboursementVente[]
 
   @@index([idStructure, ouverteLe(sort: Desc)])
@@ -4148,7 +4154,7 @@ model AutorisationAccesDossier {
   /// Ce que le patient partage avec ce medecin (EF-02-05, 2026-11-28). Tout,
   /// par defaut : il decoche ce qu'il garde pour lui, et peut changer d'avis.
   /// Les accords anterieurs a la colonne valent tout, comme avant.
-  parties PartieDossier[] @default([FICHE, CONSULTATIONS, TRAITEMENTS, RESULTATS, VACCINATIONS])
+  parties    PartieDossier[] @default([FICHE, CONSULTATIONS, TRAITEMENTS, RESULTATS, VACCINATIONS])
   /// La derniere relance du medecin : une par jour au plus.
   relanceeLe DateTime?
   decideeLe  DateTime?
@@ -4246,4 +4252,54 @@ model UsageAssistant {
   @@index([idUtilisateur, creeLe])
   @@index([creeLe])
   @@map("usages_assistant")
+}
+
+// ── L argent des cliniques, lot 1 : les prix et les regles (2026-12-02) ─────
+//
+// C est l administrateur de l etablissement qui fixe tout : le prix de chaque
+// acte, et quand et comment on paie. Personne d autre ne touche a un prix.
+
+enum CategorieActe {
+  CONSULTATION
+  SOIN
+  URGENCE
+  ACCOUCHEMENT
+  CHIRURGIE
+  IMAGERIE
+  AUTRE
+}
+
+/// Un acte et son prix, dans un etablissement. On le desactive, on ne le
+/// supprime pas : une facture qui l a porte doit rester lisible.
+model ActeTarife {
+  id          String         @id @default(cuid())
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  libelle     String
+  categorie   CategorieActe
+  /// Une specialite de SPECIALITES_MEDICALES (shared-types), ou nulle : le
+  /// meme acte peut couter plus cher chez le specialiste.
+  specialite  String?
+  prixGnf     Int
+  actif       Boolean        @default(true)
+  creeLe      DateTime       @default(now())
+  modifieLe   DateTime       @updatedAt
+
+  @@unique([idStructure, libelle])
+  @@index([idStructure, actif])
+  @@map("actes_tarifes")
+}
+
+/// Quand et comment on paie dans un etablissement.
+model ReglesCaisse {
+  idStructure               String         @id
+  structure                 StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  /// Vrai : le patient paie a la caisse avant de voir le medecin (le ticket).
+  paiementAvantConsultation Boolean        @default(true)
+  modesAcceptes             ModePaiement[] @default([ESPECES, ORANGE_MONEY, MTN_MOMO])
+  /// La remise qu un caissier peut faire seul ; au-dela, l accord de l administrateur.
+  plafondRemisePourcent     Int            @default(0)
+  modifieLe                 DateTime       @updatedAt
+
+  @@map("regles_caisse")
 }
