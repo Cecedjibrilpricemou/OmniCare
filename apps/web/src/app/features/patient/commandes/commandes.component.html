@@ -257,7 +257,17 @@
               <i class="pi pi-check-circle" aria-hidden="true"></i>
               {{ 'PATIENT.COMMANDES.JAI_RECU' | translate }}
             </button>
+            <!-- EF-10-10 : ou est le livreur. -->
+            <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" data-action="suivre-livreur"
+                    [attr.aria-expanded]="suiviOuvert() === c.id"
+                    (click)="suiviOuvert.set(suiviOuvert() === c.id ? null : c.id)">
+              <i class="pi pi-map" aria-hidden="true"></i>
+              {{ (suiviOuvert() === c.id ? 'PATIENT.SUIVI.MASQUER' : 'PATIENT.SUIVI.BOUTON') | translate }}
+            </button>
           </div>
+          @if (suiviOuvert() === c.id) {
+            <app-suivi-trajet [idCourse]="c.idCourse" />
+          }
         }
 
         <!-- Renoncer reste possible tant que rien n'est parti. Le

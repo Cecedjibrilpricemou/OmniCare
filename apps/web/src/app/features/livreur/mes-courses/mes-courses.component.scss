@@ -191,3 +191,11 @@
 .bb-livreur__choix { display: flex; gap: 8px; align-items: center; min-height: 40px; font-weight: 600; input { width: 18px; height: 18px; accent-color: var(--bb-primary); } }
 .bb-livreur__champ { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; color: var(--bb-text-primary); background: var(--bb-surface-0); border: 1px solid var(--bb-border); border-radius: var(--bb-radius); }
 .bb-livreur__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+
+// EF-10-10 : le partage de position, dit au livreur.
+.bb-livreur__partage {
+  display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px;
+  font-size: 14px; color: var(--bb-text-primary);
+  background: var(--bb-info-bg); border: 1px solid var(--bb-info-border); border-radius: var(--bb-radius);
+  &[data-etat='refuse'], &[data-etat='indisponible'] { background: var(--bb-danger-bg); border-color: var(--bb-danger-border); }
+}

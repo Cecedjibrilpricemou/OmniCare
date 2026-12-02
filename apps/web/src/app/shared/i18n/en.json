@@ -420,6 +420,20 @@
     "FOOTER_MADE": "Made in Guinea 🇬🇳"
   },
   "PATIENT": {
+    "SUIVI": {
+      "BOUTON": "Follow the rider on the map",
+      "MASQUER": "Hide the map",
+      "TITRE": "Where is your rider?",
+      "DISTANCE": "{{prenom}} is about {{distance}} from you (as the crow flies).",
+      "POSITION": "{{prenom}}’s location received.",
+      "MAJ": "Updated at {{heure}}.",
+      "ATTENTE": "The rider has not shared a location yet. The map updates by itself.",
+      "TERMINE": "The delivery is no longer in progress.",
+      "ERREUR": "Tracking is unavailable right now.",
+      "LE_LIVREUR": "The rider",
+      "LEGENDE_LIVREUR": "Rider",
+      "LEGENDE_CHEZ_MOI": "Your home"
+    },
     "RECEPTION": {
       "TITRE": "Receiving your order",
       "AIDE": "The rider gave you a slip: scan its QR code, or type its 6-digit code. Only do it once the parcel is in your hands.",
@@ -3392,6 +3406,11 @@
     "NAV_COMMANDES": "Orders"
   },
   "LIVREUR": {
+    "PARTAGE": {
+      "ACTIF": "Your location is shared with the customer during this delivery. Keep this page open.",
+      "REFUSE": "Allow location access in your browser so the customer can follow you on the map.",
+      "INDISPONIBLE": "This phone does not give its location: the customer cannot follow you on the map."
+    },
     "ECHEC": {
       "BOUTON": "I could not deliver",
       "TITRE": "Delivery failed",

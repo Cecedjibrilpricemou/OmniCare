@@ -10,7 +10,7 @@ import type {
   OffreCourseView,
   ProposerOffreCourseDto,
   RenoncerALaLivraisonDto,
-  RemettreAuMotardDto, EchecLivraisonDto, BonDeRemiseView, ConfirmerReceptionDto, ReceptionView } from '@baobaoheath/shared-types';
+  RemettreAuMotardDto, EchecLivraisonDto, PositionLivreurDto, SuiviTrajetView, BonDeRemiseView, ConfirmerReceptionDto, ReceptionView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -78,6 +78,16 @@ export class CourseService {
   /** EF-10-06 : le client n'a pu ni scanner ni taper le code ; la pharmacie confirme, avec un motif. */
   confirmerReceptionParPharmacie(idCourse: string, motif: string): Observable<ApiResponse<ReceptionView>> {
     return this.api.post<ApiResponse<ReceptionView>>(`/courses/${idCourse}/reception-pharmacie`, { motif });
+  }
+
+  /** EF-10-10 : le livreur envoie sa position pendant la livraison. */
+  envoyerPosition(idCourse: string, dto: PositionLivreurDto): Observable<ApiResponse<{ enregistreeLe: string }>> {
+    return this.api.post<ApiResponse<{ enregistreeLe: string }>>(`/courses/${idCourse}/position`, dto);
+  }
+
+  /** EF-10-10 : le patient suit sa livraison sur la carte. */
+  suivi(idCourse: string): Observable<ApiResponse<SuiviTrajetView>> {
+    return this.api.get<ApiResponse<SuiviTrajetView>>(`/courses/${idCourse}/suivi`);
   }
 
   /** EF-10-08 : le livreur n'a pas pu remettre le colis. */

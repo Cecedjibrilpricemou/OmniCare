@@ -27,6 +27,7 @@ import { logger } from '../config/logger';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { notifierSansBloquer } from './notification.service';
 import type { JwtPayload } from '../types/auth.types';
+import { EFFACER_POSITION_LIVREUR } from './suivi-trajet.service';
 import type { BonDeRemiseView, ConfirmerReceptionDto, ReceptionView } from '@baobaoheath/shared-types';
 
 export const TENTATIVES_CODE_MAX = 5;
@@ -159,6 +160,8 @@ async function clore(
         ...(extra.idAuteur ? { idReceptionConfirmeePar: extra.idAuteur } : {}),
         // Le bon ne sert plus : on l'efface, pour qu'un second scan ne trouve rien.
         jetonRemiseHash: null, codeRemiseHash: null,
+        // EF-10-10 : la position du livreur ne sert plus.
+        ...EFFACER_POSITION_LIVREUR,
       },
     });
     if (majCourse.count !== 1) throw new ConflictError('La course a change avant la confirmation');

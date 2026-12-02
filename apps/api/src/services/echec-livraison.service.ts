@@ -17,6 +17,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { notifierSansBloquer } from './notification.service';
 import { assertTransitionCourse } from './course.service';
 import type { JwtPayload } from '../types/auth.types';
+import { EFFACER_POSITION_LIVREUR } from './suivi-trajet.service';
 import type { EchecLivraisonDto } from '@baobaoheath/shared-types';
 
 const LIBELLE_MOTIF: Record<MotifEchecLivraison, string> = {
@@ -80,7 +81,7 @@ export async function signalerEchec(user: JwtPayload, idCourse: string, dto: Ech
 
   const { count } = await prisma.course.updateMany({
     where: { id: idCourse, statut: StatutCourse.EN_COURS },
-    data: { statut: StatutCourse.ECHEC_LIVRAISON, echecLe: new Date(), motifEchec: dto.motif, detailEchec: detail },
+    data: { statut: StatutCourse.ECHEC_LIVRAISON, echecLe: new Date(), motifEchec: dto.motif, detailEchec: detail, ...EFFACER_POSITION_LIVREUR },
   });
   if (count !== 1) throw new ConflictError('La course a change avant le signalement');
 

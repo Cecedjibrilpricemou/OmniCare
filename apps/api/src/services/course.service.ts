@@ -22,6 +22,7 @@ import { notifierSansBloquer } from './notification.service';
 import { prochainNumero } from './numero.service';
 import { voisinsDe } from './geographie.service';
 import { dansLesZones, filtrePrefecture, filtreZone, filtreZones, memePrefecture, zonesDuLivreur } from '../utils/zone';
+import { EFFACER_POSITION_LIVREUR } from './suivi-trajet.service';
 import { lirePosition } from '../utils/coordonnees';
 
 export type CourseTransactionClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -959,7 +960,7 @@ export async function declarerRecu(user: JwtPayload, idCourse: string): Promise<
     const maintenant = new Date();
     const majCourse = await tx.course.updateMany({
       where: { id: idCourse, statut: StatutCourse.EN_COURS },
-      data: { statut: StatutCourse.LIVREE, livreeLe: maintenant, receptionConfirmeePar: 'DECLARATION' },
+      data: { statut: StatutCourse.LIVREE, livreeLe: maintenant, receptionConfirmeePar: 'DECLARATION', ...EFFACER_POSITION_LIVREUR },
     });
     if (majCourse.count !== 1) throw new ConflictError('La course a change avant la confirmation');
     const majCommande = await tx.commande.updateMany({

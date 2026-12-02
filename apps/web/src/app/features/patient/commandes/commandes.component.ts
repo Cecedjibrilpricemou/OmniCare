@@ -30,12 +30,13 @@ import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-sca
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { SuiviTrajetComponent } from './suivi-trajet/suivi-trajet.component';
 import { heuresProposees, joursProposes, jourEtHeure, libelleHeure, libelleJour, versIso } from '../../../shared/utils/heure-livraison';
 
 @Component({
   selector: 'app-patient-commandes',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent],
+  imports: [CommonModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent, SuiviTrajetComponent],
   templateUrl: './commandes.component.html',
   styleUrl: './commandes.component.scss',
 })
@@ -59,6 +60,8 @@ export class PatientCommandesComponent implements OnInit {
   ];
   chargement = signal(true);
   enCours = signal<string | null>(null);
+  /** EF-10-10 : la commande dont la carte de suivi est ouverte. */
+  readonly suiviOuvert = signal<string | null>(null);
   readonly offresCourse = signal<Record<string, OffreCourseView[]>>({});
   readonly chargementOffres = signal<Record<string, boolean>>({});
   readonly renonceLivraison = signal<CommandeView | null>(null);

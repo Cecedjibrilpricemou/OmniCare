@@ -838,6 +838,12 @@ export const receptionBonSchema = z.object({
   }
 });
 
+/** EF-10-10 : la position du livreur pendant la livraison. */
+export const positionLivreurSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+}).strict();
+
 /** EF-10-08 : le livreur n'a pas pu remettre le colis. */
 export const echecLivraisonSchema = z.object({
   motif: z.enum(['ABSENT', 'INJOIGNABLE', 'REFUS', 'ADRESSE_INTROUVABLE', 'AUTRE']),

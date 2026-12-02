@@ -3210,6 +3210,12 @@ model Course {
   tentatives     Int       @default(1)
   retourneeLe    DateTime?
 
+  /// EF-10-10 : la derniere position du livreur, pendant la livraison
+  /// seulement. Aucun historique ; effacee quand la course quitte EN_COURS.
+  positionLivreurLat Float?
+  positionLivreurLng Float?
+  positionLivreurLe  DateTime?
+
   idCommande String
   commande   Commande @relation(fields: [idCommande], references: [id], onDelete: Restrict)
 
