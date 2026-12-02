@@ -15,7 +15,8 @@ const CATALOGUE = [
 
 describe('les mots', () => {
   it('« 500 mg » et « 500MG » sont le meme mot, sans accents ni conditionnement', () => {
-    expect(motsDe('Amoxicilline 500 mg GEL B/12')).toEqual(['amoxicilline', '500mg', '12']);
+    expect(motsDe('Amoxicilline 500 mg GEL B/12')).toEqual(['amoxicilline', '500mg']);
+    expect(motsDe('Artéméther/luméfantrine, cp, boîte de 24')).toEqual(['artemether', 'lumefantrine']);
     expect(motsDe('AMOXICILLINE 500MG')).toEqual(['amoxicilline', '500mg']);
   });
 });
