@@ -958,6 +958,7 @@ model StructureSante {
   /// Lot 1 de l argent des cliniques (2026-12-02) : ses prix et ses regles de caisse.
   actesTarifes ActeTarife[]
   reglesCaisse ReglesCaisse?
+  facturesVisite FactureVisite[]
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
 
   @@index([idStructureParente])
@@ -1420,6 +1421,7 @@ model PatientProfile {
   /// Ses demandes d'exercice de droits (EF-12-09).
   demandesRgpd         DemandeRgpd[]
   episodes             EpisodeSoins[]
+  facturesVisite       FactureVisite[]
   demandesAnalyse      DemandeAnalyse[]
 
   autorisationsAcces AutorisationAccesDossier[]
@@ -2665,6 +2667,8 @@ model EpisodeSoins {
 
   autorisationsAcces AutorisationAccesDossier[]
   soinsInfirmiers    SoinInfirmier[]
+  /// Lot 2 de l argent des cliniques (2026-12-02) : la facture de la visite.
+  factureVisite FactureVisite?
   @@index([idStructure, statut, ouvertLe(sort: Desc)])
   @@index([idPatient, ouvertLe(sort: Desc)])
   @@map("episodes_soins")
@@ -2907,6 +2911,8 @@ model LigneDemandeAnalyse {
   examen   Examen @relation(fields: [idExamen], references: [id])
 
   resultat ResultatAnalyse?
+  /// Lot 2 de l argent des cliniques : la ligne de facture d un examen fait sur place.
+  ligneFacture LigneFactureVisite?
 
   @@unique([idDemande, idExamen])
   @@map("lignes_demande_analyse")
@@ -4287,6 +4293,7 @@ model ActeTarife {
   actif       Boolean        @default(true)
   creeLe      DateTime       @default(now())
   modifieLe   DateTime       @updatedAt
+  lignesFacture LigneFactureVisite[]
 
   @@unique([idStructure, libelle])
   @@index([idStructure, actif])
@@ -4305,4 +4312,69 @@ model ReglesCaisse {
   modifieLe                 DateTime       @updatedAt
 
   @@map("regles_caisse")
+}
+
+// ── L argent des cliniques, lot 2 : la facture de la visite (2026-12-02) ────
+//
+// Une facture par visite, qui se remplit au fil de la prise en charge : la
+// consultation a l admission, les examens faits au laboratoire de
+// l etablissement, les actes ajoutes par l accueil. **Chaque ligne fige le
+// nom et le prix du moment** : changer un tarif ne touche pas au passe. Une
+// ligne ne se supprime pas, elle s annule avec un motif.
+
+enum SourceLigneFacture {
+  ACTE
+  EXAMEN
+}
+
+enum StatutFactureVisite {
+  OUVERTE
+  CLOTUREE
+  ANNULEE
+}
+
+model FactureVisite {
+  id          String              @id @default(cuid())
+  numero      String              @unique
+  statut      StatutFactureVisite @default(OUVERTE)
+  /// La somme des lignes non annulees, tenue a jour a chaque changement.
+  totalGnf    Int                 @default(0)
+  idEpisode   String              @unique
+  episode     EpisodeSoins        @relation(fields: [idEpisode], references: [id], onDelete: Restrict)
+  idStructure String
+  structure   StructureSante      @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  idPatient   String
+  patient     PatientProfile      @relation(fields: [idPatient], references: [id], onDelete: Restrict)
+  creeLe      DateTime            @default(now())
+  modifieLe   DateTime            @updatedAt
+  lignes      LigneFactureVisite[]
+
+  @@index([idStructure, creeLe])
+  @@map("factures_visite")
+}
+
+model LigneFactureVisite {
+  id              String              @id @default(cuid())
+  idFacture       String
+  facture         FactureVisite       @relation(fields: [idFacture], references: [id], onDelete: Cascade)
+  source          SourceLigneFacture
+  idActe          String?
+  acte            ActeTarife?         @relation(fields: [idActe], references: [id], onDelete: SetNull)
+  /// L examen fait au laboratoire de l etablissement ; une ligne par examen.
+  idLigneDemande  String?             @unique
+  ligneDemande    LigneDemandeAnalyse? @relation(fields: [idLigneDemande], references: [id], onDelete: SetNull)
+  /// Figes au moment de l ajout.
+  libelle         String
+  categorie       String
+  prixUnitaireGnf Int
+  quantite        Int                 @default(1)
+  montantGnf      Int
+  idAjoutePar     String?
+  ajouteeLe       DateTime            @default(now())
+  annuleeLe       DateTime?
+  motifAnnulation String?
+  idAnnulePar     String?
+
+  @@index([idFacture])
+  @@map("lignes_facture_visite")
 }

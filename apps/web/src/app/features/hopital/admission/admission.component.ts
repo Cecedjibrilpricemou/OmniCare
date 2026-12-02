@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastrService } from 'ngx-toastr';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of, catchError } from 'rxjs';
-import type { PatientRechercheView } from '@baobaoheath/shared-types';
+import type { ActeFacturableView, PatientRechercheView } from '@baobaoheath/shared-types';
 import { HopitalService, MedecinRefView } from '../../../core/services/hopital.service';
 import type { ServiceHospitalierView } from '@baobaoheath/shared-types';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -76,7 +76,7 @@ export class AdmissionComponent implements OnInit {
   selection = signal<PatientRechercheView | null>(null);
   isSaving  = signal(false);
 
-  formulaire = { motif: '', service: '', idResponsable: '', notes: '' };
+  formulaire = { motif: '', service: '', idResponsable: '', notes: '', idActeConsultation: '' };
 
   // ── Creer le dossier sur place (EF-03-01) ──────────────────────────
   //
@@ -180,7 +180,18 @@ export class AdmissionComponent implements OnInit {
 
   private terme$ = new Subject<string>();
 
+  /** Lot 2 : les consultations facturables, avec leur prix. Vide sans tarifs. */
+  readonly actesConsultation = signal<ActeFacturableView[]>([]);
+
+  libelleActe(a: ActeFacturableView): string {
+    return `${a.libelle} — ${new Intl.NumberFormat('fr-FR').format(a.prixGnf)} GNF`;
+  }
+
   ngOnInit() {
+    this.hopital.actesFacturables().subscribe({
+      next: (r) => this.actesConsultation.set((r.data ?? []).filter((a) => a.categorie === 'CONSULTATION' || a.categorie === 'URGENCE')),
+      error: () => this.actesConsultation.set([]),
+    });
     this.hopital.listerMedecins().subscribe({ next: (r) => this.medecins.set(r.data ?? []) });
     this.hopital.listerServices().subscribe({ next: (r) => this.services.set(r.data ?? []), error: () => this.services.set([]) });
 
@@ -207,7 +218,7 @@ export class AdmissionComponent implements OnInit {
 
   choisir(p: PatientRechercheView) {
     this.selection.set(p);
-    this.formulaire = { motif: '', service: '', idResponsable: '', notes: '' };
+    this.formulaire = { motif: '', service: '', idResponsable: '', notes: '', idActeConsultation: '' };
     this.idService.set('');
   }
 
@@ -223,6 +234,7 @@ export class AdmissionComponent implements OnInit {
       service: this.formulaire.service.trim() || undefined,
       idResponsable: this.formulaire.idResponsable || undefined,
       notes: this.formulaire.notes.trim() || undefined,
+      idActeConsultation: this.formulaire.idActeConsultation || undefined,
     }).subscribe({
       next: (r) => {
         this.isSaving.set(false);

@@ -3780,6 +3780,29 @@
     "HINT_BARCODE": "Place the barcode of the box in the frame, flat and well lit. Reading is automatic."
   },
   "HOPITAL": {
+    "FACTURE": {
+      "TITRE": "Visit invoice",
+      "ACTE": "Service",
+      "QTE": "Qty",
+      "PRIX": "Price (GNF)",
+      "MONTANT": "Amount (GNF)",
+      "ACTIONS": "Actions",
+      "TOTAL": "Total",
+      "EXAMEN": "test",
+      "ANNULEE": "cancelled",
+      "ANNULER": "Cancel",
+      "MOTIF": "Why cancel “{{acte}}”?",
+      "CONFIRMER_ANNULATION": "Cancel the line",
+      "ANNULATION_OK": "Line cancelled.",
+      "SANS_PRIX": "no price set",
+      "SANS_PRIX_AIDE": "A test has no price in the technical platform: the administrator must set it.",
+      "VIDE": "Nothing has been billed for this visit yet.",
+      "AJOUTER_ACTE": "Add a service",
+      "CHOISIR": "Choose a service",
+      "AJOUTER": "Add",
+      "AJOUT_OK": "Service added to the invoice.",
+      "SANS_TARIFS": "No prices yet: the administrator sets them in “Prices and payment”."
+    },
     "SERVICE_CHOISIR": "Choose a department",
     "SERVICE_AUCUN": "No department",
     "SERVICE_SANS_MEDECIN": "No doctor is assigned to this department: all doctors are offered.",
@@ -3807,6 +3830,9 @@
       "VOIR_TOUT": "See all episodes"
     },
     "ADMISSION": {
+      "ACTE": "Billed consultation",
+      "ACTE_AUCUN": "Bill nothing now",
+      "ACTE_AIDE": "It opens the visit invoice, at the price set by the administrator.",
       "TITLE": "Patient admission",
       "SUBTITLE": "Always search for the patient before opening a record: a duplicate identity can harm the patient.",
       "SEARCH_LABEL": "Search a patient",

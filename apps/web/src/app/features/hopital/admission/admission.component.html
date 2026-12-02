@@ -97,6 +97,17 @@
                                [(ngModel)]="formulaire.idResponsable"
                                [videLibelle]="'HOPITAL.ADMISSION.RESPONSABLE_NONE' | translate" />
         </div>
+        <!-- Lot 2 de l'argent des cliniques : la consultation, facturee des l'admission. -->
+        @if (actesConsultation().length) {
+          <div class="form-field-wrap bb-hop-panel__full">
+            <label class="form-label" for="adm-acte">{{ 'HOPITAL.ADMISSION.ACTE' | translate }}</label>
+            <select id="adm-acte" class="bb-hop-select" [(ngModel)]="formulaire.idActeConsultation" data-role="acte-consultation">
+              <option value="">{{ 'HOPITAL.ADMISSION.ACTE_AUCUN' | translate }}</option>
+              @for (a of actesConsultation(); track a.id) { <option [value]="a.id">{{ libelleActe(a) }}</option> }
+            </select>
+            <p class="bb-hop-hint">{{ 'HOPITAL.ADMISSION.ACTE_AIDE' | translate }}</p>
+          </div>
+        }
         <div class="form-field-wrap bb-hop-panel__full">
           <label class="form-label" for="adm-notes">{{ 'HOPITAL.ADMISSION.NOTES' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">

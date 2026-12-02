@@ -3374,6 +3374,8 @@ export interface TableauDeBordHopitalView {
 export interface CreateEpisodeDto {
   idPatient: string;
   motif: string;
+  /** Lot 2 de l argent des cliniques : l acte de consultation, facture des l admission. */
+  idActeConsultation?: string;
   service?: string;
   idResponsable?: string;
   notes?: string;
@@ -5289,6 +5291,48 @@ export interface ReglesCaisseView {
   modesAcceptes: ModePaiement[];
   /** La remise qu un caissier peut faire seul, en pourcentage. */
   plafondRemisePourcent: number;
+}
+
+// ── L argent des cliniques, lot 2 : la facture de la visite (2026-12-02) ────
+
+/** Un acte que l accueil peut facturer : les actes actifs de l etablissement. */
+export interface ActeFacturableView {
+  id: string;
+  libelle: string;
+  categorie: CategorieActe;
+  specialite: string | null;
+  prixGnf: number;
+}
+
+/** Une ligne de la facture : nom et prix figes au moment de l ajout. */
+export interface LigneFactureVisiteView {
+  id: string;
+  source: 'ACTE' | 'EXAMEN';
+  libelle: string;
+  /** Une CategorieActe, ou EXAMEN. */
+  categorie: string;
+  prixUnitaireGnf: number;
+  quantite: number;
+  montantGnf: number;
+  ajouteeLe: HorodatageApi;
+  annulee: boolean;
+  motifAnnulation: string | null;
+}
+
+/** GET /hopital/episodes/:id/facture. Nulle tant que rien n est facture. */
+export interface FactureVisiteView {
+  id: string;
+  numero: string;
+  statut: 'OUVERTE' | 'CLOTUREE' | 'ANNULEE';
+  totalGnf: number;
+  creeLe: HorodatageApi;
+  lignes: LigneFactureVisiteView[];
+}
+
+/** POST /hopital/episodes/:id/facture/lignes. */
+export interface AjouterActeFactureDto {
+  idActe: string;
+  quantite?: number;
 }
 
 export interface DefinirPositionDto {

@@ -3780,6 +3780,29 @@
     "HINT_BARCODE": "Placez le code-barres de la boîte dans le cadre, bien à plat et éclairé. La lecture est automatique."
   },
   "HOPITAL": {
+    "FACTURE": {
+      "TITRE": "Facture de la visite",
+      "ACTE": "Acte",
+      "QTE": "Qté",
+      "PRIX": "Prix (GNF)",
+      "MONTANT": "Montant (GNF)",
+      "ACTIONS": "Actions",
+      "TOTAL": "Total",
+      "EXAMEN": "examen",
+      "ANNULEE": "annulée",
+      "ANNULER": "Annuler",
+      "MOTIF": "Pourquoi annuler « {{acte}} » ?",
+      "CONFIRMER_ANNULATION": "Annuler la ligne",
+      "ANNULATION_OK": "Ligne annulée.",
+      "SANS_PRIX": "prix non fixé",
+      "SANS_PRIX_AIDE": "Un examen n’a pas de prix dans le plateau technique : l’administrateur doit le fixer.",
+      "VIDE": "Rien n’est encore facturé pour cette visite.",
+      "AJOUTER_ACTE": "Ajouter un acte",
+      "CHOISIR": "Choisir un acte",
+      "AJOUTER": "Ajouter",
+      "AJOUT_OK": "Acte ajouté à la facture.",
+      "SANS_TARIFS": "Aucun tarif pour l’instant : l’administrateur les fixe dans « Tarifs et paiement »."
+    },
     "SERVICE_CHOISIR": "Choisissez un service",
     "SERVICE_AUCUN": "Aucun service",
     "SERVICE_SANS_MEDECIN": "Aucun médecin n'est rattaché à ce service : tous les médecins sont proposés.",
@@ -3807,6 +3830,9 @@
       "VOIR_TOUT": "Voir tous les épisodes"
     },
     "ADMISSION": {
+      "ACTE": "Consultation facturée",
+      "ACTE_AUCUN": "Ne rien facturer maintenant",
+      "ACTE_AIDE": "Elle ouvre la facture de la visite, au prix fixé par l’administrateur.",
       "TITLE": "Admission d’un patient",
       "SUBTITLE": "Recherchez toujours le patient avant d’ouvrir un dossier : un doublon d’identité peut nuire au patient.",
       "SEARCH_LABEL": "Rechercher un patient",

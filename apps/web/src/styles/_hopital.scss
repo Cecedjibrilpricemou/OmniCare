@@ -570,3 +570,11 @@
 // Une note sous un champ de l'accueil : « Aucun medecin rattache a ce
 // service : tous sont proposes. »
 .bb-hop-hint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--bb-text-muted); }
+
+// Une liste deroulante simple, a la hauteur des champs Material (2026-12-02).
+.bb-hop-select {
+  width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 0.75rem;
+  font: inherit; color: var(--bb-text-primary); background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border); border-radius: var(--bb-radius);
+  &:focus { outline: none; border-color: var(--bb-primary); box-shadow: var(--bb-focus-ring); }
+}

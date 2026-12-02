@@ -15,6 +15,7 @@ import type { DemandeAnalyseView, EpisodeSoinsView, ExamenView, Urgence } from '
 import type { ServiceHospitalierView } from '@baobaoheath/shared-types';
 import { HopitalService, MedecinRefView } from '../../../core/services/hopital.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { FactureVisiteComponent } from '../facture-visite/facture-visite.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -35,7 +36,7 @@ type Panneau = 'aucun' | 'orientation' | 'analyse';
 @Component({
   selector: 'app-hopital-episode-detail',
   standalone: true,
-  imports: [NomPraticienPipe, ListeRechercheComponent, RouterLink, DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, ChoixLaboratoireComponent, TranslatePipe],
+  imports: [NomPraticienPipe, ListeRechercheComponent, RouterLink, DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, ChoixLaboratoireComponent, TranslatePipe, FactureVisiteComponent],
   templateUrl: './episode-detail.component.html',
 })
 export class EpisodeDetailComponent implements OnInit {

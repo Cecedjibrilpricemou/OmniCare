@@ -1182,6 +1182,18 @@ export const createEpisodeSchema = z.object({
   service: texteLibre(120).optional(),
   idResponsable: id.optional(),
   notes: texteLibre(2000).optional(),
+  // Lot 2 de l'argent des cliniques : la consultation facturee des l'admission.
+  idActeConsultation: id.optional(),
+}).strict();
+
+/** Lot 2 : un acte ajoute a la facture de la visite. */
+export const ajouterActeFactureSchema = z.object({
+  idActe: id,
+  quantite: z.number().int().min(1).max(100).optional(),
+}).strict();
+
+export const annulerLigneFactureSchema = z.object({
+  motif: z.string().trim().min(3).max(300),
 }).strict();
 
 export const updateEpisodeSchema = z.object({
