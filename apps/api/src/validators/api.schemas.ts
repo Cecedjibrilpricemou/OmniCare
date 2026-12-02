@@ -1985,6 +1985,12 @@ export const reglesCaisseSchema = z.object({
   plafondRemisePourcent: z.number().int().min(0).max(100),
 }).strict();
 
+// L argent des cliniques, lot 4 (2026-12-04) : le tableau financier.
+export const financesQuerySchema = z.object({
+  periode: z.enum(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']).default('MOIS'),
+  date: z.string().date().optional(),
+}).strict();
+
 // L argent des cliniques, lot 3 (2026-12-02) : la caisse.
 const autorisationAdminSchema = z.object({ telephone: z.string().trim().min(6).max(30), motDePasse: z.string().min(1).max(200) }).strict();
 const modePaiementSchema = z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO']);

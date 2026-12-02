@@ -55,6 +55,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
       { labelKey: 'ADMIN_STRUCTURE.NAV_DASHBOARD', icon: 'pi-home', route: `${R}/pilotage` },
     ] },
   ];
+  // L'argent de l'etablissement (lot 4, 2026-12-04) : lui seul le voit.
+  if (type && TYPES_AVEC_ACCUEIL.includes(type)) {
+    rubriques[0]!.items.push({ labelKey: 'ADMIN_STRUCTURE.NAV_FINANCES', icon: 'pi-chart-line', route: `${R}/finances` });
+  }
 
   if (type && TYPES_AVEC_ACCUEIL.includes(type)) {
     rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_ACCUEIL', items: [

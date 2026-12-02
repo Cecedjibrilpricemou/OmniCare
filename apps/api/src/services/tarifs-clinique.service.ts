@@ -37,7 +37,7 @@ const REGLES_PAR_DEFAUT: ReglesCaisseView = {
   plafondRemisePourcent: 0,
 };
 
-async function etablissementDe(idUtilisateur: string): Promise<string> {
+export async function etablissementDe(idUtilisateur: string): Promise<string> {
   const admin = await prisma.utilisateur.findUnique({
     where: { id: idUtilisateur },
     select: { role: true, idStructure: true, structure: { select: { type: true } } },

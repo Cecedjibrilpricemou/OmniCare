@@ -92,6 +92,10 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'PATIENT.COMMANDES.MODE_', valeurs: ['RETRAIT_PHARMACIE', 'LIVRAISON'] },
   { prefixe: 'ADMIN.ASSURANCE.CAT_', valeurs: ['MEDICAMENT', 'LAIT_INFANTILE', 'COMPLEMENT_ALIMENTAIRE', 'COSMETIQUE', 'HYGIENE', 'PARAPHARMACIE', 'DISPOSITIF_MEDICAL', 'AUTRE'] },
   { prefixe: 'ADMIN_STRUCTURE.TARIFS.CAT_', valeurs: ['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE'] },
+  // Le tableau financier (lot 4, 2026-12-04).
+  { prefixe: 'ADMIN_STRUCTURE.FINANCES.PERIODE_', valeurs: ['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE'] },
+  { prefixe: 'ADMIN_STRUCTURE.FINANCES.GRAPHIQUE_', valeurs: ['HEURE', 'JOUR', 'MOIS'] },
+  { prefixe: 'ADMIN_STRUCTURE.FINANCES.CANAL_', valeurs: ['GUICHET', 'TELEPHONE', 'EN_LIGNE'] },
   { prefixe: 'MEDECIN.AGENDA.PAIEMENT_', valeurs: ['PAYE', 'A_PAYER'] },
   { prefixe: 'LANDING.STRUCT_TYPE_', valeurs: ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'PHARMACIE', 'LABORATOIRE', 'ASSURANCE'] },
   // Les trois groupes du choix de laboratoire, et les types que ce choix peut
