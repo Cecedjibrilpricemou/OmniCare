@@ -2325,6 +2325,15 @@ export async function mesPharmacies(user: JwtPayload): Promise<SituationPharmaci
     _count: { _all: true },
   });
 
+  // Lot 5b (2026-12-04) : les cliniques et les hopitaux, par leurs factures
+  // de visite. La compagnie y doit sa part, comme a une officine.
+  const visites = await prisma.factureVisite.groupBy({
+    by: ['idStructure'],
+    where: { idAssureur: id, statut: { not: 'ANNULEE' } },
+    _sum: { partAssureurGnf: true, totalGnf: true, remiseGnf: true },
+    _count: { _all: true },
+  });
+
   const reglements = await prisma.reglementAssureur.groupBy({
     by: ['idStructure'],
     where: { idAssureur: id },
@@ -2336,29 +2345,33 @@ export async function mesPharmacies(user: JwtPayload): Promise<SituationPharmaci
   // avoir vendu sans avoir encore ete reglee : les deux cotes comptent.
   const idsStructures = [...new Set([
     ...ventes.map((v) => v.idStructure),
+    ...visites.map((v) => v.idStructure),
     ...reglements.map((r) => r.idStructure),
   ])];
   if (idsStructures.length === 0) return [];
 
   const structures = await prisma.structureSante.findMany({
     where: { id: { in: idsStructures } },
-    select: { id: true, nom: true, prefecture: true },
+    select: { id: true, nom: true, prefecture: true, type: true },
   });
   const parVente = new Map(ventes.map((v) => [v.idStructure, v]));
+  const parVisite = new Map(visites.map((v) => [v.idStructure, v]));
   const parReglement = new Map(reglements.map((r) => [r.idStructure, r]));
 
   return structures
     .map((s) => {
       const v = parVente.get(s.id);
+      const fv = parVisite.get(s.id);
       const r = parReglement.get(s.id);
-      const facture = v?._sum.montantAssureGnf ?? 0;
+      const facture = (v?._sum.montantAssureGnf ?? 0) + (fv?._sum.partAssureurGnf ?? 0);
       const paye = r?._sum.montantGnf ?? 0;
       return {
         idStructure: s.id,
         nom: s.nom,
         prefecture: s.prefecture,
-        nombreVentes: v?._count._all ?? 0,
-        montantDelivreGnf: v?._sum.montantNetGnf ?? 0,
+        genre: estStructureOfficinale(s.type) ? 'PHARMACIE' as const : 'SOINS' as const,
+        nombreVentes: (v?._count._all ?? 0) + (fv?._count._all ?? 0),
+        montantDelivreGnf: (v?._sum.montantNetGnf ?? 0) + (fv?._sum.totalGnf ?? 0) - (fv?._sum.remiseGnf ?? 0),
         montantFactureGnf: facture,
         montantPayeGnf: paye,
         resteDuGnf: facture - paye,
@@ -2391,8 +2404,9 @@ export async function enregistrerReglement(
     },
   });
   // Les reglements sont attaches a la pharmacie, pas a son hopital parent.
-  if (!structure || !estStructureOfficinale(structure.type)) {
-    throw new NotFoundError('Pharmacie introuvable');
+  // Lot 5b : un hopital ou une clinique est regle pour ses factures de visite.
+  if (!structure || !(estStructureOfficinale(structure.type) || estStructureHospitaliere(structure.type))) {
+    throw new NotFoundError('Pharmacie ou etablissement introuvable');
   }
 
   const debut = new Date(dto.periodeDebut);

@@ -27,7 +27,8 @@ const MARS: FinancesEtablissementView = {
   parCaissier: [{ caissier: 'Fanta Camara', montantGnf: 200000, nombre: 2 }, { caissier: null, montantGnf: 50000, nombre: 1 }],
   annulations: { nombre: 0, montantGnf: 0 },
   enAttenteGnf: 30000,
-  facturation: { nombreFactures: 4, factureGnf: 400000, remisesGnf: 20000, resteGnf: 130000 },
+  facturation: { nombreFactures: 4, factureGnf: 400000, remisesGnf: 20000, resteGnf: 130000, partAssureursGnf: 0 },
+  assureurs: [],
   parCategorie: [{ categorie: 'CONSULTATION', montantGnf: 250000, nombre: 2 }, { categorie: 'EXAMEN', montantGnf: 150000, nombre: 3 }],
   impayes: { nombreFactures: 2, montantGnf: 130000 },
   serie: Array.from({ length: 31 }, (_, i) => ({ debut: new Date(Date.UTC(2026, 2, i + 1)).toISOString(), encaisseGnf: i === 2 ? 250000 : 0 })),
@@ -123,5 +124,34 @@ describe('le tableau financier', () => {
     const table = el.querySelector('[data-role="caisses"]')!;
     expect(table.textContent).toContain('Fanta Camara');
     expect(table.querySelector('.bb-fin__ecart')!.textContent).toContain('billet manquant');
+  });
+
+  describe('lot 5b : ce que doivent les assureurs', () => {
+    const AVEC = {
+      ...MARS,
+      facturation: { ...MARS.facturation, partAssureursGnf: 240000 },
+      assureurs: [{ idAssureur: 'as-1', assureur: 'NSIA', nombreFactures: 3, factureGnf: 240000, verseGnf: 100000, resteGnf: 140000, dernierVersementLe: '2026-12-01T10:00:00.000Z' }],
+    };
+
+    it('sans assureur, pas de section', () => {
+      const { el } = monter();
+      expect(el.querySelector('[data-role="assureurs"]')).toBeNull();
+    });
+
+    it('montre le reste du par assureur et la part des assureurs dans le facture', () => {
+      const { el } = monter(AVEC);
+      expect(el.querySelector('[data-role="assureurs"]')!.textContent).toContain('NSIA');
+      expect(el.querySelector('[data-role="assureurs"]')!.textContent).toContain('140');
+      expect(el.querySelector('[data-role="part-assureurs"]')).not.toBeNull();
+    });
+
+    it('ouvre le bordereau du mois choisi', () => {
+      const ouvrir = vi.spyOn(window, 'open').mockReturnValue(null);
+      const { c } = monter(AVEC);
+      c.moisBordereau.set('2026-11');
+      c.ouvrirBordereau('as-1');
+      expect(ouvrir).toHaveBeenCalledWith(expect.stringMatching(/\/admin-structure\/assurances\/as-1\/bordereau\?mois=2026-11$/), '_blank', 'noopener');
+      ouvrir.mockRestore();
+    });
   });
 });

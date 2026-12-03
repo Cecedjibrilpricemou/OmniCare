@@ -22,6 +22,7 @@ import {
 import { ApiService } from '../../../core/services/api.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { environment } from '../../../../environments/environment';
 
 const JOUR_MS = 86_400_000;
 /** AAAA-MM-JJ d'un instant, en UTC : l'heure de Conakry. */
@@ -55,6 +56,8 @@ export class FinancesComponent implements OnInit {
   readonly chargement = signal(true);
   readonly erreur = signal(false);
   readonly enTableau = signal(false);
+  /** Lot 5b : le mois du bordereau a envoyer aux assureurs (AAAA-MM). */
+  readonly moisBordereau = signal(jourDe(new Date()).slice(0, 7));
   /** La tranche du graphique sous la souris ou le doigt. */
   readonly survol = signal<number | null>(null);
 
@@ -146,6 +149,14 @@ export class FinancesComponent implements OnInit {
   aujourdhui(): void {
     this.date.set(jourDe(new Date()));
     this.charger();
+  }
+
+  // ── Lot 5b : les assureurs ────────────────────────────────────────
+  /** Le bordereau du mois, dans un onglet : pret a imprimer ou a enregistrer en PDF. */
+  ouvrirBordereau(idAssureur: string): void {
+    const mois = this.moisBordereau();
+    if (!/^\d{4}-\d{2}$/.test(mois)) return;
+    window.open(`${environment.apiUrl}/admin-structure/assurances/${encodeURIComponent(idAssureur)}/bordereau?mois=${mois}`, '_blank', 'noopener');
   }
 
   // ── Le graphique ──────────────────────────────────────────────────

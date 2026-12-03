@@ -13,18 +13,23 @@ jest.mock('../src/config/prisma', () => {
   const prisma = {
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
     encaissementVisite: { aggregate: jest.fn(), groupBy: jest.fn() },
-    factureVisite: { aggregate: jest.fn() },
+    factureVisite: { aggregate: jest.fn(), groupBy: jest.fn(), findMany: jest.fn() },
+    reglementAssureur: { groupBy: jest.fn() },
+    assureur: { findMany: jest.fn(), findUnique: jest.fn() },
     ligneFactureVisite: { groupBy: jest.fn() },
     sessionCaisse: { findMany: jest.fn() },
     $queryRaw: jest.fn(),
   };
   return { prisma };
 });
+jest.mock('../src/services/document-emetteur.service', () => ({
+  identiteDocument: jest.fn(async () => ({ nom: 'Clinique <Ambroise>', telephone: '620000000', emailContact: '', copyright: '© Clinique' })),
+}));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $queryRaw: M } };
 
-import { bornesPeriode, financesEtablissement, periodePrecedente, tranches } from '../src/services/finances-clinique.service';
+import { actesDuBordereau, bordereauAssureur, bornesPeriode, financesEtablissement, periodePrecedente, tranches } from '../src/services/finances-clinique.service';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -87,7 +92,10 @@ describe('le tableau de l etablissement', () => {
       ];
       return [{ idSession: 'sc-1', _sum: { montantGnf: 200000 } }];
     });
-    prisma.factureVisite.aggregate.mockResolvedValue({ _sum: { totalGnf: 400000, remiseGnf: 20000, payeGnf: 250000 }, _count: { _all: 4 } });
+    prisma.factureVisite.aggregate.mockResolvedValue({ _sum: { totalGnf: 400000, remiseGnf: 20000, payeGnf: 250000, partAssureurGnf: 0 }, _count: { _all: 4 } });
+    prisma.factureVisite.groupBy.mockResolvedValue([]);
+    prisma.reglementAssureur.groupBy.mockResolvedValue([]);
+    prisma.assureur.findMany.mockResolvedValue([]);
     prisma.ligneFactureVisite.groupBy.mockResolvedValue([
       { categorie: 'EXAMEN', _sum: { montantGnf: 150000 }, _count: { _all: 3 } },
       { categorie: 'CONSULTATION', _sum: { montantGnf: 250000 }, _count: { _all: 2 } },
@@ -116,7 +124,8 @@ describe('le tableau de l etablissement', () => {
       { caissier: 'Fanta Camara', montantGnf: 200000, nombre: 2 },
       { caissier: null, montantGnf: 50000, nombre: 1 },
     ]);
-    expect(v.facturation).toEqual({ nombreFactures: 4, factureGnf: 400000, remisesGnf: 20000, resteGnf: 130000 });
+    expect(v.facturation).toEqual({ nombreFactures: 4, factureGnf: 400000, remisesGnf: 20000, resteGnf: 130000, partAssureursGnf: 0 });
+    expect(v.assureurs).toEqual([]);
     expect(v.impayes).toEqual({ nombreFactures: 2, montantGnf: 130000 });
     expect(v.pas).toBe('JOUR');
     expect(v.serie).toHaveLength(31);
@@ -139,5 +148,76 @@ describe('le tableau de l etablissement', () => {
     prisma.utilisateur.findUnique.mockResolvedValue({ role: 'MEDECIN', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } });
     await expect(financesEtablissement('u-med', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.encaissementVisite.aggregate).not.toHaveBeenCalled();
+  });
+});
+
+describe('lot 5b : ce que doivent les assureurs', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } });
+    prisma.utilisateur.findMany.mockResolvedValue([]);
+    prisma.encaissementVisite.aggregate.mockResolvedValue({ _sum: { montantGnf: 0 }, _count: { _all: 0 } });
+    prisma.encaissementVisite.groupBy.mockResolvedValue([]);
+    prisma.factureVisite.aggregate.mockResolvedValue({ _sum: { totalGnf: 300000, remiseGnf: 0, payeGnf: 20000, partAssureurGnf: 240000 }, _count: { _all: 3 } });
+    prisma.ligneFactureVisite.groupBy.mockResolvedValue([]);
+    prisma.sessionCaisse.findMany.mockResolvedValue([]);
+    prisma.$queryRaw.mockResolvedValue([]);
+    prisma.factureVisite.groupBy.mockResolvedValue([
+      { idAssureur: 'as-1', _sum: { partAssureurGnf: 240000 }, _count: { _all: 3 } },
+      { idAssureur: 'as-2', _sum: { partAssureurGnf: 50000 }, _count: { _all: 1 } },
+    ]);
+    prisma.reglementAssureur.groupBy.mockResolvedValue([
+      { idAssureur: 'as-1', _sum: { montantGnf: 100000 }, _max: { creeLe: new Date('2026-12-01T10:00:00Z') } },
+    ]);
+    prisma.assureur.findMany.mockResolvedValue([{ id: 'as-1', nom: 'NSIA' }, { id: 'as-2', nom: 'SONAG' }]);
+  });
+
+  it('par assureur : facture, verse, reste du, le plus gros en tete', async () => {
+    const v = await financesEtablissement('u-adm', 'MOIS', '2026-12-03');
+    expect(v.facturation.partAssureursGnf).toBe(240000);
+    // Le reste du par les patients ne compte pas la part des assureurs.
+    expect(v.facturation.resteGnf).toBe(40000);
+    expect(v.assureurs).toEqual([
+      { idAssureur: 'as-1', assureur: 'NSIA', nombreFactures: 3, factureGnf: 240000, verseGnf: 100000, resteGnf: 140000, dernierVersementLe: '2026-12-01T10:00:00.000Z' },
+      { idAssureur: 'as-2', assureur: 'SONAG', nombreFactures: 1, factureGnf: 50000, verseGnf: 0, resteGnf: 50000, dernierVersementLe: null },
+    ]);
+    expect(prisma.factureVisite.groupBy.mock.calls[0][0].where).toEqual({ idStructure: 'cl-1', statut: { not: 'ANNULEE' }, idAssureur: { not: null } });
+    expect(prisma.reglementAssureur.groupBy.mock.calls[0][0].where).toEqual({ idStructure: 'cl-1' });
+  });
+
+  it('le bordereau ne nomme pas les examens : un nom d examen peut dire la maladie', () => {
+    expect(actesDuBordereau([
+      { libelle: 'Consultation', quantite: 1, source: 'ACTE' },
+      { libelle: 'Serologie VIH', quantite: 1, source: 'EXAMEN' },
+      { libelle: 'NFS', quantite: 1, source: 'EXAMEN' },
+      { libelle: 'Injection', quantite: 2, source: 'ACTE' },
+    ])).toBe('Consultation, Injection x2, Examens de laboratoire (2)');
+  });
+
+  it('le bordereau du mois : ses factures, ses totaux, rien d echappe', async () => {
+    prisma.assureur.findUnique.mockResolvedValue({ nom: 'NSIA', code: 'NS' });
+    prisma.factureVisite.findMany.mockResolvedValue([{
+      numero: 'FV-2026-000001', creeLe: new Date('2026-12-02T09:00:00Z'), totalGnf: 100000, remiseGnf: 0, partAssureurGnf: 80000,
+      numeroAssure: 'NSIA-001', tauxAssurancePourcent: 80,
+      patient: { utilisateur: { prenom: 'Awa', nom: '<Diallo>' } },
+      lignes: [{ libelle: 'Consultation', quantite: 1, source: 'ACTE' }, { libelle: 'Serologie VIH', quantite: 1, source: 'EXAMEN' }],
+    }]);
+    const html = await bordereauAssureur('u-adm', 'as-1', '2026-12');
+    expect(prisma.factureVisite.findMany.mock.calls[0][0].where).toEqual({
+      idStructure: 'cl-1', idAssureur: 'as-1', statut: { not: 'ANNULEE' },
+      creeLe: { gte: new Date('2026-12-01T00:00:00Z'), lt: new Date('2027-01-01T00:00:00Z') },
+    });
+    expect(html).toContain('NSIA (NS)');
+    expect(html).toContain('&lt;Diallo&gt;');
+    expect(html).toContain('Clinique &lt;Ambroise&gt;');
+    expect(html).not.toContain('VIH');
+    expect(html).toContain('Montant a regler par NSIA : 80 000 GNF');
+  });
+
+  it('un mois mal ecrit est refuse ; un autre etablissement ne lit rien', async () => {
+    await expect(bordereauAssureur('u-adm', 'as-1', '2026-13')).rejects.toThrow(/AAAA-MM/);
+    prisma.utilisateur.findUnique.mockResolvedValue({ role: 'MEDECIN', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } });
+    await expect(bordereauAssureur('u-med', 'as-1', '2026-12')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(prisma.factureVisite.findMany).not.toHaveBeenCalled();
   });
 });

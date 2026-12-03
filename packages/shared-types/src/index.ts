@@ -4321,6 +4321,8 @@ export interface SituationPharmacieView {
   idStructure: string;
   nom: string;
   prefecture: string;
+  /** Lot 5b (2026-12-04) : une pharmacie, ou un etablissement de soins (ses factures de visite). */
+  genre: 'PHARMACIE' | 'SOINS';
   /** Nombre de ventes prises en charge, et leur montant total encaisse. */
   nombreVentes: number;
   montantDelivreGnf: number;
@@ -5493,6 +5495,20 @@ export interface PointFinancesView {
   encaisseGnf: number;
 }
 
+/** Lot 5b (2026-12-04) : ce qu'un assureur doit a l'etablissement. */
+export interface CreanceAssureurView {
+  idAssureur: string;
+  assureur: string;
+  nombreFactures: number;
+  /** La somme des parts de l'assureur sur les factures non annulees. */
+  factureGnf: number;
+  /** Ce qu'il a verse, d'apres ses versements enregistres. */
+  verseGnf: number;
+  /** `facture - verse` ; negatif s'il a verse d'avance. */
+  resteGnf: number;
+  dernierVersementLe: HorodatageApi | null;
+}
+
 export interface CaisseDeLaPeriodeView {
   id: string;
   caissier: string;
@@ -5523,8 +5539,10 @@ export interface FinancesEtablissementView {
   annulations: { nombre: number; montantGnf: number };
   /** Demandes partie sur un telephone, pas encore confirmees. */
   enAttenteGnf: number;
-  /** Les factures ouvertes sur la periode. */
-  facturation: { nombreFactures: number; factureGnf: number; remisesGnf: number; resteGnf: number };
+  /** Les factures ouvertes sur la periode ; la part des assureurs n'est pas due par les patients. */
+  facturation: { nombreFactures: number; factureGnf: number; remisesGnf: number; resteGnf: number; partAssureursGnf: number };
+  /** Lot 5b : ce que chaque assureur doit a l'etablissement, a ce jour, toutes periodes confondues. */
+  assureurs: CreanceAssureurView[];
   /** Les actes factures sur la periode, par categorie (EXAMEN pour le laboratoire). */
   parCategorie: { categorie: string; montantGnf: number; nombre: number }[];
   /** Tout ce qui reste du aujourd hui, toutes periodes confondues. */

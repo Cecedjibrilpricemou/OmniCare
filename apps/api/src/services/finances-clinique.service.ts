@@ -13,12 +13,14 @@
 // se coupent donc en UTC, quel que soit le fuseau du serveur.
 import type {
   CaisseDeLaPeriodeView,
+  CreanceAssureurView,
   FinancesEtablissementView,
   ModePaiement,
   PeriodeFinances,
 } from '@baobaoheath/shared-types';
 import { prisma } from '../config/prisma';
-import { ValidationError } from '../utils/app-error';
+import { NotFoundError, ValidationError } from '../utils/app-error';
+import { identiteDocument } from './document-emetteur.service';
 import { etablissementDe } from './tarifs-clinique.service';
 
 const UTC = (a: number, m: number, j = 1, h = 0) => new Date(Date.UTC(a, m, j, h));
@@ -69,6 +71,7 @@ const nom = (u: { prenom: string; nom: string } | null | undefined) => (u ? `${u
 
 export async function financesEtablissement(idUtilisateur: string, periode: PeriodeFinances, date?: string): Promise<FinancesEtablissementView> {
   const idStructure = await etablissementDe(idUtilisateur);
+  const assureurs = creancesAssureurs(idStructure);
   const { debut, fin } = bornesPeriode(periode, date);
   const avant = periodePrecedente(periode, debut);
   const pas = PAS[periode];
@@ -173,11 +176,141 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
       factureGnf: f.totalGnf ?? 0,
       remisesGnf: f.remiseGnf ?? 0,
       resteGnf: Math.max(0, (f.totalGnf ?? 0) - (f.remiseGnf ?? 0) - (f.partAssureurGnf ?? 0) - (f.payeGnf ?? 0)),
+      partAssureursGnf: f.partAssureurGnf ?? 0,
     },
+    assureurs: await assureurs,
     parCategorie: parCategorie.map((c) => ({ categorie: c.categorie, montantGnf: c._sum.montantGnf ?? 0, nombre: c._count._all })).sort(parMontant),
     impayes: { nombreFactures: Number(impayes[0]?.nombre ?? 0), montantGnf: Number(impayes[0]?.montant ?? 0) },
     serie: tranches(pas, debut, fin).map((t) => ({ debut: t.toISOString(), encaisseGnf: parTranche.get(t.getTime()) ?? 0 })),
     pas,
     caisses,
   };
+}
+
+// ── Lot 5b : le recouvrement aupres des assureurs (2026-12-04) ──────────
+
+/**
+ * Ce que chaque assureur doit a l'etablissement, a ce jour : la somme de ses
+ * parts sur les factures non annulees, moins ce qu'il a verse. Le plus gros
+ * reste du en tete : c'est ce que l'administrateur vient regarder.
+ */
+export async function creancesAssureurs(idStructure: string): Promise<CreanceAssureurView[]> {
+  const [parts, versements] = await Promise.all([
+    prisma.factureVisite.groupBy({
+      by: ['idAssureur'],
+      where: { idStructure, statut: { not: 'ANNULEE' }, idAssureur: { not: null } },
+      _sum: { partAssureurGnf: true },
+      _count: { _all: true },
+    }),
+    prisma.reglementAssureur.groupBy({
+      by: ['idAssureur'],
+      where: { idStructure },
+      _sum: { montantGnf: true },
+      _max: { creeLe: true },
+    }),
+  ]);
+  const ids = [...new Set([
+    ...parts.map((p) => p.idAssureur).filter((id): id is string => !!id),
+    ...versements.map((v) => v.idAssureur),
+  ])];
+  if (ids.length === 0) return [];
+  const noms = new Map((await prisma.assureur.findMany({ where: { id: { in: ids } }, select: { id: true, nom: true } })).map((a) => [a.id, a.nom]));
+  const parPart = new Map(parts.map((p) => [p.idAssureur, p]));
+  const parVersement = new Map(versements.map((v) => [v.idAssureur, v]));
+  return ids
+    .map((id) => {
+      const p = parPart.get(id);
+      const v = parVersement.get(id);
+      const facture = p?._sum.partAssureurGnf ?? 0;
+      const verse = v?._sum.montantGnf ?? 0;
+      return {
+        idAssureur: id,
+        assureur: noms.get(id) ?? '',
+        nombreFactures: p?._count._all ?? 0,
+        factureGnf: facture,
+        verseGnf: verse,
+        resteGnf: facture - verse,
+        dernierVersementLe: v?._max.creeLe?.toISOString() ?? null,
+      };
+    })
+    .sort((a, b) => b.resteGnf - a.resteGnf);
+}
+
+const echapper = (v: string | null | undefined) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const gnf = (n: number) => new Intl.NumberFormat('fr-FR').format(n).replace(/\u202f|\u00a0/g, ' ');
+
+/**
+ * Les actes d'une facture, pour le bordereau. **Les examens de laboratoire ne
+ * sont pas nommes** : un nom d'examen peut dire la maladie, et l'assureur ne
+ * lit aucun dossier medical. Il voit « Examens de laboratoire (3) ».
+ */
+export function actesDuBordereau(lignes: readonly { libelle: string; quantite: number; source: string }[]): string {
+  const actes = lignes.filter((l) => l.source !== 'EXAMEN').map((l) => (l.quantite > 1 ? `${l.libelle} x${l.quantite}` : l.libelle));
+  const examens = lignes.filter((l) => l.source === 'EXAMEN').length;
+  if (examens > 0) actes.push(`Examens de laboratoire (${examens})`);
+  return actes.join(', ');
+}
+
+/**
+ * Le bordereau mensuel d'un assureur : les factures du mois ou il a pris une
+ * part, a imprimer ou enregistrer en PDF, puis a lui envoyer. Le mois se coupe
+ * a l'heure de Conakry (UTC).
+ */
+export async function bordereauAssureur(idUtilisateur: string, idAssureur: string, mois: string): Promise<string> {
+  const idStructure = await etablissementDe(idUtilisateur);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mois)) throw new ValidationError('Le mois s ecrit AAAA-MM');
+  const { debut, fin } = bornesPeriode('MOIS', `${mois}-01`);
+  const assureur = await prisma.assureur.findUnique({ where: { id: idAssureur }, select: { nom: true, code: true } });
+  if (!assureur) throw new NotFoundError('Assureur introuvable');
+
+  const factures = await prisma.factureVisite.findMany({
+    where: { idStructure, idAssureur, statut: { not: 'ANNULEE' }, creeLe: { gte: debut, lt: fin } },
+    select: {
+      numero: true, creeLe: true, totalGnf: true, remiseGnf: true, partAssureurGnf: true, numeroAssure: true, tauxAssurancePourcent: true,
+      patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },
+      lignes: { where: { annuleeLe: null }, select: { libelle: true, quantite: true, source: true }, orderBy: { ajouteeLe: 'asc' } },
+    },
+    orderBy: { creeLe: 'asc' },
+  });
+  const identite = await identiteDocument(idStructure);
+  const total = factures.reduce((t, x) => ({
+    facture: t.facture + x.totalGnf - x.remiseGnf,
+    assureur: t.assureur + x.partAssureurGnf,
+  }), { facture: 0, assureur: 0 });
+  const libelleMois = debut.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const lignes = factures.map((x) => `<tr>
+<td>${echapper(x.numero)}</td><td>${x.creeLe.toLocaleDateString('fr-FR', { timeZone: 'UTC' })}</td>
+<td>${echapper(x.patient.utilisateur.prenom)} ${echapper(x.patient.utilisateur.nom)}</td><td>${echapper(x.numeroAssure)}</td>
+<td>${echapper(actesDuBordereau(x.lignes))}</td>
+<td class="m">${gnf(x.totalGnf - x.remiseGnf)}</td><td class="m">${x.tauxAssurancePourcent ?? ''} %</td>
+<td class="m"><strong>${gnf(x.partAssureurGnf)}</strong></td><td class="m">${gnf(Math.max(0, x.totalGnf - x.remiseGnf - x.partAssureurGnf))}</td>
+</tr>`).join('');
+
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bordereau ${echapper(assureur.nom)} ${echapper(mois)}</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:12mm;color:#000;font-size:11px}
+  h1{font-size:17px;margin:0 0 2px} h2{font-size:13px;margin:0 0 10px;font-weight:400}
+  .entete{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px} .p{color:#333}
+  table{width:100%;border-collapse:collapse} th,td{border:1px solid #999;padding:4px 5px;text-align:left;vertical-align:top}
+  th{background:#eee} .m{text-align:right;white-space:nowrap} tfoot td{font-weight:700;background:#f5f5f5}
+  .signature{margin-top:28px;display:flex;justify-content:space-between} .signature div{width:45%;border-top:1px solid #000;padding-top:4px}
+  @media print{body{margin:8mm} @page{size:A4 landscape;margin:8mm}}
+</style></head><body>
+<div class="entete">
+  <div><h1>${echapper(identite.nom)}</h1>
+  ${identite.telephone ? `<div class="p">Tel. ${echapper(identite.telephone)}</div>` : ''}
+  ${identite.emailContact ? `<div class="p">${echapper(identite.emailContact)}</div>` : ''}</div>
+  <div><h1>Bordereau de tiers payant</h1><h2>${echapper(assureur.nom)} (${echapper(assureur.code)}) — ${echapper(libelleMois)}</h2>
+  <div class="p">Edite le ${new Date().toLocaleDateString('fr-FR', { timeZone: 'UTC' })} · ${factures.length} facture(s)</div></div>
+</div>
+<table>
+<thead><tr><th>Facture</th><th>Date</th><th>Patient</th><th>N° assure</th><th>Actes</th><th class="m">Montant (GNF)</th><th class="m">Taux</th><th class="m">Part assureur (GNF)</th><th class="m">Part patient (GNF)</th></tr></thead>
+<tbody>${lignes || '<tr><td colspan="9">Aucune facture ce mois-ci.</td></tr>'}</tbody>
+<tfoot><tr><td colspan="5">Total</td><td class="m">${gnf(total.facture)}</td><td></td><td class="m">${gnf(total.assureur)}</td><td class="m">${gnf(Math.max(0, total.facture - total.assureur))}</td></tr></tfoot>
+</table>
+<p><strong>Montant a regler par ${echapper(assureur.nom)} : ${gnf(total.assureur)} GNF</strong></p>
+<div class="signature"><div>Cachet et signature de l'etablissement</div><div>Visa de l'assureur</div></div>
+<p class="p">${echapper(identite.copyright)}</p>
+</body></html>`;
 }
