@@ -5444,6 +5444,63 @@ export interface PayerFactureVisiteDto { modePaiement: ModePaiementMobile; numer
 /** Le paiement lance : un lien a ouvrir, ou une confirmation a donner sur le telephone. */
 export interface PaiementVisiteLanceView { idEncaissement: string; urlPaiement: string | null; statut: 'EN_ATTENTE' | 'CONFIRME' | 'ECHOUE' }
 
+// ── L argent des cliniques, lot 4 : le tableau financier (2026-12-04) ───────
+//
+// L administrateur de l etablissement, et lui seul, voit l argent : jour,
+// semaine, mois, semestre, annee. Aucun medecin ne voit un montant.
+
+export const PERIODES_FINANCES = ['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE'] as const;
+export type PeriodeFinances = (typeof PERIODES_FINANCES)[number];
+
+/** Un point du graphique : une heure, un jour ou un mois. */
+export interface PointFinancesView {
+  /** Le debut de la tranche (heure de Conakry, UTC). */
+  debut: HorodatageApi;
+  encaisseGnf: number;
+}
+
+export interface CaisseDeLaPeriodeView {
+  id: string;
+  caissier: string;
+  statut: 'OUVERTE' | 'CLOTUREE';
+  ouverteLe: HorodatageApi;
+  clotureeLe: HorodatageApi | null;
+  /** Ce qui a ete encaisse dans cette caisse (confirme, hors annulations). */
+  encaisseGnf: number;
+  ecartGnf: number | null;
+  motifEcart: string | null;
+}
+
+/** GET /admin-structure/finances : l argent de l etablissement sur une periode. */
+export interface FinancesEtablissementView {
+  periode: PeriodeFinances;
+  /** Debut inclus, fin exclue. */
+  dateDebut: HorodatageApi;
+  dateFin: HorodatageApi;
+  /** L argent entre : confirme par l operateur, hors annulations. */
+  encaisseGnf: number;
+  nombreEncaissements: number;
+  /** La meme chose sur la periode precedente, pour comparer. */
+  encaissePrecedentGnf: number;
+  parMode: { modePaiement: ModePaiement; montantGnf: number; nombre: number }[];
+  parCanal: { canal: 'GUICHET' | 'TELEPHONE' | 'EN_LIGNE'; montantGnf: number; nombre: number }[];
+  /** null : paye en ligne par le patient, sans caissier. */
+  parCaissier: { caissier: string | null; montantGnf: number; nombre: number }[];
+  annulations: { nombre: number; montantGnf: number };
+  /** Demandes partie sur un telephone, pas encore confirmees. */
+  enAttenteGnf: number;
+  /** Les factures ouvertes sur la periode. */
+  facturation: { nombreFactures: number; factureGnf: number; remisesGnf: number; resteGnf: number };
+  /** Les actes factures sur la periode, par categorie (EXAMEN pour le laboratoire). */
+  parCategorie: { categorie: string; montantGnf: number; nombre: number }[];
+  /** Tout ce qui reste du aujourd hui, toutes periodes confondues. */
+  impayes: { nombreFactures: number; montantGnf: number };
+  serie: PointFinancesView[];
+  /** La tranche du graphique. */
+  pas: 'HEURE' | 'JOUR' | 'MOIS';
+  caisses: CaisseDeLaPeriodeView[];
+}
+
 export interface DefinirPositionDto {
   latitude: number | null;
   longitude: number | null;

@@ -1,0 +1,205 @@
+<div class="bb-fin">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-chart-line" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN_STRUCTURE.FINANCES.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN_STRUCTURE.FINANCES.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- ── La periode ─────────────────────────────────────────────────── -->
+  <div class="bb-fin__filtres">
+    <div class="bb-fin__periodes" role="radiogroup" [attr.aria-label]="'ADMIN_STRUCTURE.FINANCES.PERIODE' | translate">
+      @for (p of periodes; track p) {
+        <button type="button" role="radio" class="bb-fin__periode" [class.bb-fin__periode--choisie]="periode() === p"
+                [attr.aria-checked]="periode() === p" [attr.data-periode]="p" (click)="choisir(p)">
+          {{ 'ADMIN_STRUCTURE.FINANCES.PERIODE_' + p | translate }}
+        </button>
+      }
+    </div>
+    <div class="bb-fin__nav">
+      <button type="button" class="bb-fin__fleche" data-action="precedente" (click)="precedente()" [disabled]="!donnees()"
+              [attr.aria-label]="'ADMIN_STRUCTURE.FINANCES.PRECEDENTE' | translate"><i class="pi pi-chevron-left" aria-hidden="true"></i></button>
+      <strong class="bb-fin__libelle" data-role="libelle-periode">{{ libellePeriode() }}</strong>
+      <button type="button" class="bb-fin__fleche" data-action="suivante" (click)="suivante()" [disabled]="estCourante()"
+              [attr.aria-label]="'ADMIN_STRUCTURE.FINANCES.SUIVANTE' | translate"><i class="pi pi-chevron-right" aria-hidden="true"></i></button>
+      @if (!estCourante()) {
+        <button matButton type="button" data-action="aujourdhui" (click)="aujourdhui()">{{ 'ADMIN_STRUCTURE.FINANCES.AUJOURDHUI' | translate }}</button>
+      }
+    </div>
+  </div>
+
+  @if (erreur()) {
+    <p class="bb-fin__alerte" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}
+      <button matButton type="button" (click)="charger()">{{ 'ADMIN_STRUCTURE.FINANCES.REESSAYER' | translate }}</button>
+    </p>
+  } @else if (donnees(); as d) {
+    <div class="bb-fin__contenu" [class.bb-fin__contenu--charge]="chargement()" [attr.aria-busy]="chargement()">
+      <!-- ── Les chiffres ─────────────────────────────────────────────── -->
+      <section class="bb-fin__tuiles" [attr.aria-label]="'ADMIN_STRUCTURE.FINANCES.CHIFFRES' | translate">
+        <article class="bb-fin__tuile bb-fin__tuile--forte">
+          <h2>{{ 'ADMIN_STRUCTURE.FINANCES.ENCAISSE' | translate }}</h2>
+          <p class="bb-fin__montant" data-role="encaisse">{{ d.encaisseGnf | number:'1.0-0' }} <small>GNF</small></p>
+          <p class="bb-fin__detail">
+            {{ 'ADMIN_STRUCTURE.FINANCES.NB_PAIEMENTS' | translate: { n: d.nombreEncaissements } }}
+            @if (evolution(); as e) {
+              · <span class="bb-fin__evolution" [class.bb-fin__evolution--baisse]="e < 0" data-role="evolution">
+                <i class="pi" [class.pi-arrow-up-right]="e >= 0" [class.pi-arrow-down-right]="e < 0" aria-hidden="true"></i>
+                {{ e > 0 ? '+' : '' }}{{ e }} % {{ 'ADMIN_STRUCTURE.FINANCES.VS_PRECEDENTE' | translate }}
+              </span>
+            }
+          </p>
+        </article>
+        <article class="bb-fin__tuile">
+          <h2>{{ 'ADMIN_STRUCTURE.FINANCES.FACTURE' | translate }}</h2>
+          <p class="bb-fin__montant">{{ d.facturation.factureGnf | number:'1.0-0' }} <small>GNF</small></p>
+          <p class="bb-fin__detail">{{ 'ADMIN_STRUCTURE.FINANCES.NB_FACTURES' | translate: { n: d.facturation.nombreFactures } }}</p>
+        </article>
+        <article class="bb-fin__tuile">
+          <h2>{{ 'ADMIN_STRUCTURE.FINANCES.REMISES' | translate }}</h2>
+          <p class="bb-fin__montant">{{ d.facturation.remisesGnf | number:'1.0-0' }} <small>GNF</small></p>
+          <p class="bb-fin__detail">{{ 'ADMIN_STRUCTURE.FINANCES.ANNULATIONS' | translate: { n: d.annulations.nombre, montant: (d.annulations.montantGnf | number:'1.0-0') ?? '0' } }}</p>
+        </article>
+        <article class="bb-fin__tuile" data-role="impayes">
+          <h2>{{ 'ADMIN_STRUCTURE.FINANCES.IMPAYES' | translate }}</h2>
+          <p class="bb-fin__montant">{{ d.impayes.montantGnf | number:'1.0-0' }} <small>GNF</small></p>
+          <p class="bb-fin__detail">{{ 'ADMIN_STRUCTURE.FINANCES.IMPAYES_AIDE' | translate: { n: d.impayes.nombreFactures } }}</p>
+        </article>
+      </section>
+
+      @if (d.enAttenteGnf > 0) {
+        <p class="bb-fin__info" role="status" data-role="en-attente">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          {{ 'ADMIN_STRUCTURE.FINANCES.EN_ATTENTE' | translate: { montant: (d.enAttenteGnf | number:'1.0-0') ?? '' } }}
+        </p>
+      }
+
+      <!-- ── Le graphique ─────────────────────────────────────────────── -->
+      <section class="bb-fin__bloc" aria-labelledby="fin-graphique">
+        <div class="bb-fin__bloc-tete">
+          <h2 id="fin-graphique" class="bb-fin__titre">{{ 'ADMIN_STRUCTURE.FINANCES.GRAPHIQUE_' + d.pas | translate }}</h2>
+          <button matButton type="button" data-action="tableau" (click)="enTableau.set(!enTableau())" [attr.aria-pressed]="enTableau()">
+            <i class="pi" [class.pi-table]="!enTableau()" [class.pi-chart-bar]="enTableau()" aria-hidden="true"></i>
+            {{ (enTableau() ? 'ADMIN_STRUCTURE.FINANCES.VOIR_GRAPHIQUE' : 'ADMIN_STRUCTURE.FINANCES.VOIR_TABLEAU') | translate }}
+          </button>
+        </div>
+
+        @if (maxSerie() === 0) {
+          <p class="bb-fin__muet" data-role="rien">{{ 'ADMIN_STRUCTURE.FINANCES.RIEN' | translate }}</p>
+        } @else if (enTableau()) {
+          <div class="bb-fin__defile">
+            <table class="bb-fin__table" data-role="table-serie">
+              <thead><tr><th scope="col">{{ 'ADMIN_STRUCTURE.FINANCES.QUAND' | translate }}</th><th scope="col" class="bb-fin__nombre">{{ 'ADMIN_STRUCTURE.FINANCES.ENCAISSE' | translate }} (GNF)</th></tr></thead>
+              <tbody>
+                @for (p of d.serie; track p.debut) {
+                  @if (p.encaisseGnf > 0) {
+                    <tr><td>{{ libelleTranche(p) }}</td><td class="bb-fin__nombre">{{ p.encaisseGnf | number:'1.0-0' }}</td></tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="bb-fin__graphique" role="img" [attr.aria-label]="('ADMIN_STRUCTURE.FINANCES.GRAPHIQUE_' + d.pas | translate) + ' : ' + libellePeriode()">
+            <div class="bb-fin__axe" aria-hidden="true">
+              <span>{{ maxSerie() | number:'1.0-0' }}</span>
+              <span>{{ maxSerie() / 2 | number:'1.0-0' }}</span>
+              <span>0</span>
+            </div>
+            <div class="bb-fin__zone" (mouseleave)="survol.set(null)">
+              @if (survol() !== null) {
+                @let p = d.serie[survol()!];
+                <div class="bb-fin__bulle" data-role="bulle" [style.left.%]="(survol()! + 0.5) * 100 / d.serie.length"
+                     [class.bb-fin__bulle--droite]="survol()! > d.serie.length / 2">
+                  <span>{{ libelleTranche(p) }}</span>
+                  <strong>{{ p.encaisseGnf | number:'1.0-0' }} GNF</strong>
+                </div>
+              }
+              <div class="bb-fin__barres">
+                @for (p of d.serie; track p.debut; let i = $index) {
+                  <div class="bb-fin__colonne" [class.bb-fin__colonne--survol]="survol() === i"
+                       (mouseenter)="survol.set(i)" (click)="survol.set(i)">
+                    <span class="bb-fin__barre" [style.height.%]="hauteur(p)" [class.bb-fin__barre--vide]="p.encaisseGnf === 0"></span>
+                  </div>
+                }
+              </div>
+              <div class="bb-fin__etiquettes" aria-hidden="true">
+                @for (p of d.serie; track p.debut; let i = $index) {
+                  <span>{{ i % pasEtiquettes() === 0 ? etiquette(p) : '' }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- ── D'ou vient l'argent ──────────────────────────────────────── -->
+      <div class="bb-fin__grille">
+        @for (b of repartitions(); track b.role) {
+          <section class="bb-fin__bloc" [attr.data-role]="b.role">
+            <h2 class="bb-fin__titre">{{ b.titre | translate }}</h2>
+            @if (b.aide) { <p class="bb-fin__muet">{{ b.aide | translate }}</p> }
+            @if (b.lignes.length === 0) {
+              <p class="bb-fin__muet">{{ 'ADMIN_STRUCTURE.FINANCES.RIEN' | translate }}</p>
+            } @else {
+              <ul class="bb-fin__parts">
+                @for (l of b.lignes; track $index) {
+                  <li>
+                    <div class="bb-fin__part-tete">
+                      <span>{{ l.libelle }} <small>· {{ l.nombre }}</small></span>
+                      <span class="bb-fin__nombre"><strong>{{ l.montantGnf | number:'1.0-0' }}</strong> GNF · {{ part(l.montantGnf, b.total) }} %</span>
+                    </div>
+                    <span class="bb-fin__jauge" aria-hidden="true"><span [style.width.%]="part(l.montantGnf, b.total)"></span></span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+
+      <!-- ── Les caisses de la periode ────────────────────────────────── -->
+      <section class="bb-fin__bloc" aria-labelledby="fin-caisses">
+        <h2 id="fin-caisses" class="bb-fin__titre">{{ 'ADMIN_STRUCTURE.FINANCES.CAISSES' | translate }}</h2>
+        @if (d.caisses.length === 0) {
+          <p class="bb-fin__muet">{{ 'ADMIN_STRUCTURE.FINANCES.AUCUNE_CAISSE' | translate }}</p>
+        } @else {
+          <div class="bb-fin__defile">
+            <table class="bb-fin__table" data-role="caisses">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'ADMIN_STRUCTURE.FINANCES.CAISSIER' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN_STRUCTURE.FINANCES.OUVERTE' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN_STRUCTURE.FINANCES.FERMEE' | translate }}</th>
+                  <th scope="col" class="bb-fin__nombre">{{ 'ADMIN_STRUCTURE.FINANCES.ENCAISSE' | translate }} (GNF)</th>
+                  <th scope="col" class="bb-fin__nombre">{{ 'ADMIN_STRUCTURE.FINANCES.ECART' | translate }} (GNF)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of d.caisses; track c.id) {
+                  <tr>
+                    <td>{{ c.caissier }}</td>
+                    <td>{{ c.ouverteLe | date:'dd/MM HH:mm':'UTC' }}</td>
+                    <td>
+                      @if (c.clotureeLe) { {{ c.clotureeLe | date:'dd/MM HH:mm':'UTC' }} }
+                      @else { <span class="bb-fin__badge">{{ 'ADMIN_STRUCTURE.FINANCES.ENCORE_OUVERTE' | translate }}</span> }
+                    </td>
+                    <td class="bb-fin__nombre">{{ c.encaisseGnf | number:'1.0-0' }}</td>
+                    <td class="bb-fin__nombre" [class.bb-fin__ecart]="!!c.ecartGnf" [attr.title]="c.motifEcart">
+                      @if (c.ecartGnf === null) { — } @else {
+                        {{ c.ecartGnf > 0 ? '+' : '' }}{{ c.ecartGnf | number:'1.0-0' }}
+                        @if (c.motifEcart) { <small>{{ c.motifEcart }}</small> }
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (chargement()) {
+    <p class="bb-fin__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  }
+</div>

@@ -4,7 +4,7 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { corpsJsonMultipart, recevoirPiecesAgrement, typeMimeReel } from '../middlewares/upload.middleware';
 import * as piecesAgrement from '../services/piece-agrement.service';
-import { validateBody } from '../middlewares/validate.middleware';
+import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import { uploadLogo, uploadVisuel } from '../middlewares/upload.middleware';
 import * as visuels from '../services/visuels.service';
 import * as servicesHospitaliers from '../services/services-hospitaliers.service';
@@ -16,6 +16,7 @@ import type { StructureConseilleeView, StructureRefView } from '@baobaoheath/sha
 import * as service from '../services/admin-structure.service';
 import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
+import * as finances from '../services/finances-clinique.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import type {
@@ -54,6 +55,7 @@ import {
   creerActeTarifeSchema,
   modifierActeTarifeSchema,
   reglesCaisseSchema,
+  financesQuerySchema,
 } from '../validators/api.schemas';
 
 const router = Router();
@@ -234,6 +236,13 @@ router.get('/regles-caisse', requireRole('ADMIN_STRUCTURE'), async (req: AuthReq
 router.put('/regles-caisse', requireRole('ADMIN_STRUCTURE'), validateBody(reglesCaisseSchema), async (req: AuthRequest, res: Response) => {
   const data = await tarifs.definirReglesCaisse(req.user!.userId, req.body);
   res.json({ success: true, data, message: 'Regles enregistrees' });
+});
+
+// Lot 4 (2026-12-04) : l argent de l etablissement, sur une periode. Lui seul le voit.
+router.get('/finances', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
+  const data = await finances.financesEtablissement(req.user!.userId, periode, date);
+  res.json({ success: true, data });
 });
 
 // Ses horaires d'ouverture, montres sur la carte publique.

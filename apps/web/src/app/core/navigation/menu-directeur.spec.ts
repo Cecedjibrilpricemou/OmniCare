@@ -103,4 +103,11 @@ describe('les anciennes adresses de l administration', () => {
     expect(routes('CHU', true)).toContain('/hopital/tarifs');
     expect(routes('LABORATOIRE').some((r) => r.endsWith('/tarifs'))).toBe(false);
   });
+
+  it('il voit l argent de son etablissement, sous le pilotage ; pas un laboratoire', () => {
+    expect(routes('CLINIQUE')).toContain('/hopital/finances');
+    expect(routes('POSTE')).toContain('/hopital/finances');
+    expect(routes('LABORATOIRE').some((r) => r.endsWith('/finances'))).toBe(false);
+    expect(rubriquesDirecteur('CLINIQUE', false)[0]!.items.map((i) => i.route)).toEqual(['/hopital/pilotage', '/hopital/finances']);
+  });
 });

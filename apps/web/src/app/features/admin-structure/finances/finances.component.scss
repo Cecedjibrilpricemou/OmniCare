@@ -1,0 +1,224 @@
+// L'argent de l'etablissement (2026-12-04).
+
+.bb-fin {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+
+  // ── La periode ──────────────────────────────────────────────────
+  &__filtres { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+  &__periodes { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; background: var(--bb-surface-1); border-radius: var(--bb-radius-pill); }
+
+  &__periode {
+    min-height: 40px;
+    padding: 0 0.9rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--bb-text-secondary);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: var(--bb-radius-pill);
+
+    &--choisie { color: var(--bb-text-inverse); background: var(--bb-primary); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__nav { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  &__libelle { min-width: 10rem; text-align: center; color: var(--bb-text-primary); text-transform: capitalize; }
+
+  &__fleche {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    color: var(--bb-text-primary);
+    cursor: pointer;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: 50%;
+
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__contenu { display: grid; gap: 1.25rem; min-width: 0; transition: opacity 0.15s; &--charge { opacity: 0.55; } }
+  &__alerte { margin: 0; color: var(--bb-danger); }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+
+  &__info {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0;
+    padding: 0.7rem 0.9rem;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-1);
+    border-radius: var(--bb-radius);
+
+    i { color: var(--bb-warning); }
+  }
+
+  // ── Les chiffres ────────────────────────────────────────────────
+  &__tuiles { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+  &__tuile {
+    display: grid;
+    gap: 0.3rem;
+    align-content: start;
+    padding: 1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+
+    h2 { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+    &--forte { border-color: var(--bb-primary); }
+  }
+
+  &__montant {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--bb-text-primary);
+
+    small { font-size: 0.8rem; font-weight: 700; color: var(--bb-text-secondary); }
+  }
+
+  &__tuile--forte &__montant { font-size: 1.9rem; }
+  &__detail { margin: 0; font-size: 0.85rem; color: var(--bb-text-secondary); }
+  &__evolution { font-weight: 700; color: var(--bb-success); &--baisse { color: var(--bb-danger); } }
+
+  // ── Les blocs ───────────────────────────────────────────────────
+  &__bloc {
+    display: grid;
+    gap: 0.8rem;
+    min-width: 0;
+    align-content: start;
+    padding: 1.1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__bloc-tete { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+  &__titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__grille { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+  // ── Le graphique : une seule serie, des barres fines posees sur l'axe ──
+  &__graphique { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; min-width: 0; }
+
+  &__axe {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 220px;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--bb-text-muted);
+    text-align: right;
+
+    span { transform: translateY(-50%); }
+    span:last-child { transform: translateY(50%); }
+  }
+
+  &__zone { position: relative; min-width: 0; }
+
+  &__barres {
+    display: flex;
+    gap: 2px;
+    align-items: flex-end;
+    height: 220px;
+    // La grille, discrete : le haut, le milieu, la ligne de base.
+    background:
+      linear-gradient(var(--bb-border-light), var(--bb-border-light)) top / 100% 1px no-repeat,
+      linear-gradient(var(--bb-border-light), var(--bb-border-light)) center / 100% 1px no-repeat;
+    border-bottom: 1px solid var(--bb-border);
+  }
+
+  &__colonne {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    align-items: flex-end;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 4px 4px 0 0;
+
+    &--survol { background: var(--bb-surface-1); }
+  }
+
+  &__barre {
+    display: block;
+    width: 100%;
+    max-width: 24px;
+    background: var(--bb-primary);
+    border-radius: 4px 4px 0 0;
+
+    &--vide { height: 0 !important; }
+  }
+
+  &__etiquettes {
+    display: flex;
+    gap: 2px;
+    margin-top: 0.3rem;
+    font-size: 0.72rem;
+    color: var(--bb-text-muted);
+
+    span { flex: 1 1 0; min-width: 0; overflow: visible; text-align: center; white-space: nowrap; }
+  }
+
+  &__bulle {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8rem;
+    color: var(--bb-text-primary);
+    white-space: nowrap;
+    pointer-events: none;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+    box-shadow: var(--bb-shadow-md, 0 4px 12px rgb(0 0 0 / 12%));
+
+    span { color: var(--bb-text-secondary); }
+    &--droite { transform: translateX(-100%); }
+  }
+
+  // ── Les repartitions ────────────────────────────────────────────
+  &__parts { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+  &__part-tete { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; justify-content: space-between; color: var(--bb-text-primary); small { color: var(--bb-text-muted); } }
+
+  &__jauge {
+    display: block;
+    height: 8px;
+    margin-top: 0.3rem;
+    overflow: hidden;
+    background: var(--bb-surface-1);
+    border-radius: 4px;
+
+    span { display: block; height: 100%; background: var(--bb-primary); border-radius: 4px; }
+  }
+
+  // ── Les tableaux ────────────────────────────────────────────────
+  &__defile { overflow-x: auto; }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+
+    th, td { padding: 0.55rem 0.5rem; text-align: left; border-bottom: 1px solid var(--bb-border-light); }
+    th { font-size: 0.8rem; font-weight: 700; color: var(--bb-text-secondary); }
+    td { color: var(--bb-text-primary); }
+    td small { display: block; color: var(--bb-text-muted); }
+  }
+
+  &__nombre { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  &__ecart { font-weight: 700; color: var(--bb-danger) !important; }
+  &__badge { display: inline-block; padding: 0.1rem 0.5rem; font-size: 0.78rem; font-weight: 700; color: var(--bb-text-primary); background: var(--bb-surface-1); border-radius: var(--bb-radius-pill); }
+}
