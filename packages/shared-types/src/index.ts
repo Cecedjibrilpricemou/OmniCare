@@ -5342,6 +5342,58 @@ export interface FactureVisiteView {
   assurance: AssuranceFactureView | null;
 }
 
+// ── L argent des cliniques, lot 6 : les chambres et les lits (2026-12-04) ──
+
+export type GenreChambre = 'MIXTE' | 'HOMMES' | 'FEMMES';
+/** L etat d un lit hors occupation (l occupation viendra du sejour, lot 7). */
+export type EtatLit = 'LIBRE' | 'A_NETTOYER' | 'HORS_SERVICE';
+
+/** Une categorie de chambre, nommee par l administrateur lui-meme. */
+export interface CategorieChambreView {
+  id: string;
+  nom: string;
+  description: string | null;
+  prixNuitGnf: number;
+  actif: boolean;
+  /** Les chambres actives qui l utilisent. */
+  nombreChambres: number;
+}
+
+export interface CreerCategorieChambreDto { nom: string; prixNuitGnf: number; description?: string | null }
+export interface ModifierCategorieChambreDto { nom?: string; prixNuitGnf?: number; description?: string | null; actif?: boolean }
+
+export interface LitView {
+  id: string;
+  lettre: string;
+  /** « 101-A » : le numero de la chambre et la lettre du lit. */
+  code: string;
+  etat: EtatLit;
+  motifHorsService: string | null;
+  actif: boolean;
+}
+
+export interface ChambreView {
+  id: string;
+  numero: string;
+  service: { id: string; nom: string } | null;
+  categorie: { id: string; nom: string; prixNuitGnf: number };
+  genre: GenreChambre;
+  actif: boolean;
+  lits: LitView[];
+}
+
+export interface CreerChambreDto {
+  numero: string;
+  idCategorie: string;
+  idService?: string | null;
+  genre?: GenreChambre;
+  /** De 1 a 26 : les lits A, B, C... */
+  nombreLits: number;
+}
+export interface ModifierChambreDto { numero?: string; idCategorie?: string; idService?: string | null; genre?: GenreChambre; actif?: boolean }
+/** L administrateur met un lit hors service (avec un motif), le remet en service, ou le desactive. */
+export interface ModifierLitDto { etat?: EtatLit; motif?: string; actif?: boolean }
+
 /** Lot 5 (2026-12-03) : le tiers payant applique a la facture. */
 export interface AssuranceFactureView {
   assureur: string;

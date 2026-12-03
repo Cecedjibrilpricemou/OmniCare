@@ -17,6 +17,7 @@ import * as service from '../services/admin-structure.service';
 import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
 import * as finances from '../services/finances-clinique.service';
+import * as chambres from '../services/chambres.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import type {
@@ -56,6 +57,11 @@ import {
   modifierActeTarifeSchema,
   reglesCaisseSchema,
   financesQuerySchema,
+  creerCategorieChambreSchema,
+  modifierCategorieChambreSchema,
+  creerChambreSchema,
+  modifierChambreSchema,
+  modifierLitSchema,
 } from '../validators/api.schemas';
 
 const router = Router();
@@ -250,6 +256,39 @@ router.get('/assurances/:idAssureur/bordereau', requireRole('ADMIN_STRUCTURE'), 
   const mois = typeof req.query['mois'] === 'string' ? req.query['mois'] : '';
   const html = await finances.bordereauAssureur(req.user!.userId, String(req.params['idAssureur']), mois);
   res.type('html').send(html);
+});
+
+// Lot 6a (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
+router.get('/categories-chambre', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await chambres.listerCategories(req.user!.userId) });
+});
+
+router.post('/categories-chambre', requireRole('ADMIN_STRUCTURE'), validateBody(creerCategorieChambreSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await chambres.creerCategorie(req.user!.userId, req.body) });
+});
+
+router.patch('/categories-chambre/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierCategorieChambreSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await chambres.modifierCategorie(req.user!.userId, String(req.params['id']), req.body) });
+});
+
+router.get('/chambres', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await chambres.listerChambres(req.user!.userId) });
+});
+
+router.post('/chambres', requireRole('ADMIN_STRUCTURE'), validateBody(creerChambreSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await chambres.creerChambre(req.user!.userId, req.body) });
+});
+
+router.patch('/chambres/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierChambreSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await chambres.modifierChambre(req.user!.userId, String(req.params['id']), req.body) });
+});
+
+router.post('/chambres/:id/lits', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await chambres.ajouterLit(req.user!.userId, String(req.params['id'])) });
+});
+
+router.patch('/lits/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierLitSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await chambres.modifierLit(req.user!.userId, String(req.params['id']), req.body) });
 });
 
 // Ses horaires d'ouverture, montres sur la carte publique.

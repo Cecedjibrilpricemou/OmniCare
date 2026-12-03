@@ -1985,6 +1985,40 @@ export const reglesCaisseSchema = z.object({
   plafondRemisePourcent: z.number().int().min(0).max(100),
 }).strict();
 
+// L argent des cliniques, lot 6a (2026-12-04) : les chambres et les lits.
+const prixNuit = z.number().int().min(0).max(100_000_000);
+const genreChambre = z.enum(['MIXTE', 'HOMMES', 'FEMMES']);
+export const creerCategorieChambreSchema = z.object({
+  nom: z.string().trim().min(2).max(60),
+  prixNuitGnf: prixNuit,
+  description: z.string().trim().max(300).nullable().optional(),
+}).strict();
+export const modifierCategorieChambreSchema = z.object({
+  nom: z.string().trim().min(2).max(60).optional(),
+  prixNuitGnf: prixNuit.optional(),
+  description: z.string().trim().max(300).nullable().optional(),
+  actif: z.boolean().optional(),
+}).strict().refine((d) => Object.keys(d).length > 0, 'Au moins un champ doit etre modifie');
+export const creerChambreSchema = z.object({
+  numero: z.string().trim().min(1).max(20),
+  idCategorie: z.string().min(1).max(40),
+  idService: z.string().min(1).max(40).nullable().optional(),
+  genre: genreChambre.optional(),
+  nombreLits: z.number().int().min(1).max(26),
+}).strict();
+export const modifierChambreSchema = z.object({
+  numero: z.string().trim().min(1).max(20).optional(),
+  idCategorie: z.string().min(1).max(40).optional(),
+  idService: z.string().min(1).max(40).nullable().optional(),
+  genre: genreChambre.optional(),
+  actif: z.boolean().optional(),
+}).strict().refine((d) => Object.keys(d).length > 0, 'Au moins un champ doit etre modifie');
+export const modifierLitSchema = z.object({
+  etat: z.enum(['LIBRE', 'A_NETTOYER', 'HORS_SERVICE']).optional(),
+  motif: z.string().trim().max(300).optional(),
+  actif: z.boolean().optional(),
+}).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
+
 // L argent des cliniques, lot 4 (2026-12-04) : le tableau financier.
 export const financesQuerySchema = z.object({
   periode: z.enum(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']).default('MOIS'),

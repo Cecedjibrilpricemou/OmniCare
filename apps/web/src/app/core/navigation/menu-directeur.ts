@@ -94,6 +94,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
   if (type && TYPES_AVEC_ACCUEIL.includes(type)) {
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_TARIFS', icon: 'pi-wallet', route: `${R}/tarifs` });
   }
+  // Lot 6a (2026-12-04) : ses chambres et leurs lits, la ou il y a des services.
+  if (type && TYPES_AVEC_SERVICES.includes(type)) {
+    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_CHAMBRES', icon: 'pi-th-large', route: `${R}/chambres` });
+  }
   if (hospitaliere) {
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_PHARMACIES', icon: 'pi-building', route: `${R}/pharmacies` });
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances` });
