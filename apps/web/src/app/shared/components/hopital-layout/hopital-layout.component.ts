@@ -117,9 +117,16 @@ export class HopitalLayoutComponent {
    * reste pour l'administrateur de structure, vers qui les escalades partent.
    */
   readonly navItems = computed(() => {
-    // Le caissier : sa caisse, et rien d'autre (2026-12-02).
+    // Lot M-b (2026-12-05) : les pages que l'administrateur a deleguees a son metier.
+    this.permissions.permissions();
+    const delegations = [
+      { labelKey: 'ADMIN_STRUCTURE.NAV_FINANCES', icon: 'pi-chart-line', route: '/hopital/finances', code: 'GESTION_FINANCES' as CodePermission },
+      { labelKey: 'ADMIN_STRUCTURE.NAV_TARIFS', icon: 'pi-wallet', route: '/hopital/tarifs', code: 'GESTION_TARIFS' as CodePermission },
+      { labelKey: 'ADMIN_STRUCTURE.NAV_CHAMBRES', icon: 'pi-th-large', route: '/hopital/chambres', code: 'GESTION_CHAMBRES' as CodePermission },
+    ].filter((d) => this.permissions.aLaDelegation(d.code)).map(({ code: _code, ...item }) => item);
+    // Le caissier : sa caisse, et rien d'autre (2026-12-02) - plus ce qui lui est delegue.
     if (this.currentUser()?.role === 'CAISSIER') {
-      return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }];
+      return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }, ...delegations];
     }
     // Les metiers de l'etablissement (2026-12-04) : on cache ce que le metier retire.
     const p = this.permissions;
@@ -145,6 +152,6 @@ export class HopitalLayoutComponent {
       '/hopital/caisse': 'CAISSE_ENCAISSER',
       '/hopital/plan-lits': 'LITS_VOIR',
     };
-    return items.filter((i) => !exige[i.route] || p.peut(exige[i.route]!));
+    return [...items.filter((i) => !exige[i.route] || p.peut(exige[i.route]!)), ...delegations];
   });
 }

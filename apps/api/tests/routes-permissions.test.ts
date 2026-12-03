@@ -641,9 +641,27 @@ describe('le personnel de la structure', () => {
   });
 });
 
+describe('les delegations de l administrateur (lot M-b)', () => {
+  it('finances, tarifs, chambres : l administrateur, ou un metier de l accueil ou de la caisse qui a la delegation', () => {
+    for (const [methode, chemin] of [
+      ['get', '/finances'], ['get', '/assurances/:idAssureur/bordereau'], ['get', '/tarifs'], ['post', '/tarifs'], ['put', '/regles-caisse'],
+      ['get', '/chambres'], ['post', '/chambres'], ['patch', '/lits/:id'],
+    ] as const) {
+      expect(rolesPour(adminStructure, methode, chemin)).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'CAISSIER']);
+    }
+  });
+
+  it('les comptes et les metiers ne se deleguent jamais', () => {
+    expect(rolesPour(adminStructure, 'post', '/agents')).toEqual(['ADMIN_STRUCTURE']);
+    expect(rolesPour(adminStructure, 'get', '/metiers')).toEqual(['ADMIN_STRUCTURE']);
+    expect(rolesPour(adminStructure, 'patch', '/metiers/:id')).toEqual(['ADMIN_STRUCTURE']);
+  });
+});
+
 describe('les services de l etablissement', () => {
   it('se declarent par l administrateur de structure seul', () => {
-    expect(rolesPour(adminStructure, 'get', '/services')).toEqual(['ADMIN_STRUCTURE']);
+    // Lot M-b (2026-12-05) : la liste se lit aussi par le metier qui gere les chambres.
+    expect(rolesPour(adminStructure, 'get', '/services')).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'CAISSIER']);
     expect(rolesPour(adminStructure, 'post', '/services')).toEqual(['ADMIN_STRUCTURE']);
     expect(rolesPour(adminStructure, 'put', '/services/:id')).toEqual(['ADMIN_STRUCTURE']);
   });

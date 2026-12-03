@@ -17,10 +17,12 @@ import {
   type ModifierActeTarifeDto,
   type ReglesCaisseView,
 } from '@baobaoheath/shared-types';
-import { Prisma, Role, TypeStructure } from '../config/generated/client/client';
+import { Prisma, TypeStructure } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { normaliserSpecialite } from '../utils/specialite.util';
+import { structureGeree } from './gestion-deleguee';
+import type { CodePermission } from '@baobaoheath/shared-types';
 
 /** Les etablissements qui recoivent des patients : ceux qui facturent des actes. */
 export const TYPES_AVEC_TARIFS: readonly TypeStructure[] = [
@@ -37,18 +39,17 @@ const REGLES_PAR_DEFAUT: ReglesCaisseView = {
   plafondRemisePourcent: 0,
 };
 
-export async function etablissementDe(idUtilisateur: string): Promise<string> {
-  const admin = await prisma.utilisateur.findUnique({
-    where: { id: idUtilisateur },
-    select: { role: true, idStructure: true, structure: { select: { type: true } } },
-  });
-  if (admin?.role !== Role.ADMIN_STRUCTURE || !admin.idStructure || !admin.structure) {
-    throw new ForbiddenError('Reserve a l administrateur de l etablissement');
-  }
-  if (!TYPES_AVEC_TARIFS.includes(admin.structure.type)) {
+/**
+ * L'etablissement gere par l'appelant : son administrateur, ou un metier qui a
+ * recu la delegation (lot M-b, 2026-12-05) - les tarifs par defaut, les
+ * finances pour le tableau financier.
+ */
+export async function etablissementDe(idUtilisateur: string, delegation: CodePermission = 'GESTION_TARIFS'): Promise<string> {
+  const { idStructure, type } = await structureGeree(idUtilisateur, delegation);
+  if (!TYPES_AVEC_TARIFS.includes(type)) {
     throw new ForbiddenError('Ce type de structure ne facture pas d actes');
   }
-  return admin.idStructure;
+  return idStructure;
 }
 
 const SELECTION = { id: true, libelle: true, categorie: true, specialite: true, prixGnf: true, actif: true, modifieLe: true } as const;

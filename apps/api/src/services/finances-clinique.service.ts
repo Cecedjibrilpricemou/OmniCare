@@ -70,7 +70,7 @@ export function tranches(pas: FinancesEtablissementView['pas'], debut: Date, fin
 const nom = (u: { prenom: string; nom: string } | null | undefined) => (u ? `${u.prenom} ${u.nom}`.trim() : '');
 
 export async function financesEtablissement(idUtilisateur: string, periode: PeriodeFinances, date?: string): Promise<FinancesEtablissementView> {
-  const idStructure = await etablissementDe(idUtilisateur);
+  const idStructure = await etablissementDe(idUtilisateur, 'GESTION_FINANCES');
   const assureurs = creancesAssureurs(idStructure);
   const { debut, fin } = bornesPeriode(periode, date);
   const avant = periodePrecedente(periode, debut);
@@ -258,7 +258,7 @@ export function actesDuBordereau(lignes: readonly { libelle: string; quantite: n
  * a l'heure de Conakry (UTC).
  */
 export async function bordereauAssureur(idUtilisateur: string, idAssureur: string, mois: string): Promise<string> {
-  const idStructure = await etablissementDe(idUtilisateur);
+  const idStructure = await etablissementDe(idUtilisateur, 'GESTION_FINANCES');
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mois)) throw new ValidationError('Le mois s ecrit AAAA-MM');
   const { debut, fin } = bornesPeriode('MOIS', `${mois}-01`);
   const assureur = await prisma.assureur.findUnique({ where: { id: idAssureur }, select: { nom: true, code: true } });

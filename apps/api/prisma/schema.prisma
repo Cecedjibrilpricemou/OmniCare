@@ -4420,6 +4420,8 @@ model MetierStructure {
   roleBase    Role
   /// Les codes de permission coches (la liste fixe : PERMISSIONS_METIER).
   permissions String[]
+  /// Lot M-b (2026-12-05) : le perimetre, les services ou ce metier travaille ; vide = toute la structure.
+  idServices  String[]       @default([])
   actif       Boolean        @default(true)
   idCreePar   String?
   creeLe      DateTime       @default(now())

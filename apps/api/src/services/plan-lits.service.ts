@@ -16,7 +16,7 @@ import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import type { JwtPayload } from '../types/auth.types';
-import { aLaPermission } from './metiers.service';
+import { aLaPermission, mesPermissions } from './metiers.service';
 
 /** Ceux qui voient le plan. */
 export const ROLES_PLAN: readonly Role[] = [Role.ADMIN_STRUCTURE, Role.AGENT_ACCUEIL, Role.INFIRMIER, Role.MEDECIN, Role.SAGE_FEMME];
@@ -32,11 +32,20 @@ async function etablissementDe(user: JwtPayload): Promise<string> {
   return u.idStructure;
 }
 
+/**
+ * Le perimetre de son metier (lot M-b, 2026-12-05) : les chambres de ces
+ * services seulement. Sans perimetre, toute la structure.
+ */
+async function filtrePerimetre(user: JwtPayload): Promise<{ idService?: { in: string[] } }> {
+  const { idServices } = await mesPermissions(user.userId);
+  return idServices && idServices.length > 0 ? { idService: { in: idServices } } : {};
+}
+
 export async function planDesLits(user: JwtPayload): Promise<PlanLitsView> {
   const idStructure = await etablissementDe(user);
   const voitPrix = ROLES_PRIX.includes(user.role as Role);
   const chambres = await prisma.chambre.findMany({
-    where: { idStructure, actif: true },
+    where: { idStructure, actif: true, ...(await filtrePerimetre(user)) },
     select: {
       id: true, numero: true, genre: true,
       service: { select: { id: true, nom: true } },
@@ -79,7 +88,7 @@ export async function changerEtatLit(user: JwtPayload, idLit: string, dto: Chang
   if (!ROLES_MENAGE.includes(user.role as Role)) throw new ForbiddenError('Le medecin voit le plan des lits ; l accueil et les infirmiers en changent l etat');
   if (dto.etat !== 'LIBRE' && dto.etat !== 'A_NETTOYER') throw new ValidationError('Un lit passe a nettoyer, ou libre');
   const lit = await prisma.lit.findFirst({
-    where: { id: idLit, actif: true, chambre: { idStructure, actif: true } },
+    where: { id: idLit, actif: true, chambre: { idStructure, actif: true, ...(await filtrePerimetre(user)) } },
     select: { id: true, etat: true },
   });
   if (!lit) throw new NotFoundError('Lit introuvable dans votre etablissement');

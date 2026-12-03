@@ -3935,7 +3935,7 @@
     "TITRE": "Job roles",
     "SOUS_TITRE": "Create your facility’s job roles and choose what each can do. They are added to the list when you create an account.",
     "REGLES_TITRE": "The rules",
-    "REGLE_BASE": "A job role starts from a base role and can only remove permissions: it never adds any.",
+    "REGLE_BASE": "A job role starts from a base role and can only remove permissions. Only management delegations (finances, prices, rooms) add a right: they are flagged and logged.",
     "REGLE_DOSSIER": "Medical records stay with caregivers, and a caregiver never receives a money permission.",
     "AUCUN_ROLE": "Your type of facility has no base role to customise.",
     "NOUVEAU": "New job role",
@@ -3981,7 +3981,17 @@
     "PERM_LITS_MENAGE": "Mark beds for cleaning",
     "MODELE_SECRETAIRE": "Medical secretary",
     "MODELE_MAJOR": "Head nurse",
-    "MODELE_CAISSIER_SANS_REMISE": "Cashier without discounts"
+    "MODELE_CAISSIER_SANS_REMISE": "Cashier without discounts",
+    "DOMAINE_GESTION": "Management (delegated by the administrator)",
+    "PERM_GESTION_FINANCES": "See the finances",
+    "PERM_GESTION_TARIFS": "Manage prices and cash desk rules",
+    "PERM_GESTION_CHAMBRES": "Manage rooms and beds",
+    "MODELE_CAISSIER_COMPTABLE": "Cashier-accountant",
+    "DELEGATION": "delegation",
+    "DELEGATION_AIDE": "These rights are yours: you entrust them to this job role. Every use is written to the log. Accounts and job roles stay with you alone.",
+    "PERIMETRE": "Limit to some departments (optional)",
+    "PERIMETRE_AIDE": "With no box ticked, this job role works across the whole facility. For now, the scope applies to the bed board.",
+    "PERIMETRE_LISTE": "Limited to: {{services}}"
   },
   "PLAN_LITS": {
     "TAG": "Inpatient care",

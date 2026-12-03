@@ -20,11 +20,12 @@ import type {
   ModifierChambreDto,
   ModifierLitDto,
 } from '@baobaoheath/shared-types';
-import { Prisma, Role } from '../config/generated/client/client';
+import { Prisma } from '../config/generated/client/client';
 import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { TYPES_AVEC_SERVICES } from './services-hospitaliers.service';
+import { structureGeree } from './gestion-deleguee';
 
 export const NOM_CATEGORIE_MAX = 60;
 export const DESCRIPTION_MAX = 300;
@@ -39,17 +40,15 @@ const net = (v: string) => v.replace(/\s+/g, ' ').trim();
 /** La cle d'unicite : « vip » et « VIP » sont la meme categorie, « 101 » et « 101 » le meme numero. */
 export const cle = (v: string) => net(v).toLocaleLowerCase('fr');
 
-/** L'etablissement de l'administrateur, s'il a des services (et donc des chambres). */
+/**
+ * L'etablissement gere par l'appelant, s'il a des services (et donc des
+ * chambres) : son administrateur, ou un metier qui a recu la delegation
+ * « gerer les chambres » (lot M-b, 2026-12-05).
+ */
 async function etablissementDe(adminId: string): Promise<string> {
-  const admin = await prisma.utilisateur.findUnique({
-    where: { id: adminId },
-    select: { role: true, idStructure: true, structure: { select: { type: true } } },
-  });
-  if (admin?.role !== Role.ADMIN_STRUCTURE || !admin.idStructure) throw new ForbiddenError('Reserve a l administrateur de l etablissement');
-  if (!admin.structure || !TYPES_AVEC_SERVICES.includes(admin.structure.type)) {
-    throw new ForbiddenError("Ce type de structure n'a pas de chambres");
-  }
-  return admin.idStructure;
+  const { idStructure, type } = await structureGeree(adminId, 'GESTION_CHAMBRES');
+  if (!TYPES_AVEC_SERVICES.includes(type)) throw new ForbiddenError("Ce type de structure n'a pas de chambres");
+  return idStructure;
 }
 
 function doublon(e: unknown): boolean {

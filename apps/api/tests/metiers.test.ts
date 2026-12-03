@@ -14,6 +14,7 @@ import { ConflictError, ForbiddenError, ValidationError } from '../src/utils/app
 jest.mock('../src/config/prisma', () => {
   const prisma = {
     utilisateur: { findUnique: jest.fn() },
+    serviceHospitalier: { count: jest.fn() },
     metierStructure: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     journalAudit: { create: jest.fn() },
     $transaction: jest.fn(),
@@ -24,7 +25,8 @@ jest.mock('../src/config/prisma', () => {
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $transaction: M } };
 
-import { aLaPermission, creerMetier, exigerPermission, modifierMetier, permissionsValides, rolesBasePour } from '../src/services/metiers.service';
+import { aLaPermission, creerMetier, exigerPermission, gardeGestion, modifierMetier, permissionsValides, rolesBasePour } from '../src/services/metiers.service';
+import { structureGeree } from '../src/services/gestion-deleguee';
 
 const ADMIN = { role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } };
 const METIER = {
@@ -39,6 +41,7 @@ beforeEach(() => {
   prisma.metierStructure.create.mockResolvedValue(METIER);
   prisma.metierStructure.update.mockResolvedValue(METIER);
   prisma.metierStructure.findFirst.mockResolvedValue(METIER);
+  prisma.journalAudit.create.mockResolvedValue({});
 });
 
 describe('les permissions cochees', () => {
@@ -126,5 +129,60 @@ describe('la garde : elle ne fait que restreindre', () => {
     await new Promise((r) => setImmediate(r));
     expect(next).toHaveBeenCalledWith(expect.any(ForbiddenError));
     expect((next.mock.calls[0][0] as Error).message).toMatch(/Votre metier ne permet pas/);
+  });
+});
+
+describe('lot M-b : les delegations de l administrateur', () => {
+  it('seulement sur l accueil et la caisse, jamais un soignant', () => {
+    expect(permissionsValides('CAISSIER', ['CAISSE_ENCAISSER', 'GESTION_FINANCES'])).toEqual(['CAISSE_ENCAISSER', 'GESTION_FINANCES']);
+    expect(() => permissionsValides('INFIRMIER', ['GESTION_CHAMBRES'])).toThrow(ValidationError);
+    expect(() => permissionsValides('MEDECIN', ['GESTION_FINANCES'])).toThrow(ValidationError);
+  });
+
+  it('une delegation ajoute un droit : sans metier, ou sans l avoir recue, non', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ metier: null });
+    expect(await aLaPermission('u-1', 'CAISSIER', 'GESTION_FINANCES')).toBe(false);
+    prisma.utilisateur.findUnique.mockResolvedValue({ metier: { id: 'm-3', nom: 'Comptable', permissions: ['CAISSE_ENCAISSER', 'GESTION_FINANCES'], idServices: [] } });
+    expect(await aLaPermission('u-1', 'CAISSIER', 'GESTION_FINANCES')).toBe(true);
+    expect(await aLaPermission('u-1', 'CAISSIER', 'GESTION_TARIFS')).toBe(false);
+  });
+
+  it('la garde : l administrateur passe ; le delegue passe et va au journal ; le medecin non', async () => {
+    const appel = async (user: object) => {
+      const next = jest.fn();
+      gardeGestion('GESTION_FINANCES')({ user, method: 'GET', originalUrl: '/api/v1/admin-structure/finances?periode=MOIS' } as never, {} as never, next);
+      await new Promise((r) => setImmediate(r));
+      return next.mock.calls[0]?.[0];
+    };
+    expect(await appel({ userId: 'u-adm', role: 'ADMIN_STRUCTURE' })).toBeUndefined();
+    expect(prisma.journalAudit.create).not.toHaveBeenCalled();
+    prisma.utilisateur.findUnique.mockResolvedValue({ metier: { id: 'm-3', nom: 'Comptable', permissions: ['GESTION_FINANCES'], idServices: [] } });
+    expect(await appel({ userId: 'u-cai', role: 'CAISSIER' })).toBeUndefined();
+    expect(prisma.journalAudit.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      action: 'DELEGATION_UTILISEE', idUtilisateur: 'u-cai', metadonnees: { permission: 'GESTION_FINANCES', methode: 'GET', chemin: '/api/v1/admin-structure/finances' },
+    }) });
+    expect(await appel({ userId: 'u-med', role: 'MEDECIN' })).toBeInstanceOf(ForbiddenError);
+    expect((gardeGestion('GESTION_FINANCES') as unknown as { roles: string[] }).roles).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'CAISSIER']);
+  });
+
+  it('la structure geree : l administrateur, ou le delegue ; sinon un refus', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValueOnce({ role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' }, metier: null });
+    expect(await structureGeree('u-adm', 'GESTION_TARIFS')).toEqual({ idStructure: 'cl-1', type: 'CLINIQUE', delegue: false });
+    prisma.utilisateur.findUnique.mockResolvedValueOnce({ role: 'CAISSIER', idStructure: 'cl-1', structure: { type: 'CLINIQUE' }, metier: { permissions: ['GESTION_TARIFS'], actif: true } });
+    expect(await structureGeree('u-cai', 'GESTION_TARIFS')).toEqual({ idStructure: 'cl-1', type: 'CLINIQUE', delegue: true });
+    prisma.utilisateur.findUnique.mockResolvedValueOnce({ role: 'CAISSIER', idStructure: 'cl-1', structure: { type: 'CLINIQUE' }, metier: { permissions: ['GESTION_FINANCES'], actif: true } });
+    await expect(structureGeree('u-cai', 'GESTION_TARIFS')).rejects.toBeInstanceOf(ForbiddenError);
+    prisma.utilisateur.findUnique.mockResolvedValueOnce({ role: 'INFIRMIER', idStructure: 'cl-1', structure: { type: 'CLINIQUE' }, metier: { permissions: ['GESTION_TARIFS'], actif: true } });
+    await expect(structureGeree('u-inf', 'GESTION_TARIFS')).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe('lot M-b : le perimetre par service', () => {
+  it('des services ouverts de la structure ; sinon un refus', async () => {
+    prisma.serviceHospitalier.count.mockResolvedValueOnce(1);
+    await creerMetier('u-adm', { nom: 'Major maternite', roleBase: 'INFIRMIER', permissions: ['LITS_VOIR'], idServices: ['svc-1', 'svc-1'] });
+    expect(prisma.metierStructure.create).toHaveBeenCalledWith({ data: expect.objectContaining({ idServices: ['svc-1'] }), select: expect.anything() });
+    prisma.serviceHospitalier.count.mockResolvedValueOnce(0);
+    await expect(creerMetier('u-adm', { nom: 'Major', roleBase: 'INFIRMIER', permissions: [], idServices: ['svc-x'] })).rejects.toThrow(/perimetre/);
   });
 });

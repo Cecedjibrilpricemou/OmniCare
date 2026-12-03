@@ -2022,17 +2022,20 @@ export const modifierLitSchema = z.object({
 }).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
 
 // Les metiers de l'etablissement (2026-12-04).
-const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE']);
+const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES']);
+const perimetre = z.array(z.string().min(1).max(40)).max(50);
 export const creerMetierSchema = z.object({
   nom: z.string().trim().min(2).max(60),
   description: z.string().trim().max(300).nullable().optional(),
   roleBase: z.enum(['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN']),
   permissions: z.array(codePermission).max(20),
+  idServices: perimetre.optional(),
 }).strict();
 export const modifierMetierSchema = z.object({
   nom: z.string().trim().min(2).max(60).optional(),
   description: z.string().trim().max(300).nullable().optional(),
   permissions: z.array(codePermission).max(20).optional(),
+  idServices: perimetre.optional(),
   actif: z.boolean().optional(),
 }).strict().refine((d) => Object.keys(d).length > 0, 'Au moins un champ doit etre modifie');
 

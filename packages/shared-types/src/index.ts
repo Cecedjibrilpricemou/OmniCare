@@ -5406,7 +5406,7 @@ export interface ModifierLitDto { etat?: EtatLit; motif?: string; actif?: boolea
 export const ROLES_BASE_METIER = ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] as const;
 export type RoleBaseMetier = (typeof ROLES_BASE_METIER)[number];
 
-export type DomainePermission = 'ACCUEIL' | 'CAISSE' | 'LITS';
+export type DomainePermission = 'ACCUEIL' | 'CAISSE' | 'LITS' | 'GESTION';
 
 export interface PermissionMetier {
   code: string;
@@ -5415,6 +5415,12 @@ export interface PermissionMetier {
   roles: readonly RoleBaseMetier[];
   /** Une permission d'argent : jamais pour un soignant. */
   argent: boolean;
+  /**
+   * Lot M-b (2026-12-05) : une delegation de l'administrateur. Elle **ajoute**
+   * un droit, seulement aux metiers de base nommes ici (jamais un soignant), et
+   * chaque usage va au journal. Vide pour une permission ordinaire.
+   */
+  delegation: readonly RoleBaseMetier[];
 }
 
 /**
@@ -5424,20 +5430,37 @@ export interface PermissionMetier {
  * actif, et aucun metier n'ouvre un dossier medical a qui n'est pas soignant.
  */
 export const PERMISSIONS_METIER = [
-  { code: 'ACCUEIL_ADMISSION', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false },
-  { code: 'ACCUEIL_RENDEZ_VOUS', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false },
-  { code: 'ACCUEIL_FACTURE', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: true },
-  { code: 'CAISSE_ENCAISSER', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true },
-  { code: 'CAISSE_REMISE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true },
-  { code: 'CAISSE_ASSURANCE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true },
-  { code: 'LITS_VOIR', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'], argent: false },
-  { code: 'LITS_MENAGE', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER'], argent: false },
+  { code: 'ACCUEIL_ADMISSION', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false, delegation: [] },
+  { code: 'ACCUEIL_RENDEZ_VOUS', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false, delegation: [] },
+  { code: 'ACCUEIL_FACTURE', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: true, delegation: [] },
+  { code: 'CAISSE_ENCAISSER', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true, delegation: [] },
+  { code: 'CAISSE_REMISE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true, delegation: [] },
+  { code: 'CAISSE_ASSURANCE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true, delegation: [] },
+  { code: 'LITS_VOIR', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'], argent: false, delegation: [] },
+  { code: 'LITS_MENAGE', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER'], argent: false, delegation: [] },
+  // Lot M-b (2026-12-05) : les delegations de l'administrateur. La gestion des
+  // comptes et des metiers, elle, ne se delegue jamais.
+  { code: 'GESTION_FINANCES', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
+  { code: 'GESTION_TARIFS', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
+  { code: 'GESTION_CHAMBRES', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
 ] as const satisfies readonly PermissionMetier[];
 export type CodePermission = (typeof PERMISSIONS_METIER)[number]['code'];
 
-/** Les permissions qu'un metier de base peut cocher. */
+/** Les permissions qu'un metier de base peut cocher : les siennes, puis les delegations permises. */
 export function permissionsDuRole(role: string): CodePermission[] {
+  return PERMISSIONS_METIER
+    .filter((p) => (p.roles as readonly string[]).includes(role) || (p.delegation as readonly string[]).includes(role))
+    .map((p) => p.code);
+}
+
+/** Les permissions qu'un metier de base a d'office (sans les delegations). */
+export function permissionsNativesDuRole(role: string): CodePermission[] {
   return PERMISSIONS_METIER.filter((p) => (p.roles as readonly string[]).includes(role)).map((p) => p.code);
+}
+
+/** Une delegation de l'administrateur (finances, tarifs, chambres). */
+export function estDelegation(code: string): boolean {
+  return PERMISSIONS_METIER.some((p) => p.code === code && p.delegation.length > 0);
 }
 
 export interface MetierStructureView {
@@ -5449,15 +5472,19 @@ export interface MetierStructureView {
   actif: boolean;
   /** Les comptes actifs qui ont ce metier : ceux que toucherait une modification. */
   nombrePersonnes: number;
+  /** Lot M-b : le perimetre, les services ou ce metier travaille ; vide = toute la structure. */
+  idServices: string[];
 }
 
-export interface CreerMetierDto { nom: string; description?: string | null; roleBase: RoleBaseMetier; permissions: CodePermission[] }
-export interface ModifierMetierDto { nom?: string; description?: string | null; permissions?: CodePermission[]; actif?: boolean }
+export interface CreerMetierDto { nom: string; description?: string | null; roleBase: RoleBaseMetier; permissions: CodePermission[]; idServices?: string[] }
+export interface ModifierMetierDto { nom?: string; description?: string | null; permissions?: CodePermission[]; idServices?: string[]; actif?: boolean }
 
 /** GET /metiers/moi : ce que le compte connecte peut faire. `permissions` null : pas de metier, tout son role. */
 export interface MesPermissionsView {
   metier: { id: string; nom: string } | null;
   permissions: CodePermission[] | null;
+  /** Lot M-b : les services de son perimetre ; null ou vide = toute la structure. */
+  idServices: string[] | null;
 }
 
 // ── Lot 6b : le plan des lits, pour le personnel (2026-12-04) ──────────────

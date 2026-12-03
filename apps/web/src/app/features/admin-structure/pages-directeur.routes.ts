@@ -4,6 +4,8 @@
 // etablissement : son pilotage, son equipe, son dossier, son apparence. Le
 // personnel de l'espace n'y entre pas - la garde le renvoie a son accueil,
 // comme la pharmacie cache au caissier les menus du titulaire.
+import type { CodePermission } from '@baobaoheath/shared-types';
+import { delegationGuard } from '../../core/guards/delegation.guard';
 import { Routes } from '@angular/router';
 import { roleGuard } from '../../core/guards/role.guard';
 import { SOURCE_POSITION } from '../pharmacien/position/position.component';
@@ -12,6 +14,14 @@ import { SOURCE_HORAIRES } from '../pharmacien/horaires/horaires.component';
 import { sourceHorairesStructure } from './horaires/source-horaires-structure';
 
 const DIRECTEUR = { canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE'] } };
+/**
+ * Lot M-b (2026-12-05) : une page de gestion que l'administrateur peut deleguer
+ * a un metier de l'accueil ou de la caisse. La garde verifie la delegation.
+ */
+const DELEGUE = (delegation: CodePermission) => ({
+  canActivate: [roleGuard, delegationGuard],
+  data: { roles: ['ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'CAISSIER'], delegation },
+});
 
 /** Les pages communes a tous les etablissements. */
 export const PAGES_DIRECTEUR: Routes = [
@@ -45,11 +55,11 @@ export const PAGES_DIRECTEUR: Routes = [
 export const PAGES_DIRECTEUR_ETABLISSEMENT: Routes = [
   ...PAGES_DIRECTEUR,
   // L'argent de l'etablissement, lot 1 (2026-12-02) : ses prix et ses regles de caisse.
-  { path: 'tarifs', ...DIRECTEUR, loadComponent: () => import('./tarifs/tarifs.component').then(m => m.TarifsComponent) },
+  { path: 'tarifs', ...DELEGUE('GESTION_TARIFS'), loadComponent: () => import('./tarifs/tarifs.component').then(m => m.TarifsComponent) },
   // Lot 4 (2026-12-04) : l'argent de l'etablissement, jour, semaine, mois, semestre, annee.
   // Lot 6a (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
-  { path: 'chambres', ...DIRECTEUR, loadComponent: () => import('./chambres/chambres.component').then(m => m.ChambresComponent) },
-  { path: 'finances', ...DIRECTEUR, loadComponent: () => import('./finances/finances.component').then(m => m.FinancesComponent) },
+  { path: 'chambres', ...DELEGUE('GESTION_CHAMBRES'), loadComponent: () => import('./chambres/chambres.component').then(m => m.ChambresComponent) },
+  { path: 'finances', ...DELEGUE('GESTION_FINANCES'), loadComponent: () => import('./finances/finances.component').then(m => m.FinancesComponent) },
   { path: 'services', ...DIRECTEUR, loadComponent: () => import('./services/services.component').then(m => m.ServicesComponent) },
   { path: 'pharmacies', ...DIRECTEUR, loadComponent: () => import('./pharmacies/pharmacies.component').then(m => m.PharmaciesComponent) },
   { path: 'assurances', ...DIRECTEUR, loadComponent: () => import('./assurances/assurances.component').then(m => m.AssurancesComponent) },
