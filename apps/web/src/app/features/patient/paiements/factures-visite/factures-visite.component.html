@@ -16,6 +16,9 @@
           <dl class="bb-fvp__totaux">
             <div><dt>{{ 'PATIENT.FACTURES_VISITE.TOTAL' | translate }}</dt><dd>{{ f.totalGnf | number:'1.0-0' }} GNF</dd></div>
             @if (f.remiseGnf > 0) { <div><dt>{{ 'PATIENT.FACTURES_VISITE.REMISE' | translate }}</dt><dd>- {{ f.remiseGnf | number:'1.0-0' }} GNF</dd></div> }
+            @if (f.partAssureurGnf > 0) {
+              <div data-role="part-assureur"><dt>{{ 'PATIENT.FACTURES_VISITE.PART_ASSUREUR' | translate: { assureur: f.assureur ?? '' } }}</dt><dd>- {{ f.partAssureurGnf | number:'1.0-0' }} GNF</dd></div>
+            }
             <div><dt>{{ 'PATIENT.FACTURES_VISITE.PAYE' | translate }}</dt><dd>{{ f.payeGnf | number:'1.0-0' }} GNF</dd></div>
             <div class="bb-fvp__reste"><dt>{{ 'PATIENT.FACTURES_VISITE.RESTE' | translate }}</dt><dd data-role="reste">{{ f.resteGnf | number:'1.0-0' }} GNF</dd></div>
           </dl>

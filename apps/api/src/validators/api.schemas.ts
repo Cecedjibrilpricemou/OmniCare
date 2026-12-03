@@ -2009,6 +2009,15 @@ export const remiseFactureSchema = z.object({
 }).strict();
 // Lot 3b (2026-12-03) : payer sur son telephone, ou en ligne.
 const modeMobileSchema = z.enum(['ORANGE_MONEY', 'MTN_MOMO']);
+// Lot 5 (2026-12-03) : le tiers payant a la caisse de l'etablissement.
+export const appliquerAssuranceFactureSchema = z.object({
+  jetonCarte,
+  photoComparee: z.boolean().optional(),
+}).strict();
+export const exclusionsActesSchema = z.object({
+  categories: z.array(z.enum(['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE', 'EXAMEN'])).max(8),
+}).strict();
+
 export const demanderPaiementTelephoneSchema = z.object({
   montantGnf: z.number().int().positive().max(2_000_000_000),
   modePaiement: modeMobileSchema,

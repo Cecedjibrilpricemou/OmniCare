@@ -32,6 +32,9 @@
     </div>
   </section>
 
+  <!-- Lot 5 : les actes retires des contrats, dans les cliniques et les hopitaux. -->
+  <app-actes-exclus-assureur />
+
   <div class="bb-ctr__onglets" role="tablist">
     <button type="button" role="tab" class="bb-ctr__onglet" [class.bb-ctr__onglet--actif]="onglet() === 'COLLECTIFS'"
             [attr.aria-selected]="onglet() === 'COLLECTIFS'" (click)="changerOnglet('COLLECTIFS')">

@@ -13,6 +13,7 @@
 // factures, des montants.
 import type {
   AnnulerEncaissementDto,
+  AppliquerAssuranceFactureDto,
   AutorisationAdminDto,
   CloturerCaisseCliniqueDto,
   DemanderPaiementTelephoneDto,
@@ -35,6 +36,8 @@ import * as chapchap from './chapchap.service';
 import { MIN_MONTANT_PASSERELLE_GNF, ouvrirPaiementMobile } from './paiement.service';
 import { logger } from '../config/logger';
 import { SELECTION_FACTURE, versVue } from './facture-visite.service';
+import { calculerPartAssureur, recalculerPartAssureur, resteAPayer } from './part-assureur';
+import { couverturePourFacture } from './assurance.service';
 import { prochainNumero } from './numero.service';
 import { TYPES_AVEC_TARIFS, lireReglesDeLaStructure } from './tarifs-clinique.service';
 
@@ -175,7 +178,8 @@ export async function cloturerCaisse(user: JwtPayload, dto: CloturerCaisseCliniq
 
 // ── Les factures a encaisser ───────────────────────────────────────────
 
-const reste = (f: { totalGnf: number; remiseGnf: number; payeGnf: number }) => Math.max(0, f.totalGnf - f.remiseGnf - f.payeGnf);
+// Lot 5 : la part de l'assureur ne se paie pas a la caisse.
+const reste = resteAPayer;
 
 type Client = Pick<typeof prisma, 'encaissementVisite'>;
 /** Ce qui attend la confirmation de l'operateur : on ne le demande pas deux fois. */
@@ -203,7 +207,7 @@ export async function facturesAEncaisser(user: JwtPayload, q?: string): Promise<
         : { creeLe: { gte: depuis } }),
     },
     select: {
-      id: true, numero: true, totalGnf: true, remiseGnf: true, payeGnf: true, creeLe: true,
+      id: true, numero: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true, creeLe: true,
       episode: { select: { numero: true } },
       patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },
     },
@@ -216,6 +220,7 @@ export async function facturesAEncaisser(user: JwtPayload, q?: string): Promise<
       id: f.id, numero: f.numero, numeroVisite: f.episode.numero,
       patient: { prenom: f.patient.utilisateur.prenom, nom: f.patient.utilisateur.nom },
       totalGnf: f.totalGnf, remiseGnf: f.remiseGnf, payeGnf: f.payeGnf, resteGnf: reste(f), creeLe: f.creeLe.toISOString(),
+      partAssureurGnf: f.partAssureurGnf,
     }));
 }
 
@@ -278,14 +283,14 @@ export async function encaisser(user: JwtPayload, idFacture: string, dto: Encais
   }
 
   await prisma.$transaction(async (tx) => {
-    const f = await tx.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { statut: true, totalGnf: true, remiseGnf: true, payeGnf: true } });
+    const f = await tx.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true } });
     if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
     if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
     const disponible = reste(f) - (await montantEnAttente(tx as Client, idFacture));
     if (montant > disponible) throw new ValidationError(`Il ne reste que ${Math.max(0, disponible)} GNF a payer sur cette facture`);
     // Le verrou : la facture n'a pas bouge depuis sa lecture.
     const maj = await tx.factureVisite.updateMany({
-      where: { id: idFacture, payeGnf: f.payeGnf, remiseGnf: f.remiseGnf, totalGnf: f.totalGnf },
+      where: { id: idFacture, payeGnf: f.payeGnf, remiseGnf: f.remiseGnf, totalGnf: f.totalGnf, partAssureurGnf: f.partAssureurGnf },
       data: { payeGnf: { increment: montant } },
     });
     if (maj.count !== 1) throw new ConflictError('La facture a change pendant l encaissement : recommencez');
@@ -304,20 +309,39 @@ export async function accorderRemise(user: JwtPayload, idFacture: string, dto: R
   const motif = (dto.motif ?? '').trim();
   if (motif.length < 3) throw new ValidationError('Dites pourquoi cette remise');
   const montant = entierValide(dto.montantGnf, 0, 'La remise est un montant entier, positif ou nul');
-  const f = await prisma.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { statut: true, totalGnf: true, payeGnf: true } });
+  const f = await prisma.factureVisite.findFirst({
+    where: { id: idFacture, idStructure },
+    select: {
+      statut: true, totalGnf: true, payeGnf: true, idAssureur: true,
+      tauxAssurancePourcent: true, franchiseAssuranceGnf: true, plafondAssuranceRestantGnf: true,
+      lignes: { where: { annuleeLe: null }, select: { categorie: true, montantGnf: true } },
+      assureur: { select: { exclusionsActes: { select: { categorie: true } } } },
+    },
+  });
   if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
   if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
-  if (montant > f.totalGnf - f.payeGnf) throw new ValidationError('La remise depasse ce qui reste a payer');
+  // Lot 5 : la remise profite au patient, pas a l'assureur : elle ne depasse
+  // donc jamais ce que le patient doit lui-meme, part de l'assureur deduite.
+  const part = f.tauxAssurancePourcent && f.assureur
+    ? calculerPartAssureur(f.lignes, f.totalGnf, 0, {
+      tauxPourcent: f.tauxAssurancePourcent, franchiseGnf: f.franchiseAssuranceGnf,
+      plafondRestantGnf: f.plafondAssuranceRestantGnf, exclues: f.assureur.exclusionsActes.map((e) => e.categorie),
+    }).partGnf
+    : 0;
+  if (montant > f.totalGnf - part - f.payeGnf) throw new ValidationError('La remise depasse ce qui reste a payer par le patient');
   const regles = await lireReglesDeLaStructure(idStructure);
   const pourcent = f.totalGnf > 0 ? (montant * 100) / f.totalGnf : 0;
   const idAccordePar = pourcent > regles.plafondRemisePourcent
     ? await accordDeLAdministrateur(idStructure, dto.autorisation, `une remise de plus de ${regles.plafondRemisePourcent} %`)
     : user.userId;
-  const maj = await prisma.factureVisite.updateMany({
-    where: { id: idFacture, statut: 'OUVERTE', payeGnf: f.payeGnf },
-    data: { remiseGnf: montant, motifRemise: montant === 0 ? null : motif, idRemiseAccordeePar: montant === 0 ? null : idAccordePar },
+  await prisma.$transaction(async (tx) => {
+    const maj = await tx.factureVisite.updateMany({
+      where: { id: idFacture, statut: 'OUVERTE', payeGnf: f.payeGnf },
+      data: { remiseGnf: montant, motifRemise: montant === 0 ? null : motif, idRemiseAccordeePar: montant === 0 ? null : idAccordePar },
+    });
+    if (maj.count !== 1) throw new ConflictError('La facture a change : recommencez');
+    await recalculerPartAssureur(tx, idFacture);
   });
-  if (maj.count !== 1) throw new ConflictError('La facture a change : recommencez');
   return lireFactureCaisse(user, idFacture);
 }
 
@@ -382,6 +406,7 @@ ${identite.telephone ? `<p class="c p">Tel. ${echapper(identite.telephone)}</p>`
 <table>${lignes}
 <tr class="t"><td>Total</td><td class="m">${gnf(f.totalGnf)} GNF</td></tr>
 ${f.remiseGnf > 0 ? `<tr><td>Remise</td><td class="m">- ${gnf(f.remiseGnf)} GNF</td></tr>` : ''}
+${f.assurance && f.partAssureurGnf > 0 ? `<tr><td>Pris par ${echapper(f.assurance.assureur)} (${f.assurance.tauxPourcent} %)</td><td class="m">- ${gnf(f.partAssureurGnf)} GNF</td></tr>` : ''}
 </table>
 <hr>
 <table>
@@ -395,6 +420,63 @@ ${vue!.annule ? `<p class="annule">ENCAISSEMENT ANNULE<br>${echapper(vue!.motifA
 <hr>
 <p class="c p">Caissier : ${echapper(vue!.caissier)}<br>${echapper(identite.copyright)}</p>
 </body></html>`;
+}
+
+// ── Lot 5 : le tiers payant (2026-12-03) ──────────────────────────────
+
+/**
+ * La carte d'assurance du patient, appliquee a sa facture. Le taux de la
+ * carte vaut pour tous les actes, sauf ceux que l'assureur retire de ses
+ * contrats ; le patient ne paie plus que sa part.
+ *
+ * Refuse si le patient a deja paye plus que sa nouvelle part : il faut
+ * d'abord annuler un paiement, avec l'accord de l'administrateur.
+ */
+export async function appliquerAssurance(user: JwtPayload, idFacture: string, dto: AppliquerAssuranceFactureDto): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const f = await prisma.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { id: true, statut: true, idPatient: true } });
+  if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
+  if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
+  const c = await couverturePourFacture(user, dto.jetonCarte.trim(), { id: f.id, idStructure, idPatient: f.idPatient }, dto.photoComparee === true);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.factureVisite.update({
+      where: { id: idFacture },
+      data: {
+        idAssureur: c.idAssureur, idContratAssurance: c.idContratAssurance, idAdhesionAssurance: c.idAdhesionAssurance,
+        numeroAssure: c.numeroAssure, tauxAssurancePourcent: c.tauxPourcent, franchiseAssuranceGnf: c.franchiseGnf,
+        plafondAssuranceRestantGnf: c.plafondRestantGnf, idControleEligibilite: c.idControle,
+        assuranceAppliqueeLe: new Date(), idAssuranceAppliqueePar: user.userId,
+      },
+    });
+    await recalculerPartAssureur(tx, idFacture);
+    const apres = await tx.factureVisite.findUniqueOrThrow({ where: { id: idFacture }, select: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true } });
+    const attente = await montantEnAttente(tx as Client, idFacture);
+    if (apres.payeGnf + attente > apres.totalGnf - apres.remiseGnf - apres.partAssureurGnf) {
+      throw new ConflictError('Le patient a deja paye plus que sa part : annulez d abord un paiement, puis appliquez la carte');
+    }
+  });
+  logger.info('[CAISSE] assurance appliquee a une facture', { idFacture, idAssureur: c.idAssureur, parQui: user.userId });
+  return lireFactureCaisse(user, idFacture);
+}
+
+/** La carte retiree : le patient redoit la totalite, remise deduite. */
+export async function retirerAssurance(user: JwtPayload, idFacture: string): Promise<FactureCaisseView> {
+  const idStructure = await caisseDe(user);
+  const f = await prisma.factureVisite.findFirst({ where: { id: idFacture, idStructure }, select: { statut: true, idAssureur: true } });
+  if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
+  if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');
+  if (!f.idAssureur) return lireFactureCaisse(user, idFacture);
+  await prisma.factureVisite.update({
+    where: { id: idFacture },
+    data: {
+      partAssureurGnf: 0, idAssureur: null, idContratAssurance: null, idAdhesionAssurance: null, numeroAssure: null,
+      tauxAssurancePourcent: null, franchiseAssuranceGnf: 0, plafondAssuranceRestantGnf: null,
+      idControleEligibilite: null, assuranceAppliqueeLe: null, idAssuranceAppliqueePar: null,
+    },
+  });
+  logger.info('[CAISSE] assurance retiree d une facture', { idFacture, parQui: user.userId });
+  return lireFactureCaisse(user, idFacture);
 }
 
 // ── Lot 3b : la demande sur le telephone du patient (2026-12-03) ─────────
@@ -420,7 +502,7 @@ export async function demanderSurTelephone(user: JwtPayload, idFacture: string, 
   const enc = await prisma.$transaction(async (tx) => {
     const f = await tx.factureVisite.findFirst({
       where: { id: idFacture, idStructure },
-      select: { statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } } },
+      select: { statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true, patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } } },
     });
     if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
     if (f.statut !== 'OUVERTE') throw new ConflictError('Cette facture est close');

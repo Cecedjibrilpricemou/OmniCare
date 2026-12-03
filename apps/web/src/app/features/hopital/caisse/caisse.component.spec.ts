@@ -26,7 +26,7 @@ const FACTURE: FactureCaisseView = {
   id: 'fv-1', numero: 'FV-2026-000001', statut: 'OUVERTE', totalGnf: 100000, remiseGnf: 0, payeGnf: 0, resteGnf: 100000, creeLe: '',
   lignes: [{ id: 'l-1', source: 'ACTE', libelle: 'Consultation', categorie: 'CONSULTATION', prixUnitaireGnf: 100000, quantite: 1, montantGnf: 100000, ajouteeLe: '', annulee: false, motifAnnulation: null }],
   numeroVisite: 'EP-1', patient: { prenom: 'Awa', nom: 'Diallo' }, motifRemise: null, encaissements: [],
-  plafondRemisePourcent: 10, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], paiementTelephone: false,
+  plafondRemisePourcent: 10, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], paiementTelephone: false, partAssureurGnf: 0, assurance: null,
 };
 const ENC: EncaissementVisiteView = {
   id: 'e-1', numero: 'RC-1', montantGnf: 100000, modePaiement: 'ESPECES', referenceTransaction: null, creeLe: '', caissier: 'X',
@@ -39,7 +39,7 @@ function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: Fa
     maCaisse: vi.fn(() => of({ success: true, data: session })),
     ouvrir: vi.fn(() => of({ success: true, data: SESSION })),
     cloturer: vi.fn(() => of({ success: true, data: { ...SESSION, statut: 'CLOTUREE' } })),
-    factures: vi.fn(() => of({ success: true, data: [{ id: 'fv-1', numero: 'FV-2026-000001', numeroVisite: 'EP-1', patient: { prenom: 'Awa', nom: 'Diallo' }, totalGnf: 100000, remiseGnf: 0, payeGnf: 0, resteGnf: 100000, creeLe: '' }] })),
+    factures: vi.fn(() => of({ success: true, data: [{ id: 'fv-1', numero: 'FV-2026-000001', numeroVisite: 'EP-1', patient: { prenom: 'Awa', nom: 'Diallo' }, totalGnf: 100000, remiseGnf: 0, payeGnf: 0, resteGnf: 100000, creeLe: '', partAssureurGnf: 0 }] })),
     facture: vi.fn(() => of({ success: true, data: facture })),
     encaisser: vi.fn(() => of({ success: true, data: { ...FACTURE, payeGnf: 100000, resteGnf: 0, encaissements: [ENC] } })),
     demanderTelephone: vi.fn(() => of({ success: true, data: { ...facture, encaissements: [EN_ATTENTE] } })),
@@ -48,6 +48,7 @@ function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: Fa
     remise: vi.fn(() => of({ success: true, data: FACTURE })),
     annulerEncaissement: vi.fn(() => of({ success: true, data: FACTURE })),
     ouvrirRecu: vi.fn(),
+    retirerAssurance: vi.fn(() => of({ success: true, data: { ...facture, partAssureurGnf: 0, assurance: null } })),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -116,6 +117,35 @@ describe('la caisse de l etablissement', () => {
     c.motifEcart.set('billet de 10 000 manquant');
     c.fermer();
     expect(caisse.cloturer).toHaveBeenCalledWith({ montantCompteGnf: 140000, motifEcart: 'billet de 10 000 manquant' });
+  });
+
+  describe('lot 5 : la carte d assurance', () => {
+    const ASSUREE: FactureCaisseView = {
+      ...FACTURE, partAssureurGnf: 80000, resteGnf: 20000,
+      assurance: { assureur: 'NSIA', numeroAssure: 'NSIA-001', tauxPourcent: 80, categoriesExclues: [], notes: ['Franchise de 0 GNF'] },
+    };
+
+    it('sans carte : le bouton ouvre la verification', () => {
+      const { c, el, fixture } = monter();
+      c.choisir('fv-1');
+      fixture.detectChanges();
+      (el.querySelector('[data-action="carte-assurance"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelector('app-carte-assurance-caisse')).not.toBeNull();
+    });
+
+    it('avec carte : la part de l assureur est deduite, et la carte se retire', () => {
+      const { c, el, fixture, caisse } = monter(SESSION, ASSUREE);
+      c.choisir('fv-1');
+      fixture.detectChanges();
+      expect(el.querySelector('[data-role="part-assureur"]')!.textContent).toContain('80');
+      expect(el.querySelector('[data-role="assurance"]')!.textContent).toContain('NSIA');
+      // On n'encaisse que la part du patient.
+      expect(c.montant()).toBe(20000);
+      c.retirerAssurance();
+      expect(caisse.retirerAssurance).toHaveBeenCalledWith('fv-1');
+      expect(c.facture()?.assurance).toBeNull();
+    });
   });
 
   describe('lot 3b : la demande sur le telephone du patient', () => {

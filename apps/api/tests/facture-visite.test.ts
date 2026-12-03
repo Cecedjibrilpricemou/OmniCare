@@ -120,9 +120,13 @@ describe('les analyses', () => {
 describe('l accueil ajoute et annule', () => {
   it('ajoute un acte avec sa quantite', async () => {
     prisma.acteTarife.findFirst.mockResolvedValue({ id: 'a-2', libelle: 'Injection', categorie: 'SOIN', prixGnf: 5000 });
-    prisma.factureVisite.findUnique.mockResolvedValueOnce({ id: 'fv-1', statut: 'OUVERTE' }).mockResolvedValueOnce({
-      id: 'fv-1', numero: 'FV-2026-000001', statut: 'OUVERTE', totalGnf: 65000, creeLe: new Date(), lignes: [],
-    });
+    prisma.factureVisite.findUnique
+      .mockResolvedValueOnce({ id: 'fv-1', statut: 'OUVERTE' })
+      // Lot 5 : le recalcul de la part de l'assureur ; sans carte, rien a faire.
+      .mockResolvedValueOnce({ totalGnf: 65000, remiseGnf: 0, partAssureurGnf: 0, idAssureur: null, tauxAssurancePourcent: null, lignes: [] })
+      .mockResolvedValueOnce({
+        id: 'fv-1', numero: 'FV-2026-000001', statut: 'OUVERTE', totalGnf: 65000, remiseGnf: 0, payeGnf: 0, partAssureurGnf: 0, creeLe: new Date(), lignes: [], assureur: null,
+      });
     const vue = await ajouterActe(ACCUEIL, 'ep-1', { idActe: 'a-2', quantite: 3 });
     expect(prisma.ligneFactureVisite.create).toHaveBeenCalledWith({ data: expect.objectContaining({ prixUnitaireGnf: 5000, quantite: 3, montantGnf: 15000 }) });
     expect(vue.totalGnf).toBe(65000);

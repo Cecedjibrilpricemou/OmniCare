@@ -96,7 +96,7 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
     prisma.encaissementVisite.aggregate({ where: { ...dansLaPeriode, statut: 'EN_ATTENTE' }, _sum: { montantGnf: true } }),
     prisma.factureVisite.aggregate({
       where: { ...dansLaPeriode, statut: { not: 'ANNULEE' } },
-      _sum: { totalGnf: true, remiseGnf: true, payeGnf: true }, _count: { _all: true },
+      _sum: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true }, _count: { _all: true },
     }),
     prisma.ligneFactureVisite.groupBy({
       by: ['categorie'],
@@ -104,9 +104,9 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
       _sum: { montantGnf: true }, _count: { _all: true },
     }),
     prisma.$queryRaw<{ nombre: bigint; montant: bigint | null }[]>`
-      SELECT COUNT(*) AS nombre, SUM("totalGnf" - "remiseGnf" - "payeGnf") AS montant
+      SELECT COUNT(*) AS nombre, SUM("totalGnf" - "remiseGnf" - "partAssureurGnf" - "payeGnf") AS montant
       FROM "factures_visite"
-      WHERE "idStructure" = ${idStructure} AND "statut" <> 'ANNULEE' AND "totalGnf" - "remiseGnf" - "payeGnf" > 0`,
+      WHERE "idStructure" = ${idStructure} AND "statut" <> 'ANNULEE' AND "totalGnf" - "remiseGnf" - "partAssureurGnf" - "payeGnf" > 0`,
     prisma.$queryRaw<{ tranche: Date; montant: bigint | null }[]>`
       SELECT date_trunc(${tronque}, "creeLe") AS tranche, SUM("montantGnf") AS montant
       FROM "encaissements_visite"
@@ -172,7 +172,7 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
       nombreFactures: facturation._count._all,
       factureGnf: f.totalGnf ?? 0,
       remisesGnf: f.remiseGnf ?? 0,
-      resteGnf: Math.max(0, (f.totalGnf ?? 0) - (f.remiseGnf ?? 0) - (f.payeGnf ?? 0)),
+      resteGnf: Math.max(0, (f.totalGnf ?? 0) - (f.remiseGnf ?? 0) - (f.partAssureurGnf ?? 0) - (f.payeGnf ?? 0)),
     },
     parCategorie: parCategorie.map((c) => ({ categorie: c.categorie, montantGnf: c._sum.montantGnf ?? 0, nombre: c._count._all })).sort(parMontant),
     impayes: { nombreFactures: Number(impayes[0]?.nombre ?? 0), montantGnf: Number(impayes[0]?.montant ?? 0) },

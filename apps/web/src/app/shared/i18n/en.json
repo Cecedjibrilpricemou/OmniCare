@@ -945,7 +945,8 @@
       "J_AI_PAYE": "I have paid",
       "PAYE_OK": "Payment confirmed. Thank you.",
       "ECHEC": "The payment did not go through. You can try again.",
-      "ENCORE_EN_ATTENTE": "Not confirmed by the operator yet. Try again in a moment."
+      "ENCORE_EN_ATTENTE": "Not confirmed by the operator yet. Try again in a moment.",
+      "PART_ASSUREUR": "Covered by your insurer {{assureur}}"
     },
     "NAV_PAIEMENTS": "My payments",
     "COMMANDES": {
@@ -3920,7 +3921,23 @@
       "VERIFIER": "Check",
       "ABANDONNER": "Abandon",
       "PAIEMENT_ECHOUE": "The payment did not go through. You can try again or take payment another way.",
-      "TOUJOURS_EN_ATTENTE": "Not confirmed yet. Wait for the patient to enter their PIN, then check again."
+      "TOUJOURS_EN_ATTENTE": "Not confirmed yet. Wait for the patient to enter their PIN, then check again.",
+      "CARTE_ASSURANCE": "Insurance card",
+      "CARTE_CODE": "Card code",
+      "SCANNER_CARTE": "Scan the card",
+      "VERIFIER_CARTE": "Check",
+      "CARTE_NUMERO": "No.",
+      "CARTE_TAUX": "The insurer covers {{taux}}% of services",
+      "CARTE_VALIDITE": "Valid from",
+      "CARTE_REFUSEE": "Card refused",
+      "PHOTO_DE": "Photo of {{nom}}",
+      "PHOTO_COMPAREE": "I compared the photo with the patient present",
+      "VERIFIER_IDENTITE": "No photo on the card: check the patient’s identity before applying the insurance.",
+      "AUTRE_CARTE": "Another card",
+      "APPLIQUER_CARTE": "Apply the insurance",
+      "ASSURANCE_APPLIQUEE": "Insurance applied: the patient now pays only their share.",
+      "RETIRER_CARTE": "Remove the insurance",
+      "PART_ASSUREUR": "Covered by {{assureur}} ({{taux}}%)"
     },
     "FACTURE": {
       "TITRE": "Visit invoice",
@@ -4643,6 +4660,12 @@
     "NAV_CONTRATS": "Contracts",
     "STATUT_EXPIRE": "Expired",
     "ADHERENT_DE": "Member {{numero}} · {{entreprise}}",
+    "ACTES_EXCLUS": {
+      "TITRE": "Services removed from your contracts",
+      "AIDE": "In clinics and hospitals, the card rate applies to every service. Tick those you do not cover: the patient will pay them in full.",
+      "ENREGISTRER": "Save",
+      "ENREGISTRE": "Removed services saved."
+    },
     "CONTRATS": {
       "TITRE": "Contracts and rates",
       "SOUS_TITRE": "Company plans and individual policies: each has its own dates, beneficiaries and coverage rates.",

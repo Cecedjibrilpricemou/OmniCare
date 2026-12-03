@@ -31,6 +31,7 @@ import {
 } from './piece-agrement.service';
 import { envoyerEmailAdminStructure } from './email.service';
 import { verifierCoordonnees } from '../utils/coordonnees';
+import { CATEGORIES_EXCLUABLES, type CategorieExcluable, type ExclusionsActesDto } from '@baobaoheath/shared-types';
 import type {
   AssureView,
   AssureurView,
@@ -439,8 +440,12 @@ async function assureurConventionne(idStructure: string, idAssureur: string): Pr
     where: { id: idStructure },
     select: { id: true, type: true, idStructureParente: true },
   });
-  if (!structure || !estStructureOfficinale(structure.type)) return false;
-  const idStructures = structure.idStructureParente
+  if (!structure) return false;
+  // Lot 5 (2026-12-03) : un hopital ou une clinique fait le tiers payant a sa
+  // caisse, avec ses propres conventions.
+  const hospitaliere = estStructureHospitaliere(structure.type);
+  if (!hospitaliere && !estStructureOfficinale(structure.type)) return false;
+  const idStructures = !hospitaliere && structure.idStructureParente
     ? [structure.id, structure.idStructureParente]
     : [structure.id];
   return Boolean(await prisma.structureAssureur.findFirst({
@@ -906,20 +911,13 @@ export async function chiffrerParCarte(
   // Ce que l'assureur a deja pris cette annee pour ce beneficiaire : sur sa
   // police individuelle, ou sur son adhesion au contrat collectif. Les ventes
   // annulees ne comptent pas.
-  const debutAnnee = new Date(maintenant.getFullYear(), 0, 1);
-  const parBeneficiaire: Prisma.VenteComptoirWhereInput = c.idAdhesionAssurance
-    ? { idAdhesionAssurance: c.idAdhesionAssurance }
-    : { idContratAssurance: c.idContratAssurance };
-  const consomme = await prisma.venteComptoir.aggregate({
-    where: { ...parBeneficiaire, statut: 'PAYEE', creeLe: { gte: debutAnnee } },
-    _sum: { montantAssureGnf: true },
-  });
+  const consomme = await consommeCetteAnnee(c, maintenant);
 
   const prise = calculerPriseEnCharge(
     lignes,
     c.conditions,
     reglesApplicables(c.assureur.regles, c.reglesPolice, maintenant),
-    consomme._sum.montantAssureGnf ?? 0,
+    consomme,
     montantNetGnf,
     maintenant
   );
@@ -937,6 +935,141 @@ export async function chiffrerParCarte(
       photoAComparer: Boolean(c.fiche?.photo),
     },
   };
+}
+
+/**
+ * Ce que l'assureur a deja pris cette annee pour ce beneficiaire : sur sa
+ * police individuelle, ou sur son adhesion au contrat collectif.
+ *
+ * **Un seul plafond** (decision du 2026-12-03) : la pharmacie et la clinique
+ * puisent dans le meme. Les ventes non payees et les factures annulees ne
+ * comptent pas ; la facture en cours non plus, puisqu'on la calcule.
+ */
+export async function consommeCetteAnnee(
+  c: Pick<Couverture, 'idAdhesionAssurance' | 'idContratAssurance'>,
+  maintenant: Date,
+  saufFacture?: string,
+): Promise<number> {
+  const debutAnnee = new Date(maintenant.getFullYear(), 0, 1);
+  const parBeneficiaire = c.idAdhesionAssurance
+    ? { idAdhesionAssurance: c.idAdhesionAssurance }
+    : { idContratAssurance: c.idContratAssurance };
+  const [pharmacie, visites] = await Promise.all([
+    prisma.venteComptoir.aggregate({
+      where: { ...parBeneficiaire, statut: 'PAYEE', creeLe: { gte: debutAnnee } },
+      _sum: { montantAssureGnf: true },
+    }),
+    prisma.factureVisite.aggregate({
+      where: {
+        ...parBeneficiaire, statut: { not: 'ANNULEE' }, creeLe: { gte: debutAnnee },
+        ...(saufFacture ? { id: { not: saufFacture } } : {}),
+      },
+      _sum: { partAssureurGnf: true },
+    }),
+  ]);
+  return (pharmacie._sum.montantAssureGnf ?? 0) + (visites._sum.partAssureurGnf ?? 0);
+}
+
+/** Ce que la caisse fige sur la facture quand la carte est acceptee. */
+export interface CouvertureFacture {
+  idAssureur: string;
+  idContratAssurance: string | null;
+  idAdhesionAssurance: string | null;
+  numeroAssure: string;
+  tauxPourcent: number;
+  franchiseGnf: number;
+  /** null = pas de plafond annuel. */
+  plafondRestantGnf: number | null;
+  idControle: string;
+}
+
+/**
+ * La carte presentee a la caisse d'un etablissement de soins, pour une
+ * facture de visite (lot 5, 2026-12-03).
+ *
+ * Les memes verrous qu'au comptoir de la pharmacie : la carte doit etre
+ * valable, l'identite sure (la photo comparee quand la fiche en porte une),
+ * l'assureur conventionne avec l'etablissement, et la carte doit etre celle
+ * du patient de la facture. Le controle est enregistre, refus compris.
+ */
+export async function couverturePourFacture(
+  user: JwtPayload,
+  jetonCarte: string,
+  facture: { id: string; idStructure: string; idPatient: string },
+  photoComparee: boolean,
+  maintenant = new Date(),
+): Promise<CouvertureFacture> {
+  const c = await couvertureParJeton(jetonCarte);
+  if (!c) throw new NotFoundError("Carte d'assurance inconnue ou remplacee : le tiers payant ne peut pas etre applique");
+  if (c.patient.id !== facture.idPatient) {
+    throw new ValidationError("Cette carte n'est pas celle du patient de la facture");
+  }
+  if (c.fiche?.photo && !photoComparee) {
+    throw new ValidationError("Comparez la photo de la carte avec le patient, puis confirmez-le avant d'appliquer l'assurance");
+  }
+
+  let motif = motifCouverture(c, maintenant);
+  if (!motif && !(await assureurConventionne(facture.idStructure, c.assureur.id))) {
+    motif = `L'assureur ${c.assureur.nom} n'a pas de convention avec votre etablissement`;
+  }
+  const trace = await prisma.controleEligibilite.create({
+    data: {
+      eligible: motif === null,
+      motif,
+      numeroPolice: c.numeroPolice,
+      tauxBasePourcent: motif === null ? c.conditions.tauxBasePourcent : null,
+      idContrat: c.idContratAssurance,
+      idAdhesionAssurance: c.idAdhesionAssurance,
+      idPatient: c.patient.id,
+      idStructure: facture.idStructure,
+      idControlePar: user.userId,
+    },
+    select: { id: true },
+  });
+  if (motif) throw new ValidationError(motif);
+
+  const plafond = c.conditions.plafondAnnuelGnf;
+  const plafondRestantGnf = plafond > 0
+    ? Math.max(0, plafond - (await consommeCetteAnnee(c, maintenant, facture.id)))
+    : null;
+  return {
+    idAssureur: c.assureur.id,
+    idContratAssurance: c.idContratAssurance,
+    idAdhesionAssurance: c.idAdhesionAssurance,
+    numeroAssure: c.numeroAdherent,
+    tauxPourcent: c.conditions.tauxBasePourcent,
+    franchiseGnf: c.conditions.franchiseGnf,
+    plafondRestantGnf,
+    idControle: trace.id,
+  };
+}
+
+/**
+ * Les actes que la compagnie retire de ses contrats (lot 5, 2026-12-03).
+ * Tout le reste est pris au taux de la carte. La compagnie se deduit du
+ * compte connecte : un agent ne touche pas aux contrats d'un concurrent.
+ */
+export async function mesExclusionsActes(user: JwtPayload): Promise<CategorieExcluable[]> {
+  const { id } = await assureurDe(user);
+  const lignes = await prisma.exclusionActeAssureur.findMany({ where: { idAssureur: id }, select: { categorie: true }, orderBy: { categorie: 'asc' } });
+  return lignes.map((l) => l.categorie as CategorieExcluable);
+}
+
+export async function definirExclusionsActes(user: JwtPayload, dto: ExclusionsActesDto): Promise<CategorieExcluable[]> {
+  const { id } = await assureurDe(user);
+  const categories = [...new Set(dto.categories)];
+  if (categories.some((c) => !(CATEGORIES_EXCLUABLES as readonly string[]).includes(c))) {
+    throw new ValidationError("Categorie d'acte inconnue");
+  }
+  await prisma.$transaction([
+    prisma.exclusionActeAssureur.deleteMany({ where: { idAssureur: id, categorie: { notIn: categories } } }),
+    prisma.exclusionActeAssureur.createMany({
+      data: categories.map((categorie) => ({ idAssureur: id, categorie, idCreePar: user.userId })),
+      skipDuplicates: true,
+    }),
+  ]);
+  logger.info('[ASSURANCE] actes retires des contrats', { idAssureur: id, categories, parQui: user.userId });
+  return mesExclusionsActes(user);
 }
 
 /**

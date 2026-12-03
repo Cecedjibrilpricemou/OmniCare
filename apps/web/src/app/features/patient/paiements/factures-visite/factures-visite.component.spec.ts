@@ -20,7 +20,7 @@ class I18nMaquette {
 const A_PAYER: FactureVisitePatientView = {
   id: 'fv-1', numero: 'FV-2026-000001', structure: 'Clinique Ambroise', creeLe: '2026-12-03T09:00:00.000Z',
   lignes: [{ libelle: 'Consultation', quantite: 1, montantGnf: 100000 }],
-  totalGnf: 100000, remiseGnf: 0, payeGnf: 40000, resteGnf: 60000, enAttente: null,
+  totalGnf: 100000, remiseGnf: 0, payeGnf: 40000, resteGnf: 60000, enAttente: null, partAssureurGnf: 0, assureur: null,
 };
 const EN_ATTENTE: FactureVisitePatientView = { ...A_PAYER, id: 'fv-2', numero: 'FV-2026-000002', enAttente: { idEncaissement: 'e-7', montantGnf: 60000, urlPaiement: null } };
 const SOLDEE: FactureVisitePatientView = { ...A_PAYER, id: 'fv-3', numero: 'FV-2026-000003', payeGnf: 100000, resteGnf: 0 };
@@ -66,6 +66,11 @@ describe('les factures de visite du patient', () => {
     expect(carte('FV-2026-000002').querySelector('[data-action="payer"]')).toBeNull();
     expect(carte('FV-2026-000002').querySelector('[data-action="verifier"]')).not.toBeNull();
     expect(carte('FV-2026-000003').querySelector('[data-action="payer"]')).toBeNull();
+  });
+
+  it('montre ce que prend l assurance (lot 5)', () => {
+    const { el } = monter([{ ...A_PAYER, totalGnf: 300000, partAssureurGnf: 200000, assureur: 'NSIA' }]);
+    expect(el.querySelector('[data-role="part-assureur"]')!.textContent).toContain('200');
   });
 
   it('payer : envoie le mode, et le numero seulement s il est saisi', () => {

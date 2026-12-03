@@ -39,6 +39,7 @@ import { enCsv } from '@baobaoheath/shared-types';
 import { AssureurService } from '../../../core/services/assureur.service';
 import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pipe';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { ActesExclusComponent } from './actes-exclus/actes-exclus.component';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { FormulairePersonneComponent } from '../formulaire-personne/formulaire-personne.component';
 
@@ -77,6 +78,7 @@ function entier(v: number | string | null | undefined): number | undefined {
   selector: 'app-assureur-contrats',
   standalone: true,
   imports: [
+    ActesExclusComponent,
     DatePipe, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, CategorieProduitPipe, TranslatePipe, FormulairePersonneComponent,
   ],

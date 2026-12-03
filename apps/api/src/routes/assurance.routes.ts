@@ -15,6 +15,7 @@ import {
   simulerPriseEnChargeSchema,
   verifierEligibiliteSchema,
   verifierCarteAssuranceSchema,
+  exclusionsActesSchema,
   creerContratCollectifSchema,
   creerContratIndividuelSchema,
   creerAdhesionAssuranceSchema,
@@ -123,7 +124,7 @@ router.get(
  */
 router.post(
   '/cartes/verifier',
-  requireRole('PHARMACIEN', 'AGENT_ACCUEIL'),
+  requireRole('PHARMACIEN', 'AGENT_ACCUEIL', 'CAISSIER'),
   validateBody(verifierCarteAssuranceSchema),
   async (req: AuthRequest, res: Response) => {
     const data: CarteAssuranceVerifieeView = await assurance.verifierCarteAssurance(req.user!, req.body.jetonCarte);
@@ -138,7 +139,7 @@ router.post(
  */
 router.post(
   '/cartes/photo',
-  requireRole('PHARMACIEN', 'AGENT_ACCUEIL'),
+  requireRole('PHARMACIEN', 'AGENT_ACCUEIL', 'CAISSIER'),
   validateBody(verifierCarteAssuranceSchema),
   async (req: AuthRequest, res: Response) => {
     envoyerPhoto(res, await personnes.photoPourComptoir(req.user!, req.body.jetonCarte));
@@ -370,6 +371,20 @@ router.post(
     res.status(201).json({ success: true, data, message: 'Règle de la compagnie enregistrée' });
   }
 );
+
+/**
+ * Lot 5 (2026-12-03) : les actes que la compagnie retire de ses contrats, dans
+ * les cliniques et les hopitaux. Tout le reste est pris au taux de la carte.
+ */
+router.get('/moi/exclusions-actes', requireRole('ASSUREUR'), async (req: AuthRequest, res: Response) => {
+  const data = await assurance.mesExclusionsActes(req.user!);
+  res.json({ success: true, data });
+});
+
+router.put('/moi/exclusions-actes', requireRole('ASSUREUR'), validateBody(exclusionsActesSchema), async (req: AuthRequest, res: Response) => {
+  const data = await assurance.definirExclusionsActes(req.user!, req.body);
+  res.json({ success: true, data, message: 'Actes retires des contrats enregistres' });
+});
 
 router.post(
   '/moi/polices/regles',

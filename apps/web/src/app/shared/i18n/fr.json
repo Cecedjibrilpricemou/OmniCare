@@ -945,7 +945,8 @@
       "J_AI_PAYE": "J’ai payé",
       "PAYE_OK": "Paiement confirmé. Merci.",
       "ECHEC": "Le paiement n’a pas abouti. Vous pouvez recommencer.",
-      "ENCORE_EN_ATTENTE": "Pas encore confirmé par l’opérateur. Réessayez dans un instant."
+      "ENCORE_EN_ATTENTE": "Pas encore confirmé par l’opérateur. Réessayez dans un instant.",
+      "PART_ASSUREUR": "Pris par votre assurance {{assureur}}"
     },
     "NAV_PAIEMENTS": "Mes paiements",
     "COMMANDES": {
@@ -3920,7 +3921,23 @@
       "VERIFIER": "Vérifier",
       "ABANDONNER": "Abandonner",
       "PAIEMENT_ECHOUE": "Le paiement n’a pas abouti. Vous pouvez recommencer ou encaisser autrement.",
-      "TOUJOURS_EN_ATTENTE": "Pas encore confirmé. Attendez que le patient tape son code, puis vérifiez à nouveau."
+      "TOUJOURS_EN_ATTENTE": "Pas encore confirmé. Attendez que le patient tape son code, puis vérifiez à nouveau.",
+      "CARTE_ASSURANCE": "Carte d’assurance",
+      "CARTE_CODE": "Code de la carte",
+      "SCANNER_CARTE": "Scanner la carte",
+      "VERIFIER_CARTE": "Vérifier",
+      "CARTE_NUMERO": "N°",
+      "CARTE_TAUX": "L’assureur prend {{taux}} % des actes",
+      "CARTE_VALIDITE": "Valable du",
+      "CARTE_REFUSEE": "Carte refusée",
+      "PHOTO_DE": "Photo de {{nom}}",
+      "PHOTO_COMPAREE": "J’ai comparé la photo avec le patient présent",
+      "VERIFIER_IDENTITE": "Pas de photo sur la carte : vérifiez l’identité du patient avant d’appliquer l’assurance.",
+      "AUTRE_CARTE": "Autre carte",
+      "APPLIQUER_CARTE": "Appliquer l’assurance",
+      "ASSURANCE_APPLIQUEE": "Assurance appliquée : le patient ne paie plus que sa part.",
+      "RETIRER_CARTE": "Retirer l’assurance",
+      "PART_ASSUREUR": "Pris par {{assureur}} ({{taux}} %)"
     },
     "FACTURE": {
       "TITRE": "Facture de la visite",
@@ -4643,6 +4660,12 @@
     "NAV_CONTRATS": "Contrats",
     "STATUT_EXPIRE": "Expiré",
     "ADHERENT_DE": "Adhérent {{numero}} · {{entreprise}}",
+    "ACTES_EXCLUS": {
+      "TITRE": "Actes retirés de vos contrats",
+      "AIDE": "Dans les cliniques et les hôpitaux, le taux de la carte vaut pour tous les actes. Cochez ceux que vous ne prenez pas en charge : le patient les paiera en entier.",
+      "ENREGISTRER": "Enregistrer",
+      "ENREGISTRE": "Actes retirés enregistrés."
+    },
     "CONTRATS": {
       "TITRE": "Contrats et taux",
       "SOUS_TITRE": "Contrats d’entreprise et polices individuelles : chacun a ses dates, ses bénéficiaires et ses propres taux de prise en charge.",

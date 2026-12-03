@@ -5,6 +5,8 @@ import { Observable } from 'rxjs';
 import type {
   AnnulerEncaissementDto,
   ApiResponse,
+  AppliquerAssuranceFactureDto,
+  CarteAssuranceVerifieeView,
   CloturerCaisseCliniqueDto,
   DemanderPaiementTelephoneDto,
   EncaisserFactureDto,
@@ -66,6 +68,26 @@ export class CaisseCliniqueService {
   /** Le patient n'a pas confirme : la demande est abandonnee (jamais un paiement acquis). */
   abandonner(idEncaissement: string): Observable<ApiResponse<FactureCaisseView>> {
     return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/encaissements/${idEncaissement}/abandonner`, {});
+  }
+
+  // ── Lot 5 : la carte d'assurance du patient ─────────────────────────
+
+  /** La carte presentee : valable, conventionnee ? Le controle est enregistre. */
+  verifierCarte(jetonCarte: string): Observable<ApiResponse<CarteAssuranceVerifieeView>> {
+    return this.api.post<ApiResponse<CarteAssuranceVerifieeView>>('/assurance/cartes/verifier', { jetonCarte });
+  }
+
+  /** La photo de la fiche de l'assure, a comparer au patient present. */
+  photoCarte(jetonCarte: string): Observable<Blob> {
+    return this.api.postBlob('/assurance/cartes/photo', { jetonCarte });
+  }
+
+  appliquerAssurance(id: string, dto: AppliquerAssuranceFactureDto): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}/assurance`, dto);
+  }
+
+  retirerAssurance(id: string): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.delete<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}/assurance`);
   }
 
   /** Le recu, au format ticket : il s'ouvre dans un onglet, pret pour l'imprimante. */
