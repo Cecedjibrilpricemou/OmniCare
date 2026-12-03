@@ -2256,6 +2256,8 @@ export interface CreationPharmacieView {
 /** GET /admin-structure/agents — agents actifs rattaches a la structure. */
 export interface AgentStructureView {
   id: string;
+  /** Lot metiers (2026-12-04) : le metier propre a la structure, s'il en a un. */
+  metier?: { id: string; nom: string } | null;
   telephone: string;
   email?: string | null;
   prenom: string;
@@ -5393,6 +5395,70 @@ export interface CreerChambreDto {
 export interface ModifierChambreDto { numero?: string; idCategorie?: string; idService?: string | null; genre?: GenreChambre; actif?: boolean }
 /** L administrateur met un lit hors service (avec un motif), le remet en service, ou le desactive. */
 export interface ModifierLitDto { etat?: EtatLit; motif?: string; actif?: boolean }
+
+// ── Les metiers propres a un etablissement (2026-12-04) ──────────────────
+//
+// Un metier = un metier de base + des permissions cochees dans cette liste.
+// **La liste est tenue par la plateforme** : l'administrateur choisit, il
+// n'invente pas un droit. Le serveur verifie chaque permission.
+
+/** Les metiers de base sur lesquels un etablissement cree les siens. */
+export const ROLES_BASE_METIER = ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] as const;
+export type RoleBaseMetier = (typeof ROLES_BASE_METIER)[number];
+
+export type DomainePermission = 'ACCUEIL' | 'CAISSE' | 'LITS';
+
+export interface PermissionMetier {
+  code: string;
+  domaine: DomainePermission;
+  /** Les metiers de base qui l'ont d'office ; un metier peut la retirer. */
+  roles: readonly RoleBaseMetier[];
+  /** Une permission d'argent : jamais pour un soignant. */
+  argent: boolean;
+}
+
+/**
+ * La liste fixe des permissions. Un metier ne coche que celles de son metier
+ * de base : il restreint, il n'ajoute pas. Le soin d'un infirmier, d'une
+ * sage-femme ou d'un medecin n'est pas dans cette liste : il reste toujours
+ * actif, et aucun metier n'ouvre un dossier medical a qui n'est pas soignant.
+ */
+export const PERMISSIONS_METIER = [
+  { code: 'ACCUEIL_ADMISSION', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false },
+  { code: 'ACCUEIL_RENDEZ_VOUS', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false },
+  { code: 'ACCUEIL_FACTURE', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: true },
+  { code: 'CAISSE_ENCAISSER', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true },
+  { code: 'CAISSE_REMISE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true },
+  { code: 'CAISSE_ASSURANCE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true },
+  { code: 'LITS_VOIR', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'], argent: false },
+  { code: 'LITS_MENAGE', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER'], argent: false },
+] as const satisfies readonly PermissionMetier[];
+export type CodePermission = (typeof PERMISSIONS_METIER)[number]['code'];
+
+/** Les permissions qu'un metier de base peut cocher. */
+export function permissionsDuRole(role: string): CodePermission[] {
+  return PERMISSIONS_METIER.filter((p) => (p.roles as readonly string[]).includes(role)).map((p) => p.code);
+}
+
+export interface MetierStructureView {
+  id: string;
+  nom: string;
+  description: string | null;
+  roleBase: RoleBaseMetier;
+  permissions: CodePermission[];
+  actif: boolean;
+  /** Les comptes actifs qui ont ce metier : ceux que toucherait une modification. */
+  nombrePersonnes: number;
+}
+
+export interface CreerMetierDto { nom: string; description?: string | null; roleBase: RoleBaseMetier; permissions: CodePermission[] }
+export interface ModifierMetierDto { nom?: string; description?: string | null; permissions?: CodePermission[]; actif?: boolean }
+
+/** GET /metiers/moi : ce que le compte connecte peut faire. `permissions` null : pas de metier, tout son role. */
+export interface MesPermissionsView {
+  metier: { id: string; nom: string } | null;
+  permissions: CodePermission[] | null;
+}
 
 // ── Lot 6b : le plan des lits, pour le personnel (2026-12-04) ──────────────
 

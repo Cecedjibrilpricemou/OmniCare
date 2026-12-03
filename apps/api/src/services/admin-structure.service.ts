@@ -584,6 +584,8 @@ export async function getAgentsStructure(adminId: string) {
             id: true, telephone: true, email: true, prenom: true, nom: true, role: true,
             creeLe: true, derniereConnexion: true, estActif: true,
             numeroOrdre: true, ordreVerifieLe: true,
+            // Lot metiers : le metier propre a la structure, s'il en a un.
+            metier: { select: { id: true, nom: true } },
             // Le bureau et la specialite n'existent que pour un medecin.
             medecinProfile: { select: { bureau: true, specialite: true, service: { select: { id: true, nom: true } } } },
         },
@@ -611,6 +613,8 @@ export async function creerAgent(adminId: string, dto: {
     numeroOrdre?: string;
     /** Le service ou il exercera : un service ouvert de la structure. */
     idService?: string;
+    /** Lot metiers (2026-12-04) : un metier de la structure, sur ce role de base. */
+    idMetier?: string;
 }) {
     if (!dto.email?.trim()) {
         throw new ValidationError('Une adresse email professionnelle est obligatoire pour se connecter');
@@ -637,6 +641,15 @@ export async function creerAgent(adminId: string, dto: {
     // Le medecin et la sage-femme ont un profil de praticien : un numero
     // d'ordre, un service, un bureau. Seul le medecin a une specialite : celle
     // de la sage-femme, c'est son metier.
+    // Lot metiers : un metier de cette structure, ouvert, sur ce meme role de base.
+    if (dto.idMetier) {
+        const metier = await prisma.metierStructure.findFirst({
+            where: { id: dto.idMetier, idStructure: admin.idStructure, actif: true },
+            select: { roleBase: true },
+        });
+        if (!metier) throw new ValidationError("Ce metier n'existe pas dans votre structure, ou il est desactive");
+        if (metier.roleBase !== dto.role) throw new ValidationError('Le compte prend le metier de base de son metier');
+    }
     const estMedecin = estPraticien(dto.role);
     const numeroOrdreSaisi = estMedecin ? numeroOrdreNet(dto.numeroOrdre) : null;
     const idService = estMedecin && dto.idService ? dto.idService : null;
@@ -661,6 +674,7 @@ export async function creerAgent(adminId: string, dto: {
                 telephone: dto.telephone, email: dto.email ?? null,
                 motDePasseHash, prenom: dto.prenom, nom: dto.nom,
                 role: dto.role, idStructure: admin.idStructure,
+                idMetier: dto.idMetier ?? null,
                 doitChangerMotDePasse: isTemporaire,
                 // Declare, pas verifie : la verification au registre de l'ordre
                 // reste a l'administration nationale.

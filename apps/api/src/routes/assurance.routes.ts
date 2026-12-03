@@ -4,6 +4,7 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as assurance from '../services/assurance.service';
+import { exigerPermission } from '../services/metiers.service';
 import * as personnes from '../services/personne-assuree.service';
 import { corpsJsonMultipart, recevoirPiecesAgrement, uploadPhotoAssure } from '../middlewares/upload.middleware';
 import type { FichierRecu } from '../services/piece-agrement.service';
@@ -125,6 +126,7 @@ router.get(
 router.post(
   '/cartes/verifier',
   requireRole('PHARMACIEN', 'AGENT_ACCUEIL', 'CAISSIER'),
+  exigerPermission('CAISSE_ASSURANCE'),
   validateBody(verifierCarteAssuranceSchema),
   async (req: AuthRequest, res: Response) => {
     const data: CarteAssuranceVerifieeView = await assurance.verifierCarteAssurance(req.user!, req.body.jetonCarte);
@@ -140,6 +142,7 @@ router.post(
 router.post(
   '/cartes/photo',
   requireRole('PHARMACIEN', 'AGENT_ACCUEIL', 'CAISSIER'),
+  exigerPermission('CAISSE_ASSURANCE'),
   validateBody(verifierCarteAssuranceSchema),
   async (req: AuthRequest, res: Response) => {
     envoyerPhoto(res, await personnes.photoPourComptoir(req.user!, req.body.jetonCarte));

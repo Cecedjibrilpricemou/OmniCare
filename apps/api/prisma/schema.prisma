@@ -431,6 +431,10 @@ model Utilisateur {
 
   idStructure String?
   structure   StructureSante? @relation(fields: [idStructure], references: [id])
+  /// Lot metiers (2026-12-04) : le metier propre a sa structure, s'il en a un.
+  /// Son role reste le metier de base ; le metier restreint ce qu'il fait.
+  idMetier    String?
+  metier      MetierStructure? @relation(fields: [idMetier], references: [id], onDelete: Restrict)
 
   patientProfile            PatientProfile?
   ascProfile                AscProfile?
@@ -965,6 +969,8 @@ model StructureSante {
   /// Lot 6 (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
   categoriesChambre CategorieChambre[]
   chambres          Chambre[]
+  /// Lot metiers (2026-12-04) : les metiers crees par son administrateur.
+  metiers           MetierStructure[]
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
 
   @@index([idStructureParente])
@@ -4392,6 +4398,37 @@ model FactureVisite {
   @@index([idContratAssurance])
   @@index([idAdhesionAssurance])
   @@map("factures_visite")
+}
+
+// ── Les metiers propres a un etablissement (2026-12-04) ─────────────────
+//
+// L administrateur cree ses metiers (« Secretaire medicale », « Major de
+// service »...) : un metier de base (accueil, caissier, infirmier...) et les
+// permissions cochees dans une liste fixe, tenue par la plateforme. Le compte
+// garde le role de son metier de base : tous les verrous existants (le dossier
+// medical aux soignants, l argent hors du soin) restent en place ; le metier
+// ne fait que restreindre, ou deleguer ce que la liste permet de deleguer.
+model MetierStructure {
+  id          String         @id @default(cuid())
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  nom         String
+  /// Le nom en minuscules, espaces resserres : unique dans l etablissement.
+  nomCle      String
+  description String?
+  /// Le metier de base : AGENT_ACCUEIL, CAISSIER, INFIRMIER, SAGE_FEMME, MEDECIN.
+  roleBase    Role
+  /// Les codes de permission coches (la liste fixe : PERMISSIONS_METIER).
+  permissions String[]
+  actif       Boolean        @default(true)
+  idCreePar   String?
+  creeLe      DateTime       @default(now())
+  modifieLe   DateTime       @updatedAt
+  utilisateurs Utilisateur[]
+
+  @@unique([idStructure, nomCle])
+  @@index([idStructure, actif])
+  @@map("metiers_structure")
 }
 
 // ── L argent des cliniques, lot 6 : les chambres et les lits (2026-12-04) ──

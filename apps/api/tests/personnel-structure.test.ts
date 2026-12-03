@@ -18,6 +18,7 @@ jest.mock('../src/config/prisma', () => {
     medecinProfile: { create: jest.fn(), update: jest.fn() },
     ascProfile: { create: jest.fn() },
     session: { deleteMany: jest.fn() },
+    metierStructure: { findFirst: jest.fn() },
   };
   prisma['$transaction'] = jest.fn((arg: unknown) =>
     typeof arg === 'function' ? (arg as (tx: unknown) => Promise<unknown>)(prisma) : Promise.all(arg as Promise<unknown>[]));
@@ -109,6 +110,22 @@ describe('la creation d un compte', () => {
     lire({ idStructure: 'lab', structure: { nom: 'Labo', type: 'LABORATOIRE' } });
     await expect(creerAgent('admin', { ...base, role: 'MEDECIN' as never })).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.utilisateur.create).not.toHaveBeenCalled();
+  });
+
+  it('un metier de la structure : le compte garde son metier de base (2026-12-04)', async () => {
+    lire(ADMIN);
+    const p = prisma as unknown as { metierStructure: { findFirst: jest.Mock } };
+    p.metierStructure.findFirst.mockResolvedValueOnce({ roleBase: 'AGENT_ACCUEIL' });
+    await creerAgent('admin', { ...base, role: 'AGENT_ACCUEIL' as never, idMetier: 'm-1' });
+    expect(prisma.utilisateur.create.mock.calls[0][0].data).toMatchObject({ role: 'AGENT_ACCUEIL', idMetier: 'm-1' });
+    // Un metier monte sur l'accueil ne fait pas un infirmier.
+    lire(ADMIN);
+    p.metierStructure.findFirst.mockResolvedValueOnce({ roleBase: 'AGENT_ACCUEIL' });
+    await expect(creerAgent('admin', { ...base, role: 'INFIRMIER' as never, idMetier: 'm-1' })).rejects.toThrow(/metier de base/);
+    // Le metier d'une autre structure, ou desactive : introuvable.
+    lire(ADMIN);
+    p.metierStructure.findFirst.mockResolvedValueOnce(null);
+    await expect(creerAgent('admin', { ...base, role: 'AGENT_ACCUEIL' as never, idMetier: 'm-x' })).rejects.toThrow(/n'existe pas/);
   });
 
   it('le schema ne laisse plus passer un pharmacien, ni une specialite inventee', () => {

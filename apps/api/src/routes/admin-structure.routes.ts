@@ -18,6 +18,7 @@ import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
 import * as finances from '../services/finances-clinique.service';
 import * as chambres from '../services/chambres.service';
+import * as metiers from '../services/metiers.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import type {
@@ -62,6 +63,8 @@ import {
   creerChambreSchema,
   modifierChambreSchema,
   modifierLitSchema,
+  creerMetierSchema,
+  modifierMetierSchema,
 } from '../validators/api.schemas';
 
 const router = Router();
@@ -289,6 +292,20 @@ router.post('/chambres/:id/lits', requireRole('ADMIN_STRUCTURE'), async (req: Au
 
 router.patch('/lits/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierLitSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await chambres.modifierLit(req.user!.userId, String(req.params['id']), req.body) });
+});
+
+// Les metiers de l'etablissement (2026-12-04) : crees par l'administrateur,
+// sur un metier de base, avec des permissions cochees dans une liste fixe.
+router.get('/metiers', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await metiers.listerMetiers(req.user!.userId) });
+});
+
+router.post('/metiers', requireRole('ADMIN_STRUCTURE'), validateBody(creerMetierSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await metiers.creerMetier(req.user!.userId, req.body) });
+});
+
+router.patch('/metiers/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierMetierSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await metiers.modifierMetier(req.user!.userId, String(req.params['id']), req.body) });
 });
 
 // Ses horaires d'ouverture, montres sur la carte publique.

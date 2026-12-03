@@ -86,6 +86,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
   }
 
   const equipe: EntreeNav[] = [{ labelKey: 'ADMIN_STRUCTURE.NAV_AGENTS', icon: 'pi-users', route: `${R}/agents` }];
+  // Ses propres metiers (2026-12-04), la ou l'on accueille des patients.
+  if (type && TYPES_AVEC_ACCUEIL.includes(type)) {
+    equipe.push({ labelKey: 'ADMIN_STRUCTURE.NAV_METIERS', icon: 'pi-briefcase', route: `${R}/metiers` });
+  }
   // Relire les acces d'urgence pris par son personnel, dans son etablissement.
   equipe.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ACCES_URGENCE', icon: 'pi-unlock', route: `${R}/acces-urgence` });
   if (type && TYPES_AVEC_SERVICES.includes(type)) {

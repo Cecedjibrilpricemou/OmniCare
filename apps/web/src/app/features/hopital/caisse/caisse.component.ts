@@ -26,6 +26,7 @@ import { CaisseCliniqueService } from '../../../core/services/caisse-clinique.se
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { CarteAssuranceCaisseComponent } from './carte-assurance/carte-assurance.component';
+import { PermissionsService } from '../../../core/services/permissions.service';
 
 @Component({
   selector: 'app-caisse-clinique',
@@ -38,6 +39,8 @@ export class CaisseComponent implements OnInit {
   private readonly caisse = inject(CaisseCliniqueService);
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
+  /** Les metiers de l'etablissement (2026-12-04) : la remise et l'assurance peuvent etre retirees. */
+  readonly permissions = inject(PermissionsService);
 
   readonly modes: ModePaiement[] = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'];
   readonly enCours = signal(false);

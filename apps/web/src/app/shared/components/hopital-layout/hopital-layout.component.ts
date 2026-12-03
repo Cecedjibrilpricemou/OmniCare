@@ -13,6 +13,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
+import type { CodePermission } from '@baobaoheath/shared-types';
 import { ThemeService } from '../../services/theme.service';
 import { LayoutService } from '../../services/layout.service';
 import { I18nService } from '../../services/i18n.service';
@@ -57,6 +59,8 @@ export class HopitalLayoutComponent {
   // son menu d'un seul tenant.
   private readonly directeur = inject(DirecteurService);
   readonly estDirecteur = computed(() => this.currentUser()?.role === 'ADMIN_STRUCTURE');
+  /** Les metiers de l'etablissement (2026-12-04) : ce que le compte peut faire. */
+  private readonly permissions = inject(PermissionsService);
   private readonly structure = signal<StructureDuDirecteur | null>(null);
   /** La structure n'a pas pu etre lue : le menu du directeur le dit. */
   readonly menuIllisible = computed(() => this.structure()?.illisible === true);
@@ -68,6 +72,8 @@ export class HopitalLayoutComponent {
   readonly racineFil = computed(() => (this.estDirecteur() ? 'ADMIN_STRUCTURE.ROLE' : 'HOPITAL.ROLE'));
 
   constructor(iconRegistry: MatIconRegistry) {
+    // Les metiers de l etablissement (2026-12-04) : ce que le compte peut faire.
+    this.permissions.charger();
     iconRegistry.registerFontClassAlias('pi', 'pi');
     if (this.estDirecteur()) this.directeur.structure().subscribe((s) => this.structure.set(s));
   }
@@ -115,6 +121,9 @@ export class HopitalLayoutComponent {
     if (this.currentUser()?.role === 'CAISSIER') {
       return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }];
     }
+    // Les metiers de l'etablissement (2026-12-04) : on cache ce que le metier retire.
+    const p = this.permissions;
+    p.permissions();
     const items = [
       { labelKey: 'HOPITAL.NAV_DASHBOARD', icon: 'pi-th-large',  route: '/hopital/tableau-de-bord' },
       { labelKey: 'HOPITAL.NAV_ADMISSION', icon: 'pi-user-plus', route: '/hopital/admission' },
@@ -129,6 +138,13 @@ export class HopitalLayoutComponent {
     if (this.currentUser()?.role !== 'AGENT_ACCUEIL') {
       items.push({ labelKey: 'HOPITAL.NAV_ALERTES', icon: 'pi-bell', route: '/hopital/alertes' });
     }
-    return items;
+    const exige: Record<string, CodePermission> = {
+      '/hopital/admission': 'ACCUEIL_ADMISSION',
+      '/hopital/demandes': 'ACCUEIL_RENDEZ_VOUS',
+      '/hopital/presences': 'ACCUEIL_RENDEZ_VOUS',
+      '/hopital/caisse': 'CAISSE_ENCAISSER',
+      '/hopital/plan-lits': 'LITS_VOIR',
+    };
+    return items.filter((i) => !exige[i.route] || p.peut(exige[i.route]!));
   });
 }

@@ -38,6 +38,7 @@ import apparenceRoutes from './routes/apparence.routes';
 import hopitalRoutes from './routes/hopital.routes';
 import caisseCliniqueRoutes from './routes/caisse-clinique.routes';
 import litsRoutes from './routes/lits.routes';
+import metiersRoutes from './routes/metiers.routes';
 import laboratoireRoutes from './routes/laboratoire.routes';
 import resultatsRoutes from './routes/resultats.routes';
 import assuranceRoutes from './routes/assurance.routes';
@@ -363,6 +364,8 @@ app.use('/api/v1/hopital', hopitalRoutes);
 app.use('/api/v1/caisse-clinique', caisseCliniqueRoutes);
 // Lot 6b (2026-12-04) : le plan des lits, pour le personnel.
 app.use('/api/v1/lits', litsRoutes);
+// Les metiers de l'etablissement (2026-12-04) : ce que peut le compte connecte.
+app.use('/api/v1/metiers', metiersRoutes);
 app.use('/api/v1/laboratoire', laboratoireRoutes);
 app.use('/api/v1/resultats', resultatsRoutes);
 app.use('/api/v1/assurance', assuranceRoutes);

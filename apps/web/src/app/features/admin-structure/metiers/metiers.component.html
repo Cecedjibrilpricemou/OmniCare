@@ -1,0 +1,112 @@
+<div class="bb-met">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-briefcase" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'METIERS.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'METIERS.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- Les garde-fous, dits une fois, clairement. -->
+  <aside class="bb-met__regles" [attr.aria-label]="'METIERS.REGLES_TITRE' | translate">
+    <p><i class="pi pi-shield" aria-hidden="true"></i> {{ 'METIERS.REGLE_BASE' | translate }}</p>
+    <p><i class="pi pi-lock" aria-hidden="true"></i> {{ 'METIERS.REGLE_DOSSIER' | translate }}</p>
+  </aside>
+
+  @if (chargement()) {
+    <p class="bb-met__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (rolesBase().length === 0) {
+    <p class="bb-met__muet" data-role="aucun-role">{{ 'METIERS.AUCUN_ROLE' | translate }}</p>
+  } @else {
+    @if (!formulaireOuvert()) {
+      <section class="bb-met__bloc">
+        <h2 class="bb-met__titre">{{ 'METIERS.NOUVEAU' | translate }}</h2>
+        <div class="bb-met__modeles">
+          @for (m of modeles(); track m.cle) {
+            <button type="button" class="bb-met__modele" [attr.data-modele]="m.cle" (click)="nouveau(m)">
+              <strong>{{ 'METIERS.MODELE_' + m.cle | translate }}</strong>
+              <small>{{ 'METIERS.SUR_BASE' | translate: { base: libelleRole(m.roleBase) } }}</small>
+            </button>
+          }
+          <button type="button" class="bb-met__modele bb-met__modele--vide" data-action="nouveau" (click)="nouveau()">
+            <strong><i class="pi pi-plus" aria-hidden="true"></i> {{ 'METIERS.PARTIR_DE_ZERO' | translate }}</strong>
+          </button>
+        </div>
+      </section>
+    } @else {
+      <section class="bb-met__bloc" data-role="formulaire" aria-labelledby="met-form">
+        <h2 id="met-form" class="bb-met__titre">{{ (edite() ? 'METIERS.MODIFIER_TITRE' : 'METIERS.NOUVEAU') | translate }}</h2>
+        <div class="bb-met__champs">
+          <label><span>{{ 'METIERS.NOM' | translate }}</span>
+            <input class="bb-met__champ" maxlength="60" data-role="nom" [placeholder]="'METIERS.NOM_PH' | translate" [ngModel]="nom()" (ngModelChange)="nom.set($event)" /></label>
+          <label><span>{{ 'METIERS.BASE' | translate }}</span>
+            <select class="bb-met__champ" data-role="role-base" [disabled]="!!edite()" [ngModel]="roleBase()" (ngModelChange)="changerRoleBase($event)">
+              @for (r of rolesBase(); track r) { <option [value]="r">{{ libelleRole(r) }}</option> }
+            </select>
+            @if (edite()) { <small>{{ 'METIERS.BASE_FIXE' | translate }}</small> }
+          </label>
+          <label class="bb-met__large"><span>{{ 'METIERS.DESCRIPTION' | translate }}</span>
+            <input class="bb-met__champ" maxlength="300" [ngModel]="description()" (ngModelChange)="description.set($event)" /></label>
+        </div>
+
+        <fieldset class="bb-met__permissions">
+          <legend>{{ 'METIERS.PERMISSIONS' | translate }}</legend>
+          @for (d of permissionsProposees(); track d.domaine) {
+            <div class="bb-met__domaine">
+              <h3>{{ 'METIERS.DOMAINE_' + d.domaine | translate }}</h3>
+              @for (p of d.permissions; track p.code) {
+                <label class="bb-met__case">
+                  <input type="checkbox" [attr.data-permission]="p.code" [checked]="cochees().has(p.code)" (change)="basculer(p.code, $any($event.target).checked)" />
+                  {{ libellePermission(p.code) }}
+                  @if (p.argent) { <span class="bb-met__argent">{{ 'METIERS.ARGENT' | translate }}</span> }
+                </label>
+              }
+            </div>
+          }
+          @if (permissionsProposees().length === 0) {
+            <p class="bb-met__muet">{{ 'METIERS.RIEN_A_COCHER' | translate }}</p>
+          }
+        </fieldset>
+
+        @if (aConfirmer() && edite(); as m) {
+          <p class="bb-met__alerte" role="alert" data-role="confirmation">{{ 'METIERS.TOUCHE' | translate: { n: m.nombrePersonnes } }}</p>
+        }
+        <div class="bb-met__boutons">
+          <button matButton type="button" (click)="formulaireOuvert.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" data-action="enregistrer" (click)="enregistrer()" [disabled]="!peutEnregistrer()">
+            {{ (aConfirmer() ? 'METIERS.CONFIRMER' : 'METIERS.ENREGISTRER') | translate }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="bb-met__bloc" aria-labelledby="met-liste">
+      <h2 id="met-liste" class="bb-met__titre">{{ 'METIERS.LISTE' | translate }}</h2>
+      @if (metiers().length === 0) {
+        <p class="bb-met__muet" data-role="aucun">{{ 'METIERS.AUCUN' | translate }}</p>
+      } @else {
+        <ul class="bb-met__liste">
+          @for (m of metiers(); track m.id) {
+            <li class="bb-met__metier" [class.bb-met__inactif]="!m.actif" [attr.data-metier]="m.nom">
+              <div>
+                <strong>{{ m.nom }}</strong>
+                <small>{{ 'METIERS.SUR_BASE' | translate: { base: libelleRole(m.roleBase) } }} · {{ 'METIERS.PERSONNES' | translate: { n: m.nombrePersonnes } }}@if (!m.actif) { · {{ 'METIERS.DESACTIVE' | translate }} }</small>
+                @if (m.description) { <small>{{ m.description }}</small> }
+                <ul class="bb-met__puces">
+                  @for (p of m.permissions; track p) { <li>{{ libellePermission(p) }}</li> }
+                  @if (m.permissions.length === 0) { <li class="bb-met__puce-vide">{{ 'METIERS.AUCUNE_PERMISSION' | translate }}</li> }
+                </ul>
+              </div>
+              <div class="bb-met__boutons">
+                <button matButton type="button" (click)="modifier(m)">{{ 'METIERS.MODIFIER' | translate }}</button>
+                <button matButton type="button" (click)="basculerActif(m)" [disabled]="enCours()">
+                  {{ (m.actif ? 'METIERS.DESACTIVER' : 'METIERS.REACTIVER') | translate }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>

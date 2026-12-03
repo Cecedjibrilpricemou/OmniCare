@@ -104,6 +104,20 @@
             </mat-select>
           </mat-form-field>
         </div>
+        <!-- Les metiers de l'etablissement (2026-12-04) : facultatif, montes sur ce metier de base. -->
+        @if (metiersPersoPour(newAgent.metier).length) {
+          <div class="bb-agents__field">
+            <label for="agent-metier-perso">{{ 'ADMIN_STRUCTURE.AGENTS.METIER_PERSO_LABEL' | translate }}</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+              <mat-select id="agent-metier-perso" [(ngModel)]="newAgent.idMetier" [placeholder]="'ADMIN_STRUCTURE.AGENTS.METIER_PERSO_AUCUN' | translate">
+                <mat-option value="">{{ 'ADMIN_STRUCTURE.AGENTS.METIER_PERSO_AUCUN' | translate }}</mat-option>
+                @for (m of metiersPersoPour(newAgent.metier); track m.id) {
+                  <mat-option [value]="m.id">{{ m.nom }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
         @if (newAgent.metier === 'MEDECIN_SPECIALISTE') {
           <div class="bb-agents__field">
             <label for="agent-specialite">{{ 'ADMIN_STRUCTURE.AGENTS.SPECIALITE_LABEL' | translate }}</label>

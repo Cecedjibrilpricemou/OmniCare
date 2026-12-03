@@ -109,6 +109,12 @@ describe('les anciennes adresses de l administration', () => {
     expect(routes('POSTE')).not.toContain('/hopital/plan-lits');
   });
 
+  it('ses propres metiers, la ou l on accueille des patients', () => {
+    expect(routes('CLINIQUE')).toContain('/hopital/metiers');
+    expect(routes('POSTE')).toContain('/hopital/metiers');
+    expect(routes('LABORATOIRE').some((r) => r.endsWith('/metiers'))).toBe(false);
+  });
+
   it('ses chambres et leurs lits : la ou il y a des services', () => {
     expect(routes('CLINIQUE')).toContain('/hopital/chambres');
     expect(routes('CHU', true)).toContain('/hopital/chambres');
