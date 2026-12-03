@@ -1,0 +1,109 @@
+// Le plan des lits de l'etablissement (2026-12-04).
+
+.bb-plan {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+
+  &__alerte { margin: 0; color: var(--bb-danger); }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+
+  &__compteurs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+
+  &__compteur {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    padding: 0.55rem 0.9rem;
+    color: var(--bb-text-secondary);
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+
+    strong { font-size: 1.15rem; color: var(--bb-text-primary); font-variant-numeric: tabular-nums; }
+    &--LIBRE i { color: var(--bb-success); }
+    &--A_NETTOYER i { color: var(--bb-warning); }
+    &--HORS_SERVICE i { color: var(--bb-danger); }
+  }
+
+  &__filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+
+    label:first-child { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+  }
+
+  &__champ {
+    min-height: 42px;
+    padding: 0 0.7rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+
+  &__case { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 42px; color: var(--bb-text-primary); input { width: 18px; height: 18px; accent-color: var(--bb-primary); } }
+
+  &__service { display: grid; gap: 0.6rem; h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); } }
+  &__chambres { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+  &__chambre {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+    padding: 0.85rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+
+    header { display: grid; gap: 0.1rem; small { color: var(--bb-text-muted); } }
+  }
+
+  &__lits { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+
+  // Un lit : son etat se lit a l'icone et au libelle, pas seulement a la couleur.
+  &__lit {
+    display: grid;
+    width: 100%;
+    min-height: 44px;
+    grid-template-columns: auto auto 1fr;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    text-align: left;
+    cursor: pointer;
+    background: var(--bb-surface-card);
+    border: 2px solid var(--bb-border);
+    border-left-width: 6px;
+    border-radius: var(--bb-radius);
+
+    &:disabled { cursor: default; opacity: 1; }
+    &--LIBRE { border-color: var(--bb-success); i { color: var(--bb-success); } }
+    &--A_NETTOYER { border-color: var(--bb-warning); i { color: var(--bb-warning); } }
+    &--HORS_SERVICE { border-style: dashed; border-color: var(--bb-danger); i { color: var(--bb-danger); } }
+    &--choisi { box-shadow: var(--bb-focus-ring); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__code { font-weight: 800; }
+  &__etat { justify-self: end; font-size: 0.85rem; color: var(--bb-text-secondary); }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.35rem;
+    padding: 0.5rem 0.6rem;
+    background: var(--bb-surface-1);
+    border-radius: var(--bb-radius);
+
+    small { color: var(--bb-text-secondary); }
+  }
+}

@@ -5394,6 +5394,40 @@ export interface ModifierChambreDto { numero?: string; idCategorie?: string; idS
 /** L administrateur met un lit hors service (avec un motif), le remet en service, ou le desactive. */
 export interface ModifierLitDto { etat?: EtatLit; motif?: string; actif?: boolean }
 
+// ── Lot 6b : le plan des lits, pour le personnel (2026-12-04) ──────────────
+
+export interface LitPlanView {
+  id: string;
+  /** « 101-A ». */
+  code: string;
+  etat: EtatLit;
+  motifHorsService: string | null;
+  /** Depuis quand le lit est dans cet etat. */
+  depuis: HorodatageApi;
+}
+
+export interface ChambrePlanView {
+  id: string;
+  numero: string;
+  genre: GenreChambre;
+  categorie: string;
+  /** Seuls l'administrateur et l'accueil voient le prix ; null pour les soignants. */
+  prixNuitGnf: number | null;
+  lits: LitPlanView[];
+}
+
+/** GET /lits/plan : les chambres ouvertes et leurs lits, par service. */
+export interface PlanLitsView {
+  services: { id: string | null; nom: string | null; chambres: ChambrePlanView[] }[];
+  compteurs: { total: number; LIBRE: number; A_NETTOYER: number; HORS_SERVICE: number };
+  /** L'accueil, l'infirmier et l'administrateur changent l'etat d'un lit ; le medecin regarde. */
+  peutChangerEtat: boolean;
+  voitPrix: boolean;
+}
+
+/** PATCH /lits/:id/etat : le menage. Hors service, c'est l'administrateur, sur sa page. */
+export interface ChangerEtatLitDto { etat: 'LIBRE' | 'A_NETTOYER' }
+
 /** Lot 5 (2026-12-03) : le tiers payant applique a la facture. */
 export interface AssuranceFactureView {
   assureur: string;

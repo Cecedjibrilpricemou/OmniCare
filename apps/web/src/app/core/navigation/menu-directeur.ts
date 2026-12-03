@@ -68,6 +68,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
       { labelKey: 'ADMIN_STRUCTURE.NAV_PRESENCES', icon: 'pi-check-square', route: '/hopital/presences' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_EPISODES', icon: 'pi-folder', route: '/hopital/episodes' },
     ] });
+    // Lot 6b (2026-12-04) : le plan des lits, la ou il y a des chambres.
+    if (TYPES_AVEC_SERVICES.includes(type)) {
+      rubriques[rubriques.length - 1]!.items.push({ labelKey: 'ADMIN_STRUCTURE.NAV_PLAN_LITS', icon: 'pi-table', route: '/hopital/plan-lits' });
+    }
   }
 
   if (type && TYPES_AVEC_LABORATOIRE.includes(type)) {

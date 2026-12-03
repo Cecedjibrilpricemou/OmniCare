@@ -86,5 +86,6 @@ export class InfirmierLayoutComponent {
 
   navItems = [
     { labelKey: 'INFIRMIER.NAV_PATIENTS', icon: 'pi-users', route: '/infirmier/patients' },
+    { labelKey: 'INFIRMIER.NAV_LITS', icon: 'pi-table', route: '/infirmier/lits' },
   ];
 }

@@ -68,7 +68,9 @@ export const MEDECIN_ROUTES: Routes = [
         path: 'messagerie',
         loadComponent: () =>
           import('./messagerie/messagerie.component').then(m => m.MessagerieComponent)
-      }
+      },
+      // Lot 6b (2026-12-04) : le plan des lits de son etablissement, sans prix.
+      { path: 'lits', loadComponent: () => import('../../shared/components/plan-lits/plan-lits.component').then(m => m.PlanLitsComponent) }
     ]
   }
 ];

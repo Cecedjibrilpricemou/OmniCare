@@ -1420,6 +1420,7 @@
     }
   },
   "INFIRMIER": {
+    "NAV_LITS": "Bed board",
     "ROLE": "Nurse",
     "NAV_PATIENTS": "Patients on visit",
     "PATIENTS": {
@@ -1472,6 +1473,7 @@
     }
   },
   "MEDECIN": {
+    "NAV_LITS": "Bed board",
     "ROLE": "Doctor",
     "NAV_DASHBOARD": "Dashboard",
     "NAV_CONSULTATIONS": "Consultations",
@@ -3515,6 +3517,7 @@
     "STATUT_ANNULEE": "Cancelled"
   },
   "ADMIN_STRUCTURE": {
+    "NAV_PLAN_LITS": "Bed board",
     "NAV_TARIFS": "Prices and payment",
     "NAV_FINANCES": "Finances",
     "NAV_CHAMBRES": "Rooms and beds",
@@ -3925,7 +3928,28 @@
     "TITLE_BARCODE": "Scan a barcode",
     "HINT_BARCODE": "Place the barcode of the box in the frame, flat and well lit. Reading is automatic."
   },
+  "PLAN_LITS": {
+    "TAG": "Inpatient care",
+    "TITRE": "Bed board",
+    "SOUS_TITRE": "The state of every bed in the facility, room by room.",
+    "RECHARGER": "Refresh",
+    "LITS": "beds in total",
+    "VIDE": "No room has been declared yet. The facility administrator creates them in “Rooms and beds”.",
+    "SANS_ETABLISSEMENT": "Your account is not attached to any facility: there are no beds to show.",
+    "SERVICE": "Department",
+    "TOUS": "All departments",
+    "SANS_SERVICE": "No department",
+    "SEULEMENT_LIBRES": "Free beds only",
+    "CHAMBRE": "Room {{numero}}",
+    "DEPUIS": "Since {{date}}",
+    "HORS_SERVICE_ADMIN": "the administrator will put it back in service",
+    "MARQUER_A_NETTOYER": "Mark “to be cleaned”",
+    "MARQUER_LIBRE": "Mark “free”",
+    "ETAT_CHANGE": "Bed {{lit}}: {{etat}}.",
+    "AUCUN_FILTRE": "No bed matches these filters."
+  },
   "HOPITAL": {
+    "NAV_PLAN_LITS": "Bed board",
     "NAV_CAISSE": "Cash desk",
     "CAISSE": {
       "TAG": "Cash desk",

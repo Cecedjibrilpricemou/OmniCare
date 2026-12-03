@@ -32,6 +32,11 @@ export const HOPITAL_ROUTES: Routes = [
         path: 'caisse', canActivate: [roleGuard], data: { roles: ['CAISSIER', 'AGENT_ACCUEIL'] },
         loadComponent: () => import('./caisse/caisse.component').then(m => m.CaisseComponent),
       },
+      // Lot 6b (2026-12-04) : le plan des lits, pour l'accueil et le directeur.
+      {
+        path: 'plan-lits', canActivate: [roleGuard], data: { roles: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE'] },
+        loadComponent: () => import('../../shared/components/plan-lits/plan-lits.component').then(m => m.PlanLitsComponent),
+      },
       // ── Le directeur : ses menus de gestion, dans cet espace ──────────
       ...PAGES_DIRECTEUR_ETABLISSEMENT,
       // Le laboratoire de l'etablissement, suivi par son directeur sans
