@@ -9,6 +9,8 @@ export const INFIRMIER_ROUTES: Routes = [
     children: [
       { path: '', redirectTo: 'patients', pathMatch: 'full' },
       { path: 'patients', loadComponent: () => import('./patients/patients.component').then(m => m.InfirmierPatientsComponent) },
+      // Lot 6b (2026-12-04) : le plan des lits ; l'infirmier fait le menage.
+      { path: 'lits', loadComponent: () => import('../../shared/components/plan-lits/plan-lits.component').then(m => m.PlanLitsComponent) },
       { path: 'visites/:id', loadComponent: () => import('./visite/visite.component').then(m => m.InfirmierVisiteComponent) },
     ],
   },

@@ -1,0 +1,95 @@
+<div class="bb-plan">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-th-large" aria-hidden="true"></i> {{ 'PLAN_LITS.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PLAN_LITS.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PLAN_LITS.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  @if (sansEtablissement()) {
+    <p class="bb-plan__muet" data-role="sans-etablissement">{{ 'PLAN_LITS.SANS_ETABLISSEMENT' | translate }}</p>
+  } @else if (erreur()) {
+    <p class="bb-plan__alerte" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}
+      <button matButton type="button" (click)="charger()">{{ 'PLAN_LITS.RECHARGER' | translate }}</button></p>
+  } @else if (plan(); as p) {
+    <!-- Les compteurs : ce qu'on vient chercher d'un coup d'oeil. -->
+    <ul class="bb-plan__compteurs" data-role="compteurs">
+      <li class="bb-plan__compteur bb-plan__compteur--LIBRE"><i class="pi pi-check" aria-hidden="true"></i><strong>{{ p.compteurs.LIBRE }}</strong> {{ libelleEtat('LIBRE') }}</li>
+      <li class="bb-plan__compteur bb-plan__compteur--A_NETTOYER"><i class="pi pi-refresh" aria-hidden="true"></i><strong>{{ p.compteurs.A_NETTOYER }}</strong> {{ libelleEtat('A_NETTOYER') }}</li>
+      <li class="bb-plan__compteur bb-plan__compteur--HORS_SERVICE"><i class="pi pi-ban" aria-hidden="true"></i><strong>{{ p.compteurs.HORS_SERVICE }}</strong> {{ libelleEtat('HORS_SERVICE') }}</li>
+      <li class="bb-plan__compteur"><strong>{{ p.compteurs.total }}</strong> {{ 'PLAN_LITS.LITS' | translate }}</li>
+    </ul>
+
+    @if (p.compteurs.total === 0) {
+      <p class="bb-plan__muet" data-role="vide">{{ 'PLAN_LITS.VIDE' | translate }}</p>
+    } @else {
+      <div class="bb-plan__filtres">
+        <label>
+          <span>{{ 'PLAN_LITS.SERVICE' | translate }}</span>
+          <select class="bb-plan__champ" [ngModel]="filtreService()" (ngModelChange)="filtreService.set($event)" data-role="filtre-service">
+            <option value="">{{ 'PLAN_LITS.TOUS' | translate }}</option>
+            @for (s of p.services; track s.id) {
+              <option [value]="s.id ?? '-'">{{ s.nom ?? ('PLAN_LITS.SANS_SERVICE' | translate) }}</option>
+            }
+          </select>
+        </label>
+        <label class="bb-plan__case">
+          <input type="checkbox" data-role="seulement-libres" [checked]="seulementLibres()" (change)="seulementLibres.set($any($event.target).checked)" />
+          {{ 'PLAN_LITS.SEULEMENT_LIBRES' | translate }}
+        </label>
+        <button matButton type="button" (click)="charger()" [disabled]="chargement()">
+          <i class="pi pi-refresh" aria-hidden="true"></i> {{ 'PLAN_LITS.RECHARGER' | translate }}
+        </button>
+      </div>
+
+      @for (s of services(); track s.id) {
+        <section class="bb-plan__service" [attr.aria-label]="s.nom ?? ('PLAN_LITS.SANS_SERVICE' | translate)">
+          <h2>{{ s.nom ?? ('PLAN_LITS.SANS_SERVICE' | translate) }}</h2>
+          <div class="bb-plan__chambres">
+            @for (c of s.chambres; track c.id) {
+              <article class="bb-plan__chambre" [attr.data-chambre]="c.numero">
+                <header>
+                  <strong>{{ 'PLAN_LITS.CHAMBRE' | translate: { numero: c.numero } }}</strong>
+                  <small>
+                    {{ c.categorie }} · {{ libelleGenre(c.genre) }}
+                    @if (c.prixNuitGnf !== null) { · <span data-role="prix">{{ c.prixNuitGnf | number:'1.0-0' }} GNF</span> }
+                  </small>
+                </header>
+                <ul class="bb-plan__lits">
+                  @for (l of c.lits; track l.id) {
+                    <li>
+                      <button type="button" class="bb-plan__lit bb-plan__lit--{{ l.etat }}" [class.bb-plan__lit--choisi]="litChoisi() === l.id"
+                              [disabled]="!p.peutChangerEtat" [attr.data-lit]="l.code" (click)="choisir(l)"
+                              [attr.aria-label]="l.code + ' : ' + libelleEtat(l.etat)">
+                        <i class="pi" [class.pi-check]="l.etat === 'LIBRE'" [class.pi-refresh]="l.etat === 'A_NETTOYER'" [class.pi-ban]="l.etat === 'HORS_SERVICE'" aria-hidden="true"></i>
+                        <span class="bb-plan__code">{{ l.code }}</span>
+                        <span class="bb-plan__etat">{{ libelleEtat(l.etat) }}</span>
+                      </button>
+                      @if (litChoisi() === l.id) {
+                        <div class="bb-plan__actions" data-role="actions">
+                          <small>{{ 'PLAN_LITS.DEPUIS' | translate: { date: (l.depuis | date:'dd/MM HH:mm') ?? '' } }}</small>
+                          @if (l.etat === 'HORS_SERVICE') {
+                            <small>{{ l.motifHorsService }} — {{ 'PLAN_LITS.HORS_SERVICE_ADMIN' | translate }}</small>
+                          } @else if (l.etat === 'LIBRE') {
+                            <button matButton type="button" data-action="a-nettoyer" (click)="changer(l, 'A_NETTOYER')" [disabled]="enCours()">{{ 'PLAN_LITS.MARQUER_A_NETTOYER' | translate }}</button>
+                          } @else {
+                            <button matButton="filled" type="button" data-action="libre" (click)="changer(l, 'LIBRE')" [disabled]="enCours()">{{ 'PLAN_LITS.MARQUER_LIBRE' | translate }}</button>
+                          }
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              </article>
+            }
+          </div>
+        </section>
+      } @empty {
+        <p class="bb-plan__muet">{{ 'PLAN_LITS.AUCUN_FILTRE' | translate }}</p>
+      }
+    }
+  } @else if (chargement()) {
+    <p class="bb-plan__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  }
+</div>

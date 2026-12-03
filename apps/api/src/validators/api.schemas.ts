@@ -2019,6 +2019,9 @@ export const modifierLitSchema = z.object({
   actif: z.boolean().optional(),
 }).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
 
+// Lot 6b (2026-12-04) : le menage d'un lit, sur le plan.
+export const changerEtatLitSchema = z.object({ etat: z.enum(['LIBRE', 'A_NETTOYER']) }).strict();
+
 // L argent des cliniques, lot 4 (2026-12-04) : le tableau financier.
 export const financesQuerySchema = z.object({
   periode: z.enum(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']).default('MOIS'),

@@ -44,7 +44,7 @@ const FICHIERS = [
   'admin-structure', 'analytics', 'apparence', 'asc', 'assistant', 'assurance', 'auth', 'bris-de-glace',
   'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
   'fhir', 'geographie', 'hopital',
-  'identite', 'infirmier', 'journal', 'laboratoire', 'medecin', 'medicament', 'notification',
+  'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'medicament', 'notification',
   'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy',
   'rapprochement', 'recherche', 'referentiel', 'resultats', 'rgpd', 'stats', 'sync', 'triage', 'upload',
   'ussd', 'vaccination', 'webhook-chapchap',

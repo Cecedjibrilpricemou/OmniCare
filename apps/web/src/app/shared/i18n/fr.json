@@ -1420,6 +1420,7 @@
     }
   },
   "INFIRMIER": {
+    "NAV_LITS": "Plan des lits",
     "ROLE": "Infirmier",
     "NAV_PATIENTS": "Patients en visite",
     "PATIENTS": {
@@ -1472,6 +1473,7 @@
     }
   },
   "MEDECIN": {
+    "NAV_LITS": "Plan des lits",
     "ROLE": "Médecin",
     "NAV_DASHBOARD": "Tableau de bord",
     "NAV_CONSULTATIONS": "Consultations",
@@ -3515,6 +3517,7 @@
     }
   },
   "ADMIN_STRUCTURE": {
+    "NAV_PLAN_LITS": "Plan des lits",
     "NAV_TARIFS": "Tarifs et paiement",
     "NAV_FINANCES": "Finances",
     "NAV_CHAMBRES": "Chambres et lits",
@@ -3925,7 +3928,28 @@
     "TITLE_BARCODE": "Scanner un code-barres",
     "HINT_BARCODE": "Placez le code-barres de la boîte dans le cadre, bien à plat et éclairé. La lecture est automatique."
   },
+  "PLAN_LITS": {
+    "TAG": "Hospitalisation",
+    "TITRE": "Plan des lits",
+    "SOUS_TITRE": "L’état de chaque lit de l’établissement, chambre par chambre.",
+    "RECHARGER": "Actualiser",
+    "LITS": "lits en tout",
+    "VIDE": "Aucune chambre n’est encore déclarée. L’administrateur de l’établissement les crée dans « Chambres et lits ».",
+    "SANS_ETABLISSEMENT": "Votre compte n’est rattaché à aucun établissement : il n’y a pas de lits à afficher.",
+    "SERVICE": "Service",
+    "TOUS": "Tous les services",
+    "SANS_SERVICE": "Sans service",
+    "SEULEMENT_LIBRES": "Seulement les lits libres",
+    "CHAMBRE": "Chambre {{numero}}",
+    "DEPUIS": "Depuis le {{date}}",
+    "HORS_SERVICE_ADMIN": "l’administrateur le remettra en service",
+    "MARQUER_A_NETTOYER": "Marquer « à nettoyer »",
+    "MARQUER_LIBRE": "Marquer « libre »",
+    "ETAT_CHANGE": "Lit {{lit}} : {{etat}}.",
+    "AUCUN_FILTRE": "Aucun lit ne correspond à ces filtres."
+  },
   "HOPITAL": {
+    "NAV_PLAN_LITS": "Plan des lits",
     "NAV_CAISSE": "Caisse",
     "CAISSE": {
       "TAG": "Caisse",
