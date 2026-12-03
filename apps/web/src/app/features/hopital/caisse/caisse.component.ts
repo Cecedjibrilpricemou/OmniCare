@@ -25,11 +25,12 @@ import type {
 import { CaisseCliniqueService } from '../../../core/services/caisse-clinique.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { CarteAssuranceCaisseComponent } from './carte-assurance/carte-assurance.component';
 
 @Component({
   selector: 'app-caisse-clinique',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, MatButtonModule, TranslatePipe, CarteAssuranceCaisseComponent],
   templateUrl: './caisse.component.html',
   styleUrl: './caisse.component.scss',
 })
@@ -94,6 +95,9 @@ export class CaisseComponent implements OnInit {
     const r = this.remise() ?? 0;
     return !!f && f.totalGnf > 0 && (r * 100) / f.totalGnf > f.plafondRemisePourcent;
   });
+
+  // Lot 5 : la carte d'assurance du patient.
+  readonly carteOuverte = signal(false);
 
   // Annulation
   readonly aAnnuler = signal<EncaissementVisiteView | null>(null);
@@ -167,6 +171,7 @@ export class CaisseComponent implements OnInit {
     this.reference.set('');
     this.remiseOuverte.set(false);
     this.aAnnuler.set(null);
+    this.carteOuverte.set(false);
   }
 
   encaisser(): void {
@@ -234,6 +239,22 @@ export class CaisseComponent implements OnInit {
     this.enCours.set(true);
     this.caisse.abandonner(e.id).subscribe({
       next: (r) => { this.enCours.set(false); this.afficher(r.data ?? null); this.chargerSession(); },
+      error: (err) => this.erreur(err),
+    });
+  }
+
+  /** La carte acceptee : la facture revient avec la part de l'assureur. */
+  surAssurance(f: FactureCaisseView): void {
+    this.afficher(f);
+    this.chercher();
+  }
+
+  retirerAssurance(): void {
+    const f = this.facture();
+    if (!f || this.enCours()) return;
+    this.enCours.set(true);
+    this.caisse.retirerAssurance(f.id).subscribe({
+      next: (r) => { this.enCours.set(false); this.afficher(r.data ?? null); this.chercher(); },
       error: (err) => this.erreur(err),
     });
   }

@@ -49,6 +49,7 @@ jest.mock('../src/config/prisma', () => {
     personneAssuree: { findUnique: jest.fn(), findMany: jest.fn() },
     controleEligibilite: { create: jest.fn() },
     venteComptoir: { aggregate: jest.fn() },
+    factureVisite: { aggregate: jest.fn() },
     $transaction: jest.fn(),
   };
   return { prisma };
@@ -117,6 +118,7 @@ beforeEach(() => {
   prisma.structureSante.findUnique.mockResolvedValue({ id: 'struct-P', type: 'PHARMACIE', idStructureParente: null });
   prisma.structureAssureur.findFirst.mockResolvedValue({ id: 'convention-1' });
   prisma.venteComptoir.aggregate.mockResolvedValue({ _sum: { montantAssureGnf: 0 } });
+  prisma.factureVisite.aggregate.mockResolvedValue({ _sum: { partAssureurGnf: null } });
   prisma.controleEligibilite.create.mockResolvedValue({ id: 'ce-1' });
   // Pas de fiche de la compagnie par defaut : l'identite vient du dossier.
   prisma.personneAssuree.findUnique.mockResolvedValue(null);
@@ -405,6 +407,19 @@ describe('chiffrerParCarte', () => {
     const [args] = prisma.venteComptoir.aggregate.mock.calls[0] as [{ where: Record<string, unknown> }];
     expect(args.where).toMatchObject({ idAdhesionAssurance: 'ad-1', statut: 'PAYEE' });
     expect(args.where).not.toHaveProperty('idContratAssurance');
+  });
+
+  it('un seul plafond : ce que la clinique a deja fait prendre compte aussi (lot 5)', async () => {
+    prisma.adhesionAssurance.findUnique.mockResolvedValue({
+      ...ADHESION, contratCollectif: { ...CONTRAT_COLLECTIF, plafondAnnuelGnf: 50_000 },
+    });
+    prisma.venteComptoir.aggregate.mockResolvedValue({ _sum: { montantAssureGnf: 30_000 } });
+    prisma.factureVisite.aggregate.mockResolvedValue({ _sum: { partAssureurGnf: 15_000 } });
+
+    const res = await chiffrerParCarte(JETON_COLLECTIF, [DOLIPRANE], 10_000, 'struct-P', LE_2_OCTOBRE);
+    expect(res.ok && res.prise.montantAssureGnf).toBe(5_000);
+    const [args] = prisma.factureVisite.aggregate.mock.calls[0] as [{ where: Record<string, unknown> }];
+    expect(args.where).toMatchObject({ idAdhesionAssurance: 'ad-1', statut: { not: 'ANNULEE' } });
   });
 
   it('chiffre une police individuelle avec les regles de la compagnie', async () => {

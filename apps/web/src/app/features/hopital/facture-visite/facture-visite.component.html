@@ -49,6 +49,9 @@
           @if (f.remiseGnf > 0) {
             <tr><th scope="row" colspan="3">{{ 'HOPITAL.CAISSE.REMISE' | translate }}</th><td class="bb-fv__nombre">- {{ f.remiseGnf | number:'1.0-0' }} GNF</td><td></td></tr>
           }
+          @if (f.assurance && f.partAssureurGnf > 0) {
+            <tr data-role="part-assureur"><th scope="row" colspan="3">{{ 'HOPITAL.CAISSE.PART_ASSUREUR' | translate: { assureur: f.assurance.assureur, taux: f.assurance.tauxPourcent } }}</th><td class="bb-fv__nombre">- {{ f.partAssureurGnf | number:'1.0-0' }} GNF</td><td></td></tr>
+          }
           <tr><th scope="row" colspan="3">{{ 'HOPITAL.CAISSE.DEJA_PAYE' | translate }}</th><td class="bb-fv__nombre">{{ f.payeGnf | number:'1.0-0' }} GNF</td><td></td></tr>
           <tr><th scope="row" colspan="3">{{ 'HOPITAL.CAISSE.RESTE' | translate }}</th><td class="bb-fv__nombre bb-fv__total" data-role="reste">{{ f.resteGnf | number:'1.0-0' }} GNF</td><td></td></tr>
         </tfoot>

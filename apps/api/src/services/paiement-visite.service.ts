@@ -17,15 +17,15 @@ import { PREFIXE_COMMANDE_VISITE, appliquerStatutEncaissement } from './caisse-c
 import { prochainNumero } from './numero.service';
 import { MIN_MONTANT_PASSERELLE_GNF, ouvrirPaiementMobile } from './paiement.service';
 import { lireReglesDeLaStructure } from './tarifs-clinique.service';
-
-const reste = (f: { totalGnf: number; remiseGnf: number; payeGnf: number }) => Math.max(0, f.totalGnf - f.remiseGnf - f.payeGnf);
+import { resteAPayer as reste } from './part-assureur';
 
 /** Les factures des visites du patient, les plus recentes d'abord. */
 export async function mesFacturesVisite(idUtilisateur: string): Promise<FactureVisitePatientView[]> {
   const factures = await prisma.factureVisite.findMany({
     where: { patient: { idUtilisateur }, statut: { not: 'ANNULEE' }, totalGnf: { gt: 0 } },
     select: {
-      id: true, numero: true, creeLe: true, totalGnf: true, remiseGnf: true, payeGnf: true,
+      id: true, numero: true, creeLe: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true,
+      assureur: { select: { nom: true } },
       structure: { select: { nom: true } },
       lignes: { where: { annuleeLe: null }, select: { libelle: true, quantite: true, montantGnf: true }, orderBy: { ajouteeLe: 'asc' } },
       encaissements: { where: { statut: 'EN_ATTENTE', canal: 'EN_LIGNE' }, select: { id: true, montantGnf: true, urlPaiement: true }, orderBy: { creeLe: 'desc' }, take: 1 },
@@ -36,6 +36,7 @@ export async function mesFacturesVisite(idUtilisateur: string): Promise<FactureV
   return factures.map((f) => ({
     id: f.id, numero: f.numero, structure: f.structure.nom, creeLe: f.creeLe.toISOString(), lignes: f.lignes,
     totalGnf: f.totalGnf, remiseGnf: f.remiseGnf, payeGnf: f.payeGnf, resteGnf: reste(f),
+    partAssureurGnf: f.partAssureurGnf, assureur: f.assureur?.nom ?? null,
     enAttente: f.encaissements[0] ? { idEncaissement: f.encaissements[0].id, montantGnf: f.encaissements[0].montantGnf, urlPaiement: f.encaissements[0].urlPaiement } : null,
   }));
 }
@@ -45,7 +46,7 @@ export async function payerFactureVisite(idUtilisateur: string, idFacture: strin
   const f = await prisma.factureVisite.findFirst({
     where: { id: idFacture, patient: { idUtilisateur } },
     select: {
-      statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, idStructure: true,
+      statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true, idStructure: true,
       patient: { select: { utilisateur: { select: { prenom: true, nom: true, telephone: true } } } },
     },
   });

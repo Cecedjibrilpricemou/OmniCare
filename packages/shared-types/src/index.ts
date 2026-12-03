@@ -5335,7 +5335,36 @@ export interface FactureVisiteView {
   resteGnf: number;
   creeLe: HorodatageApi;
   lignes: LigneFactureVisiteView[];
+  /** Lot 5 : la part de l assureur, deja deduite du reste a payer. */
+  partAssureurGnf: number;
+  assurance: AssuranceFactureView | null;
 }
+
+/** Lot 5 (2026-12-03) : le tiers payant applique a la facture. */
+export interface AssuranceFactureView {
+  assureur: string;
+  /** Le numero de police ou d adherent lu sur la carte. */
+  numeroAssure: string;
+  tauxPourcent: number;
+  /** Les categories d actes que cet assureur retire de ses contrats. */
+  categoriesExclues: string[];
+  /** Ce qui a reduit la part de l assureur : franchise, plafond, exclusions. */
+  notes: string[];
+}
+
+/** POST /caisse-clinique/factures/:id/assurance : la carte presentee a la caisse. */
+export interface AppliquerAssuranceFactureDto {
+  jetonCarte: string;
+  /** Obligatoire quand la carte porte une photo : elle a ete comparee au patient. */
+  photoComparee?: boolean;
+}
+
+/** Les actes qu un assureur retire de ses contrats (categories d actes, ou EXAMEN). */
+export const CATEGORIES_EXCLUABLES = ['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE', 'EXAMEN'] as const;
+export type CategorieExcluable = (typeof CATEGORIES_EXCLUABLES)[number];
+
+/** PUT /assurance/moi/exclusions-actes : la liste complete, remplacee d un coup. */
+export interface ExclusionsActesDto { categories: CategorieExcluable[] }
 
 /** POST /hopital/episodes/:id/facture/lignes. */
 export interface AjouterActeFactureDto {
@@ -5378,6 +5407,8 @@ export interface FactureACaisserView {
   payeGnf: number;
   resteGnf: number;
   creeLe: HorodatageApi;
+  /** Lot 5 : la part de l assureur, deja deduite du reste. */
+  partAssureurGnf: number;
 }
 
 export interface EncaissementVisiteView {
@@ -5434,6 +5465,9 @@ export interface FactureVisitePatientView {
   remiseGnf: number;
   payeGnf: number;
   resteGnf: number;
+  /** Lot 5 : ce que l assureur prend, et son nom. */
+  partAssureurGnf: number;
+  assureur: string | null;
   /** Un paiement lance qui attend la confirmation de l operateur. */
   enAttente: { idEncaissement: string; montantGnf: number; urlPaiement: string | null } | null;
 }

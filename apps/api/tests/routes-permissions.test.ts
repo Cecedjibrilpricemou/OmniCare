@@ -390,6 +390,7 @@ describe('l assurance separe le comptoir de l administration', () => {
       ['post', '/moi/contrats-collectifs/:id/renouveler'],
       ['get', '/moi/contrats-collectifs/:id/adhesions'], ['post', '/moi/contrats-collectifs/:id/adhesions'],
       ['post', '/moi/adhesions/:id/fin'], ['post', '/moi/polices/regles'],
+      ['get', '/moi/exclusions-actes'], ['put', '/moi/exclusions-actes'],
       ['post', '/cartes/photo'], ['post', '/mes-cartes/photo'],
       ['post', '/moi/contrats-collectifs/:id/travailleurs'], ['post', '/moi/contrats-collectifs/:id/import'],
       ['post', '/moi/personnes'], ['get', '/moi/personnes/:id'], ['patch', '/moi/personnes/:id'],
@@ -402,11 +403,12 @@ describe('l assurance separe le comptoir de l administration', () => {
 
 // ── Lot assurance : cartes, contrats collectifs, adhesions ───────────
 describe('le lot assurance garde chaque public a sa place', () => {
-  // La pharmacie verifie la carte presentee ; elle ne gere aucun contrat.
+  // La pharmacie verifie la carte presentee ; elle ne gere aucun contrat. Le
+  // caissier d'un etablissement de soins la verifie aussi (lot 5, 2026-12-03),
+  // mais ne simule rien : il applique la carte a la facture.
   it('ouvre la verification de carte et la simulation au comptoir seulement', () => {
-    for (const chemin of ['/cartes/verifier', '/simulation']) {
-      expect(rolesPour(assurance, 'post', chemin)).toEqual(['PHARMACIEN', 'AGENT_ACCUEIL']);
-    }
+    expect(rolesPour(assurance, 'post', '/cartes/verifier')).toEqual(['PHARMACIEN', 'AGENT_ACCUEIL', 'CAISSIER']);
+    expect(rolesPour(assurance, 'post', '/simulation')).toEqual(['PHARMACIEN', 'AGENT_ACCUEIL']);
   });
 
   // Ses cartes, le patient seul les lit : elles portent le jeton de son QR.
@@ -417,7 +419,7 @@ describe('le lot assurance garde chaque public a sa place', () => {
 
   // La photo d'un assure ne sort, au comptoir, que pour la carte presentee.
   it('ouvre la photo de la carte au comptoir seulement', () => {
-    expect(rolesPour(assurance, 'post', '/cartes/photo')).toEqual(['PHARMACIEN', 'AGENT_ACCUEIL']);
+    expect(rolesPour(assurance, 'post', '/cartes/photo')).toEqual(['PHARMACIEN', 'AGENT_ACCUEIL', 'CAISSIER']);
   });
 
   // Contrats, adhesions et taux vivent dans l'espace de la compagnie.
@@ -431,6 +433,8 @@ describe('le lot assurance garde chaque public a sa place', () => {
     ['post', '/moi/contrats-collectifs/:id/adhesions'],
     ['post', '/moi/adhesions/:id/fin'],
     ['post', '/moi/polices/regles'],
+    ['get', '/moi/exclusions-actes'],
+    ['put', '/moi/exclusions-actes'],
     ['post', '/moi/contrats-collectifs/:id/travailleurs'],
     ['post', '/moi/contrats-collectifs/:id/import'],
     ['post', '/moi/personnes'],

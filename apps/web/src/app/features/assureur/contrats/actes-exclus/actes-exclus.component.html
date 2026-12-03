@@ -1,0 +1,19 @@
+<section class="bb-actes-ex" aria-labelledby="actes-ex-titre">
+  <h2 id="actes-ex-titre" class="bb-actes-ex__titre">{{ 'ASSUREUR.ACTES_EXCLUS.TITRE' | translate }}</h2>
+  <p class="bb-actes-ex__aide">{{ 'ASSUREUR.ACTES_EXCLUS.AIDE' | translate }}</p>
+  <ul class="bb-actes-ex__liste">
+    @for (c of categories; track c) {
+      <li>
+        <label class="bb-actes-ex__case">
+          <input type="checkbox" [attr.data-categorie]="c" [checked]="exclues().has(c)" (change)="basculer(c, $any($event.target).checked)" />
+          {{ libelle(c) }}
+        </label>
+      </li>
+    }
+  </ul>
+  <div class="bb-actes-ex__actions">
+    <button matButton="filled" type="button" data-action="enregistrer-exclusions" (click)="enregistrer()" [disabled]="!modifie() || enCours()">
+      {{ 'ASSUREUR.ACTES_EXCLUS.ENREGISTRER' | translate }}
+    </button>
+  </div>
+</section>

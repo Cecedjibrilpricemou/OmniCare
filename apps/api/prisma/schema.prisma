@@ -3638,6 +3638,9 @@ model Assureur {
   reglements         ReglementAssureur[]
   conventions        StructureAssureur[]
   personnesAssurees  PersonneAssuree[]
+  /// Lot 5 (2026-12-03) : le tiers payant a la caisse des etablissements.
+  facturesVisite     FactureVisite[]
+  exclusionsActes    ExclusionActeAssureur[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -4349,6 +4352,25 @@ model FactureVisite {
   motifRemise         String?
   idRemiseAccordeePar String?
   payeGnf             Int     @default(0)
+  /// Lot 5 (2026-12-03) : le tiers payant. La part de l assureur, au taux de
+  /// la carte sur les actes qu il couvre ; le patient ne paie que le reste.
+  partAssureurGnf            Int       @default(0)
+  idAssureur                 String?
+  assureur                   Assureur? @relation(fields: [idAssureur], references: [id], onDelete: Restrict)
+  /// La police individuelle, ou l adhesion au contrat collectif.
+  idContratAssurance         String?
+  idAdhesionAssurance        String?
+  /// Le numero lu sur la carte (police ou adherent), pour le bordereau.
+  numeroAssure               String?
+  /// Figes quand la carte est appliquee : un acte ajoute ensuite se calcule
+  /// avec les memes conditions.
+  tauxAssurancePourcent      Int?
+  franchiseAssuranceGnf      Int       @default(0)
+  /// Ce qui restait du plafond annuel ; null = pas de plafond.
+  plafondAssuranceRestantGnf Int?
+  idControleEligibilite      String?
+  assuranceAppliqueeLe       DateTime?
+  idAssuranceAppliqueePar    String?
   idEpisode   String              @unique
   episode     EpisodeSoins        @relation(fields: [idEpisode], references: [id], onDelete: Restrict)
   idStructure String
@@ -4361,7 +4383,25 @@ model FactureVisite {
   encaissements EncaissementVisite[]
 
   @@index([idStructure, creeLe])
+  @@index([idAssureur, creeLe])
+  @@index([idContratAssurance])
+  @@index([idAdhesionAssurance])
   @@map("factures_visite")
+}
+
+/// Lot 5 (2026-12-03) : un acte que l assureur retire de ses contrats. Le
+/// patient le paie en entier ; tout le reste est pris au taux de la carte.
+model ExclusionActeAssureur {
+  id         String   @id @default(cuid())
+  idAssureur String
+  assureur   Assureur @relation(fields: [idAssureur], references: [id], onDelete: Cascade)
+  /// Une categorie d acte (CONSULTATION, SOIN...) ou EXAMEN (le laboratoire).
+  categorie  String
+  idCreePar  String?
+  creeLe     DateTime @default(now())
+
+  @@unique([idAssureur, categorie])
+  @@map("exclusions_actes_assureur")
 }
 
 model LigneFactureVisite {

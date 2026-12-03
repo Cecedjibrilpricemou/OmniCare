@@ -1,0 +1,67 @@
+<div class="bb-carte-cl">
+  @if (!carte()) {
+    <div class="bb-carte-cl__ligne">
+      <label class="bb-carte-cl__champ">
+        <span>{{ 'HOPITAL.CAISSE.CARTE_CODE' | translate }}</span>
+        <!-- Une douchette qui emule un clavier tape le code ici, puis Entree. -->
+        <input type="text" maxlength="128" autocomplete="off" data-role="jeton"
+               [ngModel]="jeton()" (ngModelChange)="jeton.set($event)" (keyup.enter)="verifier()" />
+      </label>
+      <button matButton type="button" data-action="scanner" (click)="scanner.set(true)" [disabled]="enCours()">
+        <i class="pi pi-camera" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.SCANNER_CARTE' | translate }}
+      </button>
+      <button matButton="filled" type="button" data-action="verifier-carte" (click)="verifier()" [disabled]="enCours() || !jeton().trim()">
+        <i class="pi pi-shield" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.VERIFIER_CARTE' | translate }}
+      </button>
+    </div>
+    @if (scanner()) {
+      <app-qr-scanner (detecte)="onScan($event)" (ferme)="scanner.set(false)" />
+    }
+    <div class="bb-carte-cl__boutons">
+      <button matButton type="button" (click)="ferme.emit()">{{ 'COMMON.CANCEL' | translate }}</button>
+    </div>
+  } @else {
+    @let c = carte()!;
+    <div class="bb-carte-cl__carte" data-role="carte">
+      <strong>{{ c.assureur.nom }}</strong>
+      <span>{{ c.beneficiaire.prenom }} {{ c.beneficiaire.nom }} · {{ 'HOPITAL.CAISSE.CARTE_NUMERO' | translate }} {{ c.numeroAdherent }}</span>
+      <span>{{ 'HOPITAL.CAISSE.CARTE_TAUX' | translate: { taux: c.tauxBasePourcent } }}</span>
+      <span class="bb-carte-cl__muet">
+        {{ 'HOPITAL.CAISSE.CARTE_VALIDITE' | translate }} {{ c.dateEffet | date:'dd/MM/yyyy' }} → @if (c.dateFin) { {{ c.dateFin | date:'dd/MM/yyyy' }} } @else { — }
+      </span>
+    </div>
+
+    @if (!c.eligible) {
+      <!-- Un refus n'est pas une erreur : il porte son motif, que la caisse explique au patient. -->
+      <p class="bb-carte-cl__alerte" role="status" data-role="refus">
+        <i class="pi pi-times-circle" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.CARTE_REFUSEE' | translate }} — {{ c.motif }}
+      </p>
+    } @else if (c.photoAComparer) {
+      <!-- La carte peut avoir ete pretee : la photo de la fiche se compare au patient present. -->
+      <div class="bb-carte-cl__identite">
+        @if (photo(); as image) {
+          <img class="bb-carte-cl__photo" [src]="image" width="96" height="120"
+               [alt]="'HOPITAL.CAISSE.PHOTO_DE' | translate: { nom: c.patient.prenom + ' ' + c.patient.nom }" />
+        } @else {
+          <span class="bb-carte-cl__photo bb-carte-cl__photo--attente" aria-hidden="true"><i class="pi pi-spin pi-spinner"></i></span>
+        }
+        <label class="bb-carte-cl__case">
+          <input type="checkbox" data-role="photo-comparee" [disabled]="!photo()"
+                 [checked]="photoComparee()" (change)="photoComparee.set($any($event.target).checked)" />
+          {{ 'HOPITAL.CAISSE.PHOTO_COMPAREE' | translate }}
+        </label>
+      </div>
+    } @else {
+      <p class="bb-carte-cl__muet"><i class="pi pi-id-card" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.VERIFIER_IDENTITE' | translate }}</p>
+    }
+
+    <div class="bb-carte-cl__boutons">
+      <button matButton type="button" (click)="oublier()">{{ 'HOPITAL.CAISSE.AUTRE_CARTE' | translate }}</button>
+      @if (c.eligible) {
+        <button matButton="filled" type="button" data-action="appliquer-carte" (click)="appliquer()" [disabled]="!peutAppliquer()">
+          <i class="pi pi-check" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.APPLIQUER_CARTE' | translate }}
+        </button>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,68 @@
+// La carte d'assurance du patient, a la caisse (2026-12-03).
+
+.bb-carte-cl {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  background: var(--bb-surface-1);
+  border-radius: var(--bb-radius);
+
+  &__ligne { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+
+  &__champ {
+    display: grid;
+    flex: 1 1 220px;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--bb-text-secondary);
+
+    input {
+      min-height: 44px;
+      padding: 0 0.7rem;
+      font: inherit;
+      color: var(--bb-text-primary);
+      background: var(--bb-surface-card);
+      border: 1px solid var(--bb-border);
+      border-radius: var(--bb-radius);
+    }
+  }
+
+  &__carte {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.75rem;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+  }
+
+  &__muet { margin: 0; font-size: 0.85rem; color: var(--bb-text-secondary); }
+  &__alerte { margin: 0; font-weight: 700; color: var(--bb-danger); }
+  &__identite { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  &__photo {
+    display: grid;
+    width: 96px;
+    height: 120px;
+    place-items: center;
+    object-fit: cover;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+
+  &__case {
+    display: flex;
+    flex: 1 1 200px;
+    gap: 0.5rem;
+    align-items: center;
+    font-weight: 700;
+    color: var(--bb-text-primary);
+
+    input { width: 20px; height: 20px; accent-color: var(--bb-primary); }
+  }
+
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+}

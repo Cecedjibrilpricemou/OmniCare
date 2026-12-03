@@ -15,6 +15,7 @@
 // l'accueil et l'administrateur lisent et modifient la facture.
 import type {
   ActeFacturableView,
+  AssuranceFactureView,
   AjouterActeFactureDto,
   CategorieActe,
   FactureVisiteView,
@@ -25,6 +26,7 @@ import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import type { JwtPayload } from '../types/auth.types';
 import { prochainNumero } from './numero.service';
+import { calculerPartAssureur, recalculerPartAssureur, resteAPayer } from './part-assureur';
 
 /** La transaction du client Prisma etendu du projet. */
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -67,6 +69,8 @@ async function factureDe(tx: Tx, episode: { id: string; idStructure: string; idP
 async function recalculer(tx: Tx, idFacture: string): Promise<void> {
   const somme = await tx.ligneFactureVisite.aggregate({ where: { idFacture, annuleeLe: null }, _sum: { montantGnf: true } });
   await tx.factureVisite.update({ where: { id: idFacture }, data: { totalGnf: somme._sum.montantGnf ?? 0 } });
+  // Lot 5 : un acte ajoute ou annule change aussi la part de l'assureur.
+  await recalculerPartAssureur(tx, idFacture);
 }
 
 async function acteDeLaStructure(tx: Tx, idStructure: string, idActe: string) {
@@ -153,6 +157,8 @@ export async function annulerLignesDeDemande(tx: Tx, idDemande: string, motif: s
 
 export const SELECTION_FACTURE = {
   id: true, numero: true, statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, creeLe: true,
+  partAssureurGnf: true, numeroAssure: true, tauxAssurancePourcent: true, franchiseAssuranceGnf: true, plafondAssuranceRestantGnf: true,
+  assureur: { select: { nom: true, exclusionsActes: { select: { categorie: true } } } },
   lignes: {
     select: { id: true, source: true, libelle: true, categorie: true, prixUnitaireGnf: true, quantite: true, montantGnf: true, ajouteeLe: true, annuleeLe: true, motifAnnulation: true },
     orderBy: { ajouteeLe: 'asc' as const },
@@ -162,13 +168,25 @@ export const SELECTION_FACTURE = {
 export function versVue(f: Prisma.FactureVisiteGetPayload<{ select: typeof SELECTION_FACTURE }>): FactureVisiteView {
   return {
     id: f.id, numero: f.numero, statut: f.statut, totalGnf: f.totalGnf, creeLe: f.creeLe.toISOString(),
-    remiseGnf: f.remiseGnf, payeGnf: f.payeGnf, resteGnf: Math.max(0, f.totalGnf - f.remiseGnf - f.payeGnf),
+    remiseGnf: f.remiseGnf, payeGnf: f.payeGnf, resteGnf: resteAPayer(f), partAssureurGnf: f.partAssureurGnf,
+    assurance: vueAssurance(f),
     lignes: f.lignes.map((l): LigneFactureVisiteView => ({
       id: l.id, source: l.source, libelle: l.libelle, categorie: l.categorie, prixUnitaireGnf: l.prixUnitaireGnf,
       quantite: l.quantite, montantGnf: l.montantGnf, ajouteeLe: l.ajouteeLe.toISOString(),
       annulee: l.annuleeLe !== null, motifAnnulation: l.motifAnnulation,
     })),
   };
+}
+
+/** Le tiers payant de la facture, et ce qui a reduit la part de l'assureur. */
+function vueAssurance(f: Prisma.FactureVisiteGetPayload<{ select: typeof SELECTION_FACTURE }>): AssuranceFactureView | null {
+  if (!f.assureur || !f.tauxAssurancePourcent) return null;
+  const exclues = f.assureur.exclusionsActes.map((e) => e.categorie);
+  const { notes } = calculerPartAssureur(
+    f.lignes.filter((l) => l.annuleeLe === null), f.totalGnf, f.remiseGnf,
+    { tauxPourcent: f.tauxAssurancePourcent, franchiseGnf: f.franchiseAssuranceGnf, plafondRestantGnf: f.plafondAssuranceRestantGnf, exclues },
+  );
+  return { assureur: f.assureur.nom, numeroAssure: f.numeroAssure ?? '', tauxPourcent: f.tauxAssurancePourcent, categoriesExclues: exclues, notes };
 }
 
 /** Les actes actifs de l'etablissement, que l'accueil peut facturer. */

@@ -133,5 +133,7 @@
   }
 
   &__annule { opacity: 0.6; strong { text-decoration: line-through; } }
+  &__assurance { display: grid; gap: 0.3rem; padding: 0.75rem; background: var(--bb-surface-1); border-radius: var(--bb-radius); p { margin: 0; } }
+  &__bouton-carte { justify-self: start; }
   &__attente { display: block; font-weight: 700; color: var(--bb-warning); }
 }

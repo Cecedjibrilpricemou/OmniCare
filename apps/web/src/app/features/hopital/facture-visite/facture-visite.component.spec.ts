@@ -17,7 +17,7 @@ class I18nMaquette {
 }
 
 const FACTURE: FactureVisiteView = {
-  id: 'fv-1', numero: 'FV-2026-000001', statut: 'OUVERTE', totalGnf: 90000, remiseGnf: 0, payeGnf: 40000, resteGnf: 50000, creeLe: '2026-12-02T10:00:00.000Z',
+  id: 'fv-1', numero: 'FV-2026-000001', statut: 'OUVERTE', totalGnf: 90000, remiseGnf: 0, payeGnf: 40000, resteGnf: 50000, creeLe: '2026-12-02T10:00:00.000Z', partAssureurGnf: 0, assurance: null,
   lignes: [
     { id: 'l-1', source: 'ACTE', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', prixUnitaireGnf: 50000, quantite: 1, montantGnf: 50000, ajouteeLe: '', annulee: false, motifAnnulation: null },
     { id: 'l-2', source: 'EXAMEN', libelle: 'NFS', categorie: 'EXAMEN', prixUnitaireGnf: 40000, quantite: 1, montantGnf: 40000, ajouteeLe: '', annulee: false, motifAnnulation: null },

@@ -21,6 +21,7 @@ import { envoyerSmsSimule, notifierSansBloquer } from './notification.service';
 import { lancerRecherchePharmacie } from './commande.service';
 import { logger } from '../config/logger';
 import { estPraticien } from '../utils/praticien.util';
+import { resteAPayer } from './part-assureur';
 
 const ADMIN_ROLES = new Set(['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']);
 
@@ -696,7 +697,7 @@ const RDV_MEDECIN_INCLUDE = {
         },
     },
     // Lot 3 de l argent des cliniques : payee ou non, jamais combien.
-    episode: { select: { id: true, numero: true, factureVisite: { select: { totalGnf: true, remiseGnf: true, payeGnf: true } } } },
+    episode: { select: { id: true, numero: true, factureVisite: { select: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true } } } },
 } satisfies Prisma.RendezVousInclude;
 
 type RdvMedecinRow = Prisma.RendezVousGetPayload<{ include: typeof RDV_MEDECIN_INCLUDE }>;
@@ -723,7 +724,8 @@ function versRendezVousMedecin(r: RdvMedecinRow): RendezVousMedecinView {
 }
 
 /** La coche du medecin : payee, a payer, ou rien a payer ici. Jamais de montant (2026-12-02). */
-function etatPaiement(f: { totalGnf: number; remiseGnf: number; payeGnf: number } | null): 'PAYE' | 'A_PAYER' | null {
+// Lot 5 : la part de l'assureur ne se paie pas a la caisse ; elle compte comme reglee.
+function etatPaiement(f: { totalGnf: number; remiseGnf: number; payeGnf: number; partAssureurGnf: number } | null): 'PAYE' | 'A_PAYER' | null {
     if (!f || f.totalGnf <= 0) return null;
-    return f.totalGnf - f.remiseGnf - f.payeGnf <= 0 ? 'PAYE' : 'A_PAYER';
+    return resteAPayer(f) <= 0 ? 'PAYE' : 'A_PAYER';
 }

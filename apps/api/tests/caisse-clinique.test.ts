@@ -13,7 +13,7 @@ jest.mock('../src/config/prisma', () => {
   const prisma = {
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
     sessionCaisse: { findFirst: jest.fn(), create: jest.fn(), findUniqueOrThrow: jest.fn(), updateMany: jest.fn() },
-    factureVisite: { findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
+    factureVisite: { findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn(), update: jest.fn(), findUnique: jest.fn() },
     encaissementVisite: { create: jest.fn(), groupBy: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn(), update: jest.fn(), aggregate: jest.fn(), count: jest.fn() },
     reglesCaisse: { findUnique: jest.fn() },
     $transaction: jest.fn(),

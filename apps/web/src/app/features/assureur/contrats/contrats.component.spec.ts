@@ -16,6 +16,7 @@ import type { RegleCouvertureView } from '@baobaoheath/shared-types';
 
 import { AssureurContratsComponent as ContratsComponent } from './contrats.component';
 import { AssureurService } from '../../../core/services/assureur.service';
+import { ApiService } from '../../../core/services/api.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 
 class I18nMaquette {
@@ -43,6 +44,7 @@ function monter(regles: RegleCouvertureView[] = []) {
       provideZonelessChangeDetection(),
       provideNoopAnimations(),
       { provide: AssureurService, useValue: service },
+      { provide: ApiService, useValue: { get: vi.fn(() => of({ success: true, data: [] })), put: vi.fn() } },
       { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },
     ],

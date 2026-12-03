@@ -110,10 +110,33 @@
             @if (f.remiseGnf > 0) {
               <tr><th scope="row">{{ 'HOPITAL.CAISSE.REMISE' | translate }} <small>({{ f.motifRemise }})</small></th><td class="bb-caisse-cl__nombre">- {{ f.remiseGnf | number:'1.0-0' }} GNF</td></tr>
             }
+            @if (f.assurance && f.partAssureurGnf > 0) {
+              <tr data-role="part-assureur"><th scope="row">{{ 'HOPITAL.CAISSE.PART_ASSUREUR' | translate: { assureur: f.assurance.assureur, taux: f.assurance.tauxPourcent } }}</th><td class="bb-caisse-cl__nombre">- {{ f.partAssureurGnf | number:'1.0-0' }} GNF</td></tr>
+            }
             <tr><th scope="row">{{ 'HOPITAL.CAISSE.DEJA_PAYE' | translate }}</th><td class="bb-caisse-cl__nombre">{{ f.payeGnf | number:'1.0-0' }} GNF</td></tr>
             <tr class="bb-caisse-cl__fort"><th scope="row">{{ 'HOPITAL.CAISSE.RESTE' | translate }}</th><td class="bb-caisse-cl__nombre" data-role="reste">{{ f.resteGnf | number:'1.0-0' }} GNF</td></tr>
           </tfoot>
         </table>
+
+        <!-- Lot 5 : le tiers payant. Le taux de la carte vaut pour tous les actes,
+             sauf ceux que l'assureur retire de ses contrats. -->
+        @if (f.assurance; as a) {
+          <div class="bb-caisse-cl__assurance" data-role="assurance">
+            <p><i class="pi pi-shield" aria-hidden="true"></i> <strong>{{ a.assureur }}</strong> · {{ 'HOPITAL.CAISSE.CARTE_NUMERO' | translate }} {{ a.numeroAssure }} · {{ a.tauxPourcent }} %</p>
+            @for (n of a.notes; track $index) { <p class="bb-caisse-cl__muet">{{ n }}</p> }
+            @if (f.statut === 'OUVERTE') {
+              <button matButton type="button" data-action="retirer-assurance" (click)="retirerAssurance()" [disabled]="enCours()">{{ 'HOPITAL.CAISSE.RETIRER_CARTE' | translate }}</button>
+            }
+          </div>
+        } @else if (f.statut === 'OUVERTE') {
+          @if (carteOuverte()) {
+            <app-carte-assurance-caisse [facture]="f" (appliquee)="surAssurance($event)" (ferme)="carteOuverte.set(false)" />
+          } @else {
+            <button matButton type="button" class="bb-caisse-cl__bouton-carte" data-action="carte-assurance" (click)="carteOuverte.set(true)">
+              <i class="pi pi-shield" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.CARTE_ASSURANCE' | translate }}
+            </button>
+          }
+        }
 
         @if (dernierRecu(); as idRecu) {
           <p class="bb-caisse-cl__succes" role="status">
