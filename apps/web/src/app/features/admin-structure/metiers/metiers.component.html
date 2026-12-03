@@ -54,11 +54,13 @@
           @for (d of permissionsProposees(); track d.domaine) {
             <div class="bb-met__domaine">
               <h3>{{ 'METIERS.DOMAINE_' + d.domaine | translate }}</h3>
+              @if (d.domaine === 'GESTION') { <p class="bb-met__delegation-aide" data-role="delegation-aide">{{ 'METIERS.DELEGATION_AIDE' | translate }}</p> }
               @for (p of d.permissions; track p.code) {
                 <label class="bb-met__case">
                   <input type="checkbox" [attr.data-permission]="p.code" [checked]="cochees().has(p.code)" (change)="basculer(p.code, $any($event.target).checked)" />
                   {{ libellePermission(p.code) }}
                   @if (p.argent) { <span class="bb-met__argent">{{ 'METIERS.ARGENT' | translate }}</span> }
+                  @if (estDelegation(p.code)) { <span class="bb-met__delegation">{{ 'METIERS.DELEGATION' | translate }}</span> }
                 </label>
               }
             </div>
@@ -67,6 +69,20 @@
             <p class="bb-met__muet">{{ 'METIERS.RIEN_A_COCHER' | translate }}</p>
           }
         </fieldset>
+
+        <!-- Lot M-b : le perimetre, les services ou ce metier travaille. -->
+        @if (services().length) {
+          <fieldset class="bb-met__perimetre" data-role="perimetre">
+            <legend>{{ 'METIERS.PERIMETRE' | translate }}</legend>
+            <p class="bb-met__muet">{{ 'METIERS.PERIMETRE_AIDE' | translate }}</p>
+            @for (s of services(); track s.id) {
+              <label class="bb-met__case">
+                <input type="checkbox" [attr.data-service]="s.id" [checked]="servicesCoches().has(s.id)" (change)="basculerService(s.id, $any($event.target).checked)" />
+                {{ s.nom }}
+              </label>
+            }
+          </fieldset>
+        }
 
         @if (aConfirmer() && edite(); as m) {
           <p class="bb-met__alerte" role="alert" data-role="confirmation">{{ 'METIERS.TOUCHE' | translate: { n: m.nombrePersonnes } }}</p>
@@ -92,8 +108,9 @@
                 <strong>{{ m.nom }}</strong>
                 <small>{{ 'METIERS.SUR_BASE' | translate: { base: libelleRole(m.roleBase) } }} · {{ 'METIERS.PERSONNES' | translate: { n: m.nombrePersonnes } }}@if (!m.actif) { · {{ 'METIERS.DESACTIVE' | translate }} }</small>
                 @if (m.description) { <small>{{ m.description }}</small> }
+                @if (m.idServices.length) { <small data-role="perimetre-liste">{{ 'METIERS.PERIMETRE_LISTE' | translate: { services: nomsServices(m.idServices) } }}</small> }
                 <ul class="bb-met__puces">
-                  @for (p of m.permissions; track p) { <li>{{ libellePermission(p) }}</li> }
+                  @for (p of m.permissions; track p) { <li [class.bb-met__puce-delegation]="estDelegation(p)">{{ libellePermission(p) }}</li> }
                   @if (m.permissions.length === 0) { <li class="bb-met__puce-vide">{{ 'METIERS.AUCUNE_PERMISSION' | translate }}</li> }
                 </ul>
               </div>

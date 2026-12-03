@@ -3935,7 +3935,7 @@
     "TITRE": "Métiers",
     "SOUS_TITRE": "Créez les métiers de votre établissement et choisissez ce que chacun peut faire. Ils s’ajoutent à la liste quand vous créez un compte.",
     "REGLES_TITRE": "Les règles",
-    "REGLE_BASE": "Un métier part d’un métier de base et ne peut que retirer des permissions : il n’en ajoute pas.",
+    "REGLE_BASE": "Un métier part d’un métier de base et ne peut que retirer des permissions. Seules les délégations de gestion (finances, tarifs, chambres) ajoutent un droit : elles sont signalées et tracées.",
     "REGLE_DOSSIER": "Le dossier médical reste réservé aux soignants, et un soignant ne reçoit jamais de permission d’argent.",
     "AUCUN_ROLE": "Votre type d’établissement n’a pas de métier de base à personnaliser.",
     "NOUVEAU": "Nouveau métier",
@@ -3981,7 +3981,17 @@
     "PERM_LITS_MENAGE": "Faire le ménage des lits",
     "MODELE_SECRETAIRE": "Secrétaire médicale",
     "MODELE_MAJOR": "Major de service",
-    "MODELE_CAISSIER_SANS_REMISE": "Caissier sans remise"
+    "MODELE_CAISSIER_SANS_REMISE": "Caissier sans remise",
+    "DOMAINE_GESTION": "Gestion (délégation de l’administrateur)",
+    "PERM_GESTION_FINANCES": "Voir les finances",
+    "PERM_GESTION_TARIFS": "Gérer les tarifs et les règles de caisse",
+    "PERM_GESTION_CHAMBRES": "Gérer les chambres et les lits",
+    "MODELE_CAISSIER_COMPTABLE": "Caissier-comptable",
+    "DELEGATION": "délégation",
+    "DELEGATION_AIDE": "Ces droits sont les vôtres : vous les confiez à ce métier. Chaque utilisation est écrite au journal. Les comptes et les métiers restent à vous seul.",
+    "PERIMETRE": "Limiter à certains services (facultatif)",
+    "PERIMETRE_AIDE": "Sans case cochée, ce métier travaille dans toute la structure. Pour l’instant, le périmètre s’applique au plan des lits.",
+    "PERIMETRE_LISTE": "Limité à : {{services}}"
   },
   "PLAN_LITS": {
     "TAG": "Hospitalisation",

@@ -13,6 +13,7 @@ import { Prisma, Role, TypeStructure } from '../config/generated/client/client';
 import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { structureGeree } from './gestion-deleguee';
 
 /** Les structures qui ont des services : celles qui recoivent et soignent. */
 export const TYPES_AVEC_SERVICES: readonly TypeStructure[] = [
@@ -50,7 +51,9 @@ const SELECT = { id: true, nom: true, actif: true, _count: { select: { medecins:
 
 /** Les services de sa structure, ouverts d'abord, avec le nombre de medecins. */
 export async function listerServices(adminId: string): Promise<ServiceHospitalierView[]> {
-  const idStructure = await structureAvecServices(adminId);
+  // Lot M-b (2026-12-05) : qui gere les chambres lit aussi la liste des services.
+  const { idStructure, type } = await structureGeree(adminId, 'GESTION_CHAMBRES');
+  if (!TYPES_AVEC_SERVICES.includes(type)) throw new ForbiddenError("Ce type de structure n'a pas de services.");
   const services = await prisma.serviceHospitalier.findMany({
     where: { idStructure },
     select: SELECT,

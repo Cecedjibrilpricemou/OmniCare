@@ -13,11 +13,14 @@ import { Observable } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import {
   PERMISSIONS_METIER,
+  estDelegation,
   permissionsDuRole,
+  permissionsNativesDuRole,
   type ApiResponse,
   type CodePermission,
   type MetierStructureView,
   type RoleBaseMetier,
+  type ServiceHospitalierView,
 } from '@baobaoheath/shared-types';
 
 import { ApiService } from '../../../core/services/api.service';
@@ -29,6 +32,8 @@ export const MODELES_METIER: { cle: string; roleBase: RoleBaseMetier; permission
   { cle: 'SECRETAIRE', roleBase: 'AGENT_ACCUEIL', permissions: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'LITS_VOIR'] },
   { cle: 'MAJOR', roleBase: 'INFIRMIER', permissions: ['LITS_VOIR', 'LITS_MENAGE'] },
   { cle: 'CAISSIER_SANS_REMISE', roleBase: 'CAISSIER', permissions: ['CAISSE_ENCAISSER', 'CAISSE_ASSURANCE'] },
+  // Lot M-b (2026-12-05) : une delegation, signalee comme telle.
+  { cle: 'CAISSIER_COMPTABLE', roleBase: 'CAISSIER', permissions: ['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'GESTION_FINANCES'] },
 ];
 
 interface ListeMetiers { metiers: MetierStructureView[]; rolesBase: RoleBaseMetier[] }
@@ -61,6 +66,10 @@ export class MetiersComponent implements OnInit {
   readonly cochees = signal<ReadonlySet<CodePermission>>(new Set());
   /** La confirmation demandee quand un changement touche des comptes. */
   readonly aConfirmer = signal(false);
+  /** Lot M-b : les services ouverts, et le perimetre coche ; vide = toute la structure. */
+  readonly services = signal<ServiceHospitalierView[]>([]);
+  readonly servicesCoches = signal<ReadonlySet<string>>(new Set());
+  readonly estDelegation = estDelegation;
 
   /** Les permissions que le metier de base permet, rangees par domaine. */
   readonly permissionsProposees = computed(() => {
@@ -85,6 +94,23 @@ export class MetiersComponent implements OnInit {
       next: (r) => { this.metiers.set(r.data?.metiers ?? []); this.rolesBase.set(r.data?.rolesBase ?? []); this.chargement.set(false); },
       error: () => this.chargement.set(false),
     });
+    // Les services, pour le perimetre ; une structure sans services n'en propose pas.
+    this.api.get<ApiResponse<ServiceHospitalierView[]>>('/admin-structure/services').subscribe({
+      next: (r) => this.services.set((r.data ?? []).filter((s) => s.actif)),
+      error: () => this.services.set([]),
+    });
+  }
+
+  /** « Maternite, Pediatrie » : les services du perimetre d'un metier. */
+  nomsServices(ids: readonly string[]): string {
+    return ids.map((id) => this.services().find((s) => s.id === id)?.nom ?? '').filter(Boolean).join(', ');
+  }
+
+  basculerService(id: string, coche: boolean): void {
+    const s = new Set(this.servicesCoches());
+    if (coche) s.add(id); else s.delete(id);
+    this.servicesCoches.set(s);
+    this.aConfirmer.set(false);
   }
 
   libelleRole(r: string): string {
@@ -101,7 +127,9 @@ export class MetiersComponent implements OnInit {
     this.nom.set(modele ? this.i18n.t(`METIERS.MODELE_${modele.cle}`) : '');
     this.description.set('');
     this.roleBase.set(modele?.roleBase ?? this.rolesBase()[0] ?? '');
-    this.cochees.set(new Set(modele?.permissions ?? permissionsDuRole(this.roleBase())));
+    // Par defaut, ce que le metier de base a d'office ; une delegation se coche expres.
+    this.cochees.set(new Set(modele?.permissions ?? permissionsNativesDuRole(this.roleBase())));
+    this.servicesCoches.set(new Set());
     this.aConfirmer.set(false);
     this.formulaireOuvert.set(true);
   }
@@ -112,6 +140,7 @@ export class MetiersComponent implements OnInit {
     this.description.set(m.description ?? '');
     this.roleBase.set(m.roleBase);
     this.cochees.set(new Set(m.permissions));
+    this.servicesCoches.set(new Set(m.idServices));
     this.aConfirmer.set(false);
     this.formulaireOuvert.set(true);
   }
@@ -119,7 +148,7 @@ export class MetiersComponent implements OnInit {
   changerRoleBase(role: RoleBaseMetier): void {
     // Un nouveau metier de base : on repart de tout ce qu'il permet.
     this.roleBase.set(role);
-    this.cochees.set(new Set(permissionsDuRole(role)));
+    this.cochees.set(new Set(permissionsNativesDuRole(role)));
   }
 
   basculer(code: CodePermission, coche: boolean): void {
@@ -140,7 +169,7 @@ export class MetiersComponent implements OnInit {
     const m = this.edite();
     if (!m) {
       this.envoyer(this.api.post<ApiResponse<MetierStructureView>>('/admin-structure/metiers', {
-        nom: this.nom().trim(), description: this.description().trim() || null, roleBase: role, permissions,
+        nom: this.nom().trim(), description: this.description().trim() || null, roleBase: role, permissions, idServices: [...this.servicesCoches()],
       }), (cree) => {
         this.metiers.update((l) => [...l, cree]);
         this.formulaireOuvert.set(false);
@@ -151,7 +180,7 @@ export class MetiersComponent implements OnInit {
     // Un changement qui touche des comptes se confirme d'abord.
     if (m.nombrePersonnes > 0 && !this.aConfirmer()) { this.aConfirmer.set(true); return; }
     this.envoyer(this.api.patch<ApiResponse<MetierStructureView>>(`/admin-structure/metiers/${m.id}`, {
-      nom: this.nom().trim(), description: this.description().trim() || null, permissions,
+      nom: this.nom().trim(), description: this.description().trim() || null, permissions, idServices: [...this.servicesCoches()],
     }), (maj) => {
       this.metiers.update((l) => l.map((x) => (x.id === maj.id ? maj : x)));
       this.formulaireOuvert.set(false);

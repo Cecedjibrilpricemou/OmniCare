@@ -101,9 +101,9 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'ADMIN_STRUCTURE.CHAMBRES.ETAT_', valeurs: ['LIBRE', 'A_NETTOYER', 'HORS_SERVICE'] },
   // Les metiers de l'etablissement (2026-12-04).
   { prefixe: 'METIERS.ROLE_', valeurs: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] },
-  { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE'] },
-  { prefixe: 'METIERS.DOMAINE_', valeurs: ['ACCUEIL', 'CAISSE', 'LITS'] },
-  { prefixe: 'METIERS.MODELE_', valeurs: ['SECRETAIRE', 'MAJOR', 'CAISSIER_SANS_REMISE'] },
+  { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES'] },
+  { prefixe: 'METIERS.DOMAINE_', valeurs: ['ACCUEIL', 'CAISSE', 'LITS', 'GESTION'] },
+  { prefixe: 'METIERS.MODELE_', valeurs: ['SECRETAIRE', 'MAJOR', 'CAISSIER_SANS_REMISE', 'CAISSIER_COMPTABLE'] },
   { prefixe: 'MEDECIN.AGENDA.PAIEMENT_', valeurs: ['PAYE', 'A_PAYER'] },
   { prefixe: 'LANDING.STRUCT_TYPE_', valeurs: ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'PHARMACIE', 'LABORATOIRE', 'ASSURANCE'] },
   // Les trois groupes du choix de laboratoire, et les types que ce choix peut

@@ -135,5 +135,27 @@
     li { padding: 0.15rem 0.55rem; font-size: 0.8rem; color: var(--bb-text-primary); background: var(--bb-surface-1); border-radius: var(--bb-radius-pill); }
   }
 
+  &__delegation {
+    padding: 0.05rem 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--bb-warning);
+    border: 1px solid var(--bb-warning);
+    border-radius: var(--bb-radius-pill);
+  }
+
+  &__delegation-aide { margin: 0; font-size: 0.85rem; color: var(--bb-warning); }
+  &__puce-delegation { border: 1px solid var(--bb-warning); }
+
+  &__perimetre {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend { margin-bottom: 0.3rem; font-weight: 800; color: var(--bb-text-primary); }
+  }
+
   &__puce-vide { color: var(--bb-text-muted) !important; }
 }

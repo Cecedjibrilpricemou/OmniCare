@@ -19,6 +19,7 @@ import * as tarifs from '../services/tarifs-clinique.service';
 import * as finances from '../services/finances-clinique.service';
 import * as chambres from '../services/chambres.service';
 import * as metiers from '../services/metiers.service';
+import { gardeGestion } from '../services/metiers.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import type {
@@ -170,7 +171,7 @@ router.put('/agents/:id/desactiver', requireRole('ADMIN_STRUCTURE'), async (req:
 });
 
 // ── Les services de l'etablissement ──────────────────────────────────
-router.get('/services', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+router.get('/services', gardeGestion('GESTION_CHAMBRES'), async (req: AuthRequest, res: Response) => {
   const data: ServiceHospitalierView[] = await servicesHospitaliers.listerServices(req.user!.userId);
   res.json({ success: true, data });
 });
@@ -222,75 +223,75 @@ router.put('/ma-position', requireRole('ADMIN_STRUCTURE'), validateBody(definirP
 
 // L argent des cliniques, lot 1 (2026-12-02) : l administrateur fixe ses prix
 // et ses regles de caisse. Personne d autre ne touche a un prix.
-router.get('/tarifs', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+router.get('/tarifs', gardeGestion('GESTION_TARIFS'), async (req: AuthRequest, res: Response) => {
   const data = await tarifs.listerActes(req.user!.userId);
   res.json({ success: true, data });
 });
 
-router.post('/tarifs', requireRole('ADMIN_STRUCTURE'), validateBody(creerActeTarifeSchema), async (req: AuthRequest, res: Response) => {
+router.post('/tarifs', gardeGestion('GESTION_TARIFS'), validateBody(creerActeTarifeSchema), async (req: AuthRequest, res: Response) => {
   const data = await tarifs.creerActe(req.user!.userId, req.body);
   res.status(201).json({ success: true, data });
 });
 
-router.patch('/tarifs/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierActeTarifeSchema), async (req: AuthRequest, res: Response) => {
+router.patch('/tarifs/:id', gardeGestion('GESTION_TARIFS'), validateBody(modifierActeTarifeSchema), async (req: AuthRequest, res: Response) => {
   const data = await tarifs.modifierActe(req.user!.userId, String(req.params['id']), req.body);
   res.json({ success: true, data });
 });
 
-router.get('/regles-caisse', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+router.get('/regles-caisse', gardeGestion('GESTION_TARIFS'), async (req: AuthRequest, res: Response) => {
   const data = await tarifs.lireReglesCaisse(req.user!.userId);
   res.json({ success: true, data });
 });
 
-router.put('/regles-caisse', requireRole('ADMIN_STRUCTURE'), validateBody(reglesCaisseSchema), async (req: AuthRequest, res: Response) => {
+router.put('/regles-caisse', gardeGestion('GESTION_TARIFS'), validateBody(reglesCaisseSchema), async (req: AuthRequest, res: Response) => {
   const data = await tarifs.definirReglesCaisse(req.user!.userId, req.body);
   res.json({ success: true, data, message: 'Regles enregistrees' });
 });
 
 // Lot 4 (2026-12-04) : l argent de l etablissement, sur une periode. Lui seul le voit.
-router.get('/finances', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
+router.get('/finances', gardeGestion('GESTION_FINANCES'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
   const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
   const data = await finances.financesEtablissement(req.user!.userId, periode, date);
   res.json({ success: true, data });
 });
 
 // Lot 5b (2026-12-04) : le bordereau mensuel d un assureur, a imprimer et lui envoyer.
-router.get('/assurances/:idAssureur/bordereau', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+router.get('/assurances/:idAssureur/bordereau', gardeGestion('GESTION_FINANCES'), async (req: AuthRequest, res: Response) => {
   const mois = typeof req.query['mois'] === 'string' ? req.query['mois'] : '';
   const html = await finances.bordereauAssureur(req.user!.userId, String(req.params['idAssureur']), mois);
   res.type('html').send(html);
 });
 
 // Lot 6a (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
-router.get('/categories-chambre', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+router.get('/categories-chambre', gardeGestion('GESTION_CHAMBRES'), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await chambres.listerCategories(req.user!.userId) });
 });
 
-router.post('/categories-chambre', requireRole('ADMIN_STRUCTURE'), validateBody(creerCategorieChambreSchema), async (req: AuthRequest, res: Response) => {
+router.post('/categories-chambre', gardeGestion('GESTION_CHAMBRES'), validateBody(creerCategorieChambreSchema), async (req: AuthRequest, res: Response) => {
   res.status(201).json({ success: true, data: await chambres.creerCategorie(req.user!.userId, req.body) });
 });
 
-router.patch('/categories-chambre/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierCategorieChambreSchema), async (req: AuthRequest, res: Response) => {
+router.patch('/categories-chambre/:id', gardeGestion('GESTION_CHAMBRES'), validateBody(modifierCategorieChambreSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await chambres.modifierCategorie(req.user!.userId, String(req.params['id']), req.body) });
 });
 
-router.get('/chambres', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+router.get('/chambres', gardeGestion('GESTION_CHAMBRES'), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await chambres.listerChambres(req.user!.userId) });
 });
 
-router.post('/chambres', requireRole('ADMIN_STRUCTURE'), validateBody(creerChambreSchema), async (req: AuthRequest, res: Response) => {
+router.post('/chambres', gardeGestion('GESTION_CHAMBRES'), validateBody(creerChambreSchema), async (req: AuthRequest, res: Response) => {
   res.status(201).json({ success: true, data: await chambres.creerChambre(req.user!.userId, req.body) });
 });
 
-router.patch('/chambres/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierChambreSchema), async (req: AuthRequest, res: Response) => {
+router.patch('/chambres/:id', gardeGestion('GESTION_CHAMBRES'), validateBody(modifierChambreSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await chambres.modifierChambre(req.user!.userId, String(req.params['id']), req.body) });
 });
 
-router.post('/chambres/:id/lits', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+router.post('/chambres/:id/lits', gardeGestion('GESTION_CHAMBRES'), async (req: AuthRequest, res: Response) => {
   res.status(201).json({ success: true, data: await chambres.ajouterLit(req.user!.userId, String(req.params['id'])) });
 });
 
-router.patch('/lits/:id', requireRole('ADMIN_STRUCTURE'), validateBody(modifierLitSchema), async (req: AuthRequest, res: Response) => {
+router.patch('/lits/:id', gardeGestion('GESTION_CHAMBRES'), validateBody(modifierLitSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await chambres.modifierLit(req.user!.userId, String(req.params['id']), req.body) });
 });
 

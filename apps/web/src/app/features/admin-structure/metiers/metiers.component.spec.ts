@@ -19,12 +19,17 @@ class I18nMaquette {
 
 const SECRETAIRE: MetierStructureView = {
   id: 'm-1', nom: 'Secretaire medicale', description: null, roleBase: 'AGENT_ACCUEIL',
-  permissions: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS'], actif: true, nombrePersonnes: 3,
+  permissions: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS'], actif: true, nombrePersonnes: 3, idServices: [],
 };
 
 function monter(metiers: MetierStructureView[] = [SECRETAIRE]) {
   const api = {
-    get: vi.fn(() => of({ success: true, data: { metiers, rolesBase: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] } })),
+    get: vi.fn((url: string) => of({
+      success: true,
+      data: url.endsWith('/services')
+        ? [{ id: 'svc-1', nom: 'Maternite', actif: true, nbMedecins: 0 }]
+        : { metiers, rolesBase: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] },
+    })),
     post: vi.fn((_u: string, corps: Record<string, unknown>) => of({ success: true, data: { ...SECRETAIRE, id: 'm-2', ...corps, nombrePersonnes: 0, actif: true } })),
     patch: vi.fn((_u: string, corps: Record<string, unknown>) => of({ success: true, data: { ...SECRETAIRE, ...corps } })),
   };
@@ -64,7 +69,9 @@ describe('les metiers de l etablissement', () => {
     const codes = c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code));
     expect(codes).toEqual(['LITS_VOIR', 'LITS_MENAGE']);
     c.changerRoleBase('CAISSIER');
-    expect(c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code))).toEqual(['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE']);
+    // La caisse peut recevoir les delegations ; elles ne sont pas cochees d'office.
+    expect(c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code))).toEqual(['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES']);
+    expect([...c.cochees()]).toEqual(['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE']);
   });
 
   it('cree un metier avec ses permissions, dans l ordre de la liste', () => {
@@ -75,7 +82,7 @@ describe('les metiers de l etablissement', () => {
     c.basculer('CAISSE_REMISE', false);
     c.enregistrer();
     expect(api.post).toHaveBeenCalledWith('/admin-structure/metiers', {
-      nom: 'Caissier junior', description: null, roleBase: 'CAISSIER', permissions: ['CAISSE_ENCAISSER', 'CAISSE_ASSURANCE'],
+      nom: 'Caissier junior', description: null, roleBase: 'CAISSIER', permissions: ['CAISSE_ENCAISSER', 'CAISSE_ASSURANCE'], idServices: [],
     });
   });
 
@@ -88,6 +95,23 @@ describe('les metiers de l etablissement', () => {
     expect(api.patch).not.toHaveBeenCalled();
     expect(el.querySelector('[data-role="confirmation"]')).not.toBeNull();
     c.enregistrer();
-    expect(api.patch).toHaveBeenCalledWith('/admin-structure/metiers/m-1', { nom: 'Secretaire medicale', description: null, permissions: ['ACCUEIL_ADMISSION'] });
+    expect(api.patch).toHaveBeenCalledWith('/admin-structure/metiers/m-1', { nom: 'Secretaire medicale', description: null, permissions: ['ACCUEIL_ADMISSION'], idServices: [] });
+  });
+
+  it('le caissier-comptable : une delegation, signalee', () => {
+    const { c, el, fixture } = monter([]);
+    c.nouveau(c.modeles().find((m) => m.cle === 'CAISSIER_COMPTABLE'));
+    fixture.detectChanges();
+    expect([...c.cochees()]).toContain('GESTION_FINANCES');
+    expect(el.querySelector('[data-role="delegation-aide"]')).not.toBeNull();
+  });
+
+  it('le perimetre : les services coches partent avec le metier', () => {
+    const { c, el, fixture, api } = monter([]);
+    c.nouveau(c.modeles().find((m) => m.cle === 'MAJOR'));
+    fixture.detectChanges();
+    (el.querySelector('[data-service="svc-1"]') as HTMLInputElement).click();
+    c.enregistrer();
+    expect(api.post).toHaveBeenCalledWith('/admin-structure/metiers', expect.objectContaining({ roleBase: 'INFIRMIER', idServices: ['svc-1'] }));
   });
 });

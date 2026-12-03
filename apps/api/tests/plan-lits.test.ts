@@ -111,3 +111,13 @@ describe('le menage', () => {
     expect(prisma.lit.updateMany).not.toHaveBeenCalled();
   });
 });
+
+describe('lot M-b : le perimetre du metier', () => {
+  it('seulement les chambres de ses services, pour voir comme pour le menage', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'cl-1', metier: { id: 'm-1', nom: 'Major maternite', permissions: ['LITS_VOIR', 'LITS_MENAGE'], idServices: ['svc-1'] } });
+    await planDesLits(qui('INFIRMIER'));
+    expect(prisma.chambre.findMany.mock.calls[0][0].where).toEqual({ idStructure: 'cl-1', actif: true, idService: { in: ['svc-1'] } });
+    await changerEtatLit(qui('INFIRMIER'), 'l-a', { etat: 'LIBRE' });
+    expect(prisma.lit.findFirst.mock.calls[0][0].where).toEqual({ id: 'l-a', actif: true, chambre: { idStructure: 'cl-1', actif: true, idService: { in: ['svc-1'] } } });
+  });
+});
