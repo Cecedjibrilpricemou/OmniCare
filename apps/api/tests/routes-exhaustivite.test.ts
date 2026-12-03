@@ -44,7 +44,7 @@ const FICHIERS = [
   'admin-structure', 'analytics', 'apparence', 'asc', 'assistant', 'assurance', 'auth', 'bris-de-glace',
   'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
   'fhir', 'geographie', 'hopital',
-  'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'medicament', 'notification',
+  'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
   'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy',
   'rapprochement', 'recherche', 'referentiel', 'resultats', 'rgpd', 'stats', 'sync', 'triage', 'upload',
   'ussd', 'vaccination', 'webhook-chapchap',
@@ -123,6 +123,7 @@ const TOUS_ROLES_CONNECTES: Record<string, string> = {
   'auth POST /telephone/confirmer': 'sa propre demande en cours, prouvee par le code recu au nouveau numero',
   'upload POST /avatar': 'enregistre la photo du porteur du jeton ; aucun identifiant de cible en entree',
   'apparence GET /': 'les couleurs de sa propre structure, resolue depuis le porteur du jeton ; aucun identifiant de cible en entree',
+  'metiers GET /moi': 'le metier et les permissions du porteur du jeton ; aucun identifiant de cible en entree',
 
   // ── Ses propres notifications, filtrées sur l'identifiant du jeton.
   'notification GET /me': 'filtré sur user.userId',

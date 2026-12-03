@@ -16,6 +16,7 @@ import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import type { JwtPayload } from '../types/auth.types';
+import { aLaPermission } from './metiers.service';
 
 /** Ceux qui voient le plan. */
 export const ROLES_PLAN: readonly Role[] = [Role.ADMIN_STRUCTURE, Role.AGENT_ACCUEIL, Role.INFIRMIER, Role.MEDECIN, Role.SAGE_FEMME];
@@ -66,7 +67,8 @@ export async function planDesLits(user: JwtPayload): Promise<PlanLitsView> {
     // Les services par nom ; les chambres sans service a la fin.
     services: [...services.values()].sort((a, b) => (a.nom === null ? 1 : b.nom === null ? -1 : a.nom.localeCompare(b.nom, 'fr'))),
     compteurs,
-    peutChangerEtat: ROLES_MENAGE.includes(user.role as Role),
+    // Un metier peut retirer le menage (2026-12-04).
+    peutChangerEtat: ROLES_MENAGE.includes(user.role as Role) && await aLaPermission(user.userId, user.role, 'LITS_MENAGE'),
     voitPrix,
   };
 }

@@ -11,6 +11,7 @@ import type { EncaissementVisiteView, FactureCaisseView, SessionCaisseCliniqueVi
 import { CaisseComponent } from './caisse.component';
 import { CaisseCliniqueService } from '../../../core/services/caisse-clinique.service';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 
 class I18nMaquette {
   readonly lang = signal<'fr' | 'en'>('fr');
@@ -58,6 +59,7 @@ function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: Fa
       { provide: CaisseCliniqueService, useValue: caisse },
       { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },
+      { provide: PermissionsService, useValue: { peut: () => true, charger: () => undefined } },
     ],
   });
   const fixture = TestBed.createComponent(CaisseComponent);

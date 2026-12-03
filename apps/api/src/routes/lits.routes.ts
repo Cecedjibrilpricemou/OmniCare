@@ -10,16 +10,17 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as plan from '../services/plan-lits.service';
+import { exigerPermission } from '../services/metiers.service';
 import { changerEtatLitSchema } from '../validators/api.schemas';
 
 const router = Router();
 router.use(authenticate);
 
-router.get('/plan', requireRole('ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'INFIRMIER', 'MEDECIN', 'SAGE_FEMME'), async (req: AuthRequest, res: Response) => {
+router.get('/plan', requireRole('ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'INFIRMIER', 'MEDECIN', 'SAGE_FEMME'), exigerPermission('LITS_VOIR'), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await plan.planDesLits(req.user!) });
 });
 
-router.patch('/:id/etat', requireRole('ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'INFIRMIER'), validateBody(changerEtatLitSchema), async (req: AuthRequest, res: Response) => {
+router.patch('/:id/etat', requireRole('ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'INFIRMIER'), exigerPermission('LITS_MENAGE'), validateBody(changerEtatLitSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await plan.changerEtatLit(req.user!, String(req.params['id']), req.body) });
 });
 

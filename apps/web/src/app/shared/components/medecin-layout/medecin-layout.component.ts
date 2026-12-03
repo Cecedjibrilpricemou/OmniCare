@@ -1,5 +1,5 @@
 // shared/components/medecin-layout/medecin-layout.component.ts
-import { Component, inject, signal } from '@angular/core';
+import { computed, Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -11,6 +11,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 import { ThemeService } from '../../services/theme.service';
 import { LayoutService } from '../../services/layout.service';
 import { I18nService } from '../../services/i18n.service';
@@ -50,6 +51,8 @@ export class MedecinLayoutComponent {
   showProfil            = signal(false);
 
   constructor(iconRegistry: MatIconRegistry) {
+    // Les metiers de l etablissement (2026-12-04) : ce que le compte peut faire.
+    this.permissions.charger();
     // PrimeIcons est déjà embarqué localement : on l'expose comme font set
     // Material plutôt que d'ajouter Material Symbols (plusieurs Mo).
     iconRegistry.registerFontClassAlias('pi', 'pi');
@@ -87,7 +90,9 @@ export class MedecinLayoutComponent {
     return `${u.prenom?.charAt(0) ?? ''}${u.nom?.charAt(0) ?? ''}`.toUpperCase();
   }
 
-  navItems = [
+  /** Les metiers de l'etablissement (2026-12-04) : ce que le compte peut faire. */
+  private readonly permissions = inject(PermissionsService);
+  private readonly tousLesItems = [
     { labelKey: 'MEDECIN.NAV_DASHBOARD',    icon: 'pi-home',         route: '/medecin/dashboard'     },
     { labelKey: 'MEDECIN.NAV_CONSULTATIONS', icon: 'pi-check-circle', route: '/medecin/consultations' },
     { labelKey: 'MEDECIN.NAV_DEMANDES',      icon: 'pi-inbox',        route: '/medecin/demandes'      },
@@ -99,4 +104,6 @@ export class MedecinLayoutComponent {
     { labelKey: 'MEDECIN.NAV_REFERENCEMENTS', icon: 'pi-send',        route: '/medecin/referencements' },
     { labelKey: 'MEDECIN.NAV_MESSAGERIE',    icon: 'pi-comments',     route: '/medecin/messagerie'    }
   ];
+  readonly navItemsVisibles = computed(() => this.tousLesItems.filter((i) => i.route !== '/medecin/lits' || this.permissions.peut('LITS_VOIR')));
+  get navItems() { return this.navItemsVisibles(); }
 }

@@ -16,6 +16,8 @@ const DIRECTEUR = { canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE']
 /** Les pages communes a tous les etablissements. */
 export const PAGES_DIRECTEUR: Routes = [
   { path: 'pilotage', ...DIRECTEUR, loadComponent: () => import('./dashboard/dashboard.component').then(m => m.AdminStructureDashboardComponent) },
+  // Les metiers de l'etablissement (2026-12-04).
+  { path: 'metiers', ...DIRECTEUR, loadComponent: () => import('./metiers/metiers.component').then(m => m.MetiersComponent) },
   { path: 'agents', ...DIRECTEUR, loadComponent: () => import('./agents/agents.component').then(m => m.AgentsComponent) },
   // Le dossier reglementaire de son etablissement : completer un dossier
   // ancien, et remplacer un agrement renouvele.

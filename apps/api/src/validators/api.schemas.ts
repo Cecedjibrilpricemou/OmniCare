@@ -368,6 +368,8 @@ export const createAgentStructureSchema = z.object({
   // numerotent pas leurs bureaux, et l'agent accompagne a pied. Ignore pour
   // les roles autres que MEDECIN.
   bureau: z.string().trim().min(1).max(120).optional(),
+  // Lot metiers (2026-12-04) : un metier de la structure.
+  idMetier: id.optional(),
 }).strict();
 
 // --- Creation d'un patient au comptoir (EF-03-01) -------------------
@@ -2018,6 +2020,21 @@ export const modifierLitSchema = z.object({
   motif: z.string().trim().max(300).optional(),
   actif: z.boolean().optional(),
 }).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
+
+// Les metiers de l'etablissement (2026-12-04).
+const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE']);
+export const creerMetierSchema = z.object({
+  nom: z.string().trim().min(2).max(60),
+  description: z.string().trim().max(300).nullable().optional(),
+  roleBase: z.enum(['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN']),
+  permissions: z.array(codePermission).max(20),
+}).strict();
+export const modifierMetierSchema = z.object({
+  nom: z.string().trim().min(2).max(60).optional(),
+  description: z.string().trim().max(300).nullable().optional(),
+  permissions: z.array(codePermission).max(20).optional(),
+  actif: z.boolean().optional(),
+}).strict().refine((d) => Object.keys(d).length > 0, 'Au moins un champ doit etre modifie');
 
 // Lot 6b (2026-12-04) : le menage d'un lit, sur le plan.
 export const changerEtatLitSchema = z.object({ etat: z.enum(['LIBRE', 'A_NETTOYER']) }).strict();

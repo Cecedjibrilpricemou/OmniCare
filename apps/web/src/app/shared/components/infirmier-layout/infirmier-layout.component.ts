@@ -1,7 +1,7 @@
 // shared/components/infirmier-layout/infirmier-layout.component.ts
 // Espace « Infirmier » (role INFIRMIER) : les patients en visite, et le
 // dossier de la visite ou il note ses soins. Meme coquille que les autres espaces.
-import { Component, inject, signal } from '@angular/core';
+import { computed, Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -13,6 +13,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 import { ThemeService } from '../../services/theme.service';
 import { LayoutService } from '../../services/layout.service';
 import { I18nService } from '../../services/i18n.service';
@@ -49,6 +50,8 @@ export class InfirmierLayoutComponent {
   showProfil            = signal(false);
 
   constructor(iconRegistry: MatIconRegistry) {
+    // Les metiers de l etablissement (2026-12-04) : ce que le compte peut faire.
+    this.permissions.charger();
     iconRegistry.registerFontClassAlias('pi', 'pi');
   }
 
@@ -84,8 +87,12 @@ export class InfirmierLayoutComponent {
     return `${u.prenom?.charAt(0) ?? ''}${u.nom?.charAt(0) ?? ''}`.toUpperCase();
   }
 
-  navItems = [
+  /** Les metiers de l'etablissement (2026-12-04) : ce que le compte peut faire. */
+  private readonly permissions = inject(PermissionsService);
+  private readonly tousLesItems = [
     { labelKey: 'INFIRMIER.NAV_PATIENTS', icon: 'pi-users', route: '/infirmier/patients' },
     { labelKey: 'INFIRMIER.NAV_LITS', icon: 'pi-table', route: '/infirmier/lits' },
   ];
+  readonly navItemsVisibles = computed(() => this.tousLesItems.filter((i) => i.route !== '/infirmier/lits' || this.permissions.peut('LITS_VOIR')));
+  get navItems() { return this.navItemsVisibles(); }
 }

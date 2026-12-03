@@ -4,6 +4,7 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
+import { exigerPermission } from '../services/metiers.service';
 import { sansValeursDAnalysePour } from '../middlewares/secret-medical.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import * as hopital from '../services/hopital.service';
@@ -62,18 +63,23 @@ router.use(sansValeursDAnalysePour('AGENT_ACCUEIL', 'ADMIN_STRUCTURE'));
 // sont des actes du medecin.
 const ACTE_MEDICAL = requireRole('MEDECIN', 'SAGE_FEMME');
 
+// Les metiers de l'etablissement (2026-12-04) : un metier monte sur l'accueil
+// peut n'avoir ni l'admission, ni les rendez-vous, ni la facture.
+const ADMISSION = exigerPermission('ACCUEIL_ADMISSION');
+const RENDEZ_VOUS = exigerPermission('ACCUEIL_RENDEZ_VOUS');
+
 // Les erreurs metier (AppError) remontent au middleware global : pas de
 // try/catch ici, Express 5 propage les rejets des handlers async.
 
 // ── Demandes de rendez-vous à distance sans médecin désigné ──────────
 // L'accueil les oriente : c'est son métier, et le seul qu'il garde sur ce
 // circuit. Il ne fixe pas l'heure.
-router.get('/demandes', async (req: AuthRequest, res: Response) => {
+router.get('/demandes', RENDEZ_VOUS, async (req: AuthRequest, res: Response) => {
   const data: DemandeRendezVousView[] = await demandeRdv.demandesAOrienter(req.user!);
   res.json({ success: true, data });
 });
 
-router.post('/demandes/:id/orienter', validateBody(orienterDemandeRendezVousSchema), async (req: AuthRequest, res: Response) => {
+router.post('/demandes/:id/orienter', RENDEZ_VOUS, validateBody(orienterDemandeRendezVousSchema), async (req: AuthRequest, res: Response) => {
   const data: DemandeRendezVousView = await demandeRdv.orienterDemande(req.user!, req.params['id'] as string, req.body.idMedecin);
   res.json({ success: true, data, message: 'Demande orientée : le médecin est prévenu' });
 });
@@ -91,7 +97,7 @@ router.post('/demandes/:id/orienter', validateBody(orienterDemandeRendezVousSche
  * patient : il n'est stocke nulle part en clair, et le patient doit le changer
  * a sa premiere connexion.
  */
-router.post('/patients', validateBody(creerPatientComptoirSchema), async (req: AuthRequest, res: Response) => {
+router.post('/patients', ADMISSION, validateBody(creerPatientComptoirSchema), async (req: AuthRequest, res: Response) => {
   const data = await hopital.creerPatientAuComptoir(req.user!, req.body);
   res.status(201).json({
     success: true,
@@ -101,7 +107,7 @@ router.post('/patients', validateBody(creerPatientComptoirSchema), async (req: A
   });
 });
 
-router.get('/presences', async (req: AuthRequest, res: Response) => {
+router.get('/presences', RENDEZ_VOUS, async (req: AuthRequest, res: Response) => {
   const data: PresenceDuJourView[] = await hopital.presencesDuJour(
     req.user!,
     typeof req.query['jour'] === 'string' ? req.query['jour'] : undefined
@@ -109,7 +115,7 @@ router.get('/presences', async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data });
 });
 
-router.post('/rendez-vous/:id/presence', async (req: AuthRequest, res: Response) => {
+router.post('/rendez-vous/:id/presence', RENDEZ_VOUS, async (req: AuthRequest, res: Response) => {
   const data: PresenceDuJourView = await hopital.pointerPresence(req.user!, req.params['id'] as string);
   res.json({ success: true, data, message: 'Arrivée pointée : le médecin est prévenu' });
 });
@@ -170,7 +176,7 @@ router.get('/episodes', validateQuery(episodesQuerySchema), async (req: AuthRequ
   res.json({ success: true, data });
 });
 
-router.post('/episodes', validateBody(createEpisodeSchema), async (req: AuthRequest, res: Response) => {
+router.post('/episodes', ADMISSION, validateBody(createEpisodeSchema), async (req: AuthRequest, res: Response) => {
   const data: EpisodeSoinsView = await hopital.creerEpisode(req.user!, req.body);
   res.status(201).json({ success: true, data });
 });
@@ -189,7 +195,7 @@ router.get('/episodes/:id', async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data });
 });
 
-router.patch('/episodes/:id', validateBody(updateEpisodeSchema), async (req: AuthRequest, res: Response) => {
+router.patch('/episodes/:id', ADMISSION, validateBody(updateEpisodeSchema), async (req: AuthRequest, res: Response) => {
   const data: EpisodeSoinsView = await hopital.modifierEpisode(req.user!, req.params['id'] as string, req.body);
   res.json({ success: true, data });
 });
@@ -201,7 +207,7 @@ router.post('/episodes/:id/cloturer', ACTE_MEDICAL, async (req: AuthRequest, res
 
 // ── Lot 2 de l'argent des cliniques : la facture de la visite ─────────
 // Accueil et administrateur seulement : le medecin ne voit aucun montant.
-const FACTURATION = requireRole('AGENT_ACCUEIL', 'ADMIN_STRUCTURE');
+const FACTURATION = [requireRole('AGENT_ACCUEIL', 'ADMIN_STRUCTURE'), exigerPermission('ACCUEIL_FACTURE')];
 
 router.get('/actes-facturables', FACTURATION, async (req: AuthRequest, res: Response) => {
   const data = await facture.actesFacturables(req.user!);
@@ -223,12 +229,12 @@ router.post('/factures-visite/lignes/:id/annuler', FACTURATION, validateBody(ann
   res.json({ success: true, data });
 });
 
-router.post('/episodes/:id/annuler', async (req: AuthRequest, res: Response) => {
+router.post('/episodes/:id/annuler', ADMISSION, async (req: AuthRequest, res: Response) => {
   const data: EpisodeSoinsView = await hopital.cloturerEpisode(req.user!, req.params['id'] as string, true);
   res.json({ success: true, data });
 });
 
-router.post('/episodes/:id/orientation', validateBody(orientationSchema), async (req: AuthRequest, res: Response) => {
+router.post('/episodes/:id/orientation', ADMISSION, validateBody(orientationSchema), async (req: AuthRequest, res: Response) => {
   const data: EpisodeSoinsView = await hopital.orienter(req.user!, req.params['id'] as string, req.body);
   res.json({ success: true, data });
 });

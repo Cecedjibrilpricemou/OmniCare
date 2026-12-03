@@ -8,6 +8,7 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as caisse from '../services/caisse-clinique.service';
+import { exigerPermission } from '../services/metiers.service';
 import {
   annulerEncaissementSchema,
   demanderPaiementTelephoneSchema,
@@ -21,6 +22,16 @@ import {
 const router = Router();
 router.use(authenticate);
 router.use(requireRole('CAISSIER', 'AGENT_ACCUEIL'));
+// Les metiers de l'etablissement (2026-12-04) : la remise et l'assurance se
+// retirent a part ; tout le reste, c'est encaisser.
+const ENCAISSER = exigerPermission('CAISSE_ENCAISSER');
+const REMISE = exigerPermission('CAISSE_REMISE');
+const ASSURANCE = exigerPermission('CAISSE_ASSURANCE');
+router.use((req, res, next) => {
+  if (/^\/factures\/[^/]+\/remise$/.test(req.path)) return REMISE(req as AuthRequest, res, next);
+  if (/^\/factures\/[^/]+\/assurance$/.test(req.path)) return ASSURANCE(req as AuthRequest, res, next);
+  return ENCAISSER(req as AuthRequest, res, next);
+});
 
 router.get('/session', async (req: AuthRequest, res: Response) => {
   const data = await caisse.maCaisse(req.user!);

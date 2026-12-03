@@ -128,7 +128,7 @@
               <button matButton type="button" data-action="retirer-assurance" (click)="retirerAssurance()" [disabled]="enCours()">{{ 'HOPITAL.CAISSE.RETIRER_CARTE' | translate }}</button>
             }
           </div>
-        } @else if (f.statut === 'OUVERTE') {
+        } @else if (f.statut === 'OUVERTE' && permissions.peut('CAISSE_ASSURANCE')) {
           @if (carteOuverte()) {
             <app-carte-assurance-caisse [facture]="f" (appliquee)="surAssurance($event)" (ferme)="carteOuverte.set(false)" />
           } @else {
@@ -189,7 +189,9 @@
                 </label>
               }
               <div class="bb-caisse-cl__boutons">
-                <button matButton type="button" data-action="ouvrir-remise" (click)="ouvrirRemise()">{{ 'HOPITAL.CAISSE.FAIRE_REMISE' | translate }}</button>
+                @if (permissions.peut('CAISSE_REMISE')) {
+                  <button matButton type="button" data-action="ouvrir-remise" (click)="ouvrirRemise()">{{ 'HOPITAL.CAISSE.FAIRE_REMISE' | translate }}</button>
+                }
                 <button matButton="filled" type="button" data-action="encaisser" (click)="encaisser()" [disabled]="!peutEncaisser()">
                   @if (parTelephone()) {
                     <i class="pi pi-mobile" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.ENVOYER_DEMANDE' | translate }}

@@ -14,7 +14,7 @@ import {
   Metier, estMetierMedical, estRolePraticien, libelleSpecialite, metierDe, metiersPour, SPECIALITES_DE_SPECIALISTE, versCreation,
 } from '../../../shared/utils/metiers-personnel';
 import type {
-  AgentStructureView, CreationAgentView, HorodatageApi, ReinitialisationMotDePasseView, ServiceHospitalierView, SpecialiteMedicale, TypeStructure,
+  AgentStructureView, CreationAgentView, HorodatageApi, MetierStructureView, ReinitialisationMotDePasseView, ServiceHospitalierView, SpecialiteMedicale, TypeStructure,
 } from '@baobaoheath/shared-types';
 
 // Contenu de la modale du mot de passe temporaire : assemble cote client.
@@ -74,11 +74,21 @@ export class AgentsComponent implements OnInit {
     this.minuterie = setTimeout(() => { this.successMsg.set(''); this.errorMsg.set(''); }, duree);
   }
 
-  newAgent: { telephone: string; email: string; prenom: string; nom: string; metier: Metier | ''; specialite: SpecialiteMedicale | ''; numeroOrdre: string; idService: string } =
+  newAgent: { telephone: string; email: string; prenom: string; nom: string; metier: Metier | ''; specialite: SpecialiteMedicale | ''; numeroOrdre: string; idService: string; idMetier?: string } =
     this.formulaireVide();
 
   private formulaireVide() {
-    return { telephone: '', email: '', prenom: '', nom: '', metier: '' as Metier | '', specialite: '' as SpecialiteMedicale | '', numeroOrdre: '', idService: '' };
+    return { telephone: '', email: '', prenom: '', nom: '', metier: '' as Metier | '', specialite: '' as SpecialiteMedicale | '', numeroOrdre: '', idService: '', idMetier: '' };
+  }
+
+  /** Les metiers de l'etablissement (2026-12-04), ouverts. */
+  readonly metiersPerso = signal<MetierStructureView[]>([]);
+
+  /** Ceux qui se montent sur le metier de base choisi : « Secretaire medicale » sur l'accueil. */
+  metiersPersoPour(m: Metier | ''): MetierStructureView[] {
+    if (!m) return [];
+    const role = versCreation(m).role;
+    return this.metiersPerso().filter((x) => x.roleBase === role);
   }
 
   estMedical(m: Metier | '') { return !!m && estMetierMedical(m); }
@@ -158,6 +168,8 @@ export class AgentsComponent implements OnInit {
 
   /** Le metier affiche : « Médecin généraliste », « Cardiologie », « Agent d'accueil »... */
   libelleMetier(agent: AgentStructureView): string {
+    // Un metier de l'etablissement : son nom, celui que l'administrateur a choisi.
+    if (agent.metier) return agent.metier.nom;
     const metier = metierDe(agent.role, agent.specialite);
     if (metier === 'MEDECIN_SPECIALISTE') {
       return libelleSpecialite((c) => this.i18n.t(c), agent.specialite) ?? this.i18n.t('ADMIN_STRUCTURE.AGENTS.METIER_MEDECIN_SPECIALISTE');
@@ -180,6 +192,11 @@ export class AgentsComponent implements OnInit {
     this.loadAgents();
     this.api.get<{ data?: { type?: TypeStructure } }>('/admin-structure/ma-structure').subscribe({
       next: (r) => this.typeStructure.set(r.data?.type ?? null),
+    });
+    // Les metiers de l'etablissement, s'il y en a.
+    this.api.get<{ data?: { metiers: MetierStructureView[] } }>('/admin-structure/metiers').subscribe({
+      next: (r) => this.metiersPerso.set((r.data?.metiers ?? []).filter((m) => m.actif)),
+      error: () => this.metiersPerso.set([]),
     });
     // Les services ouverts, s'il y en a (une structure sans services repond 403 : rien a proposer).
     this.api.get<{ data?: ServiceHospitalierView[] }>('/admin-structure/services').subscribe({
@@ -217,6 +234,7 @@ export class AgentsComponent implements OnInit {
       ...(specialite ? { specialite } : {}),
       ...(numeroOrdre ? { numeroOrdre } : {}),
       ...(this.estMedical(a.metier) && a.idService ? { idService: a.idService } : {}),
+      ...(a.idMetier && this.metiersPersoPour(a.metier).some((m) => m.id === a.idMetier) ? { idMetier: a.idMetier } : {}),
     };
 
     this.api.post<{ data?: CreationAgentView } | CreationAgentView>('/admin-structure/agents', payload).subscribe({
