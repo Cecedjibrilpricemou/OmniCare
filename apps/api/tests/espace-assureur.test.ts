@@ -27,6 +27,7 @@ jest.mock('../src/config/prisma', () => ({
     adhesionAssurance: { findMany: jest.fn() },
     personneAssuree: { findMany: jest.fn() },
     venteComptoir: { groupBy: jest.fn() },
+    factureVisite: { groupBy: jest.fn() },
     reglementAssureur: { groupBy: jest.fn(), create: jest.fn(), findMany: jest.fn() },
     structureSante: { findMany: jest.fn(), findUnique: jest.fn() },
   },
@@ -43,6 +44,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     adhesionAssurance: { findMany: M };
     personneAssuree: { findMany: M };
     venteComptoir: { groupBy: M };
+    factureVisite: { groupBy: M };
     reglementAssureur: { groupBy: M; create: M; findMany: M };
     structureSante: { findMany: M; findUnique: M };
   };
@@ -226,6 +228,7 @@ describe('mesAssures', () => {
 
 describe('mesPharmacies (point 5.2)', () => {
   beforeEach(() => {
+    prisma.factureVisite.groupBy.mockResolvedValue([]);
     prisma.venteComptoir.groupBy.mockResolvedValue([
       { idStructure: 's-1', _sum: { montantAssureGnf: 800000, montantNetGnf: 1000000 }, _count: { _all: 12 } },
     ]);
@@ -235,6 +238,22 @@ describe('mesPharmacies (point 5.2)', () => {
     prisma.structureSante.findMany.mockResolvedValue([
       { id: 's-1', nom: 'Pharmacie Pricemou', prefecture: 'Conakry' },
     ]);
+  });
+
+  it('les cliniques aussi : leurs factures de visite, a cote des officines (lot 5b)', async () => {
+    prisma.factureVisite.groupBy.mockResolvedValue([
+      { idStructure: 'cl-1', _sum: { partAssureurGnf: 240000, totalGnf: 320000, remiseGnf: 20000 }, _count: { _all: 3 } },
+    ]);
+    prisma.structureSante.findMany.mockResolvedValue([
+      { id: 's-1', nom: 'Pharmacie Pricemou', prefecture: 'Conakry', type: 'PHARMACIE' },
+      { id: 'cl-1', nom: 'Clinique Ambroise', prefecture: 'Conakry', type: 'CLINIQUE' },
+    ]);
+    const liste = await mesPharmacies(AGENT);
+    expect(prisma.factureVisite.groupBy.mock.calls[0]![0].where).toEqual({ idAssureur: 'ass-sonag', statut: { not: 'ANNULEE' } });
+    expect(liste.find((p) => p.idStructure === 'cl-1')).toMatchObject({
+      genre: 'SOINS', nombreVentes: 3, montantDelivreGnf: 300000, montantFactureGnf: 240000, montantPayeGnf: 0, resteDuGnf: 240000,
+    });
+    expect(liste.find((p) => p.idStructure === 's-1')!.genre).toBe('PHARMACIE');
   });
 
   it('ne compte que les ventes couvertes par sa propre compagnie', async () => {
@@ -337,21 +356,26 @@ describe('enregistrerReglement', () => {
 
   // On regle une officine, pas un hopital : l'erreur de destinataire fausse
   // la situation des deux cotes, sans rien dire.
-  it("refuse une structure qui n'est pas une pharmacie", async () => {
+  it("refuse une structure qui n'est ni une pharmacie ni un etablissement de soins", async () => {
     prisma.structureSante.findUnique.mockResolvedValue({
-      id: 's-9', nom: 'Hopital Donka', type: 'CHU', pharmacienProfiles: [],
+      id: 's-9', nom: 'Laboratoire Central', type: 'LABORATOIRE', pharmacienProfiles: [],
     });
     await expect(enregistrerReglement(AGENT, { ...DTO, idStructure: 's-9' }))
       .rejects.toBeInstanceOf(NotFoundError);
     expect(prisma.reglementAssureur.create).not.toHaveBeenCalled();
   });
 
-  it('refuse un versement directement rattache a un hopital', async () => {
+  // Lot 5b (2026-12-04) : un hopital ou une clinique est regle pour ses
+  // factures de visite, comme une officine pour ses ventes.
+  it('accepte un versement a un hopital, pour ses factures de visite', async () => {
     prisma.structureSante.findUnique.mockResolvedValue({
       id: 'chu-1', nom: 'CHU Donka', type: 'CHU', pharmacienProfiles: [{ id: 'profile-ph' }],
     });
 
-    await expect(enregistrerReglement(AGENT, DTO)).rejects.toBeInstanceOf(NotFoundError);
+    await enregistrerReglement(AGENT, { ...DTO, idStructure: 'chu-1' });
+    expect(prisma.reglementAssureur.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ idStructure: 'chu-1' }),
+    }));
   });
 
   it('refuse une periode a l envers', async () => {

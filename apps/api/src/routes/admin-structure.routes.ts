@@ -245,6 +245,13 @@ router.get('/finances', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQu
   res.json({ success: true, data });
 });
 
+// Lot 5b (2026-12-04) : le bordereau mensuel d un assureur, a imprimer et lui envoyer.
+router.get('/assurances/:idAssureur/bordereau', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  const mois = typeof req.query['mois'] === 'string' ? req.query['mois'] : '';
+  const html = await finances.bordereauAssureur(req.user!.userId, String(req.params['idAssureur']), mois);
+  res.type('html').send(html);
+});
+
 // Ses horaires d'ouverture, montres sur la carte publique.
 router.get('/mes-horaires', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
   const data = await carte.horairesDeMaStructure(req.user!.userId);

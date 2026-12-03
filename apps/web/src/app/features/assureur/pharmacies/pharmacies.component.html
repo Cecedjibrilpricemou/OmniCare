@@ -40,7 +40,7 @@
           @for (p of pharmacies(); track p.idStructure) {
             <tr>
               <td class="bb-asr__cellule-principale">
-                <strong>{{ p.nom }}</strong>
+                <strong>{{ p.nom }}</strong>@if (p.genre === 'SOINS') { <span class="bb-asr__note" data-role="genre-soins">{{ 'ASSUREUR.GENRE_SOINS' | translate }}</span> }
                 <span>
                   {{ p.prefecture }} ·
                   @if (p.dernierReglementLe) {

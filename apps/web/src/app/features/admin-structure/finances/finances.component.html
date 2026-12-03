@@ -54,6 +54,9 @@
           <h2>{{ 'ADMIN_STRUCTURE.FINANCES.FACTURE' | translate }}</h2>
           <p class="bb-fin__montant">{{ d.facturation.factureGnf | number:'1.0-0' }} <small>GNF</small></p>
           <p class="bb-fin__detail">{{ 'ADMIN_STRUCTURE.FINANCES.NB_FACTURES' | translate: { n: d.facturation.nombreFactures } }}</p>
+          @if (d.facturation.partAssureursGnf > 0) {
+            <p class="bb-fin__detail" data-role="part-assureurs">{{ 'ADMIN_STRUCTURE.FINANCES.DONT_ASSUREURS' | translate: { montant: (d.facturation.partAssureursGnf | number:'1.0-0') ?? '' } }}</p>
+          }
         </article>
         <article class="bb-fin__tuile">
           <h2>{{ 'ADMIN_STRUCTURE.FINANCES.REMISES' | translate }}</h2>
@@ -157,6 +160,56 @@
           </section>
         }
       </div>
+
+      <!-- ── Lot 5b : ce que doivent les assureurs, a ce jour ─────────── -->
+      @if (d.assureurs.length) {
+        <section class="bb-fin__bloc" aria-labelledby="fin-assureurs" data-role="assureurs">
+          <div class="bb-fin__bloc-tete">
+            <h2 id="fin-assureurs" class="bb-fin__titre">{{ 'ADMIN_STRUCTURE.FINANCES.ASSUREURS' | translate }}</h2>
+            <label class="bb-fin__mois">
+              <span>{{ 'ADMIN_STRUCTURE.FINANCES.MOIS_BORDEREAU' | translate }}</span>
+              <input type="month" data-role="mois-bordereau" [value]="moisBordereau()" (change)="moisBordereau.set($any($event.target).value)" />
+            </label>
+          </div>
+          <p class="bb-fin__muet">{{ 'ADMIN_STRUCTURE.FINANCES.ASSUREURS_AIDE' | translate }}</p>
+          <div class="bb-fin__defile">
+            <table class="bb-fin__table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'ADMIN_STRUCTURE.FINANCES.ASSUREUR' | translate }}</th>
+                  <th scope="col" class="bb-fin__nombre">{{ 'ADMIN_STRUCTURE.FINANCES.FACTURES' | translate }}</th>
+                  <th scope="col" class="bb-fin__nombre">{{ 'ADMIN_STRUCTURE.FINANCES.DU_ASSUREUR' | translate }} (GNF)</th>
+                  <th scope="col" class="bb-fin__nombre">{{ 'ADMIN_STRUCTURE.FINANCES.VERSE' | translate }} (GNF)</th>
+                  <th scope="col" class="bb-fin__nombre">{{ 'ADMIN_STRUCTURE.FINANCES.RESTE_DU' | translate }} (GNF)</th>
+                  <th scope="col"><span class="bb-fin__cache">{{ 'ADMIN_STRUCTURE.FINANCES.BORDEREAU' | translate }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of d.assureurs; track a.idAssureur) {
+                  <tr>
+                    <td>
+                      <strong>{{ a.assureur }}</strong>
+                      <small>
+                        @if (a.dernierVersementLe) { {{ 'ADMIN_STRUCTURE.FINANCES.DERNIER_VERSEMENT' | translate: { date: (a.dernierVersementLe | date:'dd/MM/yyyy':'UTC') ?? '' } }} }
+                        @else { {{ 'ADMIN_STRUCTURE.FINANCES.JAMAIS_VERSE' | translate }} }
+                      </small>
+                    </td>
+                    <td class="bb-fin__nombre">{{ a.nombreFactures }}</td>
+                    <td class="bb-fin__nombre">{{ a.factureGnf | number:'1.0-0' }}</td>
+                    <td class="bb-fin__nombre">{{ a.verseGnf | number:'1.0-0' }}</td>
+                    <td class="bb-fin__nombre" [class.bb-fin__ecart]="a.resteGnf > 0"><strong>{{ a.resteGnf | number:'1.0-0' }}</strong></td>
+                    <td>
+                      <button matButton type="button" [attr.data-bordereau]="a.idAssureur" (click)="ouvrirBordereau(a.idAssureur)">
+                        <i class="pi pi-file" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.FINANCES.BORDEREAU' | translate }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
 
       <!-- ── Les caisses de la periode ────────────────────────────────── -->
       <section class="bb-fin__bloc" aria-labelledby="fin-caisses">
