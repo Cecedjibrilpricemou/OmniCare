@@ -1,0 +1,154 @@
+// Les categories de chambre, les chambres et leurs lits (2026-12-04).
+
+.bb-chb {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+
+  &__bloc {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: 1.1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__titre { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__aide { margin: 0; color: var(--bb-text-secondary); }
+  &__inactif { opacity: 0.6; }
+
+  &__nouveau {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.9rem;
+    background: var(--bb-surface-1);
+    border-radius: var(--bb-radius);
+
+    h3 { margin: 0; font-size: 0.95rem; font-weight: 800; color: var(--bb-text-primary); }
+  }
+
+  &__formulaire {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    align-items: end;
+
+    label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+  }
+
+  &__large { grid-column: 1 / -1; }
+
+  &__champ {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 0 0.7rem;
+    font: inherit;
+    font-weight: 400;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; grid-column: 1 / -1; }
+
+  &__suggestions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+
+  &__suggestion {
+    min-height: 36px;
+    padding: 0 0.8rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--bb-primary);
+    cursor: pointer;
+    background: var(--bb-surface-card);
+    border: 1px dashed var(--bb-primary);
+    border-radius: var(--bb-radius-pill);
+  }
+
+  &__categories, &__chambres, &__lits, &__legende { margin: 0; padding: 0; list-style: none; }
+  &__categories, &__chambres { display: grid; gap: 0.6rem; }
+
+  &__categorie, &__chambre {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.8rem;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+  }
+
+  &__categorie { grid-template-columns: 1fr auto; align-items: center; }
+  &__categorie-texte { display: grid; gap: 0.15rem; small { color: var(--bb-text-muted); } }
+  &__prix { font-weight: 700; color: var(--bb-text-primary); font-variant-numeric: tabular-nums; }
+
+  &__genres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend { margin-bottom: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+  }
+
+  &__genre { display: inline-flex !important; gap: 0.35rem; align-items: center; font-weight: 400 !important; color: var(--bb-text-primary) !important; }
+
+  &__service { display: grid; gap: 0.5rem; h3 { margin: 0; font-size: 0.95rem; font-weight: 800; color: var(--bb-text-primary); } }
+
+  &__chambre-tete {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+
+    > div:first-child { display: grid; small { color: var(--bb-text-muted); } }
+  }
+
+  &__lits, &__legende { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  &__legende { gap: 1rem; font-size: 0.85rem; color: var(--bb-text-secondary); li { display: inline-flex; gap: 0.4rem; align-items: center; } }
+
+  // Un lit : son etat se lit a l'icone autant qu'a la couleur.
+  &__lit {
+    display: inline-flex;
+    min-height: 40px;
+    min-width: 40px;
+    gap: 0.35rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.7rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--bb-text-primary);
+    cursor: pointer;
+    background: var(--bb-surface-card);
+    border: 2px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    &--LIBRE { border-color: var(--bb-success); i { color: var(--bb-success); } }
+    &--A_NETTOYER { border-color: var(--bb-warning); i { color: var(--bb-warning); } }
+    &--HORS_SERVICE { border-style: dashed; border-color: var(--bb-danger); i { color: var(--bb-danger); } }
+    &--inactif { opacity: 0.45; text-decoration: line-through; }
+    &--choisi { box-shadow: var(--bb-focus-ring); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__legende &__lit { min-height: 28px; min-width: 28px; padding: 0 0.4rem; cursor: default; }
+
+  &__lit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+    padding: 0.7rem;
+    background: var(--bb-surface-1);
+    border-radius: var(--bb-radius);
+
+    p { flex: 1 1 100%; margin: 0; color: var(--bb-text-primary); }
+    label { display: grid; flex: 1 1 220px; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+  }
+}

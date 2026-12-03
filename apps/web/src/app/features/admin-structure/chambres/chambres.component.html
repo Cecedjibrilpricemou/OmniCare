@@ -1,0 +1,214 @@
+<div class="bb-chb">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-th-large" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN_STRUCTURE.CHAMBRES.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN_STRUCTURE.CHAMBRES.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- ── 1. Les categories, nommees par l'administrateur ─────────────── -->
+  <section class="bb-chb__bloc" aria-labelledby="chb-categories">
+    <h2 id="chb-categories" class="bb-chb__titre">{{ 'ADMIN_STRUCTURE.CHAMBRES.CATEGORIES' | translate }}</h2>
+    <p class="bb-chb__aide">{{ 'ADMIN_STRUCTURE.CHAMBRES.CATEGORIES_AIDE' | translate }}</p>
+
+    @if (categories().length) {
+      <ul class="bb-chb__categories">
+        @for (c of categories(); track c.id) {
+          <li class="bb-chb__categorie" [class.bb-chb__inactif]="!c.actif" [attr.data-categorie]="c.nom">
+            @if (enEdition() === c.id) {
+              <div class="bb-chb__formulaire">
+                <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.NOM' | translate }}</span>
+                  <input class="bb-chb__champ" maxlength="60" [ngModel]="editionNom()" (ngModelChange)="editionNom.set($event)" /></label>
+                <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.PRIX_NUIT' | translate }}</span>
+                  <input class="bb-chb__champ" type="number" min="0" step="1000" [ngModel]="editionPrix()" (ngModelChange)="editionPrix.set($event)" /></label>
+                <label class="bb-chb__large"><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.DESCRIPTION' | translate }}</span>
+                  <input class="bb-chb__champ" maxlength="300" [ngModel]="editionDescription()" (ngModelChange)="editionDescription.set($event)" /></label>
+                <div class="bb-chb__boutons">
+                  <button matButton type="button" (click)="enEdition.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button matButton="filled" type="button" (click)="enregistrerCategorie(c)" [disabled]="enCours()">{{ 'ADMIN_STRUCTURE.CHAMBRES.ENREGISTRER' | translate }}</button>
+                </div>
+              </div>
+            } @else {
+              <div class="bb-chb__categorie-texte">
+                <strong>{{ c.nom }}</strong>
+                <span class="bb-chb__prix">{{ c.prixNuitGnf | number:'1.0-0' }} GNF {{ 'ADMIN_STRUCTURE.CHAMBRES.PAR_NUIT' | translate }}</span>
+                @if (c.description) { <small>{{ c.description }}</small> }
+                <small>
+                  {{ 'ADMIN_STRUCTURE.CHAMBRES.NB_CHAMBRES' | translate: { n: c.nombreChambres } }}
+                  @if (!c.actif) { · {{ 'ADMIN_STRUCTURE.CHAMBRES.DESACTIVEE' | translate }} }
+                </small>
+              </div>
+              <div class="bb-chb__boutons">
+                <button matButton type="button" (click)="editerCategorie(c)">{{ 'ADMIN_STRUCTURE.CHAMBRES.MODIFIER' | translate }}</button>
+                <button matButton type="button" [attr.data-action]="c.actif ? 'desactiver-categorie' : 'reactiver-categorie'" (click)="basculerCategorie(c)" [disabled]="enCours()">
+                  {{ (c.actif ? 'ADMIN_STRUCTURE.CHAMBRES.DESACTIVER' : 'ADMIN_STRUCTURE.CHAMBRES.REACTIVER') | translate }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="bb-chb__nouveau">
+      <h3>{{ 'ADMIN_STRUCTURE.CHAMBRES.NOUVELLE_CATEGORIE' | translate }}</h3>
+      @if (suggestions().length) {
+        <div class="bb-chb__suggestions">
+          <span class="bb-chb__aide">{{ 'ADMIN_STRUCTURE.CHAMBRES.SUGGESTIONS' | translate }}</span>
+          @for (n of suggestions(); track n) {
+            <button type="button" class="bb-chb__suggestion" [attr.data-suggestion]="n" (click)="choisirSuggestion(n)">{{ n }}</button>
+          }
+        </div>
+      }
+      <div class="bb-chb__formulaire">
+        <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.NOM' | translate }}</span>
+          <input class="bb-chb__champ" maxlength="60" data-role="nom-categorie" [placeholder]="'ADMIN_STRUCTURE.CHAMBRES.NOM_PH' | translate"
+                 [ngModel]="nomCategorie()" (ngModelChange)="nomCategorie.set($event)" /></label>
+        <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.PRIX_NUIT' | translate }}</span>
+          <input class="bb-chb__champ" type="number" min="0" step="1000" data-role="prix-categorie"
+                 [ngModel]="prixCategorie()" (ngModelChange)="prixCategorie.set($event)" /></label>
+        <label class="bb-chb__large"><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.DESCRIPTION' | translate }}</span>
+          <input class="bb-chb__champ" maxlength="300" [placeholder]="'ADMIN_STRUCTURE.CHAMBRES.DESCRIPTION_PH' | translate"
+                 [ngModel]="descriptionCategorie()" (ngModelChange)="descriptionCategorie.set($event)" /></label>
+        <div class="bb-chb__boutons">
+          <button matButton="filled" type="button" data-action="creer-categorie" (click)="creerCategorie()" [disabled]="!peutCreerCategorie()">
+            <i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.CHAMBRES.AJOUTER_CATEGORIE' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2. Les chambres et leurs lits ──────────────────────────────── -->
+  <section class="bb-chb__bloc" aria-labelledby="chb-chambres">
+    <h2 id="chb-chambres" class="bb-chb__titre">{{ 'ADMIN_STRUCTURE.CHAMBRES.CHAMBRES' | translate }}</h2>
+
+    @if (categoriesActives().length === 0) {
+      <p class="bb-chb__aide" data-role="sans-categorie">{{ 'ADMIN_STRUCTURE.CHAMBRES.CATEGORIE_D_ABORD' | translate }}</p>
+    } @else {
+      <div class="bb-chb__nouveau">
+        <h3>{{ 'ADMIN_STRUCTURE.CHAMBRES.NOUVELLE_CHAMBRE' | translate }}</h3>
+        <div class="bb-chb__formulaire">
+          <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.NUMERO' | translate }}</span>
+            <input class="bb-chb__champ" maxlength="20" data-role="numero" [placeholder]="'ADMIN_STRUCTURE.CHAMBRES.NUMERO_PH' | translate"
+                   [ngModel]="numero()" (ngModelChange)="numero.set($event)" /></label>
+          <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.CATEGORIE' | translate }}</span>
+            <select class="bb-chb__champ" [ngModel]="idCategorie()" (ngModelChange)="idCategorie.set($event)">
+              @for (c of categoriesActives(); track c.id) { <option [value]="c.id">{{ c.nom }} — {{ c.prixNuitGnf | number:'1.0-0' }} GNF</option> }
+            </select></label>
+          <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.SERVICE' | translate }}</span>
+            <select class="bb-chb__champ" [ngModel]="idService()" (ngModelChange)="idService.set($event)">
+              <option value="">{{ 'ADMIN_STRUCTURE.CHAMBRES.SANS_SERVICE' | translate }}</option>
+              @for (s of services(); track s.id) { <option [value]="s.id">{{ s.nom }}</option> }
+            </select></label>
+          <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.NOMBRE_LITS' | translate }}</span>
+            <input class="bb-chb__champ" type="number" min="1" max="26" data-role="nombre-lits" [ngModel]="nombreLits()" (ngModelChange)="nombreLits.set($event)" /></label>
+          <fieldset class="bb-chb__genres bb-chb__large">
+            <legend>{{ 'ADMIN_STRUCTURE.CHAMBRES.GENRE' | translate }}</legend>
+            @for (g of genres; track g) {
+              <label class="bb-chb__genre"><input type="radio" name="genre-nouvelle" [checked]="genre() === g" (change)="genre.set(g)" /> {{ libelleGenre(g) }}</label>
+            }
+          </fieldset>
+          <div class="bb-chb__boutons">
+            <button matButton="filled" type="button" data-action="creer-chambre" (click)="creerChambre()" [disabled]="!peutCreerChambre()">
+              <i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.CHAMBRES.AJOUTER_CHAMBRE' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (chargement()) {
+      <p class="bb-chb__aide">{{ 'COMMON.LOADING' | translate }}</p>
+    } @else if (chambres().length === 0) {
+      <p class="bb-chb__aide" data-role="aucune-chambre">{{ 'ADMIN_STRUCTURE.CHAMBRES.AUCUNE_CHAMBRE' | translate }}</p>
+    } @else {
+      <!-- La legende : chaque etat a son icone, pas seulement sa couleur. -->
+      <ul class="bb-chb__legende" [attr.aria-label]="'ADMIN_STRUCTURE.CHAMBRES.LEGENDE' | translate">
+        <li><span class="bb-chb__lit bb-chb__lit--LIBRE"><i class="pi pi-check" aria-hidden="true"></i></span> {{ libelleEtat('LIBRE') }}</li>
+        <li><span class="bb-chb__lit bb-chb__lit--A_NETTOYER"><i class="pi pi-refresh" aria-hidden="true"></i></span> {{ libelleEtat('A_NETTOYER') }}</li>
+        <li><span class="bb-chb__lit bb-chb__lit--HORS_SERVICE"><i class="pi pi-ban" aria-hidden="true"></i></span> {{ libelleEtat('HORS_SERVICE') }}</li>
+      </ul>
+
+      @for (g of parService(); track g.cle) {
+        <div class="bb-chb__service">
+          <h3>{{ g.nom ?? ('ADMIN_STRUCTURE.CHAMBRES.SANS_SERVICE' | translate) }}</h3>
+          <ul class="bb-chb__chambres">
+            @for (c of g.chambres; track c.id) {
+              <li class="bb-chb__chambre" [class.bb-chb__inactif]="!c.actif" [attr.data-chambre]="c.numero">
+                @if (chambreEditee() === c.id) {
+                  <div class="bb-chb__formulaire">
+                    <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.NUMERO' | translate }}</span>
+                      <input class="bb-chb__champ" maxlength="20" [ngModel]="editionNumero()" (ngModelChange)="editionNumero.set($event)" /></label>
+                    <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.CATEGORIE' | translate }}</span>
+                      <select class="bb-chb__champ" [ngModel]="editionCategorie()" (ngModelChange)="editionCategorie.set($event)">
+                        @for (cat of categoriesActives(); track cat.id) { <option [value]="cat.id">{{ cat.nom }}</option> }
+                      </select></label>
+                    <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.SERVICE' | translate }}</span>
+                      <select class="bb-chb__champ" [ngModel]="editionService()" (ngModelChange)="editionService.set($event)">
+                        <option value="">{{ 'ADMIN_STRUCTURE.CHAMBRES.SANS_SERVICE' | translate }}</option>
+                        @for (s of services(); track s.id) { <option [value]="s.id">{{ s.nom }}</option> }
+                      </select></label>
+                    <label><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.GENRE' | translate }}</span>
+                      <select class="bb-chb__champ" [ngModel]="editionGenre()" (ngModelChange)="editionGenre.set($event)">
+                        @for (gn of genres; track gn) { <option [value]="gn">{{ libelleGenre(gn) }}</option> }
+                      </select></label>
+                    <div class="bb-chb__boutons">
+                      <button matButton type="button" (click)="chambreEditee.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                      <button matButton="filled" type="button" (click)="enregistrerChambre(c)" [disabled]="enCours()">{{ 'ADMIN_STRUCTURE.CHAMBRES.ENREGISTRER' | translate }}</button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="bb-chb__chambre-tete">
+                    <div>
+                      <strong>{{ 'ADMIN_STRUCTURE.CHAMBRES.CHAMBRE_N' | translate: { numero: c.numero } }}</strong>
+                      <small>{{ c.categorie.nom }} · {{ c.categorie.prixNuitGnf | number:'1.0-0' }} GNF · {{ libelleGenre(c.genre) }}@if (!c.actif) { · {{ 'ADMIN_STRUCTURE.CHAMBRES.FERMEE' | translate }} }</small>
+                    </div>
+                    <div class="bb-chb__boutons">
+                      <button matButton type="button" data-action="ajouter-lit" (click)="ajouterLit(c)" [disabled]="enCours() || c.lits.length >= 26">
+                        <i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.CHAMBRES.AJOUTER_LIT' | translate }}
+                      </button>
+                      <button matButton type="button" (click)="editerChambre(c)">{{ 'ADMIN_STRUCTURE.CHAMBRES.MODIFIER' | translate }}</button>
+                      <button matButton type="button" (click)="basculerChambre(c)" [disabled]="enCours()">
+                        {{ (c.actif ? 'ADMIN_STRUCTURE.CHAMBRES.FERMER' : 'ADMIN_STRUCTURE.CHAMBRES.ROUVRIR') | translate }}
+                      </button>
+                    </div>
+                  </div>
+                  <ul class="bb-chb__lits">
+                    @for (l of c.lits; track l.id) {
+                      <li>
+                        <button type="button" class="bb-chb__lit bb-chb__lit--{{ l.etat }}" [class.bb-chb__lit--inactif]="!l.actif"
+                                [class.bb-chb__lit--choisi]="litChoisi()?.lit?.id === l.id" [attr.data-lit]="l.code"
+                                [attr.aria-label]="l.code + ' : ' + libelleEtat(l.etat)" (click)="choisirLit(c, l)">
+                          <i class="pi" [class.pi-check]="l.etat === 'LIBRE'" [class.pi-refresh]="l.etat === 'A_NETTOYER'" [class.pi-ban]="l.etat === 'HORS_SERVICE'" aria-hidden="true"></i>
+                          {{ l.code }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                  @if (litChoisi()?.chambre?.id === c.id) {
+                    @let l = litChoisi()!.lit;
+                    <div class="bb-chb__lit-actions" data-role="lit-actions">
+                      <p><strong>{{ l.code }}</strong> — {{ libelleEtat(l.etat) }}@if (l.motifHorsService) { : {{ l.motifHorsService }} }@if (!l.actif) { · {{ 'ADMIN_STRUCTURE.CHAMBRES.DESACTIVE' | translate }} }</p>
+                      @if (l.etat === 'HORS_SERVICE') {
+                        <button matButton type="button" data-action="remettre-en-service" (click)="remettreEnService()" [disabled]="enCours()">{{ 'ADMIN_STRUCTURE.CHAMBRES.REMETTRE_EN_SERVICE' | translate }}</button>
+                      } @else {
+                        <label class="bb-chb__large"><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.MOTIF_HORS_SERVICE' | translate }}</span>
+                          <input class="bb-chb__champ" maxlength="300" data-role="motif" [ngModel]="motifHorsService()" (ngModelChange)="motifHorsService.set($event)" /></label>
+                        <button matButton type="button" data-action="hors-service" (click)="mettreHorsService()" [disabled]="enCours() || motifHorsService().trim().length < 3">{{ 'ADMIN_STRUCTURE.CHAMBRES.METTRE_HORS_SERVICE' | translate }}</button>
+                      }
+                      <button matButton type="button" (click)="basculerLit()" [disabled]="enCours()">
+                        {{ (l.actif ? 'ADMIN_STRUCTURE.CHAMBRES.DESACTIVER_LIT' : 'ADMIN_STRUCTURE.CHAMBRES.REACTIVER_LIT') | translate }}
+                      </button>
+                    </div>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  </section>
+</div>

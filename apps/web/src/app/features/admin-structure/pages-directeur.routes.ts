@@ -45,6 +45,8 @@ export const PAGES_DIRECTEUR_ETABLISSEMENT: Routes = [
   // L'argent de l'etablissement, lot 1 (2026-12-02) : ses prix et ses regles de caisse.
   { path: 'tarifs', ...DIRECTEUR, loadComponent: () => import('./tarifs/tarifs.component').then(m => m.TarifsComponent) },
   // Lot 4 (2026-12-04) : l'argent de l'etablissement, jour, semaine, mois, semestre, annee.
+  // Lot 6a (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
+  { path: 'chambres', ...DIRECTEUR, loadComponent: () => import('./chambres/chambres.component').then(m => m.ChambresComponent) },
   { path: 'finances', ...DIRECTEUR, loadComponent: () => import('./finances/finances.component').then(m => m.FinancesComponent) },
   { path: 'services', ...DIRECTEUR, loadComponent: () => import('./services/services.component').then(m => m.ServicesComponent) },
   { path: 'pharmacies', ...DIRECTEUR, loadComponent: () => import('./pharmacies/pharmacies.component').then(m => m.PharmaciesComponent) },

@@ -96,6 +96,9 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'ADMIN_STRUCTURE.FINANCES.PERIODE_', valeurs: ['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE'] },
   { prefixe: 'ADMIN_STRUCTURE.FINANCES.GRAPHIQUE_', valeurs: ['HEURE', 'JOUR', 'MOIS'] },
   { prefixe: 'ADMIN_STRUCTURE.FINANCES.CANAL_', valeurs: ['GUICHET', 'TELEPHONE', 'EN_LIGNE'] },
+  // Les chambres et les lits (lot 6a, 2026-12-04).
+  { prefixe: 'ADMIN_STRUCTURE.CHAMBRES.GENRE_', valeurs: ['MIXTE', 'HOMMES', 'FEMMES'] },
+  { prefixe: 'ADMIN_STRUCTURE.CHAMBRES.ETAT_', valeurs: ['LIBRE', 'A_NETTOYER', 'HORS_SERVICE'] },
   { prefixe: 'MEDECIN.AGENDA.PAIEMENT_', valeurs: ['PAYE', 'A_PAYER'] },
   { prefixe: 'LANDING.STRUCT_TYPE_', valeurs: ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'PHARMACIE', 'LABORATOIRE', 'ASSURANCE'] },
   // Les trois groupes du choix de laboratoire, et les types que ce choix peut

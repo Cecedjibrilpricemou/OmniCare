@@ -962,6 +962,9 @@ model StructureSante {
   actesTarifes ActeTarife[]
   reglesCaisse ReglesCaisse?
   facturesVisite FactureVisite[]
+  /// Lot 6 (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
+  categoriesChambre CategorieChambre[]
+  chambres          Chambre[]
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
 
   @@index([idStructureParente])
@@ -4203,6 +4206,8 @@ model ServiceHospitalier {
   creeLe DateTime @default(now())
 
   medecins MedecinProfile[]
+  /// Lot 6 (2026-12-04) : les chambres du service.
+  chambres Chambre[]
 
   @@unique([idStructure, nom])
   @@index([idStructure, actif])
@@ -4387,6 +4392,89 @@ model FactureVisite {
   @@index([idContratAssurance])
   @@index([idAdhesionAssurance])
   @@map("factures_visite")
+}
+
+// ── L argent des cliniques, lot 6 : les chambres et les lits (2026-12-04) ──
+//
+// L administrateur cree ses propres categories de chambre (noms libres, prix
+// par nuit), puis ses chambres et leurs lits. Rien ne se supprime : une
+// categorie, une chambre ou un lit se desactive, pour que les sejours passes
+// restent lisibles.
+
+enum GenreChambre {
+  MIXTE
+  HOMMES
+  FEMMES
+}
+
+/// L etat d un lit hors occupation. « Occupe » viendra du sejour (lot 7).
+enum EtatLit {
+  LIBRE
+  /// Apres une sortie : l infirmier ou l accueil le libere une fois propre.
+  A_NETTOYER
+  /// Decide par l administrateur, avec un motif.
+  HORS_SERVICE
+}
+
+model CategorieChambre {
+  id          String         @id @default(cuid())
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  /// Le nom choisi par l administrateur : « VIP », « Salle commune »...
+  nom         String
+  /// Le nom en minuscules, espaces resserres : « vip » et « VIP » sont la meme categorie.
+  nomCle      String
+  description String?
+  prixNuitGnf Int
+  actif       Boolean        @default(true)
+  creeLe      DateTime       @default(now())
+  modifieLe   DateTime       @updatedAt
+  chambres    Chambre[]
+
+  @@unique([idStructure, nomCle])
+  @@index([idStructure, actif])
+  @@map("categories_chambre")
+}
+
+model Chambre {
+  id          String              @id @default(cuid())
+  idStructure String
+  structure   StructureSante      @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  /// Le numero libre de la chambre : « 101 », « Mat-3 ».
+  numero      String
+  numeroCle   String
+  idService   String?
+  service     ServiceHospitalier? @relation(fields: [idService], references: [id], onDelete: SetNull)
+  idCategorie String
+  categorie   CategorieChambre    @relation(fields: [idCategorie], references: [id], onDelete: Restrict)
+  genre       GenreChambre        @default(MIXTE)
+  actif       Boolean             @default(true)
+  creeLe      DateTime            @default(now())
+  modifieLe   DateTime            @updatedAt
+  lits        Lit[]
+
+  @@unique([idStructure, numeroCle])
+  @@index([idStructure, actif])
+  @@index([idService])
+  @@index([idCategorie])
+  @@map("chambres")
+}
+
+model Lit {
+  id               String   @id @default(cuid())
+  idChambre        String
+  chambre          Chambre  @relation(fields: [idChambre], references: [id], onDelete: Cascade)
+  /// A, B, C... : le lit se lit « 101-A » avec le numero de sa chambre.
+  lettre           String
+  etat             EtatLit  @default(LIBRE)
+  motifHorsService String?
+  etatModifieLe    DateTime @default(now())
+  idEtatModifiePar String?
+  actif            Boolean  @default(true)
+  creeLe           DateTime @default(now())
+
+  @@unique([idChambre, lettre])
+  @@map("lits")
 }
 
 /// Lot 5 (2026-12-03) : un acte que l assureur retire de ses contrats. Le

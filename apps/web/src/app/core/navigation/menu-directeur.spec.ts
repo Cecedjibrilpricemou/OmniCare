@@ -104,6 +104,13 @@ describe('les anciennes adresses de l administration', () => {
     expect(routes('LABORATOIRE').some((r) => r.endsWith('/tarifs'))).toBe(false);
   });
 
+  it('ses chambres et leurs lits : la ou il y a des services', () => {
+    expect(routes('CLINIQUE')).toContain('/hopital/chambres');
+    expect(routes('CHU', true)).toContain('/hopital/chambres');
+    expect(routes('POSTE').some((r) => r.endsWith('/chambres'))).toBe(false);
+    expect(routes('LABORATOIRE').some((r) => r.endsWith('/chambres'))).toBe(false);
+  });
+
   it('il voit l argent de son etablissement, sous le pilotage ; pas un laboratoire', () => {
     expect(routes('CLINIQUE')).toContain('/hopital/finances');
     expect(routes('POSTE')).toContain('/hopital/finances');
