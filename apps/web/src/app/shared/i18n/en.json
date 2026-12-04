@@ -3899,7 +3899,8 @@
       "VIDE": "No advised laboratory yet.",
       "AUCUN_CANDIDAT": "Every available laboratory is already advised."
     },
-    "NAV_DOSSIER": "Regulatory file"
+    "NAV_DOSSIER": "Regulatory file",
+    "NAV_STOCK": "Stock"
   },
   "ROLE": {
     "CAISSIER": "Cashier",
@@ -3999,7 +4000,8 @@
     "PERIMETRE": "Limit to some departments (optional)",
     "PERIMETRE_AIDE": "With no box ticked, this job role works across the whole facility. For now, the scope applies to the bed board.",
     "PERIMETRE_LISTE": "Limited to: {{services}}",
-    "PERM_HOSPI_INSTALLER": "Settle and transfer inpatients"
+    "PERM_HOSPI_INSTALLER": "Settle and transfer inpatients",
+    "PERM_GESTION_STOCK": "Manage the clinic stock"
   },
   "HOSPI": {
     "TITRE": "Inpatients",
@@ -6039,5 +6041,38 @@
     "DEBUT_JOUR": "Day shift starts at (h)",
     "DEBUT_NUIT": "Night shift starts at (h)",
     "HEURES_ENREGISTREES": "Shift hours saved."
+  },
+  "STOCK_CLINIQUE": {
+    "TITRE": "Clinic stock",
+    "SOUS_TITRE": "Medicines received, their batches and selling prices.",
+    "RECEPTION": "Receipt",
+    "CHERCHER": "Search a medicine in the catalogue",
+    "CHANGER": "Change",
+    "QUANTITE": "Quantity received",
+    "UNITE": "Unit",
+    "UNITE_PH": "e.g. tablet, ampoule, vial",
+    "LOT": "Batch",
+    "PEREMPTION": "Expiry",
+    "PRIX_ACHAT": "Unit purchase price (GNF)",
+    "ENREGISTRER_RECEPTION": "Save receipt",
+    "RECU": "Receipt saved.",
+    "FICHES": "Medicines in stock",
+    "VIDE": "No medicine in stock yet.",
+    "EN_STOCK": "{{n}} {{unite}} in stock",
+    "SEUIL": "alert at {{n}}",
+    "PRIX_CLINIQUE": "Clinic price: {{prix}} GNF",
+    "PRIX_NATIONAL": "National reference price: {{prix}} GNF",
+    "ALERTE_RUPTURE": "Out of stock",
+    "ALERTE_SOUS_SEUIL": "Below threshold",
+    "PEREMPTION_PERIME": "Expired batch",
+    "PEREMPTION_BIENTOT": "Expires soon",
+    "REGLER": "Settings",
+    "SEUIL_ALERTE": "Alert threshold",
+    "PRIX_VENTE": "Unit selling price (GNF)",
+    "PRIX_VENTE_AIDE": "Empty: the national reference price.",
+    "ENREGISTRER": "Save",
+    "REGLE": "Item updated.",
+    "PERIME_LE": "expires on {{date}}",
+    "SANS_PEREMPTION": "no expiry date"
   }
 }

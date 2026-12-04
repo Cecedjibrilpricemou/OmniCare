@@ -1,0 +1,56 @@
+// Le stock de la clinique (lot 9a, 2026-12-04).
+.bb-stk {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+
+  &__bloc {
+    display: grid;
+    gap: 0.7rem;
+    padding: 1.1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+
+    label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+    small { font-weight: 400; color: var(--bb-text-secondary); }
+  }
+
+  &__titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; align-items: end; }
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  &__champ {
+    width: 100%;
+    min-height: 40px;
+    padding: 0.4rem 0.6rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-1);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+
+  &__choisi { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; font-weight: 700; color: var(--bb-text-primary); }
+  &__resultats { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; max-height: 16rem; overflow: auto; }
+  &__resultat { width: 100%; padding: 0.5rem 0.6rem; font: inherit; text-align: left; color: var(--bb-text-primary); background: var(--bb-surface-1); border: 1px solid var(--bb-border-light); border-radius: var(--bb-radius); cursor: pointer; }
+
+  &__fiche {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--bb-border-light);
+    border-left: 4px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    &--alerte { border-left-color: var(--bb-warning); }
+  }
+
+  &__ligne { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; justify-content: space-between; > div:first-child { display: grid; gap: 0.15rem; } }
+  &__badges { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  &__badge { padding: 0.15rem 0.5rem; font-size: 0.8rem; font-weight: 700; color: var(--bb-warning); border: 1px solid var(--bb-warning); border-radius: 999px; }
+  &__lots { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--bb-text-secondary); }
+  &__lot--perime { color: var(--bb-danger); font-weight: 700; }
+  &__lot--bientot { color: var(--bb-warning); font-weight: 700; }
+}
