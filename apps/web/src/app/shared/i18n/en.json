@@ -6016,5 +6016,28 @@
     "CONTINUER": "Open in my workspace",
     "PRO_CONNEXION": "Professional? Sign in",
     "NOTE": "This page shows no personal data."
+  },
+  "RELEVE": {
+    "TITRE": "Handover",
+    "ECRIRE": "{{equipe}} shift handover (until {{fin}})",
+    "PH": "Patient status, what changed, what the next shift should watch…",
+    "ENREGISTRER": "Save",
+    "DEJA_ECRITE": "The handover for this shift is written.",
+    "EQUIPE_JOUR": "day",
+    "EQUIPE_NUIT": "night",
+    "LECTURES": "Read by {{n}} caregiver(s)",
+    "LU": "Acknowledged",
+    "PRIS_CONNAISSANCE": "Acknowledge",
+    "ENREGISTREE": "Handover saved.",
+    "EQUIPE_TITRE": "Previous shift handover",
+    "REPLIER": "Collapse",
+    "DEPLIER": "Show",
+    "AUCUNE": "No handover written for this patient.",
+    "JAMAIS_NOTE": "never recorded",
+    "HEURES_TITRE": "Care shifts",
+    "HEURES_AIDE": "Conakry time. The night runs from its start until the next day shift.",
+    "DEBUT_JOUR": "Day shift starts at (h)",
+    "DEBUT_NUIT": "Night shift starts at (h)",
+    "HEURES_ENREGISTREES": "Shift hours saved."
   }
 }

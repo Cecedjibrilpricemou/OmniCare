@@ -1,0 +1,12 @@
+<!-- Les heures des equipes de soins (lot 8b, 2026-12-04). -->
+<section class="bb-rl" aria-labelledby="rl-heures" data-role="equipes-soins">
+  <h2 id="rl-heures" class="bb-rl__titre">{{ 'RELEVE.HEURES_TITRE' | translate }}</h2>
+  <p class="bb-rl__muet">{{ 'RELEVE.HEURES_AIDE' | translate }}</p>
+  <div class="bb-rl__heures">
+    <label><span>{{ 'RELEVE.DEBUT_JOUR' | translate }}</span>
+      <input class="bb-rl__champ" type="number" min="0" max="23" [ngModel]="debutJour()" (ngModelChange)="debutJour.set($event)" data-role="debut-jour" /></label>
+    <label><span>{{ 'RELEVE.DEBUT_NUIT' | translate }}</span>
+      <input class="bb-rl__champ" type="number" min="0" max="23" [ngModel]="debutNuit()" (ngModelChange)="debutNuit.set($event)" data-role="debut-nuit" /></label>
+    <button matButton="filled" type="button" data-action="enregistrer-heures" (click)="enregistrer()" [disabled]="!valide() || enCours()">{{ 'RELEVE.ENREGISTRER' | translate }}</button>
+  </div>
+</section>

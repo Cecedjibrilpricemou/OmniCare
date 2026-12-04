@@ -1,0 +1,39 @@
+<!-- La releve de la garde precedente (lot 8b, 2026-12-04). -->
+@if (patients().length) {
+  <section class="bb-rl" aria-labelledby="rl-equipe" data-role="releve-equipe">
+    <div class="bb-rl__lu">
+      <h2 id="rl-equipe" class="bb-rl__titre">{{ 'RELEVE.EQUIPE_TITRE' | translate }}</h2>
+      <button matButton type="button" (click)="ouvert.set(!ouvert())">{{ (ouvert() ? 'RELEVE.REPLIER' : 'RELEVE.DEPLIER') | translate }}</button>
+    </div>
+    @if (ouvert()) {
+      @for (p of patients(); track p.idSejour) {
+        <article class="bb-rl__patient" [class.bb-rl__patient--a-lire]="aLire(p)" [attr.data-sejour]="p.idSejour">
+          <strong>{{ p.patient.prenom }} {{ p.patient.nom }}@if (p.lit) { · {{ 'PLAN_SOINS.LIT' | translate: { lit: p.lit } }} }@if (p.service) { · {{ p.service }} }</strong>
+          @if (p.releve; as r) {
+            <small>{{ ('RELEVE.EQUIPE_' + r.equipe) | translate }} · {{ r.auteur }} · {{ r.creeLe | date:'dd/MM HH:mm' }}</small>
+            <p data-role="texte">{{ r.texte }}</p>
+          } @else {
+            <small data-role="sans-releve">{{ 'RELEVE.AUCUNE' | translate }}</small>
+          }
+          @if (p.nonFaits.length) {
+            <ul class="bb-rl__non-faits" data-role="non-faits">
+              @for (n of p.nonFaits; track n.prevueLe + n.libelle) {
+                <li>{{ n.prevueLe | date:'HH:mm' }} · {{ n.libelle }} · {{ n.motif ?? ('RELEVE.JAMAIS_NOTE' | translate) }}</li>
+              }
+            </ul>
+          }
+          @if (p.releve; as r) {
+            <div class="bb-rl__lu">
+              <small>{{ 'RELEVE.LECTURES' | translate: { n: r.lectures } }}</small>
+              @if (r.luParMoi) {
+                <small data-role="lu"><i class="pi pi-check" aria-hidden="true"></i> {{ 'RELEVE.LU' | translate }}</small>
+              } @else {
+                <button matButton="filled" type="button" data-action="lu" (click)="lu(p)" [disabled]="enCours()">{{ 'RELEVE.PRIS_CONNAISSANCE' | translate }}</button>
+              }
+            </div>
+          }
+        </article>
+      }
+    }
+  </section>
+}

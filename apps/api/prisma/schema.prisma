@@ -965,6 +965,8 @@ model StructureSante {
   /// Lot 1 de l argent des cliniques (2026-12-02) : ses prix et ses regles de caisse.
   actesTarifes ActeTarife[]
   reglesCaisse ReglesCaisse?
+  /// Lot 8b : les heures des equipes de soins.
+  equipesSoins EquipesSoins?
   facturesVisite FactureVisite[]
   /// Lot 6 (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
   categoriesChambre CategorieChambre[]
@@ -4601,6 +4603,7 @@ model Sejour {
   mouvements    MouvementLit[]
   /// Lot 8a : le plan de soins, ecrit par le medecin ou la sage-femme.
   lignesPlan    LignePlanSoins[]
+  releves       ReleveSoins[]
 
   @@index([idStructure, statut])
   @@index([idPatient])
@@ -4835,4 +4838,58 @@ model AdministrationSoin {
   @@unique([idLigne, prevueLe])
   @@index([idLigne, faiteLe])
   @@map("administrations_soins")
+}
+
+// ── La releve des equipes de soins (lot 8b, 2026-12-04) ─────────────────
+//
+// Deux equipes, jour et nuit, aux heures fixees par l'administrateur. En fin
+// d'equipe, un soignant ecrit une releve par patient ; l'equipe suivante la
+// lit avec ce qui n'a pas ete fait, et clique « pris connaissance ». Releves
+// et lectures sont en ajout seul.
+
+enum EquipeSoins {
+  JOUR
+  NUIT
+}
+
+/// Les heures des equipes d'un etablissement (heure de Conakry, UTC). Sans
+/// ligne, le jour commence a 7 h et la nuit a 19 h.
+model EquipesSoins {
+  idStructure  String         @id
+  structure    StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  debutJour    Int            @default(7)
+  debutNuit    Int            @default(19)
+  modifieLe    DateTime       @updatedAt
+  idModifiePar String?
+
+  @@map("equipes_soins")
+}
+
+model ReleveSoins {
+  id          String          @id @default(cuid())
+  idSejour    String
+  sejour      Sejour          @relation(fields: [idSejour], references: [id], onDelete: Restrict)
+  equipe      EquipeSoins
+  /// Le debut de la garde qui ecrit : une releve par patient et par garde.
+  debutEquipe DateTime
+  texte       String
+  idAuteur    String
+  creeLe      DateTime        @default(now())
+  lectures    LectureReleve[]
+
+  @@unique([idSejour, debutEquipe])
+  @@index([idSejour, creeLe])
+  @@map("releves_soins")
+}
+
+/// « Pris connaissance » : qui a lu la releve, et quand.
+model LectureReleve {
+  id            String      @id @default(cuid())
+  idReleve      String
+  releve        ReleveSoins @relation(fields: [idReleve], references: [id], onDelete: Restrict)
+  idUtilisateur String
+  luLe          DateTime    @default(now())
+
+  @@unique([idReleve, idUtilisateur])
+  @@map("lectures_releve")
 }

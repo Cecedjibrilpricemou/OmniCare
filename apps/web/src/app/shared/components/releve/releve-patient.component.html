@@ -1,0 +1,29 @@
+<!-- La releve d'un patient (lot 8b, 2026-12-04). -->
+@if (vue(); as v) {
+  <section class="bb-rl" aria-labelledby="rl-patient" data-role="releve-patient">
+    <h2 id="rl-patient" class="bb-rl__titre">{{ 'RELEVE.TITRE' | translate }}</h2>
+    @if (v.aEcrire) {
+      <label class="bb-rl__ecrire">
+        <span>{{ 'RELEVE.ECRIRE' | translate: { equipe: ('RELEVE.EQUIPE_' + v.garde.equipe) | translate, fin: (v.garde.fin | date:'HH:mm') ?? '' } }}</span>
+        <textarea class="bb-rl__champ" rows="3" maxlength="2000" [placeholder]="'RELEVE.PH' | translate" [ngModel]="texte()" (ngModelChange)="texte.set($event)" data-role="texte"></textarea>
+      </label>
+      <button matButton="filled" type="button" data-action="ecrire-releve" (click)="ecrire()" [disabled]="enCours() || texte().trim().length < 3">{{ 'RELEVE.ENREGISTRER' | translate }}</button>
+    } @else {
+      <p class="bb-rl__muet" data-role="deja-ecrite">{{ 'RELEVE.DEJA_ECRITE' | translate }}</p>
+    }
+    @for (r of v.releves; track r.id) {
+      <article class="bb-rl__releve" [attr.data-releve]="r.id">
+        <small>{{ ('RELEVE.EQUIPE_' + r.equipe) | translate }} · {{ r.debutEquipe | date:'dd/MM HH:mm' }} · {{ r.auteur }}</small>
+        <p>{{ r.texte }}</p>
+        <div class="bb-rl__lu">
+          <small>{{ 'RELEVE.LECTURES' | translate: { n: r.lectures } }}</small>
+          @if (r.luParMoi) {
+            <small data-role="lu"><i class="pi pi-check" aria-hidden="true"></i> {{ 'RELEVE.LU' | translate }}</small>
+          } @else {
+            <button matButton type="button" data-action="lu" (click)="lu(r)" [disabled]="enCours()">{{ 'RELEVE.PRIS_CONNAISSANCE' | translate }}</button>
+          }
+        </div>
+      </article>
+    }
+  </section>
+}

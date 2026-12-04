@@ -6016,5 +6016,28 @@
     "CONTINUER": "Ouvrir dans mon espace",
     "PRO_CONNEXION": "Professionnel ? Se connecter",
     "NOTE": "Cette page ne montre aucune donnée personnelle."
+  },
+  "RELEVE": {
+    "TITRE": "Relève",
+    "ECRIRE": "Relève de l'équipe de {{equipe}} (jusqu'à {{fin}})",
+    "PH": "État du patient, ce qui a changé, ce que l'équipe suivante doit surveiller…",
+    "ENREGISTRER": "Enregistrer",
+    "DEJA_ECRITE": "La relève de cette garde est écrite.",
+    "EQUIPE_JOUR": "jour",
+    "EQUIPE_NUIT": "nuit",
+    "LECTURES": "Lue par {{n}} soignant(s)",
+    "LU": "Pris connaissance",
+    "PRIS_CONNAISSANCE": "Pris connaissance",
+    "ENREGISTREE": "Relève enregistrée.",
+    "EQUIPE_TITRE": "Relève de l'équipe précédente",
+    "REPLIER": "Replier",
+    "DEPLIER": "Afficher",
+    "AUCUNE": "Aucune relève écrite pour ce patient.",
+    "JAMAIS_NOTE": "jamais noté",
+    "HEURES_TITRE": "Équipes de soins",
+    "HEURES_AIDE": "Heure de Conakry. La nuit va de son début jusqu'au début du jour suivant.",
+    "DEBUT_JOUR": "Le jour commence à (h)",
+    "DEBUT_NUIT": "La nuit commence à (h)",
+    "HEURES_ENREGISTREES": "Heures des équipes enregistrées."
   }
 }

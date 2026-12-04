@@ -15,6 +15,7 @@ import type { HorodatageApi, SoinsAFaireView } from '@baobaoheath/shared-types';
 import { HospitalisationService } from '../../../core/services/hospitalisation.service';
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { ReleveEquipeComponent } from '../releve/releve-equipe.component';
 
 type Soin = SoinsAFaireView['aFaire'][number];
 
@@ -26,7 +27,7 @@ function iso(h: HorodatageApi): string {
 @Component({
   selector: 'app-soins-a-faire',
   standalone: true,
-  imports: [DatePipe, FormsModule, MatButtonModule, RouterLink, TranslatePipe],
+  imports: [DatePipe, FormsModule, MatButtonModule, ReleveEquipeComponent, RouterLink, TranslatePipe],
   templateUrl: './soins-a-faire.component.html',
   styleUrl: './soins-a-faire.component.scss',
 })

@@ -30,6 +30,7 @@ function monter(liste = LISTE) {
   const hospi = {
     soinsAFaire: vi.fn(() => of({ success: true, data: structuredClone(liste) })),
     administrer: vi.fn(() => of({ success: true, data: null })),
+    releveEquipe: vi.fn(() => of({ success: true, data: [] })),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({

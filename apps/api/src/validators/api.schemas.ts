@@ -2053,6 +2053,16 @@ export const ajouterLignePlanSchema = z.object({
   dureeJours: z.number().int().min(1).max(90).optional(),
 }).strict();
 export const arreterLignePlanSchema = z.object({ motif: z.string().trim().min(3).max(300) }).strict();
+// Lot 8b (2026-12-04) : la releve des equipes de soins.
+export const ecrireReleveSchema = z.object({
+  texte: z.string().trim().min(3).max(2000),
+}).strict();
+
+export const equipesSoinsSchema = z.object({
+  debutJour: z.number().int().min(0).max(23),
+  debutNuit: z.number().int().min(0).max(23),
+}).strict().refine((d) => d.debutJour < d.debutNuit, { message: 'L equipe de jour commence avant celle de nuit', path: ['debutNuit'] });
+
 export const administrerSoinSchema = z.object({
   prevueLe: z.string().datetime().optional(),
   statut: z.enum(['FAIT', 'NON_FAIT']),
