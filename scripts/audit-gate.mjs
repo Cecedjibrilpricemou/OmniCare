@@ -169,6 +169,18 @@ const EXCEPTIONS = [
       "semaines : monter alors la version par un override.",
   },
   {
+    ghsa: 'GHSA-m6qr-m48x-3xhh',
+    paquet: 'cross-spawn',
+    reexamen: '2026-12-13',
+    motif:
+      "Injection d arguments sous Windows, par des barres obliques inversees " +
+      "placees avant un guillemet. Apparu le 2026-12-04 ; meme correctif que " +
+      "GHSA-ghv9-86vm-4v8m (cross-spawn 7.1.x, publie le 2026-11-28, trop " +
+      "recent pour la regle du projet) et meme exposition : l outillage de " +
+      "developpement seulement, pas l image de production sous Linux. A " +
+      "reexaminer le 2026-12-13 avec lui.",
+  },
+  {
     ghsa: 'GHSA-7589-6fvf-x4pw',
     paquet: 'effect',
     reexamen: '2027-01-31',
