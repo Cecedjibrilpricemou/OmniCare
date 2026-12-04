@@ -102,6 +102,9 @@ export class LaboDemandesComponent implements OnInit {
 
   ngOnInit() {
     const statut = this.route.snapshot.queryParamMap.get('statut') as Filtre | null;
+    // Arrive de la page d'un QR code (2026-12-04) : on lit le patient tout de suite.
+    const qr = this.route.snapshot.queryParamMap.get('qr');
+    if (qr) this.onQrDetecte(qr);
     if (statut && this.filtres.includes(statut)) this.filtre.set(statut);
     this.terme$.pipe(debounceTime(300), distinctUntilChanged()).subscribe(() => { this.page.set(1); this.charger(); });
     this.charger();

@@ -782,6 +782,19 @@ function dateFinEffective(c: Couverture): Date | null {
   return fins.length ? new Date(Math.min(...fins.map((d) => d.getTime()))) : null;
 }
 
+/**
+ * Ce qu'une page publique peut dire d'une carte scannee (2026-12-04) : son
+ * statut et sa date de fin, rien d'autre. `null` si la carte est inconnue.
+ */
+export async function etatPublicCarte(
+  jetonCarte: string,
+  date = new Date()
+): Promise<{ statut: StatutContrat; dateFin: Date | null } | null> {
+  const c = await couvertureParJeton(jetonCarte);
+  if (!c) return null;
+  return { statut: statutCarte(c, date), dateFin: dateFinEffective(c) };
+}
+
 function statutCarte(c: Couverture, date: Date): StatutContrat {
   if (c.adhesion) {
     const statutAdhesion = statutEffectif(c.adhesion.statut, c.adhesion.dateFin, 0, date);

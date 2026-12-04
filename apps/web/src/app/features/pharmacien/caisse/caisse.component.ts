@@ -14,6 +14,7 @@
 // d'approvisionnement avait affiche un total faux et un bouton mort pour
 // cette raison le 2026-09-30.
 import { Component, OnDestroy, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -54,6 +55,7 @@ type LignePanier = {
   styleUrl: './caisse.component.scss',
 })
 export class CaisseComponent implements OnInit, OnDestroy {
+  private readonly routeQr = inject(ActivatedRoute, { optional: true });
   private pharma = inject(PharmacienService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
@@ -288,6 +290,9 @@ export class CaisseComponent implements OnInit, OnDestroy {
   readonly modes: ModePaiement[] = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'];
 
   ngOnInit() {
+    // Arrive de la page d'un QR code (2026-12-04) : on lit le code tout de suite.
+    const qr = this.routeQr?.snapshot?.queryParamMap?.get('qr');
+    if (qr) this.onCarteScannee(qr);
     this.charger();
     this.pharma.getStocks().subscribe({ next: (r) => this.stocks.set(r.data ?? []) });
   }

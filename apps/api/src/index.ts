@@ -49,6 +49,7 @@ import journalRoutes from './routes/journal.routes';
 import envoisRoutes from './routes/envois.routes';
 import rapprochementRoutes from './routes/rapprochement.routes';
 import contactRoutes from './routes/contact.routes';
+import qrRoutes from './routes/qr.routes';
 import demandeProduitRoutes from './routes/demande-produit.routes';
 import assistantRoutes from './routes/assistant.routes';
 import rechercheRoutes from './routes/recherche.routes';
@@ -218,6 +219,24 @@ const contactLimiter = rateLimit({
 });
 
 /**
+ * Les pages ouvertes par un QR code (2026-12-04) : publiques. Un telephone
+ * qui scanne en fait quelques-unes ; une rafale cherche a deviner des codes.
+ */
+const qrLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Trop de vérifications depuis cette connexion. Réessayez dans une minute.' },
+  ...(redisClient && {
+    store: new RedisStore({
+      prefix: 'rl:qr:',
+      sendCommand: async (...args: string[]) => redisClient!.call(args[0], ...args.slice(1)) as any,
+    }),
+  }),
+});
+
+/**
  * L'assistant IA : chaque question est payante. La limite par personne et
  * par jour est tenue par le service ; celle-ci retient les rafales.
  */
@@ -381,6 +400,7 @@ app.use('/api/v1/rapprochement', rapprochementRoutes);
 app.post('/api/v1/contact', contactLimiter);
 app.post('/api/v1/assistant/questions', assistantLimiter);
 app.use('/api/v1/contact', contactRoutes);
+app.use('/api/v1/qr', qrLimiter, qrRoutes);
 app.use('/api/v1/demandes-produits', demandeProduitRoutes);
 app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/comptes', compteRoutes);

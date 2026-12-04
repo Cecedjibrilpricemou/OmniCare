@@ -1,0 +1,46 @@
+<!-- La page ouverte par un QR code (2026-12-04) : rien de personnel. -->
+<app-public-shell>
+  <section class="vqr" [attr.data-etat]="etat()">
+    @switch (etat()) {
+      @case ('chargement') {
+        <p class="vqr__muet">{{ 'COMMON.LOADING' | translate }}</p>
+      }
+      @case ('erreur') {
+        <div class="vqr__carte vqr__carte--attention">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <h1>{{ 'VERIF_QR.ERREUR_TITRE' | translate }}</h1>
+          <p>{{ 'VERIF_QR.ERREUR' | translate }}</p>
+        </div>
+      }
+      @case ('inconnu') {
+        <div class="vqr__carte vqr__carte--danger" data-role="inconnu">
+          <i class="pi pi-times-circle" aria-hidden="true"></i>
+          <h1>{{ 'VERIF_QR.INCONNU_TITRE' | translate }}</h1>
+          <p>{{ 'VERIF_QR.INCONNU' | translate }}</p>
+        </div>
+      }
+      @default {
+        <div class="vqr__carte" [class.vqr__carte--ok]="etat() === 'valide'" [class.vqr__carte--attention]="etat() === 'invalide'" data-role="resultat">
+          <i class="pi" [class.pi-check-circle]="etat() === 'valide'" [class.pi-exclamation-circle]="etat() === 'invalide'" aria-hidden="true"></i>
+          <h1>{{ ('VERIF_QR.' + etat().toUpperCase() + '_' + type().toUpperCase()) | translate }}</h1>
+          @if (resultat()?.statut && etat() === 'invalide') {
+            <p data-role="statut">{{ ('VERIF_QR.STATUT_' + resultat()!.statut) | translate }}</p>
+          }
+          @if (resultat()?.dateFin) {
+            <p data-role="fin">{{ 'VERIF_QR.JUSQU_AU' | translate: { date: (resultat()!.dateFin | date:'dd/MM/yyyy') ?? '' } }}</p>
+          }
+          <p class="vqr__muet">{{ ('VERIF_QR.AIDE_' + type().toUpperCase()) | translate }}</p>
+        </div>
+      }
+    }
+
+    @if (etat() === 'valide' || etat() === 'invalide') {
+      @if (suite(); as s) {
+        <a class="pub-btn pub-btn--primary" [routerLink]="s" [queryParams]="{ qr: code() }" data-action="continuer">{{ 'VERIF_QR.CONTINUER' | translate }}</a>
+      } @else if (!connecte()) {
+        <a class="pub-btn pub-btn--ghost" routerLink="/auth/login" [queryParams]="{ returnUrl: retourConnexion() }" data-action="connexion">{{ 'VERIF_QR.PRO_CONNEXION' | translate }}</a>
+      }
+    }
+    <p class="vqr__muet vqr__note">{{ 'VERIF_QR.NOTE' | translate }}</p>
+  </section>
+</app-public-shell>

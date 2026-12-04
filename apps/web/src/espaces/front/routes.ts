@@ -20,6 +20,8 @@ export const ANCIENNES_ADRESSES_PRO = [
 
 export const ROUTES_FRONT_OFFICE: Routes = [
   { path: '', loadComponent: () => import('../../app/features/landing/landing.component').then((m) => m.LandingComponent) },
+  // La page ouverte par un QR code, pour n'importe quel telephone (2026-12-04).
+  { path: 'q/:type/:code', loadComponent: () => import('../../app/features/public/verif-qr/verif-qr.component').then((m) => m.VerifQrComponent) },
   { path: 'recherche', loadComponent: () => import('../../app/features/public/recherche/recherche.component').then((m) => m.RechercheComponent) },
   {
     path: 'demande-agrement',

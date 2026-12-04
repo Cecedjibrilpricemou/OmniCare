@@ -1,0 +1,21 @@
+// Ce que contient un QR code (2026-12-04) : un lien pour les telephones, le
+// code pour les lecteurs de l'application, et l'ancien code brut accepte.
+import { codeDepuisQr, lienQr } from './lien-qr';
+
+describe('les liens des QR codes', () => {
+  it('fabrique un lien vers la page de verification', () => {
+    expect(lienQr('carte', 'ab_C-12/x')).toBe(`${window.location.origin}/q/carte/ab_C-12%2Fx`);
+  });
+
+  it('relit le code d un lien, quel que soit le domaine', () => {
+    expect(codeDepuisQr('https://keneya.example/q/patient/cmabc123def')).toBe('cmabc123def');
+    expect(codeDepuisQr(' http://localhost:4200/q/livreur/cm999xyz000/?x=1 ')).toBe('cm999xyz000');
+    expect(codeDepuisQr(lienQr('carte', 'jeton_A-1'))).toBe('jeton_A-1');
+  });
+
+  it('laisse passer l ancien code brut et les autres liens', () => {
+    expect(codeDepuisQr('  cmabc123def  ')).toBe('cmabc123def');
+    expect(codeDepuisQr('https://keneya.example/livraison/reception/abc')).toBe('https://keneya.example/livraison/reception/abc');
+    expect(codeDepuisQr('https://keneya.example/q/ordonnance/abc')).toBe('https://keneya.example/q/ordonnance/abc');
+  });
+});

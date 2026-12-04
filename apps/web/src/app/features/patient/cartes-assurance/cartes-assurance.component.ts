@@ -11,6 +11,7 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import QRCode from 'qrcode';
+import { lienQr } from '../../../shared/utils/lien-qr';
 import type { CarteAssuranceView } from '@baobaoheath/shared-types';
 
 import { PatientService } from '../../../core/services/patient.service';
@@ -61,7 +62,7 @@ export class CartesAssuranceComponent implements OnInit, OnDestroy {
         // Marge et correction elevees : le code est souvent scanne sur un
         // ecran raye ou une impression pliee.
         const qrs = await Promise.all(cartes.map((c) =>
-          QRCode.toDataURL(c.jetonCarte, { width: 320, margin: 2, errorCorrectionLevel: 'Q' }).catch(() => '')
+          QRCode.toDataURL(lienQr('carte', c.jetonCarte), { width: 320, margin: 2, errorCorrectionLevel: 'Q' }).catch(() => '')
         ));
         this.cartes.set(cartes.map((c, i) => ({ ...c, qr: qrs[i] ?? '', photo: null })));
         this.chargerPhotos(cartes);

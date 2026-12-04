@@ -2,6 +2,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import QRCode from 'qrcode';
+import { lienQr } from '../../../shared/utils/lien-qr';
 import type { AdresseLivraisonView, CourseLivreurView, MotifEchecLivraison } from '@baobaoheath/shared-types';
 import { CourseService } from '../../../core/services/course.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -175,7 +176,7 @@ export class LivreurMesCoursesComponent implements OnInit, OnDestroy {
   private async genererQr(code: string): Promise<void> {
     this.qrError.set(false);
     try {
-      this.qrImage.set(await QRCode.toDataURL(code, {
+      this.qrImage.set(await QRCode.toDataURL(lienQr('livreur', code), {
         width: 280,
         margin: 2,
         errorCorrectionLevel: 'H',

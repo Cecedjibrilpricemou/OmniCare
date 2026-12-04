@@ -45,7 +45,7 @@ const FICHIERS = [
   'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
   'fhir', 'geographie', 'hopital', 'hospitalisation',
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
-  'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy',
+  'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'qr',
   'rapprochement', 'recherche', 'referentiel', 'resultats', 'rgpd', 'stats', 'sync', 'triage', 'upload',
   'ussd', 'vaccination', 'webhook-chapchap',
 ] as const;
@@ -89,6 +89,8 @@ const PUBLIQUES: Record<string, string> = {
   // Le visiteur qui ecrit depuis la page d'accueil n'a, par definition, pas
   // de compte.
   'contact POST /': "formulaire de contact de la page d'accueil ; cinq par heure et par adresse, champs bornes, champ piege anti-robot, aucun compte cree",
+  // La page ouverte par un QR code (2026-12-04) : n'importe quel telephone la lit.
+  'qr GET /:type/:code': "dit seulement si un code patient, carte ou livreur est authentique et valide ; aucun nom ni donnee medicale ; vingt par minute et par adresse",
   'parametres GET /publics': "nom et logo de la plateforme, affichés sur l'écran de connexion",
   'stats GET /public': 'compteurs agrégés, aucune donnée nominative',
   'admin-structure GET /structures/publiques':
