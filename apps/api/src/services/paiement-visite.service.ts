@@ -18,9 +18,13 @@ import { prochainNumero } from './numero.service';
 import { MIN_MONTANT_PASSERELLE_GNF, ouvrirPaiementMobile } from './paiement.service';
 import { lireReglesDeLaStructure } from './tarifs-clinique.service';
 import { resteAPayer as reste } from './part-assureur';
+import { actualiserNuits } from './facture-visite.service';
 
 /** Les factures des visites du patient, les plus recentes d'abord. */
 export async function mesFacturesVisite(idUtilisateur: string): Promise<FactureVisitePatientView[]> {
+  // Lot 7b : les nuits a ce jour, s'il est hospitalise.
+  const patient = await prisma.patientProfile.findUnique({ where: { idUtilisateur }, select: { id: true } });
+  if (patient) await actualiserNuits({ idPatient: patient.id });
   const factures = await prisma.factureVisite.findMany({
     where: { patient: { idUtilisateur }, statut: { not: 'ANNULEE' }, totalGnf: { gt: 0 } },
     select: {

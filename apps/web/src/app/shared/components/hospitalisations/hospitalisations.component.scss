@@ -59,5 +59,9 @@
     border-radius: var(--bb-radius);
   }
 
+  &__reste { font-weight: 700; color: var(--bb-warning) !important; }
+  &__alerte-texte { margin: 0; font-weight: 700; color: var(--bb-warning); }
+  &__validation { display: grid; gap: 0.5rem; padding: 0.6rem; background: var(--bb-surface-1); border-radius: var(--bb-radius); }
+
   &__boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: flex-end; }
 }

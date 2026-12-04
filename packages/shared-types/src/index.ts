@@ -5315,7 +5315,8 @@ export interface ActeFacturableView {
 /** Une ligne de la facture : nom et prix figes au moment de l ajout. */
 export interface LigneFactureVisiteView {
   id: string;
-  source: 'ACTE' | 'EXAMEN';
+  /** Lot 7b : SEJOUR, les nuits d'un passage dans un lit. */
+  source: 'ACTE' | 'EXAMEN' | 'SEJOUR';
   libelle: string;
   /** Une CategorieActe, ou EXAMEN. */
   categorie: string;
@@ -5527,7 +5528,8 @@ export interface ChangerEtatLitDto { etat: 'LIBRE' | 'A_NETTOYER' }
 
 // ── L argent des cliniques, lot 7 : l hospitalisation (2026-12-04) ────────
 
-export type StatutSejour = 'A_INSTALLER' | 'EN_COURS' | 'TERMINE' | 'ANNULE';
+/** Lot 7b : SORTIE_DECIDEE, le medecin a decide ; l'accueil ou la caisse valide. */
+export type StatutSejour = 'A_INSTALLER' | 'EN_COURS' | 'SORTIE_DECIDEE' | 'TERMINE' | 'ANNULE';
 export const MODES_SORTIE = ['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES'] as const;
 export type ModeSortie = (typeof MODES_SORTIE)[number];
 
@@ -5561,7 +5563,20 @@ export interface SejourView {
   /** Le lit ou le patient est en ce moment. */
   litActuel: { id: string; code: string; service: string | null } | null;
   mouvements: MouvementLitView[];
+  /** Lot 7b : la sortie decidee par le medecin, a valider. */
+  sortieDecideeLe: HorodatageApi | null;
+  /** Lot 7b : l'accord prealable de l'assureur, note par la clinique. */
+  accordAssureur: { numero: string; plafondGnf: number | null } | null;
+  /** Lot 7b : ce que le patient doit encore ; null pour les soignants, qui ne voient aucun montant. */
+  resteAPayerGnf: number | null;
+  /** Lot 7b : la facture porte une carte d'assurance (l'accord prealable a un sens). */
+  assure: boolean;
 }
+
+/** Lot 7b : POST /hospitalisations/:id/valider-sortie ; avec un reste a payer, l'accord de l'administrateur. */
+export interface ValiderSortieDto { autorisation?: AutorisationAdminDto }
+/** Lot 7b : POST /hospitalisations/:id/accord-assureur : l'accord prealable recu de l'assureur. */
+export interface AccordAssureurSejourDto { numero: string; plafondGnf?: number | null }
 
 /** POST /hospitalisations/visites/:idEpisode : le medecin decide d'hospitaliser. */
 export interface HospitaliserDto { idServiceSouhaite?: string | null; consigne?: string | null }
@@ -5590,7 +5605,7 @@ export interface AppliquerAssuranceFactureDto {
 }
 
 /** Les actes qu un assureur retire de ses contrats (categories d actes, ou EXAMEN). */
-export const CATEGORIES_EXCLUABLES = ['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE', 'EXAMEN'] as const;
+export const CATEGORIES_EXCLUABLES = ['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE', 'EXAMEN', 'HOSPITALISATION'] as const;
 export type CategorieExcluable = (typeof CATEGORIES_EXCLUABLES)[number];
 
 /** PUT /assurance/moi/exclusions-actes : la liste complete, remplacee d un coup. */

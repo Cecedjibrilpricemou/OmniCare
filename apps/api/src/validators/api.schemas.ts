@@ -2051,6 +2051,14 @@ export const installerSejourSchema = z.object({
 export const sortieSejourSchema = z.object({
   modeSortie: z.enum(['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES']),
 }).strict();
+// Lot 7b (2026-12-05) : la sortie validee, l'accord de l'assureur.
+export const validerSortieSchema = z.object({
+  autorisation: z.object({ telephone: z.string().trim().min(6).max(30), motDePasse: z.string().min(1).max(200) }).strict().optional(),
+}).strict();
+export const accordAssureurSejourSchema = z.object({
+  numero: z.string().trim().min(2).max(60),
+  plafondGnf: z.number().int().min(0).max(2_000_000_000).nullable().optional(),
+}).strict();
 
 // Lot 6b (2026-12-04) : le menage d'un lit, sur le plan.
 export const changerEtatLitSchema = z.object({ etat: z.enum(['LIBRE', 'A_NETTOYER']) }).strict();
@@ -2085,7 +2093,7 @@ export const appliquerAssuranceFactureSchema = z.object({
   photoComparee: z.boolean().optional(),
 }).strict();
 export const exclusionsActesSchema = z.object({
-  categories: z.array(z.enum(['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE', 'EXAMEN'])).max(8),
+  categories: z.array(z.enum(['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE', 'EXAMEN', 'HOSPITALISATION'])).max(9),
 }).strict();
 
 export const demanderPaiementTelephoneSchema = z.object({

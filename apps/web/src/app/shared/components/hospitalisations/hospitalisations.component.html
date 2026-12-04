@@ -64,6 +64,52 @@
       </section>
     }
 
+    <!-- ── Lot 7b : les sorties decidees par le medecin, a valider ──── -->
+    @if (sortiesDecidees().length || peutValider()) {
+      <section class="bb-hos__bloc" aria-labelledby="hos-sorties" data-role="sorties">
+        <h2 id="hos-sorties" class="bb-hos__titre">{{ 'HOSPI.SORTIES_A_VALIDER' | translate }} <span class="bb-hos__nombre">{{ sortiesDecidees().length }}</span></h2>
+        @if (sortiesDecidees().length === 0) {
+          <p class="bb-hos__muet">{{ 'HOSPI.AUCUNE_SORTIE' | translate }}</p>
+        }
+        @for (s of sortiesDecidees(); track s.id) {
+          <article class="bb-hos__sejour" [attr.data-sejour]="s.numero">
+            <div>
+              <strong>{{ s.patient.prenom }} {{ s.patient.nom }}</strong>
+              <small><span class="bb-hos__lit">{{ s.litActuel?.code }}</span> · {{ 'HOSPI.SORTIE_DECIDEE_LE' | translate: { date: (s.sortieDecideeLe | date:'dd/MM HH:mm') ?? '', mode: libelleMode(s.modeSortie ?? 'NORMALE') } }}</small>
+              @if (s.resteAPayerGnf !== null) {
+                @if (s.resteAPayerGnf > 0) {
+                  <small class="bb-hos__reste" data-role="reste">{{ 'HOSPI.RESTE' | translate: { montant: (s.resteAPayerGnf | number:'1.0-0') ?? '' } }}</small>
+                } @else {
+                  <small data-role="solde">{{ 'HOSPI.SOLDE' | translate }}</small>
+                }
+              } @else {
+                <small>{{ 'HOSPI.ATTENTE_VALIDATION' | translate }}</small>
+              }
+            </div>
+            @if (peutValider()) {
+              @if (aValider() !== s.id) {
+                <button matButton="filled" type="button" data-action="ouvrir-validation" (click)="ouvrirValidation(s)">{{ 'HOSPI.VALIDER_SORTIE' | translate }}</button>
+              } @else {
+                <div class="bb-hos__validation">
+                  @if (s.resteAPayerGnf) {
+                    <p class="bb-hos__alerte-texte">{{ 'HOSPI.ACCORD_ADMIN' | translate }}</p>
+                    <label><span>{{ 'HOSPI.ACCORD_TELEPHONE' | translate }}</span>
+                      <input class="bb-hos__champ" type="tel" autocomplete="off" [ngModel]="accordTelephone()" (ngModelChange)="accordTelephone.set($event)" /></label>
+                    <label><span>{{ 'HOSPI.ACCORD_MOT_DE_PASSE' | translate }}</span>
+                      <input class="bb-hos__champ" type="password" autocomplete="off" [ngModel]="accordMotDePasse()" (ngModelChange)="accordMotDePasse.set($event)" /></label>
+                  }
+                  <div class="bb-hos__boutons">
+                    <button matButton type="button" (click)="aValider.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                    <button matButton="filled" type="button" data-action="valider-sortie" (click)="validerSortie(s)" [disabled]="!peutConfirmerSortie(s)">{{ 'HOSPI.CONFIRMER_VALIDATION' | translate }}</button>
+                  </div>
+                </div>
+              }
+            }
+          </article>
+        }
+      </section>
+    }
+
     <!-- ── Ceux qui sont installes ─────────────────────────────────── -->
     <section class="bb-hos__bloc" aria-labelledby="hos-installes">
       <h2 id="hos-installes" class="bb-hos__titre">{{ 'HOSPI.INSTALLES' | translate }} <span class="bb-hos__nombre">{{ installes().length }}</span></h2>
@@ -76,8 +122,29 @@
             <strong>{{ s.patient.prenom }} {{ s.patient.nom }}</strong>
             <small><span class="bb-hos__lit">{{ s.litActuel?.code }}</span>@if (s.litActuel?.service) { · {{ s.litActuel?.service }} } · {{ 'HOSPI.DEPUIS' | translate: { date: (s.entreeLe | date:'dd/MM HH:mm') ?? '' } }}</small>
             <small>{{ s.numeroVisite }} · {{ s.decidePar }}</small>
+            <!-- Lot 7b : l'accord prealable de l'assureur, pour les nuits. -->
+            @if (s.accordAssureur; as a) {
+              <small data-role="accord">{{ 'HOSPI.ACCORD_AFFICHE' | translate: { numero: a.numero } }}@if (a.plafondGnf !== null) { · {{ 'HOSPI.ACCORD_PLAFOND_AFFICHE' | translate: { montant: (a.plafondGnf | number:'1.0-0') ?? '' } }} }</small>
+            } @else if (s.assure && peutValider()) {
+              <small class="bb-hos__reste" data-role="sans-accord">{{ 'HOSPI.SANS_ACCORD_AIDE' | translate }}</small>
+            }
+            @if (accordDe() === s.id) {
+              <div class="bb-hos__validation" data-role="formulaire-accord">
+                <label><span>{{ 'HOSPI.ACCORD_NUMERO' | translate }}</span>
+                  <input class="bb-hos__champ" maxlength="60" [ngModel]="numeroAccord()" (ngModelChange)="numeroAccord.set($event)" /></label>
+                <label><span>{{ 'HOSPI.ACCORD_PLAFOND' | translate }}</span>
+                  <input class="bb-hos__champ" type="number" min="0" step="1000" [ngModel]="plafondAccord()" (ngModelChange)="plafondAccord.set($event)" /></label>
+                <div class="bb-hos__boutons">
+                  <button matButton type="button" (click)="accordDe.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button matButton="filled" type="button" data-action="noter-accord" (click)="noterAccord(s)" [disabled]="enCours() || numeroAccord().trim().length < 2">{{ 'HOSPI.NOTER_ACCORD' | translate }}</button>
+                </div>
+              </div>
+            }
           </div>
           <div class="bb-hos__boutons">
+            @if (s.assure && !s.accordAssureur && peutValider() && accordDe() !== s.id) {
+              <button matButton type="button" data-action="ouvrir-accord" (click)="ouvrirAccord(s)">{{ 'HOSPI.ACCORD_ASSUREUR' | translate }}</button>
+            }
             @if (peutInstaller()) {
               <button matButton type="button" data-action="transferer" (click)="ouvrirChoix(s, 'transferer')">{{ 'HOSPI.TRANSFERER' | translate }}</button>
             }

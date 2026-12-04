@@ -16,6 +16,7 @@ jest.mock('../src/config/prisma', () => {
     factureVisite: { findFirst: jest.fn(), update: jest.fn() },
     encaissementVisite: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), findFirst: jest.fn(), aggregate: jest.fn(), count: jest.fn(), groupBy: jest.fn() },
     reglesCaisse: { findUnique: jest.fn() },
+    sejour: { findMany: jest.fn(async () => []) },
     $transaction: jest.fn(),
   };
   return { prisma };

@@ -12,12 +12,14 @@
 // **Ce que chacun voit.** Le nom du patient et son lit, jamais son motif ni
 // son diagnostic. Seuls l'administrateur et l'accueil voient les prix.
 import type {
+  AccordAssureurSejourDto,
   HospitaliserDto,
   InstallerSejourDto,
   ModeSortie,
   SejourView,
   SortieSejourDto,
   StatutSejour,
+  ValiderSortieDto,
 } from '@baobaoheath/shared-types';
 import { MODES_SORTIE } from '@baobaoheath/shared-types';
 import { Prisma, Role } from '../config/generated/client/client';
@@ -27,15 +29,20 @@ import type { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { mesPermissions } from './metiers.service';
 import { prochainNumero } from './numero.service';
+import { facturerNuits } from './facture-visite.service';
+import { recalculerPartAssureur, resteAPayer } from './part-assureur';
+import { accordDeLAdministrateur } from './caisse-clinique.service';
 
 /** Ceux qui decident d'hospitaliser et de la sortie. */
 const PRATICIENS: readonly Role[] = [Role.MEDECIN, Role.SAGE_FEMME];
 /** Ceux qui installent et transferent. */
 const INSTALLATEURS: readonly Role[] = [Role.AGENT_ACCUEIL, Role.INFIRMIER, Role.ADMIN_STRUCTURE];
+/** Lot 7b : ceux qui valident la sortie (les nuits s'arretent, la facture se regle). */
+const VALIDEURS: readonly Role[] = [Role.AGENT_ACCUEIL, Role.CAISSIER, Role.ADMIN_STRUCTURE];
 /** Ceux qui voient les sejours de l'etablissement. */
-const LECTEURS: readonly Role[] = [...PRATICIENS, ...INSTALLATEURS];
-/** Ceux qui voient le prix d'une nuit. */
-const VOIENT_PRIX: readonly Role[] = [Role.ADMIN_STRUCTURE, Role.AGENT_ACCUEIL];
+const LECTEURS: readonly Role[] = [...PRATICIENS, ...INSTALLATEURS, Role.CAISSIER];
+/** Ceux qui voient le prix d'une nuit et ce qui reste a payer : jamais les soignants. */
+const VOIENT_PRIX: readonly Role[] = [Role.ADMIN_STRUCTURE, Role.AGENT_ACCUEIL, Role.CAISSIER];
 
 const net = (v: string | null | undefined) => (v ?? '').replace(/\s+/g, ' ').trim();
 
@@ -48,8 +55,8 @@ async function etablissementDe(user: JwtPayload, roles: readonly Role[]): Promis
 
 const SELECTION = {
   id: true, numero: true, statut: true, idEpisode: true, consigne: true, decideLe: true, entreeLe: true, sortieLe: true, modeSortie: true,
-  idDecidePar: true, idServiceSouhaite: true,
-  episode: { select: { numero: true } },
+  idDecidePar: true, idServiceSouhaite: true, sortieDecideeLe: true, accordAssureurNumero: true, accordAssureurPlafondGnf: true,
+  episode: { select: { numero: true, factureVisite: { select: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true, idAssureur: true } } } },
   patient: { select: { id: true, sexe: true, utilisateur: { select: { prenom: true, nom: true } } } },
   mouvements: {
     select: {
@@ -89,6 +96,10 @@ async function vues(liste: SejourLu[], user: JwtPayload): Promise<SejourView[]> 
         id: m.id, codeLit: m.codeLit, categorie: m.categorie, prixNuitGnf: voitPrix ? m.prixNuitGnf : null,
         debut: m.debut.toISOString(), fin: m.fin?.toISOString() ?? null, motifGenre: m.motifGenre,
       })),
+      sortieDecideeLe: s.sortieDecideeLe?.toISOString() ?? null,
+      accordAssureur: s.accordAssureurNumero ? { numero: s.accordAssureurNumero, plafondGnf: s.accordAssureurPlafondGnf } : null,
+      resteAPayerGnf: voitPrix ? (s.episode.factureVisite ? resteAPayer(s.episode.factureVisite) : 0) : null,
+      assure: !!s.episode.factureVisite?.idAssureur,
     };
   });
 }
@@ -201,6 +212,8 @@ export async function installer(user: JwtPayload, id: string, dto: InstallerSejo
       await tx.mouvementLit.create({
         data: { idSejour: id, idLit: lit.id, debut: maintenant, codeLit: lit.code, categorie: lit.categorie, prixNuitGnf: lit.prixNuitGnf, idPar: user.userId, motifGenre: lit.motifGenre },
       });
+      // Lot 7b : la premiere nuit entre sur la facture de la visite.
+      await facturerNuits(tx, id, maintenant, user.userId);
     });
   } catch (e) {
     if (occupe(e)) throw new ConflictError('Ce lit vient d etre pris : choisissez-en un autre');
@@ -213,7 +226,7 @@ export async function installer(user: JwtPayload, id: string, dto: InstallerSejo
 export async function transferer(user: JwtPayload, id: string, dto: InstallerSejourDto): Promise<SejourView> {
   const idStructure = await etablissementDe(user, INSTALLATEURS);
   const s = await sejourDe(idStructure, id);
-  if (s.statut !== 'EN_COURS') throw new ConflictError('Seul un patient installe se transfere');
+  if (s.statut !== 'EN_COURS' && s.statut !== 'SORTIE_DECIDEE') throw new ConflictError('Seul un patient installe se transfere');
   const actuel = s.mouvements.find((m) => m.fin === null);
   if (!actuel) throw new ConflictError('Ce patient n a pas de lit');
   if (actuel.idLit === dto.idLit) throw new ValidationError('Le patient est deja dans ce lit');
@@ -228,6 +241,8 @@ export async function transferer(user: JwtPayload, id: string, dto: InstallerSej
       await tx.mouvementLit.create({
         data: { idSejour: id, idLit: lit.id, debut: maintenant, codeLit: lit.code, categorie: lit.categorie, prixNuitGnf: lit.prixNuitGnf, idPar: user.userId, motifGenre: lit.motifGenre },
       });
+      // Lot 7b : le lit quitte arrete ses nuits ; le nouveau commence les siennes.
+      await facturerNuits(tx, id, maintenant, user.userId);
     });
   } catch (e) {
     if (occupe(e)) throw new ConflictError('Ce lit vient d etre pris : choisissez-en un autre');
@@ -237,27 +252,84 @@ export async function transferer(user: JwtPayload, id: string, dto: InstallerSej
   return relire(user, idStructure, id);
 }
 
-// ── La sortie, decidee par le medecin ───────────────────────────────
+// ── La sortie, en deux temps (lot 7b, 2026-12-05) ───────────────────
+//
+// **Le medecin decide** : c'est une decision medicale, et il ne voit aucun
+// montant. Le patient garde son lit. **L'accueil ou la caisse valide** : les
+// nuits s'arretent, la facture finale se calcule ; avec un reste a payer, il
+// faut l'accord de l'administrateur (decision du 2026-12-04). Le lit passe
+// alors « a nettoyer ».
 
 export async function sortie(user: JwtPayload, id: string, dto: SortieSejourDto): Promise<SejourView> {
   const idStructure = await etablissementDe(user, PRATICIENS);
   if (!(MODES_SORTIE as readonly string[]).includes(dto.modeSortie)) throw new ValidationError('Mode de sortie inconnu');
+  const maj = await prisma.sejour.updateMany({
+    where: { id, idStructure, statut: 'EN_COURS' },
+    data: { statut: 'SORTIE_DECIDEE', modeSortie: dto.modeSortie, idSortiePar: user.userId, sortieDecideeLe: new Date() },
+  });
+  if (maj.count !== 1) throw new ConflictError('Seul un patient installe sort ; une decision pas encore installee s annule');
+  logger.info('[HOSPITALISATION] sortie decidee', { idSejour: id, mode: dto.modeSortie, parQui: user.userId });
+  return relire(user, idStructure, id);
+}
+
+/** L'accueil ou la caisse valide la sortie decidee par le medecin. */
+export async function validerSortie(user: JwtPayload, id: string, dto: ValiderSortieDto): Promise<SejourView> {
+  const idStructure = await etablissementDe(user, VALIDEURS);
   const s = await sejourDe(idStructure, id);
-  if (s.statut !== 'EN_COURS') throw new ConflictError('Seul un patient installe sort ; une decision pas encore installee s annule');
-  const actuel = s.mouvements.find((m) => m.fin === null);
+  if (s.statut !== 'SORTIE_DECIDEE') throw new ConflictError('Le medecin n a pas encore decide la sortie de ce patient');
   const maintenant = new Date();
+  // 1. Les nuits jusqu'a maintenant, et la part de l'assureur.
+  const idFacture = await prisma.$transaction(async (tx) => facturerNuits(tx, id, maintenant, user.userId));
+  // 2. Ce qui reste a payer : avec un reste, l'accord de l'administrateur.
+  let reste = 0;
+  if (idFacture) {
+    const f = await prisma.factureVisite.findUniqueOrThrow({ where: { id: idFacture }, select: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true } });
+    reste = resteAPayer(f);
+  }
+  const idAutorisation = reste > 0
+    ? await accordDeLAdministrateur(idStructure, dto.autorisation, `une sortie avec ${reste} GNF a payer`)
+    : null;
+  // 3. Le patient quitte son lit.
+  const actuel = s.mouvements.find((m) => m.fin === null);
   await prisma.$transaction(async (tx) => {
-    const maj = await tx.sejour.updateMany({
-      where: { id, statut: 'EN_COURS' },
-      data: { statut: 'TERMINE', sortieLe: maintenant, modeSortie: dto.modeSortie, idSortiePar: user.userId },
+    const fini = await tx.sejour.updateMany({
+      where: { id, statut: 'SORTIE_DECIDEE' },
+      data: { statut: 'TERMINE', sortieLe: maintenant, idSortieValideePar: user.userId, idAutorisationSortie: idAutorisation },
     });
-    if (maj.count !== 1) throw new ConflictError('Cette hospitalisation vient de se terminer : rechargez la page');
+    if (fini.count !== 1) throw new ConflictError('Cette sortie vient d etre validee : rechargez la page');
     if (actuel) {
       await tx.mouvementLit.update({ where: { id: actuel.id }, data: { fin: maintenant } });
       await tx.lit.update({ where: { id: actuel.idLit }, data: { etat: 'A_NETTOYER', etatModifieLe: maintenant, idEtatModifiePar: user.userId } });
     }
   });
-  logger.info('[HOSPITALISATION] sortie', { idSejour: id, mode: dto.modeSortie, parQui: user.userId });
+  logger.info('[HOSPITALISATION] sortie validee', { idSejour: id, reste, parQui: user.userId, accordAdmin: idAutorisation !== null });
+  return relire(user, idStructure, id);
+}
+
+// ── L'accord prealable de l'assureur (lot 7b, 2026-12-05) ───────────
+//
+// Beaucoup d'assureurs ne sont pas encore sur la plateforme : la clinique note
+// l'accord recu (par telephone ou par courrier), son numero et un plafond s'il
+// y en a un. Sans accord, les nuits sont a la charge du patient (decision du
+// 2026-12-04) ; une fois note, la part de l'assureur se recalcule.
+
+export async function noterAccordAssureur(user: JwtPayload, id: string, dto: AccordAssureurSejourDto): Promise<SejourView> {
+  const idStructure = await etablissementDe(user, VALIDEURS);
+  const numero = net(dto.numero);
+  if (numero.length < 2) throw new ValidationError('Le numero de l accord de l assureur est requis');
+  const plafond = dto.plafondGnf ?? null;
+  if (plafond !== null && (!Number.isInteger(plafond) || plafond < 0)) throw new ValidationError('Le plafond est un nombre entier de francs, positif');
+  const maj = await prisma.sejour.updateMany({
+    where: { id, idStructure, statut: { in: ['A_INSTALLER', 'EN_COURS', 'SORTIE_DECIDEE'] } },
+    data: { accordAssureurNumero: numero.slice(0, 60), accordAssureurPlafondGnf: plafond, accordNoteLe: new Date(), idAccordNotePar: user.userId },
+  });
+  if (maj.count !== 1) throw new ConflictError('Cette hospitalisation est terminee');
+  const s = await prisma.sejour.findUniqueOrThrow({ where: { id }, select: { episode: { select: { factureVisite: { select: { id: true, statut: true } } } } } });
+  const facture = s.episode.factureVisite;
+  if (facture && facture.statut === 'OUVERTE') {
+    await prisma.$transaction(async (tx) => { await recalculerPartAssureur(tx, facture.id); });
+  }
+  logger.info('[HOSPITALISATION] accord de l assureur note', { idSejour: id, parQui: user.userId });
   return relire(user, idStructure, id);
 }
 
@@ -279,7 +351,7 @@ export async function lister(user: JwtPayload, options: { miens?: boolean } = {}
   const liste = await prisma.sejour.findMany({
     where: {
       idStructure,
-      statut: { in: ['A_INSTALLER', 'EN_COURS'] },
+      statut: { in: ['A_INSTALLER', 'EN_COURS', 'SORTIE_DECIDEE'] },
       ...(options.miens ? { OR: [{ idDecidePar: user.userId }, { episode: { idResponsable: user.userId } }] } : {}),
     },
     select: SELECTION,

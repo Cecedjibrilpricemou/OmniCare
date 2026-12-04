@@ -37,7 +37,9 @@ export class ActesExclusComponent implements OnInit {
   }
 
   libelle(c: CategorieExcluable): string {
-    return c === 'EXAMEN' ? this.i18n.t('ADMIN_STRUCTURE.FINANCES.EXAMENS') : this.i18n.t(`ADMIN_STRUCTURE.TARIFS.CAT_${c}`);
+    if (c === 'EXAMEN') return this.i18n.t('ADMIN_STRUCTURE.FINANCES.EXAMENS');
+    if (c === 'HOSPITALISATION') return this.i18n.t('HOSPI.CATEGORIE');
+    return this.i18n.t(`ADMIN_STRUCTURE.TARIFS.CAT_${c}`);
   }
 
   basculer(c: CategorieExcluable, exclu: boolean): void {

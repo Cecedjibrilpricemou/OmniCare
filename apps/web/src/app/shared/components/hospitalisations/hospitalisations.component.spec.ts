@@ -23,9 +23,11 @@ class I18nMaquette {
 const base = {
   numeroVisite: 'EP-1', serviceSouhaite: null, consigne: null, decidePar: 'Dr Bah', decideLe: '2026-12-04T08:00:00.000Z',
   sortieLe: null, modeSortie: null, mouvements: [], idEpisode: 'ep-1',
+  sortieDecideeLe: null, accordAssureur: null, resteAPayerGnf: null, assure: false,
 };
 const ATTENTE: SejourView = { ...base, id: 'ho-1', numero: 'HO-1', statut: 'A_INSTALLER', patient: { id: 'p-1', prenom: 'Awa', nom: 'Diallo', sexe: 'F' }, entreeLe: null, litActuel: null };
 const INSTALLE: SejourView = { ...base, id: 'ho-2', numero: 'HO-2', statut: 'EN_COURS', patient: { id: 'p-2', prenom: 'Moussa', nom: 'Camara', sexe: 'M' }, entreeLe: '2026-12-04T09:00:00.000Z', litActuel: { id: 'l-a', code: '101-A', service: 'Medecine' } };
+const DECIDEE: SejourView = { ...INSTALLE, id: 'ho-3', numero: 'HO-3', statut: 'SORTIE_DECIDEE', modeSortie: 'NORMALE', sortieDecideeLe: '2026-12-06T08:00:00.000Z', resteAPayerGnf: 150000 };
 const PLAN: PlanLitsView = {
   services: [{ id: 'svc-1', nom: 'Medecine', chambres: [
     { id: 'ch-1', numero: '101', genre: 'MIXTE', categorie: 'VIP', prixNuitGnf: null, lits: [
@@ -40,12 +42,14 @@ const PLAN: PlanLitsView = {
   compteurs: { total: 4, LIBRE: 2, A_NETTOYER: 1, HORS_SERVICE: 0, OCCUPE: 1 }, peutChangerEtat: true, voitPrix: false,
 };
 
-function monter(role: string, peut = true) {
+function monter(role: string, peut = true, sejours: SejourView[] = [ATTENTE, INSTALLE]) {
   const hospi = {
-    lister: vi.fn(() => of({ success: true, data: [ATTENTE, INSTALLE] })),
+    lister: vi.fn(() => of({ success: true, data: sejours })),
     installer: vi.fn(() => of({ success: true, data: INSTALLE })),
     transferer: vi.fn(() => of({ success: true, data: INSTALLE })),
     sortie: vi.fn(() => of({ success: true, data: INSTALLE })),
+    validerSortie: vi.fn(() => of({ success: true, data: { ...DECIDEE, statut: 'TERMINE' } })),
+    noterAccord: vi.fn(() => of({ success: true, data: INSTALLE })),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -102,5 +106,58 @@ describe('les patients hospitalises', () => {
     const { el } = monter('AGENT_ACCUEIL', false);
     expect(el.querySelector('[data-action="installer"]')).toBeNull();
     expect(el.querySelector('[data-action="transferer"]')).toBeNull();
+  });
+});
+
+describe('lot 7b : la sortie validee, l accord de l assureur', () => {
+  it('soldee : la caisse valide sans accord de l administrateur', () => {
+    const { c, el, fixture, hospi } = monter('CAISSIER', true, [{ ...DECIDEE, resteAPayerGnf: 0 }]);
+    expect(el.querySelector('[data-sejour="HO-3"] [data-role="solde"]')).not.toBeNull();
+    (el.querySelector('[data-sejour="HO-3"] [data-action="ouvrir-validation"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('input[type="password"]')).toBeNull();
+    c.validerSortie({ ...DECIDEE, resteAPayerGnf: 0 });
+    expect(hospi.validerSortie).toHaveBeenCalledWith('ho-3', {});
+  });
+
+  it('avec un reste a payer : le telephone et le mot de passe de l administrateur', () => {
+    const { c, el, fixture, hospi } = monter('AGENT_ACCUEIL', true, [DECIDEE]);
+    expect(el.querySelector('[data-sejour="HO-3"] [data-role="reste"]')).not.toBeNull();
+    c.ouvrirValidation(DECIDEE);
+    fixture.detectChanges();
+    expect(el.querySelector('input[type="password"]')).not.toBeNull();
+    expect(c.peutConfirmerSortie(DECIDEE)).toBe(false);
+    c.validerSortie(DECIDEE);
+    expect(hospi.validerSortie).not.toHaveBeenCalled();
+    c.accordTelephone.set(' 620000001 ');
+    c.accordMotDePasse.set('secret');
+    c.validerSortie(DECIDEE);
+    expect(hospi.validerSortie).toHaveBeenCalledWith('ho-3', { autorisation: { telephone: '620000001', motDePasse: 'secret' } });
+    // Le mot de passe ne reste pas a l ecran.
+    expect(c.accordMotDePasse()).toBe('');
+  });
+
+  it('le medecin voit la sortie en attente, sans pouvoir la valider', () => {
+    const { el } = monter('MEDECIN', true, [{ ...DECIDEE, resteAPayerGnf: null }]);
+    expect(el.querySelector('[data-role="sorties"]')!.textContent).toContain('HOSPI.ATTENTE_VALIDATION');
+    expect(el.querySelector('[data-action="ouvrir-validation"]')).toBeNull();
+  });
+
+  it('un patient assure sans accord : l accueil note l accord de l assureur', () => {
+    const ASSURE: SejourView = { ...INSTALLE, assure: true };
+    const { c, el, fixture, hospi } = monter('AGENT_ACCUEIL', true, [ASSURE]);
+    expect(el.querySelector('[data-sejour="HO-2"] [data-role="sans-accord"]')).not.toBeNull();
+    (el.querySelector('[data-sejour="HO-2"] [data-action="ouvrir-accord"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    c.numeroAccord.set(' NSIA-AP-42 ');
+    c.plafondAccord.set(500000);
+    c.noterAccord(ASSURE);
+    expect(hospi.noterAccord).toHaveBeenCalledWith('ho-2', { numero: 'NSIA-AP-42', plafondGnf: 500000 });
+  });
+
+  it('un accord deja note s affiche', () => {
+    const { el } = monter('AGENT_ACCUEIL', true, [{ ...INSTALLE, assure: true, accordAssureur: { numero: 'AP-1', plafondGnf: null } }]);
+    expect(el.querySelector('[data-sejour="HO-2"] [data-role="accord"]')!.textContent).toContain('HOSPI.ACCORD_AFFICHE');
+    expect(el.querySelector('[data-action="ouvrir-accord"]')).toBeNull();
   });
 });

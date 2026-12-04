@@ -11,13 +11,15 @@ import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as hospitalisation from '../services/hospitalisation.service';
 import { exigerPermission } from '../services/metiers.service';
-import { hospitaliserSchema, installerSejourSchema, sortieSejourSchema } from '../validators/api.schemas';
+import { accordAssureurSejourSchema, hospitaliserSchema, installerSejourSchema, sortieSejourSchema, validerSortieSchema } from '../validators/api.schemas';
 
 const router = Router();
 router.use(authenticate);
 
 const PRATICIENS = requireRole('MEDECIN', 'SAGE_FEMME');
-const LECTEURS = requireRole('MEDECIN', 'SAGE_FEMME', 'AGENT_ACCUEIL', 'INFIRMIER', 'ADMIN_STRUCTURE');
+const LECTEURS = requireRole('MEDECIN', 'SAGE_FEMME', 'AGENT_ACCUEIL', 'INFIRMIER', 'ADMIN_STRUCTURE', 'CAISSIER');
+// Lot 7b : l'accueil ou la caisse valide la sortie, et note l'accord de l'assureur.
+const VALIDEURS = requireRole('AGENT_ACCUEIL', 'CAISSIER', 'ADMIN_STRUCTURE');
 const INSTALLATEURS = [requireRole('AGENT_ACCUEIL', 'INFIRMIER', 'ADMIN_STRUCTURE'), exigerPermission('HOSPI_INSTALLER')];
 
 router.get('/', LECTEURS, async (req: AuthRequest, res: Response) => {
@@ -46,6 +48,14 @@ router.post('/:id/transferer', ...INSTALLATEURS, validateBody(installerSejourSch
 
 router.post('/:id/sortie', PRATICIENS, validateBody(sortieSejourSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await hospitalisation.sortie(req.user!, String(req.params['id']), req.body) });
+});
+
+router.post('/:id/valider-sortie', VALIDEURS, validateBody(validerSortieSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await hospitalisation.validerSortie(req.user!, String(req.params['id']), req.body) });
+});
+
+router.post('/:id/accord-assureur', VALIDEURS, validateBody(accordAssureurSejourSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await hospitalisation.noterAccordAssureur(req.user!, String(req.params['id']), req.body) });
 });
 
 export default router;

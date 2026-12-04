@@ -35,8 +35,8 @@ import { identiteDocument } from './document-emetteur.service';
 import * as chapchap from './chapchap.service';
 import { MIN_MONTANT_PASSERELLE_GNF, ouvrirPaiementMobile } from './paiement.service';
 import { logger } from '../config/logger';
-import { SELECTION_FACTURE, versVue } from './facture-visite.service';
-import { calculerPartAssureur, recalculerPartAssureur, resteAPayer } from './part-assureur';
+import { SELECTION_FACTURE, actualiserNuits, versVue } from './facture-visite.service';
+import { calculerPartAssureur, conditionsHospitalisation, recalculerPartAssureur, resteAPayer } from './part-assureur';
 import { couverturePourFacture } from './assurance.service';
 import { prochainNumero } from './numero.service';
 import { TYPES_AVEC_TARIFS, lireReglesDeLaStructure } from './tarifs-clinique.service';
@@ -191,6 +191,7 @@ async function montantEnAttente(client: Client, idFacture: string): Promise<numb
 /** Les factures ouvertes qui attendent un paiement ; la recherche porte sur le nom ou le numero. */
 export async function facturesAEncaisser(user: JwtPayload, q?: string): Promise<FactureACaisserView[]> {
   const idStructure = await caisseDe(user);
+  await actualiserNuits({ idStructure });
   const terme = (q ?? '').trim();
   const depuis = new Date(Date.now() - JOURS_LISTE * 24 * 3_600_000);
   const factures = await prisma.factureVisite.findMany({
@@ -244,7 +245,6 @@ async function factureDeLaCaisse(idStructure: string, idFacture: string) {
     select: {
       ...SELECTION_FACTURE,
       motifRemise: true,
-      episode: { select: { numero: true } },
       patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },
       encaissements: { select: SELECTION_ENCAISSEMENT, orderBy: { creeLe: 'asc' } },
     },
@@ -255,6 +255,8 @@ async function factureDeLaCaisse(idStructure: string, idFacture: string) {
 
 export async function lireFactureCaisse(user: JwtPayload, idFacture: string): Promise<FactureCaisseView> {
   const idStructure = await caisseDe(user);
+  // Lot 7b : les nuits a ce jour, si le patient est hospitalise.
+  await actualiserNuits({ idFacture });
   const f = await factureDeLaCaisse(idStructure, idFacture);
   const regles = await lireReglesDeLaStructure(idStructure);
   return {
@@ -316,6 +318,7 @@ export async function accorderRemise(user: JwtPayload, idFacture: string, dto: R
       tauxAssurancePourcent: true, franchiseAssuranceGnf: true, plafondAssuranceRestantGnf: true,
       lignes: { where: { annuleeLe: null }, select: { categorie: true, montantGnf: true } },
       assureur: { select: { exclusionsActes: { select: { categorie: true } } } },
+      episode: { select: { sejour: { select: { accordAssureurNumero: true, accordAssureurPlafondGnf: true } } } },
     },
   });
   if (!f) throw new NotFoundError('Facture introuvable dans votre etablissement');
@@ -326,6 +329,7 @@ export async function accorderRemise(user: JwtPayload, idFacture: string, dto: R
     ? calculerPartAssureur(f.lignes, f.totalGnf, 0, {
       tauxPourcent: f.tauxAssurancePourcent, franchiseGnf: f.franchiseAssuranceGnf,
       plafondRestantGnf: f.plafondAssuranceRestantGnf, exclues: f.assureur.exclusionsActes.map((e) => e.categorie),
+      hospitalisation: conditionsHospitalisation(f.episode?.sejour),
     }).partGnf
     : 0;
   if (montant > f.totalGnf - part - f.payeGnf) throw new ValidationError('La remise depasse ce qui reste a payer par le patient');
