@@ -3640,7 +3640,8 @@
       "RESTE_DU": "Still owed",
       "BORDEREAU": "Statement",
       "DERNIER_VERSEMENT": "last payment on {{date}}",
-      "JAMAIS_VERSE": "no payment yet"
+      "JAMAIS_VERSE": "no payment yet",
+      "RENDUS": "{{n}} refund(s) to patients: {{montant}} GNF"
     },
     "TARIFS": {
       "TITLE": "Prices and payment",
@@ -3683,7 +3684,9 @@
       "CAT_ACCOUCHEMENT": "Deliveries",
       "CAT_CHIRURGIE": "Surgery",
       "CAT_IMAGERIE": "Imaging",
-      "CAT_AUTRE": "Other"
+      "CAT_AUTRE": "Other",
+      "CAUTION": "Inpatient deposit",
+      "CAUTION_AIDE": "Requested as soon as the doctor decides to admit, as an advance on the nights. 0: no deposit. With their insurer’s approval, the patient only pays their share."
     },
     "NAV_HORAIRES": "Opening hours",
     "HORAIRES": {
@@ -4063,7 +4066,10 @@
     "ACCORD_AFFICHE": "Insurer approval no. {{numero}}",
     "ACCORD_PLAFOND_AFFICHE": "ceiling {{montant}} GNF",
     "SANS_ACCORD_AIDE": "Insured patient without prior approval: their nights are at their own cost.",
-    "CATEGORIE": "Inpatient stay (nights)"
+    "CATEGORIE": "Inpatient stay (nights)",
+    "CAUTION_MANQUANTE": "Deposit not paid: {{restante}} GNF of {{demandee}} GNF",
+    "CAUTION_VERSEE": "Deposit paid: {{montant}} GNF",
+    "A_RENDRE": "To give back to the patient: {{montant}} GNF, at the cash desk"
   },
   "PLAN_LITS": {
     "TAG": "Inpatient care",
@@ -4168,7 +4174,24 @@
       "APPLIQUER_CARTE": "Apply the insurance",
       "ASSURANCE_APPLIQUEE": "Insurance applied: the patient now pays only their share.",
       "RETIRER_CARTE": "Remove the insurance",
-      "PART_ASSUREUR": "Covered by {{assureur}} ({{taux}}%)"
+      "PART_ASSUREUR": "Covered by {{assureur}} ({{taux}}%)",
+      "RENDUS_TIROIR": "Refunded to patients",
+      "CAUTION_A_VERSER": "Deposit due: {{montant}} GNF",
+      "A_RENDRE_LISTE": "To refund to discharged patients",
+      "CAUTION_TITRE": "Inpatient deposit",
+      "CAUTION_ETAT": "Requested: {{demandee}} GNF · paid: {{versee}} GNF",
+      "CAUTION_RESTE": "Still to pay: {{montant}} GNF",
+      "QUOI": "What the patient pays",
+      "VERSER_CAUTION": "Pay the deposit (advance on the nights)",
+      "PAYER_FACTURE": "Pay the invoice",
+      "AVANCE": "Advance on the nights",
+      "A_RENDRE": "The patient paid too much: {{montant}} GNF to give back, in cash.",
+      "RENDRE": "Give back {{montant}} GNF",
+      "OUVRIR_AVANT_RENDRE": "Open your cash desk to give the money back.",
+      "RENDU_OK": "Money given back: have the patient sign the receipt.",
+      "IMPRIMER_RENDU": "Print the refund receipt",
+      "RENDUS": "Money given back to the patient",
+      "CAUTION": "deposit"
     },
     "FACTURE": {
       "TITRE": "Visit invoice",

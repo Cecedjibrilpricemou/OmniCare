@@ -53,7 +53,7 @@ async function episodeDe(idStructure: string, idEpisode: string) {
 }
 
 /** La facture de la visite, ouverte au premier acte facture. */
-async function factureDe(tx: Tx, episode: { id: string; idStructure: string; idPatient: string }) {
+export async function factureDe(tx: Tx, episode: { id: string; idStructure: string; idPatient: string }) {
   const existante = await tx.factureVisite.findUnique({ where: { idEpisode: episode.id }, select: { id: true, statut: true } });
   if (existante) {
     if (existante.statut !== 'OUVERTE') throw new ConflictError('La facture de cette visite est close');
@@ -158,7 +158,7 @@ export async function annulerLignesDeDemande(tx: Tx, idDemande: string, motif: s
 export const SELECTION_FACTURE = {
   id: true, numero: true, statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, creeLe: true,
   // Lot 7b : le numero de la visite, et l'accord de l'assureur pour les nuits.
-  episode: { select: { numero: true, sejour: { select: { accordAssureurNumero: true, accordAssureurPlafondGnf: true } } } },
+  episode: { select: { numero: true, sejour: { select: { accordAssureurNumero: true, accordAssureurPlafondGnf: true, statut: true, cautionDemandeeGnf: true } } } },
   partAssureurGnf: true, numeroAssure: true, tauxAssurancePourcent: true, franchiseAssuranceGnf: true, plafondAssuranceRestantGnf: true,
   assureur: { select: { nom: true, exclusionsActes: { select: { categorie: true } } } },
   lignes: {

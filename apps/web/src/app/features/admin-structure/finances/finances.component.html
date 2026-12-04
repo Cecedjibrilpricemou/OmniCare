@@ -62,6 +62,9 @@
           <h2>{{ 'ADMIN_STRUCTURE.FINANCES.REMISES' | translate }}</h2>
           <p class="bb-fin__montant">{{ d.facturation.remisesGnf | number:'1.0-0' }} <small>GNF</small></p>
           <p class="bb-fin__detail">{{ 'ADMIN_STRUCTURE.FINANCES.ANNULATIONS' | translate: { n: d.annulations.nombre, montant: (d.annulations.montantGnf | number:'1.0-0') ?? '0' } }}</p>
+          @if (d.rendus.montantGnf > 0) {
+            <p class="bb-fin__detail" data-role="rendus">{{ 'ADMIN_STRUCTURE.FINANCES.RENDUS' | translate: { n: d.rendus.nombre, montant: (d.rendus.montantGnf | number:'1.0-0') ?? '0' } }}</p>
+          }
         </article>
         <article class="bb-fin__tuile" data-role="impayes">
           <h2>{{ 'ADMIN_STRUCTURE.FINANCES.IMPAYES' | translate }}</h2>

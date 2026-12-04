@@ -1985,6 +1985,7 @@ export const reglesCaisseSchema = z.object({
   paiementAvantConsultation: z.boolean(),
   modesAcceptes: z.array(z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'])).min(1).max(3),
   plafondRemisePourcent: z.number().int().min(0).max(100),
+  cautionHospitalisationGnf: z.number().int().min(0).max(1_000_000_000).optional(),
 }).strict();
 
 // L argent des cliniques, lot 6a (2026-12-04) : les chambres et les lits.
@@ -2079,6 +2080,7 @@ export const encaisserFactureSchema = z.object({
   montantGnf: z.number().int().positive().max(2_000_000_000),
   modePaiement: modePaiementSchema,
   referenceTransaction: z.string().trim().max(60).optional(),
+  caution: z.boolean().optional(),
 }).strict();
 export const remiseFactureSchema = z.object({
   montantGnf: montantCaisse,

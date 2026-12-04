@@ -23,7 +23,7 @@ class I18nMaquette {
 const base = {
   numeroVisite: 'EP-1', serviceSouhaite: null, consigne: null, decidePar: 'Dr Bah', decideLe: '2026-12-04T08:00:00.000Z',
   sortieLe: null, modeSortie: null, mouvements: [], idEpisode: 'ep-1',
-  sortieDecideeLe: null, accordAssureur: null, resteAPayerGnf: null, assure: false,
+  sortieDecideeLe: null, accordAssureur: null, resteAPayerGnf: null, assure: false, caution: null, aRendreGnf: null,
 };
 const ATTENTE: SejourView = { ...base, id: 'ho-1', numero: 'HO-1', statut: 'A_INSTALLER', patient: { id: 'p-1', prenom: 'Awa', nom: 'Diallo', sexe: 'F' }, entreeLe: null, litActuel: null };
 const INSTALLE: SejourView = { ...base, id: 'ho-2', numero: 'HO-2', statut: 'EN_COURS', patient: { id: 'p-2', prenom: 'Moussa', nom: 'Camara', sexe: 'M' }, entreeLe: '2026-12-04T09:00:00.000Z', litActuel: { id: 'l-a', code: '101-A', service: 'Medecine' } };
@@ -159,5 +159,22 @@ describe('lot 7b : la sortie validee, l accord de l assureur', () => {
     const { el } = monter('AGENT_ACCUEIL', true, [{ ...INSTALLE, assure: true, accordAssureur: { numero: 'AP-1', plafondGnf: null } }]);
     expect(el.querySelector('[data-sejour="HO-2"] [data-role="accord"]')!.textContent).toContain('HOSPI.ACCORD_AFFICHE');
     expect(el.querySelector('[data-action="ouvrir-accord"]')).toBeNull();
+  });
+});
+
+describe('lot 7c : la caution, le trop-percu', () => {
+  it('la caution non versee se voit ; versee, aussi', () => {
+    const { el } = monter('AGENT_ACCUEIL', true, [
+      { ...ATTENTE, caution: { demandeeGnf: 500000, verseeGnf: 0, restanteGnf: 500000 } },
+      { ...INSTALLE, caution: { demandeeGnf: 500000, verseeGnf: 500000, restanteGnf: 0 } },
+    ]);
+    expect(el.querySelector('[data-sejour="HO-1"] [data-role="caution-manquante"]')).not.toBeNull();
+    expect(el.querySelector('[data-sejour="HO-2"] [data-role="caution-versee"]')).not.toBeNull();
+  });
+
+  it('une sortie avec un trop-percu : a rendre a la caisse', () => {
+    const { el } = monter('AGENT_ACCUEIL', true, [{ ...DECIDEE, resteAPayerGnf: 0, aRendreGnf: 200000 }]);
+    expect(el.querySelector('[data-sejour="HO-3"] [data-role="a-rendre"]')).not.toBeNull();
+    expect(el.querySelector('[data-sejour="HO-3"] [data-role="solde"]')).toBeNull();
   });
 });

@@ -94,7 +94,7 @@ describe('les regles de caisse', () => {
   it('sans reglage : payer avant, tous modes, aucune remise', async () => {
     prisma.reglesCaisse.findUnique.mockResolvedValue(null);
     expect(await lireReglesCaisse('u-adm')).toEqual({
-      paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], plafondRemisePourcent: 0,
+      paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], plafondRemisePourcent: 0, cautionHospitalisationGnf: 0,
     });
   });
 

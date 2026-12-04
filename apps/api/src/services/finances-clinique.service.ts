@@ -82,7 +82,7 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
 
   const [
     total, precedent, parMode, parCanal, parCaissierBrut, annulations, attente,
-    facturation, parCategorie, impayes, serieBrute, caissesBrutes,
+    facturation, parCategorie, impayes, serieBrute, caissesBrutes, rendus,
   ] = await Promise.all([
     prisma.encaissementVisite.aggregate({ where: encaisse, _sum: { montantGnf: true }, _count: { _all: true } }),
     prisma.encaissementVisite.aggregate({
@@ -125,6 +125,8 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
       orderBy: { ouverteLe: 'desc' },
       take: 100,
     }),
+    // Lot 7c : le trop-percu rendu aux patients.
+    prisma.renduVisite.aggregate({ where: dansLaPeriode, _sum: { montantGnf: true }, _count: { _all: true } }),
   ]);
 
   // Les noms des caissiers, et ce que chaque caisse a encaisse.
@@ -170,6 +172,7 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
       caissier: c.idCaissier ? (nomDe.get(c.idCaissier) ?? '') : null, montantGnf: c._sum.montantGnf ?? 0, nombre: c._count._all,
     })).sort(parMontant),
     annulations: { nombre: annulations._count._all, montantGnf: annulations._sum.montantGnf ?? 0 },
+    rendus: { nombre: rendus._count._all, montantGnf: rendus._sum.montantGnf ?? 0 },
     enAttenteGnf: attente._sum.montantGnf ?? 0,
     facturation: {
       nombreFactures: facturation._count._all,

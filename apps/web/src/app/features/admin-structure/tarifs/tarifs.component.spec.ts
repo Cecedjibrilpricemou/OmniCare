@@ -23,7 +23,7 @@ const ACTES: ActeTarifeView[] = [
 function monter() {
   const api = {
     get: vi.fn((url: string) => of({ success: true, data: url.endsWith('regles-caisse')
-      ? { paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], plafondRemisePourcent: 0 }
+      ? { paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], plafondRemisePourcent: 0, cautionHospitalisationGnf: 0 }
       : ACTES })),
     post: vi.fn((_url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...dto, id: 'a-3', actif: true, modifieLe: '' } })),
     patch: vi.fn((url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...ACTES[0], ...dto } })),
@@ -91,10 +91,15 @@ describe('tarifs et paiement', () => {
     c.paiementAvant.set(false);
     c.basculerMode('MTN_MOMO', false);
     c.plafondRemise.set(10);
+    c.caution.set(500000);
     c.enregistrerRegles();
     expect(api.put).toHaveBeenCalledWith('/admin-structure/regles-caisse', {
-      paiementAvantConsultation: false, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], plafondRemisePourcent: 10,
+      paiementAvantConsultation: false, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], plafondRemisePourcent: 10, cautionHospitalisationGnf: 500000,
     });
+    // Lot 7c : une caution negative ou a virgule ne s'enregistre pas.
+    c.caution.set(-1);
+    expect(c.reglesValides()).toBe(false);
+    c.caution.set(0);
     c.basculerMode('ESPECES', false);
     c.basculerMode('ORANGE_MONEY', false);
     expect(c.reglesValides()).toBe(false);

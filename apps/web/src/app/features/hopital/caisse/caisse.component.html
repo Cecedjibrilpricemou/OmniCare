@@ -22,6 +22,9 @@
         @for (m of modes; track m) {
           <div><dt>{{ libelleMode(m) }}</dt><dd>{{ s.totaux[m] | number:'1.0-0' }} GNF</dd></div>
         }
+        @if (s.rendusGnf > 0) {
+          <div data-role="rendus-tiroir"><dt>{{ 'HOPITAL.CAISSE.RENDUS_TIROIR' | translate }}</dt><dd>- {{ s.rendusGnf | number:'1.0-0' }} GNF</dd></div>
+        }
         <div class="bb-caisse-cl__fort"><dt>{{ 'HOPITAL.CAISSE.TIROIR' | translate }}</dt><dd>{{ s.montantTheoriqueGnf | number:'1.0-0' }} GNF</dd></div>
       </dl>
       @if (!fermeture()) {
@@ -84,8 +87,27 @@
           @for (f of factures(); track f.id) {
             <li>
               <button type="button" class="bb-caisse-cl__facture" [class.bb-caisse-cl__facture--choisie]="facture()?.id === f.id" (click)="choisir(f.id)" [attr.data-facture]="f.numero">
-                <span><strong>{{ f.patient.prenom }} {{ f.patient.nom }}</strong><small>{{ f.numeroVisite }} · {{ f.creeLe | date:'dd/MM HH:mm' }}</small></span>
+                <span><strong>{{ f.patient.prenom }} {{ f.patient.nom }}</strong><small>{{ f.numeroVisite }} · {{ f.creeLe | date:'dd/MM HH:mm' }}</small>
+                  @if (f.cautionRestanteGnf > 0) {
+                    <small class="bb-caisse-cl__attente" data-role="caution-a-verser">{{ 'HOPITAL.CAISSE.CAUTION_A_VERSER' | translate: { montant: (f.cautionRestanteGnf | number:'1.0-0') ?? '' } }}</small>
+                  }
+                </span>
                 <span class="bb-caisse-cl__reste">{{ f.resteGnf | number:'1.0-0' }} GNF</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <!-- Lot 7c : les patients sortis qui ont trop paye. -->
+      @if (aRendre().length) {
+        <h3 class="bb-caisse-cl__sous-titre" data-role="a-rendre-titre">{{ 'HOPITAL.CAISSE.A_RENDRE_LISTE' | translate }}</h3>
+        <ul class="bb-caisse-cl__liste">
+          @for (f of aRendre(); track f.id) {
+            <li>
+              <button type="button" class="bb-caisse-cl__facture" [class.bb-caisse-cl__facture--choisie]="facture()?.id === f.id" (click)="choisir(f.id)" [attr.data-a-rendre]="f.numero">
+                <span><strong>{{ f.patient.prenom }} {{ f.patient.nom }}</strong><small>{{ f.numeroVisite }}@if (f.sortieLe) { · {{ f.sortieLe | date:'dd/MM HH:mm' }} }</small></span>
+                <span class="bb-caisse-cl__rendu">- {{ f.aRendreGnf | number:'1.0-0' }} GNF</span>
               </button>
             </li>
           }
@@ -115,6 +137,9 @@
             }
             <tr><th scope="row">{{ 'HOPITAL.CAISSE.DEJA_PAYE' | translate }}</th><td class="bb-caisse-cl__nombre">{{ f.payeGnf | number:'1.0-0' }} GNF</td></tr>
             <tr class="bb-caisse-cl__fort"><th scope="row">{{ 'HOPITAL.CAISSE.RESTE' | translate }}</th><td class="bb-caisse-cl__nombre" data-role="reste">{{ f.resteGnf | number:'1.0-0' }} GNF</td></tr>
+            @if (f.avanceGnf > 0) {
+              <tr data-role="avance"><th scope="row">{{ 'HOPITAL.CAISSE.AVANCE' | translate }}</th><td class="bb-caisse-cl__nombre">{{ f.avanceGnf | number:'1.0-0' }} GNF</td></tr>
+            }
           </tfoot>
         </table>
 
@@ -138,6 +163,35 @@
           }
         }
 
+        <!-- Lot 7c : la caution d'hospitalisation, et le trop-percu a rendre. -->
+        @if (f.caution; as c) {
+          <div class="bb-caisse-cl__caution" data-role="caution">
+            <strong>{{ 'HOPITAL.CAISSE.CAUTION_TITRE' | translate }}</strong>
+            <p>{{ 'HOPITAL.CAISSE.CAUTION_ETAT' | translate: { demandee: (c.demandeeGnf | number:'1.0-0') ?? '', versee: (c.verseeGnf | number:'1.0-0') ?? '' } }}</p>
+            @if (c.restanteGnf > 0) {
+              <p class="bb-caisse-cl__alerte" data-role="caution-reste">{{ 'HOPITAL.CAISSE.CAUTION_RESTE' | translate: { montant: (c.restanteGnf | number:'1.0-0') ?? '' } }}</p>
+            }
+          </div>
+        }
+        @if (f.aRendreGnf > 0) {
+          <div class="bb-caisse-cl__caution" data-role="a-rendre">
+            <p class="bb-caisse-cl__alerte">{{ 'HOPITAL.CAISSE.A_RENDRE' | translate: { montant: (f.aRendreGnf | number:'1.0-0') ?? '' } }}</p>
+            @if (ouverte()) {
+              <button matButton="filled" type="button" data-action="rendre" (click)="rendre()" [disabled]="enCours()">
+                <i class="pi pi-replay" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.RENDRE' | translate: { montant: (f.aRendreGnf | number:'1.0-0') ?? '' } }}
+              </button>
+            } @else {
+              <p class="bb-caisse-cl__muet">{{ 'HOPITAL.CAISSE.OUVRIR_AVANT_RENDRE' | translate }}</p>
+            }
+          </div>
+        }
+        @if (dernierRendu(); as idRendu) {
+          <div class="bb-caisse-cl__recu" role="status">
+            <span><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.RENDU_OK' | translate }}</span>
+            <button matButton type="button" data-action="imprimer-rendu" (click)="imprimerRecuRendu(idRendu)"><i class="pi pi-print" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.IMPRIMER_RENDU' | translate }}</button>
+          </div>
+        }
+
         @if (dernierRecu(); as idRecu) {
           <p class="bb-caisse-cl__succes" role="status">
             <i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.ENCAISSE_OK' | translate }}
@@ -145,12 +199,24 @@
           </p>
         }
 
-        @if (f.resteGnf > 0) {
+        @if (aEncaisser()) {
           @if (!ouverte()) {
             <p class="bb-caisse-cl__alerte" role="status">{{ 'HOPITAL.CAISSE.OUVRIR_AVANT' | translate }}</p>
           } @else {
             <div class="bb-caisse-cl__formulaire">
               <h3>{{ 'HOPITAL.CAISSE.ENCAISSER' | translate }}</h3>
+              @if (f.caution && f.caution.restanteGnf > 0 && f.resteGnf > 0) {
+                <div class="bb-caisse-cl__modes" role="radiogroup" [attr.aria-label]="'HOPITAL.CAISSE.QUOI' | translate">
+                  <label class="bb-caisse-cl__mode" [class.bb-caisse-cl__mode--choisi]="versCaution()">
+                    <input type="radio" name="quoi" [checked]="versCaution()" (change)="choisirCaution(true)" data-quoi="caution" /> {{ 'HOPITAL.CAISSE.VERSER_CAUTION' | translate }}
+                  </label>
+                  <label class="bb-caisse-cl__mode" [class.bb-caisse-cl__mode--choisi]="!versCaution()">
+                    <input type="radio" name="quoi" [checked]="!versCaution()" (change)="choisirCaution(false)" data-quoi="facture" /> {{ 'HOPITAL.CAISSE.PAYER_FACTURE' | translate }}
+                  </label>
+                </div>
+              } @else if (versCaution()) {
+                <p class="bb-caisse-cl__muet" data-role="versement-caution">{{ 'HOPITAL.CAISSE.VERSER_CAUTION' | translate }}</p>
+              }
               <div class="bb-caisse-cl__modes" role="radiogroup" [attr.aria-label]="'HOPITAL.CAISSE.MODE' | translate">
                 @for (m of f.modesAcceptes; track m) {
                   <label class="bb-caisse-cl__mode" [class.bb-caisse-cl__mode--choisi]="mode() === m">
@@ -165,7 +231,7 @@
               @if (enAttenteGnf() > 0) {
                 <p class="bb-caisse-cl__muet" data-role="en-attente">{{ 'HOPITAL.CAISSE.DEJA_EN_ATTENTE' | translate: { montant: (enAttenteGnf() | number:'1.0-0') ?? '' } }}</p>
               }
-              @if (mode() !== 'ESPECES' && f.paiementTelephone) {
+              @if (mode() !== 'ESPECES' && f.paiementTelephone && !versCaution()) {
                 <div class="bb-caisse-cl__modes" role="radiogroup" [attr.aria-label]="'HOPITAL.CAISSE.COMMENT' | translate">
                   <label class="bb-caisse-cl__mode" [class.bb-caisse-cl__mode--choisi]="surTelephone()">
                     <input type="radio" name="comment" [checked]="surTelephone()" (change)="surTelephone.set(true)" data-comment="telephone" /> {{ 'HOPITAL.CAISSE.SUR_TELEPHONE' | translate }}
@@ -202,7 +268,7 @@
               </div>
             </div>
           }
-        } @else {
+        } @else if (f.aRendreGnf === 0) {
           <p class="bb-caisse-cl__succes" data-role="soldee"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.SOLDEE' | translate }}</p>
         }
 
@@ -235,7 +301,7 @@
             @for (e of f.encaissements; track e.id) {
               <li [class.bb-caisse-cl__annule]="e.annule || e.statut === 'ECHOUE'" [attr.data-statut]="e.statut">
                 <span>
-                  <strong>{{ e.montantGnf | number:'1.0-0' }} GNF</strong> · {{ libelleMode(e.modePaiement) }}@if (e.referenceTransaction) { ({{ e.referenceTransaction }}) }
+                  <strong>{{ e.montantGnf | number:'1.0-0' }} GNF</strong> · {{ libelleMode(e.modePaiement) }}@if (e.referenceTransaction) { ({{ e.referenceTransaction }}) }@if (e.estCaution) { · <span data-role="est-caution">{{ 'HOPITAL.CAISSE.CAUTION' | translate }}</span> }
                   <small>{{ e.numero }} · {{ e.creeLe | date:'dd/MM HH:mm' }} · {{ e.caissier }}@if (e.numeroPayeur) { · {{ e.numeroPayeur }} }@if (e.annule) { · {{ 'HOPITAL.FACTURE.ANNULEE' | translate }} : {{ e.motifAnnulation }} }</small>
                   @if (e.statut === 'EN_ATTENTE') {
                     <small class="bb-caisse-cl__attente" data-role="statut">{{ 'HOPITAL.CAISSE.STATUT_EN_ATTENTE' | translate }}</small>
@@ -256,6 +322,23 @@
                   @if (!e.annule && e.statut === 'CONFIRME' && ouverte()) {
                     <button matButton type="button" data-action="annuler-encaissement" (click)="demanderAnnulation(e)">{{ 'HOPITAL.FACTURE.ANNULER' | translate }}</button>
                   }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (f.rendus.length) {
+          <h3 class="bb-caisse-cl__sous-titre">{{ 'HOPITAL.CAISSE.RENDUS' | translate }}</h3>
+          <ul class="bb-caisse-cl__encaissements" data-role="rendus">
+            @for (r of f.rendus; track r.id) {
+              <li>
+                <span>
+                  <strong>- {{ r.montantGnf | number:'1.0-0' }} GNF</strong> · {{ libelleMode('ESPECES') }}
+                  <small>{{ r.numero }} · {{ r.creeLe | date:'dd/MM HH:mm' }} · {{ r.caissier }}</small>
+                </span>
+                <span>
+                  <button matButton type="button" data-action="recu-rendu" (click)="imprimerRecuRendu(r.id)"><i class="pi pi-print" aria-hidden="true"></i></button>
                 </span>
               </li>
             }

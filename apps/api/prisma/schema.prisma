@@ -3581,6 +3581,8 @@ model SessionCaisse {
   remboursements RemboursementVente[]
   /// Lot 3 de l argent des cliniques : les encaissements des factures de visite.
   encaissementsVisite EncaissementVisite[]
+  /// Lot 7c : les especes rendues aux patients, sorties de cette caisse.
+  rendusVisite RenduVisite[]
 
   @@index([idStructure, ouverteLe(sort: Desc)])
   @@index([idUtilisateur, ouverteLe(sort: Desc)])
@@ -4333,6 +4335,8 @@ model ReglesCaisse {
   modesAcceptes             ModePaiement[] @default([ESPECES, ORANGE_MONEY, MTN_MOMO])
   /// La remise qu un caissier peut faire seul ; au-dela, l accord de l administrateur.
   plafondRemisePourcent     Int            @default(0)
+  /// Lot 7c : la caution demandee a l hospitalisation ; 0, pas de caution.
+  cautionHospitalisationGnf Int            @default(0)
   modifieLe                 DateTime       @updatedAt
 
   @@map("regles_caisse")
@@ -4399,6 +4403,8 @@ model FactureVisite {
   modifieLe   DateTime            @updatedAt
   lignes      LigneFactureVisite[]
   encaissements EncaissementVisite[]
+  /// Lot 7c : le trop-percu rendu au patient.
+  rendus      RenduVisite[]
 
   @@index([idStructure, creeLe])
   @@index([idAssureur, creeLe])
@@ -4587,6 +4593,9 @@ model Sejour {
   accordAssureurPlafondGnf Int?
   accordNoteLe             DateTime?
   idAccordNotePar          String?
+  /// Lot 7c : la caution demandee, figee a la decision d hospitaliser. Un
+  /// patient assure avec l accord de son assureur n en verse que sa part.
+  cautionDemandeeGnf       Int            @default(0)
   mouvements    MouvementLit[]
 
   @@index([idStructure, statut])
@@ -4698,10 +4707,37 @@ model EncaissementVisite {
   motifAnnulation      String?
   idAnnulePar          String?
   idAutorisePar        String?
+  /// Lot 7c : une caution versee a l hospitalisation, une avance sur les nuits.
+  estCaution           Boolean        @default(false)
 
   @@index([idStructure, creeLe])
   @@index([idFacture])
   @@map("encaissements_visite")
+}
+
+// ── L argent des cliniques, lot 7c : le rendu du trop-percu (2026-12-06) ──
+//
+// A la sortie, le patient qui a paye plus que sa part (la caution depassant
+// ses nuits, ou l accord de l assureur arrive apres) recoit la difference en
+// especes, de la caisse ouverte du caissier. Le montant est calcule, jamais
+// saisi ; un rendu ne s annule pas.
+model RenduVisite {
+  id           String        @id @default(cuid())
+  numero       String        @unique
+  idFacture    String
+  facture      FactureVisite @relation(fields: [idFacture], references: [id], onDelete: Restrict)
+  idSession    String
+  session      SessionCaisse @relation(fields: [idSession], references: [id], onDelete: Restrict)
+  idStructure  String
+  montantGnf   Int
+  modePaiement ModePaiement  @default(ESPECES)
+  idCaissier   String
+  creeLe       DateTime      @default(now())
+
+  @@index([idStructure, creeLe])
+  @@index([idFacture])
+  @@index([idSession])
+  @@map("rendus_visite")
 }
 
 enum CanalEncaissement {

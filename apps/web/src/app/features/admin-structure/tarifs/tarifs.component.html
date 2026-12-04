@@ -44,6 +44,15 @@
       <small>{{ 'ADMIN_STRUCTURE.TARIFS.PLAFOND_AIDE' | translate }}</small>
     </label>
 
+    <!-- Lot 7c : la caution a l'hospitalisation. -->
+    <label class="bb-tarifs__plafond">
+      <span>{{ 'ADMIN_STRUCTURE.TARIFS.CAUTION' | translate }}</span>
+      <span class="bb-tarifs__plafond-champ">
+        <input class="bb-tarifs__champ" type="number" min="0" step="10000" [ngModel]="caution()" (ngModelChange)="caution.set($event)" data-role="caution" /> GNF
+      </span>
+      <small>{{ 'ADMIN_STRUCTURE.TARIFS.CAUTION_AIDE' | translate }}</small>
+    </label>
+
     <div class="bb-tarifs__actions">
       <button matButton="filled" type="button" data-action="enregistrer-regles" (click)="enregistrerRegles()" [disabled]="!reglesValides() || enCours()">
         <i class="pi pi-check" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TARIFS.ENREGISTRER' | translate }}

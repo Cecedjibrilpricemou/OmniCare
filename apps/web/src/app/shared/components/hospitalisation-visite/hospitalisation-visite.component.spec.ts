@@ -21,7 +21,7 @@ const SEJOUR: SejourView = {
   id: 'ho-1', numero: 'HO-1', statut: 'A_INSTALLER', idEpisode: 'ep-1', numeroVisite: 'EP-1',
   patient: { id: 'p-1', prenom: 'Awa', nom: 'Diallo', sexe: 'F' }, serviceSouhaite: null, consigne: 'chambre seule',
   decidePar: 'Dr Bah', decideLe: '2026-12-04T08:00:00.000Z', entreeLe: null, sortieLe: null, modeSortie: null, litActuel: null, mouvements: [],
-  sortieDecideeLe: null, accordAssureur: null, resteAPayerGnf: null, assure: false,
+  sortieDecideeLe: null, accordAssureur: null, resteAPayerGnf: null, assure: false, caution: null, aRendreGnf: null,
 };
 
 function monter(sejour: SejourView | null, terminee = false) {

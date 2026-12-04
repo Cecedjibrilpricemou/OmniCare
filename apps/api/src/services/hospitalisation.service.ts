@@ -29,8 +29,9 @@ import type { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { mesPermissions } from './metiers.service';
 import { prochainNumero } from './numero.service';
-import { facturerNuits } from './facture-visite.service';
-import { recalculerPartAssureur, resteAPayer } from './part-assureur';
+import { factureDe, facturerNuits } from './facture-visite.service';
+import { CAUTION_VERSEE, etatCaution, recalculerPartAssureur, resteAPayer, somme, tropPercu } from './part-assureur';
+import { lireReglesDeLaStructure } from './tarifs-clinique.service';
 import { accordDeLAdministrateur } from './caisse-clinique.service';
 
 /** Ceux qui decident d'hospitaliser et de la sortie. */
@@ -55,8 +56,12 @@ async function etablissementDe(user: JwtPayload, roles: readonly Role[]): Promis
 
 const SELECTION = {
   id: true, numero: true, statut: true, idEpisode: true, consigne: true, decideLe: true, entreeLe: true, sortieLe: true, modeSortie: true,
-  idDecidePar: true, idServiceSouhaite: true, sortieDecideeLe: true, accordAssureurNumero: true, accordAssureurPlafondGnf: true,
-  episode: { select: { numero: true, factureVisite: { select: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true, idAssureur: true } } } },
+  idDecidePar: true, idServiceSouhaite: true, sortieDecideeLe: true, accordAssureurNumero: true, accordAssureurPlafondGnf: true, cautionDemandeeGnf: true,
+  episode: { select: { numero: true, factureVisite: { select: {
+    totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true, idAssureur: true, tauxAssurancePourcent: true,
+    assureur: { select: { exclusionsActes: { select: { categorie: true } } } },
+    encaissements: { where: CAUTION_VERSEE, select: { montantGnf: true } },
+  } } } },
   patient: { select: { id: true, sexe: true, utilisateur: { select: { prenom: true, nom: true } } } },
   mouvements: {
     select: {
@@ -81,6 +86,7 @@ async function vues(liste: SejourLu[], user: JwtPayload): Promise<SejourView[]> 
   const service = new Map(services.map((s) => [s.id, s]));
   return liste.map((s) => {
     const actuel = s.mouvements.find((m) => m.fin === null) ?? null;
+    const f = s.episode.factureVisite;
     return {
       id: s.id, numero: s.numero, statut: s.statut as StatutSejour, idEpisode: s.idEpisode, numeroVisite: s.episode.numero,
       patient: { id: s.patient.id, prenom: s.patient.utilisateur.prenom, nom: s.patient.utilisateur.nom, sexe: s.patient.sexe },
@@ -98,8 +104,11 @@ async function vues(liste: SejourLu[], user: JwtPayload): Promise<SejourView[]> 
       })),
       sortieDecideeLe: s.sortieDecideeLe?.toISOString() ?? null,
       accordAssureur: s.accordAssureurNumero ? { numero: s.accordAssureurNumero, plafondGnf: s.accordAssureurPlafondGnf } : null,
-      resteAPayerGnf: voitPrix ? (s.episode.factureVisite ? resteAPayer(s.episode.factureVisite) : 0) : null,
-      assure: !!s.episode.factureVisite?.idAssureur,
+      resteAPayerGnf: voitPrix ? (f ? resteAPayer(f) : 0) : null,
+      assure: !!f?.idAssureur,
+      // Lot 7c : la caution et le trop-percu, pour ceux qui voient l'argent.
+      caution: voitPrix ? etatCaution(f, s, somme(f?.encaissements ?? [])) : null,
+      aRendreGnf: voitPrix ? (f ? tropPercu(f) : 0) : null,
     };
   });
 }
@@ -130,21 +139,31 @@ export async function hospitaliser(user: JwtPayload, idEpisode: string, dto: Hos
     if (!svc) throw new ValidationError("Ce service n'existe pas dans votre etablissement, ou il est ferme");
   }
   const consigne = net(dto.consigne).slice(0, 300) || null;
-  const donnees = { idServiceSouhaite: dto.idServiceSouhaite || null, consigne, idDecidePar: user.userId, decideLe: new Date() };
+  // Lot 7c : la caution des regles de caisse, figee a la decision.
+  const { cautionHospitalisationGnf } = await lireReglesDeLaStructure(idStructure);
+  const donnees = {
+    idServiceSouhaite: dto.idServiceSouhaite || null, consigne, idDecidePar: user.userId, decideLe: new Date(),
+    cautionDemandeeGnf: cautionHospitalisationGnf,
+  };
 
-  let id: string;
-  if (episode.sejour) {
-    // Une decision annulee se reprend ; une hospitalisation en cours, non.
-    if (episode.sejour.statut !== 'ANNULE') throw new ConflictError('Ce patient est deja hospitalise pour cette visite');
-    await prisma.sejour.update({ where: { id: episode.sejour.id }, data: { ...donnees, statut: 'A_INSTALLER', annuleLe: null, idAnnulePar: null } });
-    id = episode.sejour.id;
-  } else {
-    const cree = await prisma.$transaction(async (tx) => tx.sejour.create({
-      data: { numero: await prochainNumero('HO', tx), idEpisode, idStructure, idPatient: episode.idPatient, ...donnees },
-      select: { id: true },
-    }));
-    id = cree.id;
-  }
+  const id = await prisma.$transaction(async (tx) => {
+    let idSejour: string;
+    if (episode.sejour) {
+      // Une decision annulee se reprend ; une hospitalisation en cours, non.
+      if (episode.sejour.statut !== 'ANNULE') throw new ConflictError('Ce patient est deja hospitalise pour cette visite');
+      await tx.sejour.update({ where: { id: episode.sejour.id }, data: { ...donnees, statut: 'A_INSTALLER', annuleLe: null, idAnnulePar: null } });
+      idSejour = episode.sejour.id;
+    } else {
+      const cree = await tx.sejour.create({
+        data: { numero: await prochainNumero('HO', tx), idEpisode, idStructure, idPatient: episode.idPatient, ...donnees },
+        select: { id: true },
+      });
+      idSejour = cree.id;
+    }
+    // Lot 7c : la caution s'encaisse sur la facture de la visite ; elle doit exister.
+    if (cautionHospitalisationGnf > 0) await factureDe(tx, { id: idEpisode, idStructure, idPatient: episode.idPatient });
+    return idSejour;
+  });
   logger.info('[HOSPITALISATION] decidee', { idSejour: id, parQui: user.userId });
   return relire(user, idStructure, id);
 }

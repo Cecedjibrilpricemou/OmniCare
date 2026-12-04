@@ -9,6 +9,9 @@
 //
 // Lot 3b : pour Orange Money ou MTN, la demande peut partir sur le telephone
 // du patient ; l'argent n'est compte qu'une fois confirme par l'operateur.
+//
+// Lot 7c : la caution d'hospitalisation se verse en avance ; l'hospitalisation
+// finie, le trop-percu se rend en especes, au montant calcule par le serveur.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +20,7 @@ import { ToastrService } from 'ngx-toastr';
 import type {
   EncaissementVisiteView,
   FactureACaisserView,
+  FactureARendreView,
   FactureCaisseView,
   ModePaiement,
   SessionCaisseCliniqueView,
@@ -75,8 +79,18 @@ export class CaisseComponent implements OnInit {
   /** Ce qui attend deja la confirmation de l'operateur : on ne le demande pas deux fois. */
   readonly enAttenteGnf = computed(() => (this.facture()?.encaissements ?? [])
     .filter((e) => e.statut === 'EN_ATTENTE').reduce((s, e) => s + e.montantGnf, 0));
-  readonly disponibleGnf = computed(() => Math.max(0, (this.facture()?.resteGnf ?? 0) - this.enAttenteGnf()));
-  readonly parTelephone = computed(() => this.mode() !== 'ESPECES' && !!this.facture()?.paiementTelephone && this.surTelephone());
+  /** Lot 7c : verser la caution d'hospitalisation, plutot que payer la facture. */
+  readonly versCaution = signal(false);
+  readonly disponibleGnf = computed(() => (this.versCaution()
+    ? (this.facture()?.caution?.restanteGnf ?? 0)
+    : Math.max(0, (this.facture()?.resteGnf ?? 0) - this.enAttenteGnf())));
+  /** Lot 7c : quelque chose a encaisser - la facture, ou la caution. */
+  readonly aEncaisser = computed(() => {
+    const f = this.facture();
+    return !!f && (f.resteGnf > 0 || (f.caution?.restanteGnf ?? 0) > 0);
+  });
+  // La caution se verse au guichet : especes, ou mobile money avec la reference du SMS.
+  readonly parTelephone = computed(() => this.mode() !== 'ESPECES' && !!this.facture()?.paiementTelephone && this.surTelephone() && !this.versCaution());
   readonly peutEncaisser = computed(() => {
     const f = this.facture();
     const m = this.montant();
@@ -102,6 +116,10 @@ export class CaisseComponent implements OnInit {
   // Lot 5 : la carte d'assurance du patient.
   readonly carteOuverte = signal(false);
 
+  // Lot 7c : le trop-percu a rendre.
+  readonly aRendre = signal<FactureARendreView[]>([]);
+  readonly dernierRendu = signal<string | null>(null);
+
   // Annulation
   readonly aAnnuler = signal<EncaissementVisiteView | null>(null);
   readonly motifAnnulation = signal('');
@@ -109,6 +127,14 @@ export class CaisseComponent implements OnInit {
   ngOnInit(): void {
     this.chargerSession();
     this.chercher();
+    this.chargerARendre();
+  }
+
+  chargerARendre(): void {
+    this.caisse.aRendre().subscribe({
+      next: (r) => this.aRendre.set(r.data ?? []),
+      error: () => this.aRendre.set([]),
+    });
   }
 
   libelleMode(m: ModePaiement): string {
@@ -167,6 +193,8 @@ export class CaisseComponent implements OnInit {
 
   private afficher(f: FactureCaisseView | null): void {
     this.facture.set(f);
+    // Lot 7c : une caution a verser passe d'abord.
+    this.versCaution.set((f?.caution?.restanteGnf ?? 0) > 0);
     this.montant.set(f ? this.disponibleGnf() : null);
     this.surTelephone.set(!!f?.paiementTelephone);
     this.numeroPayeur.set('');
@@ -196,6 +224,7 @@ export class CaisseComponent implements OnInit {
       montantGnf: this.montant()!,
       modePaiement: this.mode(),
       ...(this.mode() !== 'ESPECES' ? { referenceTransaction: this.reference().trim() } : {}),
+      ...(this.versCaution() ? { caution: true } : {}),
     }).subscribe({
       next: (r) => {
         this.enCours.set(false);
@@ -264,6 +293,34 @@ export class CaisseComponent implements OnInit {
 
   imprimerRecu(id: string): void {
     this.caisse.ouvrirRecu(id);
+  }
+
+  // ── Lot 7c : la caution, le rendu ──────────────────────────────────
+  choisirCaution(oui: boolean): void {
+    this.versCaution.set(oui);
+    this.montant.set(this.disponibleGnf());
+  }
+
+  rendre(): void {
+    const f = this.facture();
+    if (!f || !this.ouverte() || this.enCours() || f.aRendreGnf <= 0) return;
+    this.enCours.set(true);
+    this.caisse.rendre(f.id).subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        const maj = r.data ?? null;
+        this.afficher(maj);
+        this.dernierRendu.set(maj?.rendus.at(-1)?.id ?? null);
+        this.toastr.success(this.i18n.t('HOPITAL.CAISSE.RENDU_OK'));
+        this.chargerSession();
+        this.chargerARendre();
+      },
+      error: (e) => this.erreur(e),
+    });
+  }
+
+  imprimerRecuRendu(id: string): void {
+    this.caisse.ouvrirRecuRendu(id);
   }
 
   ouvrirRemise(): void {
