@@ -1,0 +1,81 @@
+// Le plan de soins d'un patient hospitalise (lot 8a, 2026-12-06).
+
+.bb-plan {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+
+  &__retour { display: inline-flex; gap: 0.4rem; align-items: center; justify-self: start; color: var(--bb-primary); font-weight: 700; text-decoration: none; }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__entete p { margin: 0.2rem 0 0; color: var(--bb-text-secondary); }
+  &__titre { margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__sous-titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  &__bloc {
+    display: grid;
+    gap: 0.7rem;
+    padding: 1.1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+
+    label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+    small { font-weight: 400; }
+  }
+
+  &__formulaire { border-color: var(--bb-primary); }
+  &__ligne-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; }
+
+  &__champ {
+    width: 100%;
+    min-height: 40px;
+    padding: 0.4rem 0.6rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-1);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    &--court { max-width: 8rem; }
+  }
+
+  &__heures { display: grid; gap: 0.5rem; margin: 0; padding: 0.6rem; border: 1px solid var(--bb-border-light); border-radius: var(--bb-radius); legend { font-weight: 700; } }
+  &__cases { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  &__case { display: inline-flex !important; gap: 0.35rem; align-items: center; color: var(--bb-text-primary) !important; input { width: 18px; height: 18px; accent-color: var(--bb-primary); } }
+
+  &__ligne {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+
+    > div:first-child { display: grid; gap: 0.15rem; }
+    small { color: var(--bb-text-secondary); }
+    &--terminee { opacity: 0.75; }
+  }
+
+  &__creneaux { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+
+  &__creneau {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.4rem 0.6rem;
+    background: var(--bb-surface-1);
+    border-left: 4px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+
+    &--EN_RETARD { border-left-color: var(--bb-warning); .bb-plan__etat { color: var(--bb-warning); } }
+    &--A_FAIRE { border-left-color: var(--bb-primary); .bb-plan__etat { color: var(--bb-primary); } }
+    &--FAIT { border-left-color: var(--bb-success); }
+    &--NON_FAIT { border-left-color: var(--bb-danger); }
+  }
+
+  &__heure { font-weight: 800; font-variant-numeric: tabular-nums; }
+  &__etat { font-weight: 700; }
+  &__si-besoin { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  &__arret { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; .bb-plan__champ { flex: 1 1 14rem; } }
+}

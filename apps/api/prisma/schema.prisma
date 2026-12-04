@@ -1719,6 +1719,8 @@ model Medicament {
 
   /// Les demandes d'ajout des pharmacies qui ont abouti a ce produit.
   demandesProduit DemandeProduit[]
+  /// Lot 8a : les plans de soins des patients hospitalises.
+  lignesPlanSoins LignePlanSoins[]
 
   @@index([codeAtc])
   @@index([categorie])
@@ -4597,6 +4599,8 @@ model Sejour {
   /// patient assure avec l accord de son assureur n en verse que sa part.
   cautionDemandeeGnf       Int            @default(0)
   mouvements    MouvementLit[]
+  /// Lot 8a : le plan de soins, ecrit par le medecin ou la sage-femme.
+  lignesPlan    LignePlanSoins[]
 
   @@index([idStructure, statut])
   @@index([idPatient])
@@ -4753,4 +4757,82 @@ enum StatutEncaissement {
   EN_ATTENTE
   CONFIRME
   ECHOUE
+}
+
+// ── Les cliniques, lot 8a : le plan de soins (2026-12-06) ─────────────────
+//
+// Le medecin ou la sage-femme ecrit le plan d'un patient hospitalise : des
+// medicaments (dose, voie, heures), des soins, des consignes. **Une ligne ne
+// s'efface jamais** : pour la changer, on l'arrete et on en ecrit une autre.
+// L'infirmier note chaque creneau fait ou pas fait (avec un motif) ; une
+// prise « si besoin » se note a la demande. Ce qui est note ne se modifie
+// plus (la base le refuse). Seuls les soignants le voient : c'est du dossier.
+
+enum TypeLignePlan {
+  MEDICAMENT
+  SOIN
+  CONSIGNE
+}
+
+enum VoieAdministration {
+  ORALE
+  INTRAVEINEUSE
+  INTRAMUSCULAIRE
+  SOUS_CUTANEE
+  PERFUSION
+  CUTANEE
+  RECTALE
+  INHALEE
+  AUTRE
+}
+
+enum StatutAdministration {
+  FAIT
+  NON_FAIT
+}
+
+model LignePlanSoins {
+  id             String               @id @default(cuid())
+  idSejour       String
+  sejour         Sejour               @relation(fields: [idSejour], references: [id], onDelete: Restrict)
+  type           TypeLignePlan
+  idMedicament   String?
+  medicament     Medicament?          @relation(fields: [idMedicament], references: [id], onDelete: Restrict)
+  /// Le medicament (nom fige a la prescription), le soin ou la consigne.
+  libelle        String
+  dose           String?
+  voie           VoieAdministration?
+  /// Les heures de la journee (0 a 23, heure de Conakry) ; vide pour une prise « si besoin » ou une consigne.
+  heures         Int[]
+  siBesoin       Boolean              @default(false)
+  maxParJour     Int?
+  debut          DateTime             @default(now())
+  /// La fin prevue (la duree) ; nulle, jusqu'a l'arret.
+  fin            DateTime?
+  idPrescripteur String
+  creeLe         DateTime             @default(now())
+  arreteeLe      DateTime?
+  idArreteePar   String?
+  motifArret     String?
+  administrations AdministrationSoin[]
+
+  @@index([idSejour])
+  @@map("lignes_plan_soins")
+}
+
+model AdministrationSoin {
+  id       String               @id @default(cuid())
+  idLigne  String
+  ligne    LignePlanSoins       @relation(fields: [idLigne], references: [id], onDelete: Restrict)
+  /// Le creneau du plan ; nul pour une prise « si besoin ».
+  prevueLe DateTime?
+  statut   StatutAdministration
+  faiteLe  DateTime             @default(now())
+  /// Pourquoi ce n'est pas fait : refus, produit manquant, patient absent.
+  motif    String?
+  idAuteur String
+
+  @@unique([idLigne, prevueLe])
+  @@index([idLigne, faiteLe])
+  @@map("administrations_soins")
 }

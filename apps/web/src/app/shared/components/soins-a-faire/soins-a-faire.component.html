@@ -1,0 +1,48 @@
+<!-- Les soins a faire maintenant et en retard (lot 8a, 2026-12-06). -->
+<div class="bb-saf">
+  <header class="bb-saf__entete">
+    <div>
+      <h1 class="bb-saf__titre">{{ 'PLAN_SOINS.A_FAIRE_TITRE' | translate }}</h1>
+      <p class="bb-saf__muet">{{ 'PLAN_SOINS.A_FAIRE_AIDE' | translate }}</p>
+    </div>
+    <button matButton type="button" data-action="actualiser" (click)="charger()" [disabled]="chargement()"><i class="pi pi-refresh" aria-hidden="true"></i> {{ 'PLAN_SOINS.ACTUALISER' | translate }}</button>
+  </header>
+
+  @if (chargement()) {
+    <p class="bb-saf__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (patients().length === 0) {
+    <p class="bb-saf__muet" data-role="vide">{{ 'PLAN_SOINS.A_FAIRE_VIDE' | translate }}</p>
+  } @else {
+    @for (p of patients(); track p.idSejour) {
+      <section class="bb-saf__patient" [attr.data-sejour]="p.idSejour">
+        <header class="bb-saf__patient-entete">
+          <div>
+            <strong>{{ p.patient.prenom }} {{ p.patient.nom }}</strong>
+            <small>@if (p.lit) { {{ 'PLAN_SOINS.LIT' | translate: { lit: p.lit } }} }@if (p.service) { · {{ p.service }} }</small>
+          </div>
+          <a matButton [routerLink]="lienPlan(p.idSejour)" data-action="ouvrir-plan">{{ 'PLAN_SOINS.OUVRIR' | translate }}</a>
+        </header>
+        @if (p.siBesoin > 0) {
+          <p class="bb-saf__muet" data-role="si-besoin">{{ 'PLAN_SOINS.SI_BESOIN_EN_COURS' | translate: { n: p.siBesoin } }}</p>
+        }
+        <ul class="bb-saf__soins">
+          @for (s of p.aFaire; track s.idLigne + s.prevueLe) {
+            <li class="bb-saf__soin" [class.bb-saf__soin--retard]="s.etat === 'EN_RETARD'" [attr.data-ligne]="s.idLigne">
+              <span class="bb-saf__heure">{{ s.prevueLe | date:'HH:mm' }}</span>
+              <span class="bb-saf__quoi"><strong>{{ s.libelle }}</strong>@if (s.dose) { · {{ s.dose }} }@if (s.voie) { · {{ libelleVoie(s.voie) }} }</span>
+              <span class="bb-saf__etat">{{ ('PLAN_SOINS.ETAT_' + s.etat) | translate }}</span>
+              @if (enSaisie(s)) {
+                <input class="bb-saf__champ" maxlength="300" [placeholder]="'PLAN_SOINS.MOTIF_NON_FAIT' | translate" [ngModel]="motif()" (ngModelChange)="motif.set($event)" data-role="motif-non-fait" />
+                <button matButton type="button" (click)="nonFait.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                <button matButton="filled" type="button" data-action="confirmer-non-fait" (click)="pasFait(s)" [disabled]="enCours() || motif().trim().length < 3">{{ 'PLAN_SOINS.CONFIRMER' | translate }}</button>
+              } @else {
+                <button matButton="filled" type="button" data-action="fait" (click)="fait(s)" [disabled]="enCours()">{{ 'PLAN_SOINS.FAIT' | translate }}</button>
+                <button matButton type="button" data-action="pas-fait" (click)="nonFait.set({ idLigne: s.idLigne, prevueLe: s.prevueLe }); motif.set('')">{{ 'PLAN_SOINS.PAS_FAIT' | translate }}</button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

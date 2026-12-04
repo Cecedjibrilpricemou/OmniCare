@@ -1,0 +1,172 @@
+<!-- Le plan de soins d'un patient hospitalise (lot 8a, 2026-12-06). -->
+<div class="bb-plan">
+  <a class="bb-plan__retour" [routerLink]="lienRetour"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ 'PLAN_SOINS.RETOUR' | translate }}</a>
+
+  @if (chargement()) {
+    <p class="bb-plan__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (plan(); as p) {
+    <header class="bb-plan__entete">
+      <h1 class="bb-plan__titre">{{ 'PLAN_SOINS.TITRE' | translate }}</h1>
+      <p data-role="patient"><strong>{{ p.sejour.patient.prenom }} {{ p.sejour.patient.nom }}</strong>@if (p.sejour.lit) { · {{ 'PLAN_SOINS.LIT' | translate: { lit: p.sejour.lit } }} } · {{ p.sejour.numero }}</p>
+    </header>
+
+    <!-- ── La prescription (medecin, sage-femme) ──────────────────── -->
+    @if (p.peutPrescrire) {
+      <div class="bb-plan__boutons" data-role="prescrire">
+        <button matButton="filled" type="button" data-action="ajouter-medicament" (click)="ouvrirFormulaire('MEDICAMENT')"><i class="pi pi-plus" aria-hidden="true"></i> {{ 'PLAN_SOINS.AJOUTER_MEDICAMENT' | translate }}</button>
+        <button matButton type="button" data-action="ajouter-soin" (click)="ouvrirFormulaire('SOIN')">{{ 'PLAN_SOINS.AJOUTER_SOIN' | translate }}</button>
+        <button matButton type="button" data-action="ajouter-consigne" (click)="ouvrirFormulaire('CONSIGNE')">{{ 'PLAN_SOINS.AJOUTER_CONSIGNE' | translate }}</button>
+      </div>
+
+      @if (formulaire()) {
+        <section class="bb-plan__bloc bb-plan__formulaire" aria-labelledby="plan-form" data-role="formulaire">
+          <h2 id="plan-form" class="bb-plan__sous-titre">{{ ('PLAN_SOINS.NOUVEAU_' + type()) | translate }}</h2>
+          @if (type() === 'MEDICAMENT') {
+            <label><span>{{ 'PLAN_SOINS.CHERCHER' | translate }}</span>
+              <input class="bb-plan__champ" type="search" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" data-role="recherche" /></label>
+            <label><span>{{ 'PLAN_SOINS.MEDICAMENT' | translate }}</span>
+              <select class="bb-plan__champ" [ngModel]="idMedicament()" (ngModelChange)="idMedicament.set($event)" data-role="medicament">
+                <option value="">—</option>
+                @for (m of medicamentsFiltres(); track m.id) {
+                  <option [value]="m.id">{{ m.libelle }}@if (m.dosage) { {{ m.dosage }} }@if (m.forme) { · {{ m.forme }} }</option>
+                }
+              </select></label>
+            <div class="bb-plan__ligne-champs">
+              <label><span>{{ 'PLAN_SOINS.DOSE' | translate }}</span>
+                <input class="bb-plan__champ" maxlength="80" [placeholder]="'PLAN_SOINS.DOSE_PH' | translate" [ngModel]="dose()" (ngModelChange)="dose.set($event)" data-role="dose" /></label>
+              <label><span>{{ 'PLAN_SOINS.VOIE' | translate }}</span>
+                <select class="bb-plan__champ" [ngModel]="voie()" (ngModelChange)="voie.set($event)" data-role="voie">
+                  @for (v of voies; track v) { <option [value]="v">{{ libelleVoie(v) }}</option> }
+                </select></label>
+            </div>
+          } @else {
+            <label><span>{{ (type() === 'SOIN' ? 'PLAN_SOINS.SOIN' : 'PLAN_SOINS.CONSIGNE') | translate }}</span>
+              <input class="bb-plan__champ" maxlength="300" [placeholder]="(type() === 'SOIN' ? 'PLAN_SOINS.SOIN_PH' : 'PLAN_SOINS.CONSIGNE_PH') | translate"
+                     [ngModel]="libelle()" (ngModelChange)="libelle.set($event)" data-role="libelle" /></label>
+          }
+
+          @if (type() !== 'CONSIGNE') {
+            <fieldset class="bb-plan__heures">
+              <legend>{{ 'PLAN_SOINS.QUAND' | translate }}</legend>
+              <label class="bb-plan__case"><input type="checkbox" [checked]="siBesoin()" (change)="siBesoin.set($any($event.target).checked)" data-role="si-besoin" /> {{ 'PLAN_SOINS.SI_BESOIN' | translate }}</label>
+              @if (siBesoin()) {
+                <label><span>{{ 'PLAN_SOINS.MAX_PAR_JOUR' | translate }}</span>
+                  <input class="bb-plan__champ bb-plan__champ--court" type="number" min="1" max="24" [ngModel]="maxParJour()" (ngModelChange)="maxParJour.set($event)" data-role="max" /></label>
+              } @else {
+                <div class="bb-plan__cases">
+                  @for (h of heuresProposees; track h) {
+                    <label class="bb-plan__case"><input type="checkbox" [checked]="heures().includes(h)" (change)="basculerHeure(h, $any($event.target).checked)" [attr.data-heure]="h" /> {{ h }} h</label>
+                  }
+                </div>
+              }
+            </fieldset>
+            <label><span>{{ 'PLAN_SOINS.DUREE' | translate }}</span>
+              <input class="bb-plan__champ bb-plan__champ--court" type="number" min="1" max="90" [ngModel]="dureeJours()" (ngModelChange)="dureeJours.set($event)" data-role="duree" />
+              <small>{{ 'PLAN_SOINS.DUREE_AIDE' | translate }}</small></label>
+          }
+
+          <div class="bb-plan__boutons">
+            <button matButton type="button" (click)="formulaire.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button matButton="filled" type="button" data-action="enregistrer-ligne" (click)="ajouter()" [disabled]="!peutAjouter()">{{ 'PLAN_SOINS.ENREGISTRER' | translate }}</button>
+          </div>
+        </section>
+      }
+    }
+
+    <!-- ── Les consignes ──────────────────────────────────────────── -->
+    @if (consignes().length) {
+      <section class="bb-plan__bloc" aria-labelledby="plan-consignes" data-role="consignes">
+        <h2 id="plan-consignes" class="bb-plan__sous-titre">{{ 'PLAN_SOINS.CONSIGNES' | translate }}</h2>
+        @for (l of consignes(); track l.id) {
+          <article class="bb-plan__ligne" [attr.data-ligne]="l.id">
+            <div><strong>{{ l.libelle }}</strong><small>{{ l.prescripteur }} · {{ l.creeLe | date:'dd/MM HH:mm' }}</small></div>
+            <ng-container *ngTemplateOutlet="arret; context: { $implicit: l }" />
+          </article>
+        }
+      </section>
+    }
+
+    <!-- ── Les medicaments et les soins en cours ──────────────────── -->
+    <section class="bb-plan__bloc" aria-labelledby="plan-lignes">
+      <h2 id="plan-lignes" class="bb-plan__sous-titre">{{ 'PLAN_SOINS.EN_COURS' | translate }}</h2>
+      @if (actives().length === 0) {
+        <p class="bb-plan__muet" data-role="vide">{{ 'PLAN_SOINS.VIDE' | translate }}</p>
+      }
+      @for (l of actives(); track l.id) {
+        <article class="bb-plan__ligne" [attr.data-ligne]="l.id">
+          <div>
+            <strong>{{ l.libelle }}</strong>
+            <small>@if (l.dose) { {{ l.dose }} · }@if (l.voie) { {{ libelleVoie(l.voie) }} · }{{ rythme(l) }}@if (l.fin) { · {{ 'PLAN_SOINS.JUSQU_AU' | translate: { date: (l.fin | date:'dd/MM HH:mm') ?? '' } }} }</small>
+            <small>{{ l.prescripteur }} · {{ l.creeLe | date:'dd/MM HH:mm' }}</small>
+          </div>
+
+          @if (l.siBesoin) {
+            <div class="bb-plan__si-besoin" data-role="si-besoin">
+              <span>{{ 'PLAN_SOINS.PRISES_DU_JOUR' | translate: { n: l.prisesDuJour, max: l.maxParJour ?? 0 } }}</span>
+              <button matButton="filled" type="button" data-action="donner" (click)="donner(l)" [disabled]="enCours() || l.prisesDuJour >= (l.maxParJour ?? 0)">{{ 'PLAN_SOINS.DONNER' | translate }}</button>
+              @for (pr of l.prises; track pr.faiteLe) { <small>{{ pr.faiteLe | date:'dd/MM HH:mm' }} · {{ pr.par }}</small> }
+            </div>
+          } @else {
+            <ul class="bb-plan__creneaux">
+              @for (c of l.creneaux; track c.prevueLe) {
+                <li class="bb-plan__creneau" [class]="'bb-plan__creneau bb-plan__creneau--' + c.etat" [attr.data-creneau]="c.prevueLe">
+                  <span class="bb-plan__heure">{{ c.prevueLe | date:'dd/MM HH:mm' }}</span>
+                  <span class="bb-plan__etat">{{ ('PLAN_SOINS.ETAT_' + c.etat) | translate }}</span>
+                  @if (c.par) { <small>{{ c.faiteLe | date:'HH:mm' }} · {{ c.par }}@if (c.motif) { · {{ c.motif }} }</small> }
+                  @if (aNoter(c)) {
+                    @if (nonFait()?.idLigne === l.id && nonFait()?.prevueLe === c.prevueLe) {
+                      <input class="bb-plan__champ" maxlength="300" [placeholder]="'PLAN_SOINS.MOTIF_NON_FAIT' | translate" [ngModel]="motifNonFait()" (ngModelChange)="motifNonFait.set($event)" data-role="motif-non-fait" />
+                      <button matButton type="button" (click)="nonFait.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                      <button matButton="filled" type="button" data-action="confirmer-non-fait" (click)="pasFait(l)" [disabled]="enCours() || motifNonFait().trim().length < 3">{{ 'PLAN_SOINS.CONFIRMER' | translate }}</button>
+                    } @else {
+                      <button matButton="filled" type="button" data-action="fait" (click)="fait(l, c)" [disabled]="enCours()">{{ 'PLAN_SOINS.FAIT' | translate }}</button>
+                      <button matButton type="button" data-action="pas-fait" (click)="nonFait.set({ idLigne: l.id, prevueLe: c.prevueLe }); motifNonFait.set('')">{{ 'PLAN_SOINS.PAS_FAIT' | translate }}</button>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          }
+          <ng-container *ngTemplateOutlet="arret; context: { $implicit: l }" />
+        </article>
+      }
+    </section>
+
+    <!-- ── Les lignes arretees ou finies ──────────────────────────── -->
+    @if (terminees().length) {
+      <section class="bb-plan__bloc" data-role="terminees">
+        <button matButton type="button" (click)="voirTerminees.set(!voirTerminees())">{{ 'PLAN_SOINS.TERMINEES' | translate: { n: terminees().length } }}</button>
+        @if (voirTerminees()) {
+          @for (l of terminees(); track l.id) {
+            <article class="bb-plan__ligne bb-plan__ligne--terminee">
+              <div>
+                <strong>{{ l.libelle }}</strong>
+                <small>@if (l.dose) { {{ l.dose }} · }{{ rythme(l) }} · {{ l.prescripteur }} · {{ l.creeLe | date:'dd/MM HH:mm' }}</small>
+                @if (l.arreteeLe) {
+                  <small>{{ 'PLAN_SOINS.ARRETEE_LE' | translate: { date: (l.arreteeLe | date:'dd/MM HH:mm') ?? '', par: l.arreteePar ?? '', motif: l.motifArret ?? '' } }}</small>
+                } @else {
+                  <small>{{ 'PLAN_SOINS.FINIE_LE' | translate: { date: (l.fin | date:'dd/MM HH:mm') ?? '' } }}</small>
+                }
+              </div>
+            </article>
+          }
+        }
+      </section>
+    }
+
+    <!-- Arreter une ligne : le prescripteur, avec un motif. -->
+    <ng-template #arret let-l>
+      @if (p.peutPrescrire) {
+        @if (aArreter() === l.id) {
+          <div class="bb-plan__arret">
+            <input class="bb-plan__champ" maxlength="300" [placeholder]="'PLAN_SOINS.MOTIF_ARRET' | translate" [ngModel]="motifArret()" (ngModelChange)="motifArret.set($event)" data-role="motif-arret" />
+            <button matButton type="button" (click)="aArreter.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button matButton="filled" type="button" data-action="confirmer-arret" (click)="arreter(l)" [disabled]="enCours() || motifArret().trim().length < 3">{{ 'PLAN_SOINS.ARRETER' | translate }}</button>
+          </div>
+        } @else {
+          <button matButton type="button" data-action="arreter" (click)="aArreter.set(l.id); motifArret.set('')">{{ 'PLAN_SOINS.ARRETER' | translate }}</button>
+        }
+      }
+    </ng-template>
+  }
+</div>

@@ -5594,6 +5594,102 @@ export interface InstallerSejourDto { idLit: string; motifGenre?: string }
 /** POST /hospitalisations/:id/sortie : le medecin decide la sortie. */
 export interface SortieSejourDto { modeSortie: ModeSortie }
 
+// ── Les cliniques, lot 8a : le plan de soins (2026-12-06) ─────────────────
+//
+// Le medecin ou la sage-femme l'ecrit ; l'infirmier note chaque creneau fait
+// ou pas fait. Seuls les soignants le voient : c'est du dossier medical.
+
+export const TYPES_LIGNE_PLAN = ['MEDICAMENT', 'SOIN', 'CONSIGNE'] as const;
+export type TypeLignePlan = (typeof TYPES_LIGNE_PLAN)[number];
+export const VOIES_ADMINISTRATION = ['ORALE', 'INTRAVEINEUSE', 'INTRAMUSCULAIRE', 'SOUS_CUTANEE', 'PERFUSION', 'CUTANEE', 'RECTALE', 'INHALEE', 'AUTRE'] as const;
+export type VoieAdministration = (typeof VOIES_ADMINISTRATION)[number];
+/** Les heures proposees au prescripteur (heure de Conakry). */
+export const HEURES_PLAN = [0, 6, 8, 12, 14, 18, 20, 22] as const;
+
+/**
+ * L'etat d'un creneau : EN_RETARD passe l'heure de plus d'une heure ; A_FAIRE
+ * dans l'heure qui entoure maintenant ; A_VENIR plus tard ; FAIT ou NON_FAIT
+ * une fois note.
+ */
+export type EtatCreneau = 'EN_RETARD' | 'A_FAIRE' | 'A_VENIR' | 'FAIT' | 'NON_FAIT';
+
+export interface CreneauSoinView {
+  prevueLe: HorodatageApi;
+  etat: EtatCreneau;
+  faiteLe: HorodatageApi | null;
+  par: string | null;
+  motif: string | null;
+}
+
+/** Une prise « si besoin », ou un soin note. */
+export interface PriseSoinView { faiteLe: HorodatageApi; par: string }
+
+export interface LignePlanSoinsView {
+  id: string;
+  type: TypeLignePlan;
+  libelle: string;
+  dose: string | null;
+  voie: VoieAdministration | null;
+  heures: number[];
+  siBesoin: boolean;
+  maxParJour: number | null;
+  debut: HorodatageApi;
+  fin: HorodatageApi | null;
+  prescripteur: string;
+  creeLe: HorodatageApi;
+  arreteeLe: HorodatageApi | null;
+  arreteePar: string | null;
+  motifArret: string | null;
+  /** En cours : ni arretee, ni finie. */
+  active: boolean;
+  /** Les creneaux des dernieres 24 heures et des 12 prochaines. */
+  creneaux: CreneauSoinView[];
+  /** « Si besoin » : les prises depuis minuit, et celles des dernieres 24 heures. */
+  prisesDuJour: number;
+  prises: PriseSoinView[];
+}
+
+/** GET /hospitalisations/:id/plan */
+export interface PlanSoinsView {
+  sejour: { id: string; numero: string; statut: StatutSejour; patient: { prenom: string; nom: string }; lit: string | null };
+  lignes: LignePlanSoinsView[];
+  /** Le medecin ou la sage-femme : il ecrit et arrete les lignes. */
+  peutPrescrire: boolean;
+}
+
+/** POST /hospitalisations/:id/plan : une ligne du plan. */
+export interface AjouterLignePlanDto {
+  type: TypeLignePlan;
+  /** MEDICAMENT : le medicament de la liste de la plateforme. */
+  idMedicament?: string;
+  /** SOIN ou CONSIGNE : le texte. */
+  libelle?: string;
+  dose?: string;
+  voie?: VoieAdministration;
+  heures?: number[];
+  siBesoin?: boolean;
+  maxParJour?: number;
+  /** La duree en jours ; absente, jusqu'a l'arret. */
+  dureeJours?: number;
+}
+
+/** POST /hospitalisations/plan/:idLigne/arreter */
+export interface ArreterLignePlanDto { motif: string }
+
+/** POST /hospitalisations/plan/:idLigne/administrer : un creneau, ou une prise « si besoin » (sans creneau). */
+export interface AdministrerSoinDto { prevueLe?: string; statut: 'FAIT' | 'NON_FAIT'; motif?: string }
+
+/** GET /hospitalisations/soins-a-faire : pour l'infirmier, patient par patient. */
+export interface SoinsAFaireView {
+  idSejour: string;
+  patient: { prenom: string; nom: string };
+  lit: string | null;
+  service: string | null;
+  aFaire: { idLigne: string; type: TypeLignePlan; libelle: string; dose: string | null; voie: VoieAdministration | null; prevueLe: HorodatageApi; etat: 'EN_RETARD' | 'A_FAIRE' }[];
+  /** Les lignes « si besoin » en cours, a donner a la demande. */
+  siBesoin: number;
+}
+
 /** Lot 5 (2026-12-03) : le tiers payant applique a la facture. */
 export interface AssuranceFactureView {
   assureur: string;

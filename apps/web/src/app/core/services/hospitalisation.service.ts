@@ -2,7 +2,20 @@
 // cliniques, lot 7a, 2026-12-04).
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { AccordAssureurSejourDto, ApiResponse, HospitaliserDto, InstallerSejourDto, SejourView, SortieSejourDto, ValiderSortieDto } from '@baobaoheath/shared-types';
+import type {
+  AccordAssureurSejourDto,
+  AdministrerSoinDto,
+  AjouterLignePlanDto,
+  ApiResponse,
+  ArreterLignePlanDto,
+  HospitaliserDto,
+  InstallerSejourDto,
+  PlanSoinsView,
+  SejourView,
+  SoinsAFaireView,
+  SortieSejourDto,
+  ValiderSortieDto,
+} from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -46,5 +59,27 @@ export class HospitalisationService {
   /** Lot 7b : l'accord prealable recu de l'assureur. */
   noterAccord(id: string, dto: AccordAssureurSejourDto): Observable<ApiResponse<SejourView>> {
     return this.api.post<ApiResponse<SejourView>>(`/hospitalisations/${id}/accord-assureur`, dto);
+  }
+
+  // ── Le plan de soins (lot 8a) : les soignants seulement ──────────
+  plan(idSejour: string): Observable<ApiResponse<PlanSoinsView>> {
+    return this.api.get<ApiResponse<PlanSoinsView>>(`/hospitalisations/${idSejour}/plan`);
+  }
+
+  ajouterLigne(idSejour: string, dto: AjouterLignePlanDto): Observable<ApiResponse<PlanSoinsView>> {
+    return this.api.post<ApiResponse<PlanSoinsView>>(`/hospitalisations/${idSejour}/plan`, dto);
+  }
+
+  arreterLigne(idLigne: string, dto: ArreterLignePlanDto): Observable<ApiResponse<PlanSoinsView>> {
+    return this.api.post<ApiResponse<PlanSoinsView>>(`/hospitalisations/plan/${idLigne}/arreter`, dto);
+  }
+
+  administrer(idLigne: string, dto: AdministrerSoinDto): Observable<ApiResponse<PlanSoinsView>> {
+    return this.api.post<ApiResponse<PlanSoinsView>>(`/hospitalisations/plan/${idLigne}/administrer`, dto);
+  }
+
+  /** Ce qui est a faire maintenant ou en retard, patient par patient. */
+  soinsAFaire(): Observable<ApiResponse<SoinsAFaireView[]>> {
+    return this.api.get<ApiResponse<SoinsAFaireView[]>>('/hospitalisations/soins-a-faire');
   }
 }

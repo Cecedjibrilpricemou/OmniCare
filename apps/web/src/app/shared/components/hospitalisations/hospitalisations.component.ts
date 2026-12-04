@@ -9,6 +9,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { MODES_SORTIE, type ApiResponse, type ChambrePlanView, type ModeSortie, type PlanLitsView, type SejourView } from '@baobaoheath/shared-types';
@@ -26,7 +27,7 @@ export interface LitPropose { id: string; code: string; libelle: string; genre: 
 @Component({
   selector: 'app-hospitalisations',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, RouterLink, TranslatePipe],
   templateUrl: './hospitalisations.component.html',
   styleUrl: './hospitalisations.component.scss',
 })
@@ -43,6 +44,8 @@ export class HospitalisationsComponent implements OnInit {
   readonly chargement = signal(true);
   readonly enCours = signal(false);
   readonly estPraticien = computed(() => ['MEDECIN', 'SAGE_FEMME'].includes(this.auth.userRole() ?? ''));
+  /** Lot 8a : le plan de soins, pour les soignants seulement (c'est du dossier medical). */
+  readonly estSoignant = computed(() => ['MEDECIN', 'SAGE_FEMME', 'INFIRMIER'].includes(this.auth.userRole() ?? ''));
   readonly peutInstaller = computed(() => {
     this.permissions.permissions();
     return ['AGENT_ACCUEIL', 'INFIRMIER', 'ADMIN_STRUCTURE'].includes(this.auth.userRole() ?? '') && this.permissions.peut('HOSPI_INSTALLER');

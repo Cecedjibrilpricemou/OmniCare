@@ -10,8 +10,12 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as hospitalisation from '../services/hospitalisation.service';
+import * as plan from '../services/plan-soins.service';
 import { exigerPermission } from '../services/metiers.service';
-import { accordAssureurSejourSchema, hospitaliserSchema, installerSejourSchema, sortieSejourSchema, validerSortieSchema } from '../validators/api.schemas';
+import {
+  accordAssureurSejourSchema, administrerSoinSchema, ajouterLignePlanSchema, arreterLignePlanSchema, hospitaliserSchema,
+  installerSejourSchema, sortieSejourSchema, validerSortieSchema,
+} from '../validators/api.schemas';
 
 const router = Router();
 router.use(authenticate);
@@ -21,6 +25,29 @@ const LECTEURS = requireRole('MEDECIN', 'SAGE_FEMME', 'AGENT_ACCUEIL', 'INFIRMIE
 // Lot 7b : l'accueil ou la caisse valide la sortie, et note l'accord de l'assureur.
 const VALIDEURS = requireRole('AGENT_ACCUEIL', 'CAISSIER', 'ADMIN_STRUCTURE');
 const INSTALLATEURS = [requireRole('AGENT_ACCUEIL', 'INFIRMIER', 'ADMIN_STRUCTURE'), exigerPermission('HOSPI_INSTALLER')];
+
+// Lot 8a (2026-12-06) : le plan de soins, entre soignants seulement - jamais l'accueil ni la caisse.
+const SOIGNANTS = requireRole('MEDECIN', 'SAGE_FEMME', 'INFIRMIER');
+
+router.get('/soins-a-faire', SOIGNANTS, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await plan.soinsAFaire(req.user!) });
+});
+
+router.get('/:id/plan', SOIGNANTS, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await plan.lirePlan(req.user!, String(req.params['id'])) });
+});
+
+router.post('/:id/plan', PRATICIENS, validateBody(ajouterLignePlanSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await plan.ajouterLigne(req.user!, String(req.params['id']), req.body) });
+});
+
+router.post('/plan/:idLigne/arreter', PRATICIENS, validateBody(arreterLignePlanSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await plan.arreterLigne(req.user!, String(req.params['idLigne']), req.body) });
+});
+
+router.post('/plan/:idLigne/administrer', SOIGNANTS, validateBody(administrerSoinSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await plan.administrer(req.user!, String(req.params['idLigne']), req.body) });
+});
 
 router.get('/', LECTEURS, async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await hospitalisation.lister(req.user!, { miens: req.query['miens'] === '1' }) });
