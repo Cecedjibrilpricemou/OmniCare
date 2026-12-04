@@ -1,0 +1,34 @@
+// L'hospitalisation, vue depuis la visite (2026-12-04).
+
+.bb-hv {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  &__etat { margin: 0; font-weight: 700; color: var(--bb-text-primary); }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+
+  &__formulaire {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.8rem;
+    background: var(--bb-surface-1);
+    border-radius: var(--bb-radius);
+
+    label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+    small { font-weight: 400; color: var(--bb-text-muted); }
+  }
+
+  &__champ {
+    min-height: 42px;
+    padding: 0 0.7rem;
+    font: inherit;
+    font-weight: 400;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
+}

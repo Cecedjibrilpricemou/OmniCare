@@ -2022,7 +2022,7 @@ export const modifierLitSchema = z.object({
 }).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
 
 // Les metiers de l'etablissement (2026-12-04).
-const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES']);
+const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'HOSPI_INSTALLER']);
 const perimetre = z.array(z.string().min(1).max(40)).max(50);
 export const creerMetierSchema = z.object({
   nom: z.string().trim().min(2).max(60),
@@ -2038,6 +2038,19 @@ export const modifierMetierSchema = z.object({
   idServices: perimetre.optional(),
   actif: z.boolean().optional(),
 }).strict().refine((d) => Object.keys(d).length > 0, 'Au moins un champ doit etre modifie');
+
+// Lot 7a (2026-12-04) : l'hospitalisation.
+export const hospitaliserSchema = z.object({
+  idServiceSouhaite: z.string().min(1).max(40).nullable().optional(),
+  consigne: z.string().trim().max(300).nullable().optional(),
+}).strict();
+export const installerSejourSchema = z.object({
+  idLit: z.string().min(1).max(40),
+  motifGenre: z.string().trim().max(300).optional(),
+}).strict();
+export const sortieSejourSchema = z.object({
+  modeSortie: z.enum(['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES']),
+}).strict();
 
 // Lot 6b (2026-12-04) : le menage d'un lit, sur le plan.
 export const changerEtatLitSchema = z.object({ etat: z.enum(['LIBRE', 'A_NETTOYER']) }).strict();

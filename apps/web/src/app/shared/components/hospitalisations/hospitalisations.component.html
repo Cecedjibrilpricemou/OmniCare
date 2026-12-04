@@ -1,0 +1,100 @@
+<div class="bb-hos">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-building" aria-hidden="true"></i> {{ 'PLAN_LITS.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'HOSPI.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'HOSPI.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  @if (estPraticien()) {
+    <label class="bb-hos__case">
+      <input type="checkbox" data-role="miens" [checked]="miens()" (change)="basculerMiens($any($event.target).checked)" />
+      {{ 'HOSPI.SEULEMENT_MIENS' | translate }}
+    </label>
+  }
+
+  @if (chargement()) {
+    <p class="bb-hos__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else {
+    <!-- ── Ceux qui attendent un lit ──────────────────────────────── -->
+    <section class="bb-hos__bloc" aria-labelledby="hos-attente">
+      <h2 id="hos-attente" class="bb-hos__titre">{{ 'HOSPI.A_INSTALLER' | translate }} <span class="bb-hos__nombre">{{ aInstaller().length }}</span></h2>
+      @if (aInstaller().length === 0) {
+        <p class="bb-hos__muet" data-role="aucun-a-installer">{{ 'HOSPI.AUCUN_A_INSTALLER' | translate }}</p>
+      }
+      @for (s of aInstaller(); track s.id) {
+        <article class="bb-hos__sejour" [attr.data-sejour]="s.numero">
+          <div>
+            <strong>{{ s.patient.prenom }} {{ s.patient.nom }}</strong>
+            <small>{{ s.numeroVisite }} · {{ 'HOSPI.DECIDE_PAR' | translate: { nom: s.decidePar, date: (s.decideLe | date:'dd/MM HH:mm') ?? '' } }}</small>
+            @if (s.serviceSouhaite) { <small>{{ 'HOSPI.SERVICE_SOUHAITE' | translate }} : {{ s.serviceSouhaite.nom }}</small> }
+            @if (s.consigne) { <small>{{ 'HOSPI.CONSIGNE' | translate }} : {{ s.consigne }}</small> }
+          </div>
+          @if (peutInstaller()) {
+            <button matButton="filled" type="button" data-action="installer" (click)="ouvrirChoix(s, 'installer')">{{ 'HOSPI.CHOISIR_LIT' | translate }}</button>
+          }
+        </article>
+      }
+    </section>
+
+    <!-- ── Le choix d'un lit (installation ou transfert) ─────────── -->
+    @if (choix(); as c) {
+      <section class="bb-hos__bloc bb-hos__choix" data-role="choix-lit" aria-labelledby="hos-choix">
+        <h2 id="hos-choix" class="bb-hos__titre">
+          {{ (c.action === 'installer' ? 'HOSPI.INSTALLER_TITRE' : 'HOSPI.TRANSFERER_TITRE') | translate: { patient: c.sejour.patient.prenom + ' ' + c.sejour.patient.nom } }}
+        </h2>
+        @if (litsLibres().length === 0) {
+          <p class="bb-hos__muet" data-role="aucun-lit">{{ 'HOSPI.AUCUN_LIT_LIBRE' | translate }}</p>
+        } @else {
+          <label><span>{{ 'HOSPI.LIT' | translate }}</span>
+            <select class="bb-hos__champ" data-role="lit" [ngModel]="idLit()" (ngModelChange)="idLit.set($event)">
+              <option value="">{{ 'HOSPI.CHOISIR' | translate }}</option>
+              @for (l of litsLibres(); track l.id) { <option [value]="l.id">{{ l.libelle }}</option> }
+            </select></label>
+          @if (autreGenre()) {
+            <label class="bb-hos__alerte" data-role="motif-genre"><span>{{ 'HOSPI.AUTRE_GENRE' | translate }}</span>
+              <input class="bb-hos__champ" maxlength="300" [ngModel]="motifGenre()" (ngModelChange)="motifGenre.set($event)" /></label>
+          }
+        }
+        <div class="bb-hos__boutons">
+          <button matButton type="button" (click)="choix.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" data-action="valider-lit" (click)="validerLit()" [disabled]="!peutValiderLit()">{{ 'HOSPI.VALIDER' | translate }}</button>
+        </div>
+      </section>
+    }
+
+    <!-- ── Ceux qui sont installes ─────────────────────────────────── -->
+    <section class="bb-hos__bloc" aria-labelledby="hos-installes">
+      <h2 id="hos-installes" class="bb-hos__titre">{{ 'HOSPI.INSTALLES' | translate }} <span class="bb-hos__nombre">{{ installes().length }}</span></h2>
+      @if (installes().length === 0) {
+        <p class="bb-hos__muet" data-role="aucun-installe">{{ 'HOSPI.AUCUN_INSTALLE' | translate }}</p>
+      }
+      @for (s of installes(); track s.id) {
+        <article class="bb-hos__sejour" [attr.data-sejour]="s.numero">
+          <div>
+            <strong>{{ s.patient.prenom }} {{ s.patient.nom }}</strong>
+            <small><span class="bb-hos__lit">{{ s.litActuel?.code }}</span>@if (s.litActuel?.service) { · {{ s.litActuel?.service }} } · {{ 'HOSPI.DEPUIS' | translate: { date: (s.entreeLe | date:'dd/MM HH:mm') ?? '' } }}</small>
+            <small>{{ s.numeroVisite }} · {{ s.decidePar }}</small>
+          </div>
+          <div class="bb-hos__boutons">
+            @if (peutInstaller()) {
+              <button matButton type="button" data-action="transferer" (click)="ouvrirChoix(s, 'transferer')">{{ 'HOSPI.TRANSFERER' | translate }}</button>
+            }
+            @if (estPraticien()) {
+              @if (sortieDe() !== s.id) {
+                <button matButton="filled" type="button" data-action="ouvrir-sortie" (click)="ouvrirSortie(s)">{{ 'HOSPI.DECIDER_SORTIE' | translate }}</button>
+              } @else {
+                <select class="bb-hos__champ" data-role="mode" [ngModel]="modeSortie()" (ngModelChange)="modeSortie.set($event)" [attr.aria-label]="'HOSPI.MODE_SORTIE' | translate">
+                  @for (m of modes; track m) { <option [value]="m">{{ libelleMode(m) }}</option> }
+                </select>
+                <button matButton type="button" (click)="sortieDe.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                <button matButton="filled" type="button" data-action="sortie" (click)="sortir(s)" [disabled]="enCours()">{{ 'HOSPI.CONFIRMER_SORTIE' | translate }}</button>
+              }
+            }
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>

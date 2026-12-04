@@ -1420,6 +1420,7 @@
     }
   },
   "INFIRMIER": {
+    "NAV_HOSPITALISATIONS": "Hospitalisations",
     "NAV_LITS": "Plan des lits",
     "ROLE": "Infirmier",
     "NAV_PATIENTS": "Patients en visite",
@@ -1473,6 +1474,7 @@
     }
   },
   "MEDECIN": {
+    "NAV_HOSPITALISATIONS": "Hospitalisations",
     "NAV_LITS": "Plan des lits",
     "ROLE": "Médecin",
     "NAV_DASHBOARD": "Tableau de bord",
@@ -3517,6 +3519,7 @@
     }
   },
   "ADMIN_STRUCTURE": {
+    "NAV_HOSPITALISATIONS": "Hospitalisations",
     "NAV_PLAN_LITS": "Plan des lits",
     "NAV_TARIFS": "Tarifs et paiement",
     "NAV_FINANCES": "Finances",
@@ -3991,7 +3994,55 @@
     "DELEGATION_AIDE": "Ces droits sont les vôtres : vous les confiez à ce métier. Chaque utilisation est écrite au journal. Les comptes et les métiers restent à vous seul.",
     "PERIMETRE": "Limiter à certains services (facultatif)",
     "PERIMETRE_AIDE": "Sans case cochée, ce métier travaille dans toute la structure. Pour l’instant, le périmètre s’applique au plan des lits.",
-    "PERIMETRE_LISTE": "Limité à : {{services}}"
+    "PERIMETRE_LISTE": "Limité à : {{services}}",
+    "PERM_HOSPI_INSTALLER": "Installer et transférer les patients hospitalisés"
+  },
+  "HOSPI": {
+    "TITRE": "Hospitalisations",
+    "SOUS_TITRE": "Les patients qui attendent un lit, et ceux qui sont installés. Le nom et le lit, jamais le motif.",
+    "TITRE_VISITE": "Hospitalisation",
+    "AIDE_DECISION": "Si ce patient doit rester, décidez de l’hospitaliser : l’accueil ou l’infirmier lui choisira un lit.",
+    "HOSPITALISER": "Hospitaliser ce patient",
+    "SERVICE_SOUHAITE": "Service souhaité",
+    "SANS_PREFERENCE": "Sans préférence",
+    "CONSIGNE": "Consigne",
+    "CONSIGNE_PH": "Ex. : chambre seule, près du poste infirmier",
+    "CONSIGNE_AIDE": "Une indication pour l’accueil, jamais un diagnostic : elle est lue par tout le personnel.",
+    "CONFIRMER": "Hospitaliser",
+    "DECIDEE": "Hospitalisation décidée : l’accueil va choisir un lit.",
+    "ATTENTE_LIT": "Décidée le {{date}} : en attente d’un lit.",
+    "ANNULER": "Retirer la décision",
+    "ANNULEE": "Décision retirée.",
+    "DANS_LIT": "Au lit {{lit}} depuis le {{date}}",
+    "DECIDER_SORTIE": "Décider la sortie",
+    "MODE_SORTIE": "Mode de sortie",
+    "CONFIRMER_SORTIE": "Confirmer la sortie",
+    "SORTIE_FAITE": "Sortie enregistrée : le lit passe à nettoyer.",
+    "SORTI": "Sorti le {{date}} ({{mode}}).",
+    "DECISION_RETIREE": "Une hospitalisation avait été décidée puis retirée.",
+    "PAS_HOSPITALISE": "Pas d’hospitalisation pendant cette visite.",
+    "MODE_NORMALE": "Sortie normale",
+    "MODE_TRANSFERT_EXTERNE": "Transfert vers un autre établissement",
+    "MODE_CONTRE_AVIS_MEDICAL": "Sortie contre avis médical",
+    "MODE_DECES": "Décès",
+    "SEULEMENT_MIENS": "Seulement mes patients",
+    "A_INSTALLER": "En attente d’un lit",
+    "AUCUN_A_INSTALLER": "Personne n’attend de lit.",
+    "DECIDE_PAR": "décidée par {{nom}} le {{date}}",
+    "CHOISIR_LIT": "Choisir un lit",
+    "INSTALLER_TITRE": "Un lit pour {{patient}}",
+    "TRANSFERER_TITRE": "Transférer {{patient}}",
+    "AUCUN_LIT_LIBRE": "Aucun lit libre pour l’instant. Un lit « à nettoyer » se libère sur le plan des lits.",
+    "LIT": "Lit libre",
+    "CHOISIR": "Choisir…",
+    "AUTRE_GENRE": "Cette chambre est réservée à l’autre genre : dites pourquoi vous y placez ce patient.",
+    "VALIDER": "Valider",
+    "INSTALLE": "Patient installé.",
+    "TRANSFERE": "Patient transféré : l’ancien lit passe à nettoyer.",
+    "INSTALLES": "Installés",
+    "AUCUN_INSTALLE": "Aucun patient hospitalisé.",
+    "DEPUIS": "depuis le {{date}}",
+    "TRANSFERER": "Transférer"
   },
   "PLAN_LITS": {
     "TAG": "Hospitalisation",
@@ -4011,9 +4062,13 @@
     "MARQUER_A_NETTOYER": "Marquer « à nettoyer »",
     "MARQUER_LIBRE": "Marquer « libre »",
     "ETAT_CHANGE": "Lit {{lit}} : {{etat}}.",
-    "AUCUN_FILTRE": "Aucun lit ne correspond à ces filtres."
+    "AUCUN_FILTRE": "Aucun lit ne correspond à ces filtres.",
+    "OCCUPE": "Occupé",
+    "OCCUPE_PAR": "occupé par {{patient}}",
+    "OCCUPE_DEPUIS": "{{patient}}, depuis le {{date}}"
   },
   "HOPITAL": {
+    "NAV_HOSPITALISATIONS": "Hospitalisations",
     "NAV_PLAN_LITS": "Plan des lits",
     "NAV_CAISSE": "Caisse",
     "CAISSE": {

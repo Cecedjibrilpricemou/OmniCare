@@ -19,6 +19,8 @@ import type { EtatAccesDossierView, HistoriquePatientView } from '@baobaoheath/s
 import { DossierComponent } from './dossier.component';
 import { HopitalService } from '../../../core/services/hopital.service';
 import { LaboratoireService } from '../../../core/services/laboratoire.service';
+import { HospitalisationService } from '../../../core/services/hospitalisation.service';
+import { ApiService } from '../../../core/services/api.service';
 import { MedecinService } from '../../../core/services/medecin.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 
@@ -72,6 +74,8 @@ function monter(acces: EtatAccesDossierView | 'erreur', historique: HistoriquePa
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'ep-1' } } } },
       { provide: HopitalService, useValue: { getEpisode: () => of({ success: true, data: EPISODE }), listerExamens: () => of({ success: true, data: [] }), soinsDeLaVisite: () => of({ success: true, data: soins }) } },
       { provide: LaboratoireService, useValue: {} },
+      { provide: HospitalisationService, useValue: { deLaVisite: () => of({ success: true, data: null }) } },
+      { provide: ApiService, useValue: { get: () => of({ success: true, data: [] }) } },
       { provide: MedecinService, useValue: { getAccesDossier, getHistoriquePatient, relancerAccesDossier } },
       { provide: I18nService, useClass: I18nMaquette },
       { provide: ToastrService, useValue: toastr },

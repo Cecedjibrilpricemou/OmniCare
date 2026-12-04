@@ -1,0 +1,63 @@
+// Les patients hospitalises de l'etablissement (2026-12-04).
+
+.bb-hos {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__case { display: inline-flex; gap: 0.45rem; align-items: center; color: var(--bb-text-primary); input { width: 18px; height: 18px; accent-color: var(--bb-primary); } }
+
+  &__bloc {
+    display: grid;
+    gap: 0.7rem;
+    padding: 1.1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+
+    label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+  }
+
+  &__choix { border-color: var(--bb-primary); }
+  &__titre { display: flex; gap: 0.5rem; align-items: center; margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
+
+  &__nombre {
+    min-width: 1.6rem;
+    padding: 0.05rem 0.45rem;
+    font-size: 0.85rem;
+    text-align: center;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-1);
+    border-radius: var(--bb-radius-pill);
+  }
+
+  &__sejour {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8rem;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+
+    > div:first-child { display: grid; gap: 0.15rem; small { color: var(--bb-text-muted); } }
+  }
+
+  &__lit { font-weight: 800; color: var(--bb-text-primary); }
+  &__alerte span { color: var(--bb-warning); }
+
+  &__champ {
+    min-height: 42px;
+    padding: 0 0.7rem;
+    font: inherit;
+    font-weight: 400;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+
+  &__boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: flex-end; }
+}

@@ -1420,6 +1420,7 @@
     }
   },
   "INFIRMIER": {
+    "NAV_HOSPITALISATIONS": "Inpatients",
     "NAV_LITS": "Bed board",
     "ROLE": "Nurse",
     "NAV_PATIENTS": "Patients on visit",
@@ -1473,6 +1474,7 @@
     }
   },
   "MEDECIN": {
+    "NAV_HOSPITALISATIONS": "Inpatients",
     "NAV_LITS": "Bed board",
     "ROLE": "Doctor",
     "NAV_DASHBOARD": "Dashboard",
@@ -3517,6 +3519,7 @@
     "STATUT_ANNULEE": "Cancelled"
   },
   "ADMIN_STRUCTURE": {
+    "NAV_HOSPITALISATIONS": "Inpatients",
     "NAV_PLAN_LITS": "Bed board",
     "NAV_TARIFS": "Prices and payment",
     "NAV_FINANCES": "Finances",
@@ -3991,7 +3994,55 @@
     "DELEGATION_AIDE": "These rights are yours: you entrust them to this job role. Every use is written to the log. Accounts and job roles stay with you alone.",
     "PERIMETRE": "Limit to some departments (optional)",
     "PERIMETRE_AIDE": "With no box ticked, this job role works across the whole facility. For now, the scope applies to the bed board.",
-    "PERIMETRE_LISTE": "Limited to: {{services}}"
+    "PERIMETRE_LISTE": "Limited to: {{services}}",
+    "PERM_HOSPI_INSTALLER": "Settle and transfer inpatients"
+  },
+  "HOSPI": {
+    "TITRE": "Inpatients",
+    "SOUS_TITRE": "Patients waiting for a bed, and those settled in. Name and bed, never the reason.",
+    "TITRE_VISITE": "Inpatient stay",
+    "AIDE_DECISION": "If this patient must stay, decide to admit them: reception or a nurse will choose a bed.",
+    "HOSPITALISER": "Admit this patient",
+    "SERVICE_SOUHAITE": "Preferred department",
+    "SANS_PREFERENCE": "No preference",
+    "CONSIGNE": "Instruction",
+    "CONSIGNE_PH": "E.g. single room, near the nurses’ station",
+    "CONSIGNE_AIDE": "A note for reception, never a diagnosis: all staff can read it.",
+    "CONFIRMER": "Admit",
+    "DECIDEE": "Admission decided: reception will choose a bed.",
+    "ATTENTE_LIT": "Decided on {{date}}: waiting for a bed.",
+    "ANNULER": "Withdraw the decision",
+    "ANNULEE": "Decision withdrawn.",
+    "DANS_LIT": "In bed {{lit}} since {{date}}",
+    "DECIDER_SORTIE": "Decide discharge",
+    "MODE_SORTIE": "Discharge type",
+    "CONFIRMER_SORTIE": "Confirm discharge",
+    "SORTIE_FAITE": "Discharge recorded: the bed is to be cleaned.",
+    "SORTI": "Discharged on {{date}} ({{mode}}).",
+    "DECISION_RETIREE": "An admission was decided, then withdrawn.",
+    "PAS_HOSPITALISE": "No inpatient stay during this visit.",
+    "MODE_NORMALE": "Normal discharge",
+    "MODE_TRANSFERT_EXTERNE": "Transfer to another facility",
+    "MODE_CONTRE_AVIS_MEDICAL": "Discharge against medical advice",
+    "MODE_DECES": "Death",
+    "SEULEMENT_MIENS": "Only my patients",
+    "A_INSTALLER": "Waiting for a bed",
+    "AUCUN_A_INSTALLER": "No one is waiting for a bed.",
+    "DECIDE_PAR": "decided by {{nom}} on {{date}}",
+    "CHOISIR_LIT": "Choose a bed",
+    "INSTALLER_TITRE": "A bed for {{patient}}",
+    "TRANSFERER_TITRE": "Transfer {{patient}}",
+    "AUCUN_LIT_LIBRE": "No free bed right now. A bed “to be cleaned” is freed on the bed board.",
+    "LIT": "Free bed",
+    "CHOISIR": "Choose…",
+    "AUTRE_GENRE": "This room is for the other gender: say why you are placing this patient here.",
+    "VALIDER": "Confirm",
+    "INSTALLE": "Patient settled in.",
+    "TRANSFERE": "Patient transferred: the old bed is to be cleaned.",
+    "INSTALLES": "Settled in",
+    "AUCUN_INSTALLE": "No inpatient.",
+    "DEPUIS": "since {{date}}",
+    "TRANSFERER": "Transfer"
   },
   "PLAN_LITS": {
     "TAG": "Inpatient care",
@@ -4011,9 +4062,13 @@
     "MARQUER_A_NETTOYER": "Mark “to be cleaned”",
     "MARQUER_LIBRE": "Mark “free”",
     "ETAT_CHANGE": "Bed {{lit}}: {{etat}}.",
-    "AUCUN_FILTRE": "No bed matches these filters."
+    "AUCUN_FILTRE": "No bed matches these filters.",
+    "OCCUPE": "Occupied",
+    "OCCUPE_PAR": "occupied by {{patient}}",
+    "OCCUPE_DEPUIS": "{{patient}}, since {{date}}"
   },
   "HOPITAL": {
+    "NAV_HOSPITALISATIONS": "Inpatients",
     "NAV_PLAN_LITS": "Bed board",
     "NAV_CAISSE": "Cash desk",
     "CAISSE": {

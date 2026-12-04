@@ -1,0 +1,71 @@
+@if (charge()) {
+  <section class="bb-hop-card bb-hv" aria-labelledby="hv-titre">
+    <h2 id="hv-titre" class="bb-hop-card__title"><i class="pi pi-building" aria-hidden="true"></i> {{ 'HOSPI.TITRE_VISITE' | translate }}</h2>
+
+    @if (sejour(); as s) {
+      @switch (s.statut) {
+        @case ('A_INSTALLER') {
+          <p class="bb-hv__etat" data-role="etat">{{ 'HOSPI.ATTENTE_LIT' | translate: { date: (s.decideLe | date:'dd/MM HH:mm') ?? '' } }}</p>
+          @if (s.consigne) { <p class="bb-hv__muet">{{ 'HOSPI.CONSIGNE' | translate }} : {{ s.consigne }}</p> }
+          <button matButton type="button" data-action="annuler" (click)="annuler()" [disabled]="enCours()">{{ 'HOSPI.ANNULER' | translate }}</button>
+        }
+        @case ('EN_COURS') {
+          <p class="bb-hv__etat" data-role="etat">
+            {{ 'HOSPI.DANS_LIT' | translate: { lit: s.litActuel?.code ?? '', date: (s.entreeLe | date:'dd/MM HH:mm') ?? '' } }}
+            @if (s.litActuel?.service) { · {{ s.litActuel?.service }} }
+          </p>
+          @if (!sortieOuverte()) {
+            <button matButton="filled" type="button" data-action="ouvrir-sortie" (click)="sortieOuverte.set(true)">{{ 'HOSPI.DECIDER_SORTIE' | translate }}</button>
+          } @else {
+            <div class="bb-hv__formulaire">
+              <label><span>{{ 'HOSPI.MODE_SORTIE' | translate }}</span>
+                <select class="bb-hv__champ" data-role="mode" [ngModel]="modeSortie()" (ngModelChange)="modeSortie.set($event)">
+                  @for (m of modes; track m) { <option [value]="m">{{ libelleMode(m) }}</option> }
+                </select></label>
+              <div class="bb-hv__boutons">
+                <button matButton type="button" (click)="sortieOuverte.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+                <button matButton="filled" type="button" data-action="sortie" (click)="sortir()" [disabled]="enCours()">{{ 'HOSPI.CONFIRMER_SORTIE' | translate }}</button>
+              </div>
+            </div>
+          }
+        }
+        @case ('TERMINE') {
+          <p class="bb-hv__etat" data-role="etat">{{ 'HOSPI.SORTI' | translate: { date: (s.sortieLe | date:'dd/MM HH:mm') ?? '', mode: libelleMode(s.modeSortie ?? 'NORMALE') } }}</p>
+        }
+        @default {
+          <p class="bb-hv__muet" data-role="etat">{{ 'HOSPI.DECISION_RETIREE' | translate }}</p>
+          @if (!visiteTerminee()) {
+            <button matButton type="button" data-action="hospitaliser-de-nouveau" (click)="ouvrir()">{{ 'HOSPI.HOSPITALISER' | translate }}</button>
+          }
+        }
+      }
+    } @else if (!visiteTerminee() && !formulaire()) {
+      <p class="bb-hv__muet">{{ 'HOSPI.AIDE_DECISION' | translate }}</p>
+      <button matButton type="button" data-action="hospitaliser" (click)="ouvrir()">
+        <i class="pi pi-building" aria-hidden="true"></i> {{ 'HOSPI.HOSPITALISER' | translate }}
+      </button>
+    } @else if (visiteTerminee() && !sejour()) {
+      <p class="bb-hv__muet">{{ 'HOSPI.PAS_HOSPITALISE' | translate }}</p>
+    }
+
+    @if (formulaire()) {
+      <div class="bb-hv__formulaire" data-role="formulaire">
+        @if (services().length) {
+          <label><span>{{ 'HOSPI.SERVICE_SOUHAITE' | translate }}</span>
+            <select class="bb-hv__champ" [ngModel]="idService()" (ngModelChange)="idService.set($event)">
+              <option value="">{{ 'HOSPI.SANS_PREFERENCE' | translate }}</option>
+              @for (s of services(); track s.id) { <option [value]="s.id">{{ s.nom }}</option> }
+            </select></label>
+        }
+        <label><span>{{ 'HOSPI.CONSIGNE' | translate }}</span>
+          <input class="bb-hv__champ" maxlength="300" data-role="consigne" [placeholder]="'HOSPI.CONSIGNE_PH' | translate"
+                 [ngModel]="consigne()" (ngModelChange)="consigne.set($event)" />
+          <small>{{ 'HOSPI.CONSIGNE_AIDE' | translate }}</small></label>
+        <div class="bb-hv__boutons">
+          <button matButton type="button" (click)="formulaire.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" data-action="confirmer" (click)="hospitaliser()" [disabled]="enCours()">{{ 'HOSPI.CONFIRMER' | translate }}</button>
+        </div>
+      </div>
+    }
+  </section>
+}

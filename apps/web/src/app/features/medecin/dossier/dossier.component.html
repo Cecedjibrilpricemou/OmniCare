@@ -55,6 +55,11 @@
       }
     </section>
 
+    <!-- ── Lot 7 : l'hospitalisation, decidee par le praticien ───────── -->
+    @if (episode(); as epH) {
+      <app-hospitalisation-visite [idEpisode]="epH.id" [visiteTerminee]="termine()" />
+    }
+
     <!-- ── Les soins de l'infirmier : pour le praticien seul ────────── -->
     @if (soins().length) {
       <section class="bb-hop-card bb-hop-soins" style="margin-bottom:1rem">

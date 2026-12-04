@@ -50,12 +50,20 @@ export async function planDesLits(user: JwtPayload): Promise<PlanLitsView> {
       id: true, numero: true, genre: true,
       service: { select: { id: true, nom: true } },
       categorie: { select: { nom: true, prixNuitGnf: true } },
-      lits: { where: { actif: true }, select: { id: true, lettre: true, etat: true, motifHorsService: true, etatModifieLe: true }, orderBy: { lettre: 'asc' } },
+      lits: {
+        where: { actif: true },
+        select: {
+          id: true, lettre: true, etat: true, motifHorsService: true, etatModifieLe: true,
+          // Lot 7 : le patient installe ; son nom, jamais son motif.
+          mouvements: { where: { fin: null }, select: { debut: true, sejour: { select: { id: true, patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } } } } } },
+        },
+        orderBy: { lettre: 'asc' },
+      },
     },
     orderBy: { numero: 'asc' },
   });
 
-  const compteurs = { total: 0, LIBRE: 0, A_NETTOYER: 0, HORS_SERVICE: 0 };
+  const compteurs = { total: 0, LIBRE: 0, A_NETTOYER: 0, HORS_SERVICE: 0, OCCUPE: 0 };
   const services = new Map<string, PlanLitsView['services'][number]>();
   for (const c of chambres) {
     const cle = c.service?.id ?? '';
@@ -65,8 +73,13 @@ export async function planDesLits(user: JwtPayload): Promise<PlanLitsView> {
       prixNuitGnf: voitPrix ? c.categorie.prixNuitGnf : null,
       lits: c.lits.map((l) => {
         compteurs.total += 1;
-        compteurs[l.etat] += 1;
-        return { id: l.id, code: `${c.numero}-${l.lettre}`, etat: l.etat, motifHorsService: l.motifHorsService, depuis: l.etatModifieLe.toISOString() };
+        const m = l.mouvements[0];
+        // Un lit occupe compte comme occupe, pas comme libre.
+        if (m) compteurs.OCCUPE += 1; else compteurs[l.etat] += 1;
+        return {
+          id: l.id, code: `${c.numero}-${l.lettre}`, etat: l.etat, motifHorsService: l.motifHorsService, depuis: l.etatModifieLe.toISOString(),
+          occupant: m ? { idSejour: m.sejour.id, patient: `${m.sejour.patient.utilisateur.prenom} ${m.sejour.patient.utilisateur.nom}`, depuis: m.debut.toISOString() } : null,
+        };
       }),
     };
     services.get(cle)!.chambres.push(vue);
@@ -89,9 +102,10 @@ export async function changerEtatLit(user: JwtPayload, idLit: string, dto: Chang
   if (dto.etat !== 'LIBRE' && dto.etat !== 'A_NETTOYER') throw new ValidationError('Un lit passe a nettoyer, ou libre');
   const lit = await prisma.lit.findFirst({
     where: { id: idLit, actif: true, chambre: { idStructure, actif: true, ...(await filtrePerimetre(user)) } },
-    select: { id: true, etat: true },
+    select: { id: true, etat: true, mouvements: { where: { fin: null }, select: { id: true } } },
   });
   if (!lit) throw new NotFoundError('Lit introuvable dans votre etablissement');
+  if (lit.mouvements.length) throw new ConflictError('Ce lit est occupe : il se libere a la sortie du patient');
   if (lit.etat === 'HORS_SERVICE') throw new ConflictError('Ce lit est hors service : l administrateur le remet en service apres reparation');
   if (lit.etat !== dto.etat) {
     // Le verrou : le lit n'a pas ete mis hors service entre-temps.

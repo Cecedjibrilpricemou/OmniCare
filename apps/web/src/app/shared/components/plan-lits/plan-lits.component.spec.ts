@@ -23,20 +23,20 @@ const PLAN: PlanLitsView = {
       id: 'svc-1', nom: 'Maternite', chambres: [{
         id: 'ch-101', numero: '101', genre: 'FEMMES', categorie: 'VIP', prixNuitGnf: 300000,
         lits: [
-          { id: 'l-a', code: '101-A', etat: 'LIBRE', motifHorsService: null, depuis: '2026-12-04T08:00:00.000Z' },
-          { id: 'l-b', code: '101-B', etat: 'A_NETTOYER', motifHorsService: null, depuis: '2026-12-04T08:00:00.000Z' },
-          { id: 'l-c', code: '101-C', etat: 'HORS_SERVICE', motifHorsService: 'sommier casse', depuis: '2026-12-04T08:00:00.000Z' },
+          { id: 'l-a', code: '101-A', etat: 'LIBRE', motifHorsService: null, depuis: '2026-12-04T08:00:00.000Z', occupant: null },
+          { id: 'l-b', code: '101-B', etat: 'A_NETTOYER', motifHorsService: null, depuis: '2026-12-04T08:00:00.000Z', occupant: null },
+          { id: 'l-c', code: '101-C', etat: 'HORS_SERVICE', motifHorsService: 'sommier casse', depuis: '2026-12-04T08:00:00.000Z', occupant: null },
         ],
       }],
     },
     {
       id: null, nom: null, chambres: [{
         id: 'ch-7', numero: '7', genre: 'MIXTE', categorie: 'Commune', prixNuitGnf: 50000,
-        lits: [{ id: 'l-7a', code: '7-A', etat: 'A_NETTOYER', motifHorsService: null, depuis: '2026-12-04T08:00:00.000Z' }],
+        lits: [{ id: 'l-7a', code: '7-A', etat: 'A_NETTOYER', motifHorsService: null, depuis: '2026-12-04T08:00:00.000Z', occupant: null }],
       }],
     },
   ],
-  compteurs: { total: 4, LIBRE: 1, A_NETTOYER: 2, HORS_SERVICE: 1 },
+  compteurs: { total: 4, LIBRE: 1, A_NETTOYER: 2, HORS_SERVICE: 1, OCCUPE: 0 },
   peutChangerEtat: true,
   voitPrix: true,
 };
@@ -114,7 +114,24 @@ describe('le plan des lits', () => {
   });
 
   it('aucune chambre declaree', () => {
-    const { el } = monter({ ...PLAN, services: [], compteurs: { total: 0, LIBRE: 0, A_NETTOYER: 0, HORS_SERVICE: 0 } });
+    const { el } = monter({ ...PLAN, services: [], compteurs: { total: 0, LIBRE: 0, A_NETTOYER: 0, HORS_SERVICE: 0, OCCUPE: 0 } });
     expect(el.querySelector('[data-role="vide"]')).not.toBeNull();
+  });
+
+  it('un lit occupe : le nom du patient, et pas de menage (lot 7)', () => {
+    const occupe: PlanLitsView = {
+      ...PLAN,
+      services: [{ ...PLAN.services[0]!, chambres: [{ ...PLAN.services[0]!.chambres[0]!, lits: [
+        { id: 'l-a', code: '101-A', etat: 'LIBRE', motifHorsService: null, depuis: '2026-12-04T08:00:00.000Z', occupant: { idSejour: 'ho-1', patient: 'Moussa Camara', depuis: '2026-12-04T09:00:00.000Z' } },
+      ] }] }],
+    };
+    const { c, el, fixture } = monter(occupe);
+    expect(el.querySelector('[data-lit="101-A"]')!.textContent).toContain('Moussa Camara');
+    (el.querySelector('[data-lit="101-A"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-role="occupant"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="actions"] button')).toBeNull();
+    c.seulementLibres.set(true);
+    expect(c.services()).toEqual([]);
   });
 });

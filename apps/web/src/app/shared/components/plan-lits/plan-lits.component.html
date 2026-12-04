@@ -17,6 +17,7 @@
     <ul class="bb-plan__compteurs" data-role="compteurs">
       <li class="bb-plan__compteur bb-plan__compteur--LIBRE"><i class="pi pi-check" aria-hidden="true"></i><strong>{{ p.compteurs.LIBRE }}</strong> {{ libelleEtat('LIBRE') }}</li>
       <li class="bb-plan__compteur bb-plan__compteur--A_NETTOYER"><i class="pi pi-refresh" aria-hidden="true"></i><strong>{{ p.compteurs.A_NETTOYER }}</strong> {{ libelleEtat('A_NETTOYER') }}</li>
+      <li class="bb-plan__compteur bb-plan__compteur--OCCUPE"><i class="pi pi-user" aria-hidden="true"></i><strong>{{ p.compteurs.OCCUPE }}</strong> {{ 'PLAN_LITS.OCCUPE' | translate }}</li>
       <li class="bb-plan__compteur bb-plan__compteur--HORS_SERVICE"><i class="pi pi-ban" aria-hidden="true"></i><strong>{{ p.compteurs.HORS_SERVICE }}</strong> {{ libelleEtat('HORS_SERVICE') }}</li>
       <li class="bb-plan__compteur"><strong>{{ p.compteurs.total }}</strong> {{ 'PLAN_LITS.LITS' | translate }}</li>
     </ul>
@@ -59,22 +60,27 @@
                 <ul class="bb-plan__lits">
                   @for (l of c.lits; track l.id) {
                     <li>
-                      <button type="button" class="bb-plan__lit bb-plan__lit--{{ l.etat }}" [class.bb-plan__lit--choisi]="litChoisi() === l.id"
-                              [disabled]="!p.peutChangerEtat" [attr.data-lit]="l.code" (click)="choisir(l)"
-                              [attr.aria-label]="l.code + ' : ' + libelleEtat(l.etat)">
-                        <i class="pi" [class.pi-check]="l.etat === 'LIBRE'" [class.pi-refresh]="l.etat === 'A_NETTOYER'" [class.pi-ban]="l.etat === 'HORS_SERVICE'" aria-hidden="true"></i>
+                      <button type="button" class="bb-plan__lit bb-plan__lit--{{ l.occupant ? 'OCCUPE' : l.etat }}" [class.bb-plan__lit--choisi]="litChoisi() === l.id"
+                              [disabled]="!p.peutChangerEtat && !l.occupant" [attr.data-lit]="l.code" (click)="choisir(l)"
+                              [attr.aria-label]="l.code + ' : ' + (l.occupant ? ('PLAN_LITS.OCCUPE_PAR' | translate: { patient: l.occupant.patient }) : libelleEtat(l.etat))">
+                        <i class="pi" [class.pi-user]="!!l.occupant" [class.pi-check]="!l.occupant && l.etat === 'LIBRE'" [class.pi-refresh]="!l.occupant && l.etat === 'A_NETTOYER'" [class.pi-ban]="!l.occupant && l.etat === 'HORS_SERVICE'" aria-hidden="true"></i>
                         <span class="bb-plan__code">{{ l.code }}</span>
-                        <span class="bb-plan__etat">{{ libelleEtat(l.etat) }}</span>
+                        <span class="bb-plan__etat">{{ l.occupant ? l.occupant.patient : libelleEtat(l.etat) }}</span>
                       </button>
                       @if (litChoisi() === l.id) {
                         <div class="bb-plan__actions" data-role="actions">
-                          <small>{{ 'PLAN_LITS.DEPUIS' | translate: { date: (l.depuis | date:'dd/MM HH:mm') ?? '' } }}</small>
-                          @if (l.etat === 'HORS_SERVICE') {
-                            <small>{{ l.motifHorsService }} — {{ 'PLAN_LITS.HORS_SERVICE_ADMIN' | translate }}</small>
-                          } @else if (l.etat === 'LIBRE') {
-                            <button matButton type="button" data-action="a-nettoyer" (click)="changer(l, 'A_NETTOYER')" [disabled]="enCours()">{{ 'PLAN_LITS.MARQUER_A_NETTOYER' | translate }}</button>
+                          @if (l.occupant) {
+                            <!-- Un lit occupe se libere a la sortie du patient, pas ici. -->
+                            <small data-role="occupant">{{ 'PLAN_LITS.OCCUPE_DEPUIS' | translate: { patient: l.occupant.patient, date: (l.occupant.depuis | date:'dd/MM HH:mm') ?? '' } }}</small>
                           } @else {
-                            <button matButton="filled" type="button" data-action="libre" (click)="changer(l, 'LIBRE')" [disabled]="enCours()">{{ 'PLAN_LITS.MARQUER_LIBRE' | translate }}</button>
+                            <small>{{ 'PLAN_LITS.DEPUIS' | translate: { date: (l.depuis | date:'dd/MM HH:mm') ?? '' } }}</small>
+                            @if (l.etat === 'HORS_SERVICE') {
+                              <small>{{ l.motifHorsService }} — {{ 'PLAN_LITS.HORS_SERVICE_ADMIN' | translate }}</small>
+                            } @else if (l.etat === 'LIBRE') {
+                              <button matButton type="button" data-action="a-nettoyer" (click)="changer(l, 'A_NETTOYER')" [disabled]="enCours()">{{ 'PLAN_LITS.MARQUER_A_NETTOYER' | translate }}</button>
+                            } @else {
+                              <button matButton="filled" type="button" data-action="libre" (click)="changer(l, 'LIBRE')" [disabled]="enCours()">{{ 'PLAN_LITS.MARQUER_LIBRE' | translate }}</button>
+                            }
                           }
                         </div>
                       }

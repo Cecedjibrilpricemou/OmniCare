@@ -5438,6 +5438,8 @@ export const PERMISSIONS_METIER = [
   { code: 'CAISSE_ASSURANCE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true, delegation: [] },
   { code: 'LITS_VOIR', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'], argent: false, delegation: [] },
   { code: 'LITS_MENAGE', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER'], argent: false, delegation: [] },
+  // Lot 7 (2026-12-04) : installer un patient hospitalise, le transferer.
+  { code: 'HOSPI_INSTALLER', domaine: 'LITS', roles: ['AGENT_ACCUEIL', 'INFIRMIER'], argent: false, delegation: [] },
   // Lot M-b (2026-12-05) : les delegations de l'administrateur. La gestion des
   // comptes et des metiers, elle, ne se delegue jamais.
   { code: 'GESTION_FINANCES', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
@@ -5497,6 +5499,8 @@ export interface LitPlanView {
   motifHorsService: string | null;
   /** Depuis quand le lit est dans cet etat. */
   depuis: HorodatageApi;
+  /** Lot 7 : le patient hospitalise dans ce lit ; son nom, jamais son motif. */
+  occupant: { idSejour: string; patient: string; depuis: HorodatageApi } | null;
 }
 
 export interface ChambrePlanView {
@@ -5512,7 +5516,7 @@ export interface ChambrePlanView {
 /** GET /lits/plan : les chambres ouvertes et leurs lits, par service. */
 export interface PlanLitsView {
   services: { id: string | null; nom: string | null; chambres: ChambrePlanView[] }[];
-  compteurs: { total: number; LIBRE: number; A_NETTOYER: number; HORS_SERVICE: number };
+  compteurs: { total: number; LIBRE: number; A_NETTOYER: number; HORS_SERVICE: number; OCCUPE: number };
   /** L'accueil, l'infirmier et l'administrateur changent l'etat d'un lit ; le medecin regarde. */
   peutChangerEtat: boolean;
   voitPrix: boolean;
@@ -5520,6 +5524,51 @@ export interface PlanLitsView {
 
 /** PATCH /lits/:id/etat : le menage. Hors service, c'est l'administrateur, sur sa page. */
 export interface ChangerEtatLitDto { etat: 'LIBRE' | 'A_NETTOYER' }
+
+// ── L argent des cliniques, lot 7 : l hospitalisation (2026-12-04) ────────
+
+export type StatutSejour = 'A_INSTALLER' | 'EN_COURS' | 'TERMINE' | 'ANNULE';
+export const MODES_SORTIE = ['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES'] as const;
+export type ModeSortie = (typeof MODES_SORTIE)[number];
+
+/** Un passage dans un lit : la categorie et le prix du moment, figes. */
+export interface MouvementLitView {
+  id: string;
+  codeLit: string;
+  categorie: string;
+  /** Seuls l'administrateur et l'accueil voient le prix ; null pour les soignants. */
+  prixNuitGnf: number | null;
+  debut: HorodatageApi;
+  fin: HorodatageApi | null;
+  /** Place dans une chambre d'un autre genre : pourquoi. */
+  motifGenre: string | null;
+}
+
+export interface SejourView {
+  id: string;
+  numero: string;
+  statut: StatutSejour;
+  idEpisode: string;
+  numeroVisite: string;
+  patient: { id: string; prenom: string; nom: string; sexe: string };
+  serviceSouhaite: { id: string; nom: string } | null;
+  consigne: string | null;
+  decidePar: string;
+  decideLe: HorodatageApi;
+  entreeLe: HorodatageApi | null;
+  sortieLe: HorodatageApi | null;
+  modeSortie: ModeSortie | null;
+  /** Le lit ou le patient est en ce moment. */
+  litActuel: { id: string; code: string; service: string | null } | null;
+  mouvements: MouvementLitView[];
+}
+
+/** POST /hospitalisations/visites/:idEpisode : le medecin decide d'hospitaliser. */
+export interface HospitaliserDto { idServiceSouhaite?: string | null; consigne?: string | null }
+/** POST /hospitalisations/:id/installer et /transferer : le lit choisi. */
+export interface InstallerSejourDto { idLit: string; motifGenre?: string }
+/** POST /hospitalisations/:id/sortie : le medecin decide la sortie. */
+export interface SortieSejourDto { modeSortie: ModeSortie }
 
 /** Lot 5 (2026-12-03) : le tiers payant applique a la facture. */
 export interface AssuranceFactureView {

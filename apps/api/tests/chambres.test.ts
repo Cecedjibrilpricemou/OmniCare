@@ -18,6 +18,7 @@ jest.mock('../src/config/prisma', () => {
     chambre: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), count: jest.fn(), findUniqueOrThrow: jest.fn() },
     serviceHospitalier: { findFirst: jest.fn() },
     lit: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+    mouvementLit: { count: jest.fn(async () => 0) },
   };
   return { prisma };
 });
