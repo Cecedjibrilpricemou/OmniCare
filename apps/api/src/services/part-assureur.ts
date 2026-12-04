@@ -20,6 +20,20 @@ export interface ConditionsAssurance {
   plafondRestantGnf: number | null;
   /** Les categories d'actes retirees du contrat. */
   exclues: readonly string[];
+  /**
+   * Lot 7b (2026-12-05) : l'accord prealable de l'assureur pour les nuits
+   * d'hospitalisation. Sans accord, elles sont a la charge du patient
+   * (decision du 2026-12-04) ; avec un plafond, l'assureur n'en prend pas plus.
+   */
+  hospitalisation?: { accord: boolean; plafondGnf: number | null };
+}
+
+/** La categorie des lignes de nuits d'hospitalisation. */
+export const CATEGORIE_HOSPITALISATION = 'HOSPITALISATION';
+
+/** Les conditions d'hospitalisation d'une facture, d'apres l'accord note sur son sejour. */
+export function conditionsHospitalisation(sejour: { accordAssureurNumero: string | null; accordAssureurPlafondGnf: number | null } | null | undefined): ConditionsAssurance['hospitalisation'] {
+  return { accord: !!sejour?.accordAssureurNumero, plafondGnf: sejour?.accordAssureurPlafondGnf ?? null };
 }
 
 export interface PartAssureur {
@@ -39,15 +53,30 @@ export function calculerPartAssureur(
 ): PartAssureur {
   const notes: string[] = [];
   const exclues = new Set(c.exclues);
+  const accordHospi = c.hospitalisation?.accord ?? false;
   let couvert = 0;
   let horsContrat = 0;
+  let nuitsCouvertes = 0;
+  let nuitsSansAccord = 0;
   for (const l of lignes) {
     if (exclues.has(l.categorie)) horsContrat += l.montantGnf;
-    else couvert += l.montantGnf;
+    else if (l.categorie === CATEGORIE_HOSPITALISATION) {
+      if (accordHospi) nuitsCouvertes += l.montantGnf; else nuitsSansAccord += l.montantGnf;
+    } else couvert += l.montantGnf;
   }
   if (horsContrat > 0) notes.push(`${gnf(horsContrat)} GNF d actes retires du contrat : a la charge du patient`);
+  if (nuitsSansAccord > 0) notes.push(`${gnf(nuitsSansAccord)} GNF de nuits sans accord prealable de l assureur : a la charge du patient`);
 
   let part = Math.floor((couvert * c.tauxPourcent) / 100);
+  if (nuitsCouvertes > 0) {
+    let partNuits = Math.floor((nuitsCouvertes * c.tauxPourcent) / 100);
+    const plafond = c.hospitalisation?.plafondGnf;
+    if (plafond !== null && plafond !== undefined && partNuits > plafond) {
+      partNuits = plafond;
+      notes.push(`Nuits : l assureur a accorde au plus ${gnf(plafond)} GNF`);
+    }
+    part += partNuits;
+  }
 
   if (c.franchiseGnf > 0 && part > 0) {
     const franchise = Math.min(c.franchiseGnf, part);
@@ -87,6 +116,7 @@ export async function recalculerPartAssureur(tx: Tx, idFacture: string): Promise
       totalGnf: true, remiseGnf: true, partAssureurGnf: true, idAssureur: true,
       tauxAssurancePourcent: true, franchiseAssuranceGnf: true, plafondAssuranceRestantGnf: true,
       lignes: { where: { annuleeLe: null }, select: { categorie: true, montantGnf: true } },
+      episode: { select: { sejour: { select: { accordAssureurNumero: true, accordAssureurPlafondGnf: true } } } },
     },
   });
   if (!f) return 0;
@@ -100,6 +130,7 @@ export async function recalculerPartAssureur(tx: Tx, idFacture: string): Promise
     franchiseGnf: f.franchiseAssuranceGnf,
     plafondRestantGnf: f.plafondAssuranceRestantGnf,
     exclues: exclusions.map((e) => e.categorie),
+    hospitalisation: conditionsHospitalisation(f.episode?.sejour),
   });
   if (partGnf !== f.partAssureurGnf) await tx.factureVisite.update({ where: { id: idFacture }, data: { partAssureurGnf: partGnf } });
   return partGnf;

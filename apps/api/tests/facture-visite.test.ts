@@ -18,6 +18,7 @@ jest.mock('../src/config/prisma', () => {
     plateauTechnique: { findMany: jest.fn() },
     factureVisite: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
     ligneFactureVisite: { create: jest.fn(), createMany: jest.fn(), aggregate: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    sejour: { findMany: jest.fn(async () => []) },
     $transaction: jest.fn(),
   };
   return { prisma };

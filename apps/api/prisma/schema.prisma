@@ -4349,6 +4349,8 @@ model ReglesCaisse {
 enum SourceLigneFacture {
   ACTE
   EXAMEN
+  /// Lot 7b (2026-12-05) : les nuits d un passage dans un lit.
+  SEJOUR
 }
 
 enum StatutFactureVisite {
@@ -4535,6 +4537,9 @@ enum StatutSejour {
   /// Decide par le medecin, pas encore dans un lit.
   A_INSTALLER
   EN_COURS
+  /// Lot 7b (2026-12-05) : le medecin a decide la sortie ; l accueil ou la
+  /// caisse la valide (les nuits s arretent, la facture se regle).
+  SORTIE_DECIDEE
   TERMINE
   /// La decision a ete retiree avant l installation.
   ANNULE
@@ -4571,6 +4576,17 @@ model Sejour {
   idSortiePar   String?
   annuleLe      DateTime?
   idAnnulePar   String?
+  /// Lot 7b : la sortie en deux temps - decidee par le medecin, validee par
+  /// l accueil ou la caisse ; avec un reste a payer, l administrateur accorde.
+  sortieDecideeLe       DateTime?
+  idSortieValideePar    String?
+  idAutorisationSortie  String?
+  /// Lot 7b : l accord prealable de l assureur, note par la clinique. Sans lui,
+  /// les nuits sont a la charge du patient.
+  accordAssureurNumero     String?
+  accordAssureurPlafondGnf Int?
+  accordNoteLe             DateTime?
+  idAccordNotePar          String?
   mouvements    MouvementLit[]
 
   @@index([idStructure, statut])
@@ -4594,6 +4610,8 @@ model MouvementLit {
   idPar       String
   /// Un patient place dans une chambre d un autre genre : c est voulu, et dit pourquoi.
   motifGenre  String?
+  /// Lot 7b : la ligne de facture de ses nuits.
+  ligneFacture LigneFactureVisite?
 
   @@index([idSejour])
   @@index([idLit, fin])
@@ -4626,6 +4644,9 @@ model LigneFactureVisite {
   /// L examen fait au laboratoire de l etablissement ; une ligne par examen.
   idLigneDemande  String?             @unique
   ligneDemande    LigneDemandeAnalyse? @relation(fields: [idLigneDemande], references: [id], onDelete: SetNull)
+  /// Lot 7b : les nuits d un passage dans un lit ; une ligne par passage.
+  idMouvementLit  String?             @unique
+  mouvementLit    MouvementLit?       @relation(fields: [idMouvementLit], references: [id], onDelete: SetNull)
   /// Figes au moment de l ajout.
   libelle         String
   categorie       String

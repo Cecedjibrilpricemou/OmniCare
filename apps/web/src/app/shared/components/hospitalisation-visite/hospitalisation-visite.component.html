@@ -29,6 +29,10 @@
             </div>
           }
         }
+        @case ('SORTIE_DECIDEE') {
+          <p class="bb-hv__etat" data-role="etat">{{ 'HOSPI.SORTIE_DECIDEE_LE' | translate: { date: (s.sortieDecideeLe | date:'dd/MM HH:mm') ?? '', mode: libelleMode(s.modeSortie ?? 'NORMALE') } }}</p>
+          <p class="bb-hv__muet">{{ 'HOSPI.ATTENTE_VALIDATION' | translate }}</p>
+        }
         @case ('TERMINE') {
           <p class="bb-hv__etat" data-role="etat">{{ 'HOSPI.SORTI' | translate: { date: (s.sortieLe | date:'dd/MM HH:mm') ?? '', mode: libelleMode(s.modeSortie ?? 'NORMALE') } }}</p>
         }

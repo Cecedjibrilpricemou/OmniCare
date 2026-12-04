@@ -2,7 +2,7 @@
 // cliniques, lot 7a, 2026-12-04).
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { ApiResponse, HospitaliserDto, InstallerSejourDto, SejourView, SortieSejourDto } from '@baobaoheath/shared-types';
+import type { AccordAssureurSejourDto, ApiResponse, HospitaliserDto, InstallerSejourDto, SejourView, SortieSejourDto, ValiderSortieDto } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -36,5 +36,15 @@ export class HospitalisationService {
 
   sortie(id: string, dto: SortieSejourDto): Observable<ApiResponse<SejourView>> {
     return this.api.post<ApiResponse<SejourView>>(`/hospitalisations/${id}/sortie`, dto);
+  }
+
+  /** Lot 7b : l'accueil ou la caisse valide la sortie decidee par le medecin. */
+  validerSortie(id: string, dto: ValiderSortieDto): Observable<ApiResponse<SejourView>> {
+    return this.api.post<ApiResponse<SejourView>>(`/hospitalisations/${id}/valider-sortie`, dto);
+  }
+
+  /** Lot 7b : l'accord prealable recu de l'assureur. */
+  noterAccord(id: string, dto: AccordAssureurSejourDto): Observable<ApiResponse<SejourView>> {
+    return this.api.post<ApiResponse<SejourView>>(`/hospitalisations/${id}/accord-assureur`, dto);
   }
 }

@@ -26,7 +26,7 @@ import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import type { JwtPayload } from '../types/auth.types';
 import { prochainNumero } from './numero.service';
-import { calculerPartAssureur, recalculerPartAssureur, resteAPayer } from './part-assureur';
+import { CATEGORIE_HOSPITALISATION, calculerPartAssureur, conditionsHospitalisation, recalculerPartAssureur, resteAPayer } from './part-assureur';
 
 /** La transaction du client Prisma etendu du projet. */
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -157,6 +157,8 @@ export async function annulerLignesDeDemande(tx: Tx, idDemande: string, motif: s
 
 export const SELECTION_FACTURE = {
   id: true, numero: true, statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, creeLe: true,
+  // Lot 7b : le numero de la visite, et l'accord de l'assureur pour les nuits.
+  episode: { select: { numero: true, sejour: { select: { accordAssureurNumero: true, accordAssureurPlafondGnf: true } } } },
   partAssureurGnf: true, numeroAssure: true, tauxAssurancePourcent: true, franchiseAssuranceGnf: true, plafondAssuranceRestantGnf: true,
   assureur: { select: { nom: true, exclusionsActes: { select: { categorie: true } } } },
   lignes: {
@@ -184,7 +186,10 @@ function vueAssurance(f: Prisma.FactureVisiteGetPayload<{ select: typeof SELECTI
   const exclues = f.assureur.exclusionsActes.map((e) => e.categorie);
   const { notes } = calculerPartAssureur(
     f.lignes.filter((l) => l.annuleeLe === null), f.totalGnf, f.remiseGnf,
-    { tauxPourcent: f.tauxAssurancePourcent, franchiseGnf: f.franchiseAssuranceGnf, plafondRestantGnf: f.plafondAssuranceRestantGnf, exclues },
+    {
+      tauxPourcent: f.tauxAssurancePourcent, franchiseGnf: f.franchiseAssuranceGnf, plafondRestantGnf: f.plafondAssuranceRestantGnf, exclues,
+      hospitalisation: conditionsHospitalisation(f.episode?.sejour),
+    },
   );
   return { assureur: f.assureur.nom, numeroAssure: f.numeroAssure ?? '', tauxPourcent: f.tauxAssurancePourcent, categoriesExclues: exclues, notes };
 }
@@ -203,6 +208,8 @@ export async function actesFacturables(user: JwtPayload): Promise<ActeFacturable
 export async function lireFacture(user: JwtPayload, idEpisode: string): Promise<FactureVisiteView | null> {
   const idStructure = await structureDeLAccueil(user);
   await episodeDe(idStructure, idEpisode);
+  // Lot 7b : les nuits a ce jour, si le patient est hospitalise.
+  await actualiserNuits({ idEpisode });
   const f = await prisma.factureVisite.findUnique({ where: { idEpisode }, select: SELECTION_FACTURE });
   return f ? versVue(f) : null;
 }
@@ -226,10 +233,12 @@ export async function annulerLigne(user: JwtPayload, idLigne: string, motif: str
   if (propre.length < 3) throw new ValidationError('Dites pourquoi cette ligne est annulee');
   const ligne = await prisma.ligneFactureVisite.findFirst({
     where: { id: idLigne, facture: { idStructure } },
-    select: { id: true, annuleeLe: true, idFacture: true, facture: { select: { statut: true, idEpisode: true } } },
+    select: { id: true, annuleeLe: true, idFacture: true, source: true, facture: { select: { statut: true, idEpisode: true } } },
   });
   if (!ligne) throw new NotFoundError('Ligne introuvable dans votre structure');
   if (ligne.annuleeLe) throw new ConflictError('Cette ligne est deja annulee');
+  // Lot 7b : les nuits se comptent d'apres les dates du sejour, pas a la main.
+  if (ligne.source === 'SEJOUR') throw new ConflictError('Les nuits se corrigent par les dates du sejour, pas sur la facture');
   if (ligne.facture.statut !== 'OUVERTE') throw new ConflictError('La facture de cette visite est close');
   await prisma.$transaction(async (tx) => {
     await tx.ligneFactureVisite.update({
@@ -239,4 +248,92 @@ export async function annulerLigne(user: JwtPayload, idLigne: string, motif: str
     await recalculer(tx, ligne.idFacture);
   });
   return (await lireFacture(user, ligne.facture.idEpisode))!;
+}
+
+// ── Lot 7b (2026-12-05) : les nuits d'hospitalisation ───────────────────
+//
+// **Par nuit passee** (decision du 2026-12-04) : chaque minuit franchi compte
+// une nuit, a l'heure de Conakry (UTC), avec au moins une nuit pour un sejour
+// tres court. Une ligne par passage dans un lit, au prix fige a l'entree dans
+// ce lit : un transfert est facture au prix de chaque categorie.
+
+const JOUR_MS = 86_400_000;
+
+/** Les minuits franchis entre deux instants. */
+export function nuitsEntre(debut: Date, fin: Date): number {
+  return Math.max(0, Math.floor(fin.getTime() / JOUR_MS) - Math.floor(debut.getTime() / JOUR_MS));
+}
+
+/** Les nuits de chaque passage ; au moins une pour tout le sejour, sur le dernier lit. */
+export function nuitsDesPassages(passages: readonly { debut: Date; fin: Date | null }[], maintenant: Date): number[] {
+  const nuits = passages.map((p) => nuitsEntre(p.debut, p.fin ?? maintenant));
+  if (nuits.length && !nuits.some((n) => n > 0)) nuits[nuits.length - 1] = 1;
+  return nuits;
+}
+
+/**
+ * Met les lignes de nuits d'un sejour a jour sur la facture de sa visite, puis
+ * recalcule le total et la part de l'assureur. Une facture close n'est pas
+ * touchee. Rend l'identifiant de la facture, ou null.
+ */
+export async function facturerNuits(tx: Tx, idSejour: string, maintenant: Date, idAuteur: string | null): Promise<string | null> {
+  const s = await tx.sejour.findUnique({
+    where: { id: idSejour },
+    select: {
+      idEpisode: true, idStructure: true, idPatient: true,
+      mouvements: {
+        select: { id: true, debut: true, fin: true, codeLit: true, categorie: true, prixNuitGnf: true, ligneFacture: { select: { id: true, quantite: true, annuleeLe: true } } },
+        orderBy: { debut: 'asc' },
+      },
+    },
+  });
+  if (!s || s.mouvements.length === 0) return null;
+  const existante = await tx.factureVisite.findUnique({ where: { idEpisode: s.idEpisode }, select: { id: true, statut: true } });
+  if (existante && existante.statut !== 'OUVERTE') return null;
+  const idFacture = existante?.id ?? await factureDe(tx, { id: s.idEpisode, idStructure: s.idStructure, idPatient: s.idPatient });
+
+  const nuits = nuitsDesPassages(s.mouvements, maintenant);
+  for (const [i, m] of s.mouvements.entries()) {
+    const n = nuits[i]!;
+    const l = m.ligneFacture;
+    if (!l) {
+      if (n > 0) {
+        await tx.ligneFactureVisite.create({
+          data: {
+            idFacture, source: 'SEJOUR', idMouvementLit: m.id, libelle: `Hospitalisation — ${m.categorie} (${m.codeLit})`,
+            categorie: CATEGORIE_HOSPITALISATION, prixUnitaireGnf: m.prixNuitGnf, quantite: n, montantGnf: m.prixNuitGnf * n, idAjoutePar: idAuteur,
+          },
+        });
+      }
+    } else if (n === 0) {
+      // Un passage de moins d'une nuit, la nuit minimale allant au lit suivant.
+      if (!l.annuleeLe) {
+        await tx.ligneFactureVisite.update({
+          where: { id: l.id },
+          data: { annuleeLe: maintenant, motifAnnulation: 'Passage de moins d une nuit, compte sur le lit suivant', idAnnulePar: idAuteur },
+        });
+      }
+    } else if (l.annuleeLe || l.quantite !== n) {
+      await tx.ligneFactureVisite.update({
+        where: { id: l.id },
+        data: { quantite: n, montantGnf: m.prixNuitGnf * n, annuleeLe: null, motifAnnulation: null, idAnnulePar: null },
+      });
+    }
+  }
+  await recalculer(tx, idFacture);
+  return idFacture;
+}
+
+/** Les nuits a ce jour, pour les sejours en cours d'une visite, d'une facture, d'une structure ou d'un patient. */
+export async function actualiserNuits(filtre: { idEpisode?: string; idFacture?: string; idStructure?: string; idPatient?: string }): Promise<void> {
+  const where: Prisma.SejourWhereInput = { statut: { in: ['EN_COURS', 'SORTIE_DECIDEE'] } };
+  if (filtre.idEpisode) where.idEpisode = filtre.idEpisode;
+  if (filtre.idFacture) where.episode = { factureVisite: { id: filtre.idFacture } };
+  if (filtre.idStructure) where.idStructure = filtre.idStructure;
+  if (filtre.idPatient) where.idPatient = filtre.idPatient;
+  const sejours = await prisma.sejour.findMany({ where, select: { id: true }, take: 500 });
+  const maintenant = new Date();
+  for (const s of sejours) {
+    await prisma.$transaction(async (tx) => { await facturerNuits(tx, s.id, maintenant, null); });
+  }
 }

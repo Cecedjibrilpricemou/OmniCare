@@ -34,7 +34,7 @@ export const HOPITAL_ROUTES: Routes = [
       },
       // Lot 7a (2026-12-04) : les patients hospitalises.
       {
-        path: 'hospitalisations', canActivate: [roleGuard], data: { roles: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE'] },
+        path: 'hospitalisations', canActivate: [roleGuard], data: { roles: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE', 'CAISSIER'] },
         loadComponent: () => import('../../shared/components/hospitalisations/hospitalisations.component').then(m => m.HospitalisationsComponent),
       },
       // Lot 6b (2026-12-04) : le plan des lits, pour l'accueil et le directeur.

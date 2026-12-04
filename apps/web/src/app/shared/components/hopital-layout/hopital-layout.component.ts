@@ -126,7 +126,8 @@ export class HopitalLayoutComponent {
     ].filter((d) => this.permissions.aLaDelegation(d.code)).map(({ code: _code, ...item }) => item);
     // Le caissier : sa caisse, et rien d'autre (2026-12-02) - plus ce qui lui est delegue.
     if (this.currentUser()?.role === 'CAISSIER') {
-      return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }, ...delegations];
+      // Lot 7b : il valide aussi les sorties d'hospitalisation.
+      return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }, { labelKey: 'HOPITAL.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/hopital/hospitalisations' }, ...delegations];
     }
     // Les metiers de l'etablissement (2026-12-04) : on cache ce que le metier retire.
     const p = this.permissions;

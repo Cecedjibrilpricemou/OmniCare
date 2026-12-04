@@ -6,7 +6,7 @@
 // sage-femme decident la sortie, et voient d'abord leurs patients. Le nom et
 // le lit, jamais le motif.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { Observable } from 'rxjs';
@@ -26,7 +26,7 @@ export interface LitPropose { id: string; code: string; libelle: string; genre: 
 @Component({
   selector: 'app-hospitalisations',
   standalone: true,
-  imports: [DatePipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
   templateUrl: './hospitalisations.component.html',
   styleUrl: './hospitalisations.component.scss',
 })
@@ -47,11 +47,14 @@ export class HospitalisationsComponent implements OnInit {
     this.permissions.permissions();
     return ['AGENT_ACCUEIL', 'INFIRMIER', 'ADMIN_STRUCTURE'].includes(this.auth.userRole() ?? '') && this.permissions.peut('HOSPI_INSTALLER');
   });
+  /** Lot 7b : l'accueil, la caisse et l'administrateur valident les sorties et notent les accords. */
+  readonly peutValider = computed(() => ['AGENT_ACCUEIL', 'CAISSIER', 'ADMIN_STRUCTURE'].includes(this.auth.userRole() ?? ''));
   /** Le medecin voit d'abord ses patients. */
   readonly miens = signal(false);
 
   readonly aInstaller = computed(() => this.sejours().filter((s) => s.statut === 'A_INSTALLER'));
   readonly installes = computed(() => this.sejours().filter((s) => s.statut === 'EN_COURS'));
+  readonly sortiesDecidees = computed(() => this.sejours().filter((s) => s.statut === 'SORTIE_DECIDEE'));
 
   // ── Le choix d'un lit ─────────────────────────────────────────────
   /** Le sejour pour lequel on choisit un lit, et pourquoi (installer ou transferer). */
@@ -71,6 +74,14 @@ export class HospitalisationsComponent implements OnInit {
   // ── La sortie ─────────────────────────────────────────────────────
   readonly sortieDe = signal<string | null>(null);
   readonly modeSortie = signal<ModeSortie>('NORMALE');
+
+  // ── Lot 7b : la validation de la sortie, l'accord de l'assureur ─────
+  readonly aValider = signal<string | null>(null);
+  readonly accordTelephone = signal('');
+  readonly accordMotDePasse = signal('');
+  readonly accordDe = signal<string | null>(null);
+  readonly numeroAccord = signal('');
+  readonly plafondAccord = signal<number | null>(null);
 
   ngOnInit(): void {
     this.permissions.charger();
@@ -138,6 +149,37 @@ export class HospitalisationsComponent implements OnInit {
     this.envoyer(this.hospi.sortie(s.id, { modeSortie: this.modeSortie() }), 'HOSPI.SORTIE_FAITE', () => this.sortieDe.set(null));
   }
 
+  ouvrirValidation(s: SejourView): void {
+    this.aValider.set(s.id);
+    this.accordTelephone.set('');
+    this.accordMotDePasse.set('');
+  }
+
+  peutConfirmerSortie(s: SejourView): boolean {
+    if (this.enCours()) return false;
+    // Avec un reste a payer, l'administrateur saisit lui-meme son telephone et son mot de passe.
+    return !s.resteAPayerGnf || (this.accordTelephone().trim().length >= 6 && this.accordMotDePasse().length > 0);
+  }
+
+  validerSortie(s: SejourView): void {
+    if (!this.peutConfirmerSortie(s)) return;
+    const dto = s.resteAPayerGnf ? { autorisation: { telephone: this.accordTelephone().trim(), motDePasse: this.accordMotDePasse() } } : {};
+    this.envoyer(this.hospi.validerSortie(s.id, dto), 'HOSPI.SORTIE_VALIDEE', () => { this.aValider.set(null); this.accordMotDePasse.set(''); });
+  }
+
+  ouvrirAccord(s: SejourView): void {
+    this.accordDe.set(s.id);
+    this.numeroAccord.set('');
+    this.plafondAccord.set(null);
+  }
+
+  noterAccord(s: SejourView): void {
+    const plafond = this.plafondAccord();
+    if (this.enCours() || this.numeroAccord().trim().length < 2) return;
+    this.envoyer(this.hospi.noterAccord(s.id, { numero: this.numeroAccord().trim(), plafondGnf: plafond === null || (plafond as unknown) === '' ? null : plafond }),
+      'HOSPI.ACCORD_NOTE', () => this.accordDe.set(null));
+  }
+
   private envoyer(requete: Observable<ApiResponse<SejourView>>, message: string, apres: () => void): void {
     if (this.enCours()) return;
     this.enCours.set(true);
@@ -145,6 +187,7 @@ export class HospitalisationsComponent implements OnInit {
       next: () => { this.enCours.set(false); apres(); this.toastr.success(this.i18n.t(message)); this.charger(); },
       error: (e) => {
         this.enCours.set(false);
+        this.accordMotDePasse.set('');
         const r = e as { error?: { error?: string } };
         this.toastr.error(r?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'));
       },
