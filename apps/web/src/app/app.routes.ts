@@ -13,6 +13,9 @@ export const routes: Routes = [
       import('./features/landing/landing.component').then(m => m.LandingComponent)
   },
 
+  // La page ouverte par un QR code, pour n'importe quel telephone (2026-12-04).
+  { path: 'q/:type/:code', loadComponent: () => import('./features/public/verif-qr/verif-qr.component').then((m) => m.VerifQrComponent) },
+
   // ── Recherche publique de produits (A1) ─────────────────────────────
   {
     path: 'recherche',

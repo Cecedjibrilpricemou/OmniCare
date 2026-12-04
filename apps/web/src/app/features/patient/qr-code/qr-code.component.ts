@@ -12,6 +12,7 @@ import { EspaceService } from '../../../shared/services/espace.service';
 import { Patient } from '../../../core/models/patient.model';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 import QRCode from 'qrcode';
+import { lienQr } from '../../../shared/utils/lien-qr';
 
 @Component({
   selector: 'app-qr-code',
@@ -63,7 +64,7 @@ export class QrCodeComponent implements OnInit {
 
   private async generateQrCode(code: string) {
     try {
-      const dataUrl = await QRCode.toDataURL(code, {
+      const dataUrl = await QRCode.toDataURL(lienQr('patient', code), {
         width: 280,
         margin: 2,
         color: { dark: '#0F172A', light: '#ffffff' } // Use slate-900 for dark

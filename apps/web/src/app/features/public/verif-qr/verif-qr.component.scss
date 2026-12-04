@@ -1,0 +1,32 @@
+// La page ouverte par un QR code (2026-12-04).
+.vqr {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  text-align: center;
+
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__note { font-size: 0.85rem; }
+
+  &__carte {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+    width: 100%;
+    padding: 1.5rem;
+    background: var(--bb-surface-card);
+    border: 2px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+
+    > .pi { font-size: 3rem; }
+    h1 { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--bb-text-primary); }
+    p { margin: 0; }
+
+    &--ok { border-color: var(--bb-success); > .pi { color: var(--bb-success); } }
+    &--attention { border-color: var(--bb-warning); > .pi { color: var(--bb-warning); } }
+    &--danger { border-color: var(--bb-danger); > .pi { color: var(--bb-danger); } }
+  }
+}

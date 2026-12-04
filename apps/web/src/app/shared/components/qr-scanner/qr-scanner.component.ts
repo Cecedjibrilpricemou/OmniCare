@@ -17,6 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import jsQR from 'jsqr';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { LecteurCodeBarres, creerLecteurCodeBarres } from './lecteur-code-barres';
+import { codeDepuisQr } from '../../utils/lien-qr';
 
 /** Un passage toutes les 150 ms : assez vif pour la main, leger pour un PC. */
 const INTERVALLE_CODE_BARRES_MS = 150;
@@ -123,7 +124,7 @@ export class QrScannerComponent implements OnInit {
       // Une vibration breve, comme le bip d'une douchette.
       navigator.vibrate?.(80);
       this.arreter();
-      this.detecte.emit(code);
+      this.detecte.emit(codeDepuisQr(code));
       return;
     }
     this.planifierCodeBarres();
@@ -142,7 +143,7 @@ export class QrScannerComponent implements OnInit {
         const code = jsQR(image.data, w, h, { inversionAttempts: 'dontInvert' });
         if (code?.data) {
           this.arreter();
-          this.detecte.emit(code.data.trim());
+          this.detecte.emit(codeDepuisQr(code.data));
           return;
         }
       }

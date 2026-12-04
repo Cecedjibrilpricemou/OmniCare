@@ -5993,5 +5993,28 @@
     "A_FAIRE_VIDE": "Nothing to do for now.",
     "OUVRIR": "Care plan",
     "SI_BESOIN_EN_COURS": "{{n}} \"as needed\" medicine(s) in progress: see the plan."
+  },
+  "VERIF_QR": {
+    "ERREUR_TITRE": "Unable to verify",
+    "ERREUR": "The service is not responding. Check your connection and try again.",
+    "INCONNU_TITRE": "Code not recognised",
+    "INCONNU": "This QR code was not issued by KÈNÈYA, or it has been copied.",
+    "VALIDE_PATIENT": "Valid KÈNÈYA patient code",
+    "VALIDE_CARTE": "Genuine and valid insurance card",
+    "VALIDE_LIVREUR": "Verified KÈNÈYA courier",
+    "INVALIDE_PATIENT": "KÈNÈYA patient code, inactive account",
+    "INVALIDE_CARTE": "Genuine insurance card, but it does not cover today",
+    "INVALIDE_LIVREUR": "KÈNÈYA courier, inactive account",
+    "STATUT_ACTIF": "Active",
+    "STATUT_SUSPENDU": "Card suspended",
+    "STATUT_RESILIE": "Card cancelled",
+    "STATUT_EXPIRE": "Card expired",
+    "JUSQU_AU": "Coverage ends: {{date}}",
+    "AIDE_PATIENT": "Show it to a health professional: they open the record from their workspace.",
+    "AIDE_CARTE": "The cashier or pharmacy sees the coverage details from their workspace.",
+    "AIDE_LIVREUR": "This courier works with KÈNÈYA. Only hand over a parcel you are expecting.",
+    "CONTINUER": "Open in my workspace",
+    "PRO_CONNEXION": "Professional? Sign in",
+    "NOTE": "This page shows no personal data."
   }
 }

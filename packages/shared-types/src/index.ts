@@ -6591,3 +6591,22 @@ export interface SuiviTrajetView {
   destination: { latitude: number; longitude: number } | null;
   livraisonSouhaiteeA: HorodatageApi | null;
 }
+
+// ── Les pages ouvertes par un QR code (2026-12-04) ────────────────────
+// Un QR scanne par n'importe quel telephone ouvre /q/<type>/<code>. Sans
+// connexion, la page ne dit que « authentique et valide » : jamais un nom,
+// une donnee medicale, un taux ni une adresse.
+export const TYPES_QR_PUBLIC = ['patient', 'carte', 'livreur'] as const;
+export type TypeQrPublic = (typeof TYPES_QR_PUBLIC)[number];
+
+export interface VerificationQrView {
+  type: TypeQrPublic;
+  /** Le code existe sur la plateforme. */
+  reconnu: boolean;
+  /** Compte actif, ou carte qui couvre aujourd'hui. */
+  valide: boolean;
+  /** Carte : ACTIF, SUSPENDU, RESILIE ou EXPIRE ; sinon null. */
+  statut: string | null;
+  /** Carte : la fin de la couverture, si elle en a une. */
+  dateFin: HorodatageApi | null;
+}

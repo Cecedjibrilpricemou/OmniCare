@@ -5993,5 +5993,28 @@
     "A_FAIRE_VIDE": "Rien à faire pour le moment.",
     "OUVRIR": "Plan de soins",
     "SI_BESOIN_EN_COURS": "{{n}} médicament(s) « si besoin » en cours : voir le plan."
+  },
+  "VERIF_QR": {
+    "ERREUR_TITRE": "Vérification impossible",
+    "ERREUR": "Le service ne répond pas. Vérifiez la connexion et réessayez.",
+    "INCONNU_TITRE": "Code non reconnu",
+    "INCONNU": "Ce QR code n'a pas été émis par KÈNÈYA, ou il a été recopié.",
+    "VALIDE_PATIENT": "Code patient KÈNÈYA valide",
+    "VALIDE_CARTE": "Carte d'assurance authentique et valide",
+    "VALIDE_LIVREUR": "Livreur KÈNÈYA vérifié",
+    "INVALIDE_PATIENT": "Code patient KÈNÈYA, compte inactif",
+    "INVALIDE_CARTE": "Carte d'assurance authentique, mais elle ne couvre pas aujourd'hui",
+    "INVALIDE_LIVREUR": "Livreur KÈNÈYA, compte inactif",
+    "STATUT_ACTIF": "Active",
+    "STATUT_SUSPENDU": "Carte suspendue",
+    "STATUT_RESILIE": "Carte résiliée",
+    "STATUT_EXPIRE": "Carte expirée",
+    "JUSQU_AU": "Fin de la couverture : {{date}}",
+    "AIDE_PATIENT": "À présenter à un professionnel de santé : il ouvre le dossier depuis son espace.",
+    "AIDE_CARTE": "La caisse ou la pharmacie voit le détail de la prise en charge depuis son espace.",
+    "AIDE_LIVREUR": "Ce livreur travaille avec KÈNÈYA. Ne lui remettez un colis que s'il est attendu.",
+    "CONTINUER": "Ouvrir dans mon espace",
+    "PRO_CONNEXION": "Professionnel ? Se connecter",
+    "NOTE": "Cette page ne montre aucune donnée personnelle."
   }
 }

@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -30,6 +30,7 @@ ListeRechercheComponent,     MatRadioModule,
   styleUrl: './ordonnances.component.scss'
 })
 export class OrdonnancesComponent implements OnInit {
+  private readonly routeQr = inject(ActivatedRoute, { optional: true });
   private pharmacienService = inject(PharmacienService);
   private router = inject(Router);
   private i18n = inject(I18nService);
@@ -123,6 +124,9 @@ export class OrdonnancesComponent implements OnInit {
   fermerVerification() { this.verification.set(null); }
 
   ngOnInit() {
+    // Arrive de la page d'un QR code (2026-12-04) : on lit le code tout de suite.
+    const qr = this.routeQr?.snapshot?.queryParamMap?.get('qr');
+    if (qr) this.onQrDetecte(qr);
     this.pharmacienService.getMedicaments().subscribe({
       next: (r) => this.medicaments.set(r.data ?? []),
       // Sans catalogue la substitution n'est pas proposable, mais le reste de
