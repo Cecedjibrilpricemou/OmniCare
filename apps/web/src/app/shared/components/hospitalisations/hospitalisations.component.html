@@ -39,6 +39,9 @@
               }
             }
           </div>
+          @if (estSoignant()) {
+            <a matButton [routerLink]="[s.id, 'plan']" data-action="plan-soins">{{ 'HOSPI.PLAN_SOINS' | translate }}</a>
+          }
           @if (peutInstaller()) {
             <button matButton="filled" type="button" data-action="installer" (click)="ouvrirChoix(s, 'installer')">{{ 'HOSPI.CHOISIR_LIT' | translate }}</button>
           }
@@ -96,6 +99,9 @@
                 <small>{{ 'HOSPI.ATTENTE_VALIDATION' | translate }}</small>
               }
             </div>
+            @if (estSoignant()) {
+              <a matButton [routerLink]="[s.id, 'plan']" data-action="plan-soins">{{ 'HOSPI.PLAN_SOINS' | translate }}</a>
+            }
             @if (peutValider()) {
               @if (aValider() !== s.id) {
                 <button matButton="filled" type="button" data-action="ouvrir-validation" (click)="ouvrirValidation(s)">{{ 'HOSPI.VALIDER_SORTIE' | translate }}</button>
@@ -160,6 +166,9 @@
             }
           </div>
           <div class="bb-hos__boutons">
+            @if (estSoignant()) {
+              <a matButton [routerLink]="[s.id, 'plan']" data-action="plan-soins">{{ 'HOSPI.PLAN_SOINS' | translate }}</a>
+            }
             @if (s.assure && !s.accordAssureur && peutValider() && accordDe() !== s.id) {
               <button matButton type="button" data-action="ouvrir-accord" (click)="ouvrirAccord(s)">{{ 'HOSPI.ACCORD_ASSUREUR' | translate }}</button>
             }

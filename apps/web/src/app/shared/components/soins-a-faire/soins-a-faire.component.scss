@@ -1,0 +1,61 @@
+// Les soins a faire maintenant et en retard (lot 8a, 2026-12-06).
+
+.bb-saf {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+
+  &__entete { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start; justify-content: space-between; }
+  &__titre { margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__muet { margin: 0.2rem 0 0; color: var(--bb-text-secondary); }
+
+  &__patient {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__patient-entete {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+
+    > div { display: grid; gap: 0.1rem; }
+    small { color: var(--bb-text-secondary); }
+  }
+
+  &__soins { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+
+  &__soin {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.6rem;
+    background: var(--bb-surface-1);
+    border-left: 4px solid var(--bb-primary);
+    border-radius: var(--bb-radius);
+
+    &--retard { border-left-color: var(--bb-warning); .bb-saf__etat { color: var(--bb-warning); } }
+  }
+
+  &__heure { font-weight: 800; font-variant-numeric: tabular-nums; }
+  &__quoi { flex: 1 1 12rem; min-width: 0; }
+  &__etat { font-weight: 700; color: var(--bb-primary); }
+
+  &__champ {
+    flex: 1 1 14rem;
+    min-height: 40px;
+    padding: 0.4rem 0.6rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+}

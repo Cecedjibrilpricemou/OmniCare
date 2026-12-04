@@ -104,6 +104,10 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'HOSPI_INSTALLER'] },
   // L'hospitalisation (lot 7a, 2026-12-04).
   { prefixe: 'HOSPI.MODE_', valeurs: ['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES'] },
+  // Le plan de soins (lot 8a, 2026-12-06).
+  { prefixe: 'PLAN_SOINS.VOIE_', valeurs: ['ORALE', 'INTRAVEINEUSE', 'INTRAMUSCULAIRE', 'SOUS_CUTANEE', 'PERFUSION', 'CUTANEE', 'RECTALE', 'INHALEE', 'AUTRE'] },
+  { prefixe: 'PLAN_SOINS.ETAT_', valeurs: ['EN_RETARD', 'A_FAIRE', 'A_VENIR', 'FAIT', 'NON_FAIT'] },
+  { prefixe: 'PLAN_SOINS.NOUVEAU_', valeurs: ['MEDICAMENT', 'SOIN', 'CONSIGNE'] },
   { prefixe: 'METIERS.DOMAINE_', valeurs: ['ACCUEIL', 'CAISSE', 'LITS', 'GESTION'] },
   { prefixe: 'METIERS.MODELE_', valeurs: ['SECRETAIRE', 'MAJOR', 'CAISSIER_SANS_REMISE', 'CAISSIER_COMPTABLE'] },
   { prefixe: 'MEDECIN.AGENDA.PAIEMENT_', valeurs: ['PAYE', 'A_PAYER'] },

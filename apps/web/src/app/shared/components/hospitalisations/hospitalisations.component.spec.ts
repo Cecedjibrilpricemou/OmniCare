@@ -3,6 +3,7 @@
 // un motif ; le medecin voit d'abord ses patients.
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
@@ -56,6 +57,7 @@ function monter(role: string, peut = true, sejours: SejourView[] = [ATTENTE, INS
     imports: [HospitalisationsComponent],
     providers: [
       provideZonelessChangeDetection(),
+      provideRouter([]),
       { provide: ApiService, useValue: { get: vi.fn(() => of({ success: true, data: PLAN })) } },
       { provide: AuthService, useValue: { userRole: () => role } },
       { provide: HospitalisationService, useValue: hospi },
@@ -176,5 +178,18 @@ describe('lot 7c : la caution, le trop-percu', () => {
     const { el } = monter('AGENT_ACCUEIL', true, [{ ...DECIDEE, resteAPayerGnf: 0, aRendreGnf: 200000 }]);
     expect(el.querySelector('[data-sejour="HO-3"] [data-role="a-rendre"]')).not.toBeNull();
     expect(el.querySelector('[data-sejour="HO-3"] [data-role="solde"]')).toBeNull();
+  });
+
+  // Lot 8a : le plan de soins, pour les soignants seulement.
+  it('le plan de soins s ouvre pour les soignants, jamais pour la caisse ni l accueil', () => {
+    for (const role of ['INFIRMIER', 'MEDECIN', 'SAGE_FEMME']) {
+      const { el } = monter(role, true, [ATTENTE, INSTALLE, DECIDEE]);
+      expect(el.querySelectorAll('[data-action="plan-soins"]').length).toBe(3);
+      expect(el.querySelector('[data-sejour="HO-2"] [data-action="plan-soins"]')?.getAttribute('href')).toBe('/ho-2/plan');
+    }
+    for (const role of ['CAISSIER', 'AGENT_ACCUEIL', 'ADMIN_STRUCTURE']) {
+      const { el } = monter(role, true, [ATTENTE, INSTALLE, DECIDEE]);
+      expect(el.querySelector('[data-action="plan-soins"]')).toBeNull();
+    }
   });
 });

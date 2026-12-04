@@ -2040,6 +2040,25 @@ export const modifierMetierSchema = z.object({
   actif: z.boolean().optional(),
 }).strict().refine((d) => Object.keys(d).length > 0, 'Au moins un champ doit etre modifie');
 
+// Lot 8a (2026-12-06) : le plan de soins.
+export const ajouterLignePlanSchema = z.object({
+  type: z.enum(['MEDICAMENT', 'SOIN', 'CONSIGNE']),
+  idMedicament: z.string().min(1).max(40).optional(),
+  libelle: z.string().trim().max(300).optional(),
+  dose: z.string().trim().max(80).optional(),
+  voie: z.enum(['ORALE', 'INTRAVEINEUSE', 'INTRAMUSCULAIRE', 'SOUS_CUTANEE', 'PERFUSION', 'CUTANEE', 'RECTALE', 'INHALEE', 'AUTRE']).optional(),
+  heures: z.array(z.number().int().min(0).max(23)).max(24).optional(),
+  siBesoin: z.boolean().optional(),
+  maxParJour: z.number().int().min(1).max(24).optional(),
+  dureeJours: z.number().int().min(1).max(90).optional(),
+}).strict();
+export const arreterLignePlanSchema = z.object({ motif: z.string().trim().min(3).max(300) }).strict();
+export const administrerSoinSchema = z.object({
+  prevueLe: z.string().datetime().optional(),
+  statut: z.enum(['FAIT', 'NON_FAIT']),
+  motif: z.string().trim().max(300).optional(),
+}).strict();
+
 // Lot 7a (2026-12-04) : l'hospitalisation.
 export const hospitaliserSchema = z.object({
   idServiceSouhaite: z.string().min(1).max(40).nullable().optional(),

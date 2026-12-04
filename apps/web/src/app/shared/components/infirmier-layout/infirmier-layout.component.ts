@@ -93,6 +93,7 @@ export class InfirmierLayoutComponent {
     { labelKey: 'INFIRMIER.NAV_PATIENTS', icon: 'pi-users', route: '/infirmier/patients' },
     { labelKey: 'INFIRMIER.NAV_LITS', icon: 'pi-table', route: '/infirmier/lits' },
     { labelKey: 'INFIRMIER.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/infirmier/hospitalisations' },
+    { labelKey: 'INFIRMIER.NAV_SOINS', icon: 'pi-check-square', route: '/infirmier/soins' },
   ];
   readonly navItemsVisibles = computed(() => this.tousLesItems.filter((i) => i.route !== '/infirmier/lits' || this.permissions.peut('LITS_VOIR')));
   get navItems() { return this.navItemsVisibles(); }
