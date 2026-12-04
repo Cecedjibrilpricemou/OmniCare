@@ -3640,7 +3640,8 @@
       "RESTE_DU": "Reste dû",
       "BORDEREAU": "Bordereau",
       "DERNIER_VERSEMENT": "dernier versement le {{date}}",
-      "JAMAIS_VERSE": "aucun versement"
+      "JAMAIS_VERSE": "aucun versement",
+      "RENDUS": "{{n}} rendu(s) aux patients : {{montant}} GNF"
     },
     "TARIFS": {
       "TITLE": "Tarifs et paiement",
@@ -3683,7 +3684,9 @@
       "CAT_ACCOUCHEMENT": "Accouchements",
       "CAT_CHIRURGIE": "Chirurgie",
       "CAT_IMAGERIE": "Imagerie",
-      "CAT_AUTRE": "Autres"
+      "CAT_AUTRE": "Autres",
+      "CAUTION": "Caution à l’hospitalisation",
+      "CAUTION_AIDE": "Demandée dès que le médecin décide d’hospitaliser, en avance sur les nuits. 0 : pas de caution. Avec l’accord de son assureur, le patient n’en verse que sa part."
     },
     "NAV_HORAIRES": "Horaires d’ouverture",
     "HORAIRES": {
@@ -4063,7 +4066,10 @@
     "ACCORD_AFFICHE": "Accord de l’assureur n° {{numero}}",
     "ACCORD_PLAFOND_AFFICHE": "plafond {{montant}} GNF",
     "SANS_ACCORD_AIDE": "Patient assuré sans accord préalable : ses nuits sont à sa charge.",
-    "CATEGORIE": "Hospitalisation (nuits)"
+    "CATEGORIE": "Hospitalisation (nuits)",
+    "CAUTION_MANQUANTE": "Caution non versée : {{restante}} GNF sur {{demandee}} GNF",
+    "CAUTION_VERSEE": "Caution versée : {{montant}} GNF",
+    "A_RENDRE": "À rendre au patient : {{montant}} GNF, à la caisse"
   },
   "PLAN_LITS": {
     "TAG": "Hospitalisation",
@@ -4168,7 +4174,24 @@
       "APPLIQUER_CARTE": "Appliquer l’assurance",
       "ASSURANCE_APPLIQUEE": "Assurance appliquée : le patient ne paie plus que sa part.",
       "RETIRER_CARTE": "Retirer l’assurance",
-      "PART_ASSUREUR": "Pris par {{assureur}} ({{taux}} %)"
+      "PART_ASSUREUR": "Pris par {{assureur}} ({{taux}} %)",
+      "RENDUS_TIROIR": "Rendu aux patients",
+      "CAUTION_A_VERSER": "Caution à verser : {{montant}} GNF",
+      "A_RENDRE_LISTE": "À rendre aux patients sortis",
+      "CAUTION_TITRE": "Caution d’hospitalisation",
+      "CAUTION_ETAT": "Demandée : {{demandee}} GNF · versée : {{versee}} GNF",
+      "CAUTION_RESTE": "Reste à verser : {{montant}} GNF",
+      "QUOI": "Ce que le patient paie",
+      "VERSER_CAUTION": "Verser la caution (avance sur les nuits)",
+      "PAYER_FACTURE": "Payer la facture",
+      "AVANCE": "Avance sur les nuits",
+      "A_RENDRE": "Le patient a trop payé : {{montant}} GNF à lui rendre, en espèces.",
+      "RENDRE": "Rendre {{montant}} GNF",
+      "OUVRIR_AVANT_RENDRE": "Ouvrez votre caisse pour rendre l’argent.",
+      "RENDU_OK": "Argent rendu : faites signer le reçu au patient.",
+      "IMPRIMER_RENDU": "Imprimer le reçu du rendu",
+      "RENDUS": "Argent rendu au patient",
+      "CAUTION": "caution"
     },
     "FACTURE": {
       "TITRE": "Facture de la visite",

@@ -26,6 +26,7 @@ const MARS: FinancesEtablissementView = {
   parCanal: [{ canal: 'GUICHET', montantGnf: 250000, nombre: 3 }],
   parCaissier: [{ caissier: 'Fanta Camara', montantGnf: 200000, nombre: 2 }, { caissier: null, montantGnf: 50000, nombre: 1 }],
   annulations: { nombre: 0, montantGnf: 0 },
+  rendus: { nombre: 0, montantGnf: 0 },
   enAttenteGnf: 30000,
   facturation: { nombreFactures: 4, factureGnf: 400000, remisesGnf: 20000, resteGnf: 130000, partAssureursGnf: 0 },
   assureurs: [],

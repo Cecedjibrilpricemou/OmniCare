@@ -11,6 +11,7 @@ import type {
   DemanderPaiementTelephoneDto,
   EncaisserFactureDto,
   FactureACaisserView,
+  FactureARendreView,
   FactureCaisseView,
   OuvrirCaisseCliniqueDto,
   RemiseFactureDto,
@@ -88,6 +89,21 @@ export class CaisseCliniqueService {
 
   retirerAssurance(id: string): Observable<ApiResponse<FactureCaisseView>> {
     return this.api.delete<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}/assurance`);
+  }
+
+  /** Lot 7c : les hospitalisations finies dont le patient a trop paye. */
+  aRendre(): Observable<ApiResponse<FactureARendreView[]>> {
+    return this.api.get<ApiResponse<FactureARendreView[]>>('/caisse-clinique/a-rendre');
+  }
+
+  /** Lot 7c : le trop-percu rendu en especes, au montant calcule par le serveur. */
+  rendre(id: string): Observable<ApiResponse<FactureCaisseView>> {
+    return this.api.post<ApiResponse<FactureCaisseView>>(`/caisse-clinique/factures/${id}/rendre`, {});
+  }
+
+  /** Lot 7c : le recu du rendu, a faire signer par le patient. */
+  ouvrirRecuRendu(idRendu: string): void {
+    window.open(`${environment.apiUrl}/caisse-clinique/rendus/${idRendu}/recu`, '_blank', 'noopener');
   }
 
   /** Le recu, au format ticket : il s'ouvre dans un onglet, pret pour l'imprimante. */

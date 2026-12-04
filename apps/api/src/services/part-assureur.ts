@@ -135,3 +135,46 @@ export async function recalculerPartAssureur(tx: Tx, idFacture: string): Promise
   if (partGnf !== f.partAssureurGnf) await tx.factureVisite.update({ where: { id: idFacture }, data: { partAssureurGnf: partGnf } });
   return partGnf;
 }
+
+// ── Lot 7c (2026-12-06) : la caution et le trop-percu ─────────────────
+//
+// La caution se demande tant que le patient attend son lit ou l'occupe ; a la
+// decision de sortie, elle ne se demande plus : il paie ce qui reste. Avec
+// l'accord de l'assureur pour les nuits, il ne verse que sa part.
+
+/** Le patient attend son lit, ou l'occupe : la caution se demande. */
+export const STATUTS_CAUTION = ['A_INSTALLER', 'EN_COURS'] as const;
+/** L'hospitalisation n'est pas finie : le trop-percu est une avance, pas encore a rendre. */
+export const STATUTS_SEJOUR_ACTIF = ['A_INSTALLER', 'EN_COURS', 'SORTIE_DECIDEE'] as const;
+/** Les encaissements qui comptent comme caution versee. */
+export const CAUTION_VERSEE = { estCaution: true, statut: 'CONFIRME' as const, annuleLe: null };
+
+export function cautionDue(demandeeGnf: number, c: { tauxPourcent: number | null; exclues: readonly string[]; accord: boolean }): number {
+  if (demandeeGnf <= 0) return 0;
+  if (!c.accord || !c.tauxPourcent || c.exclues.includes(CATEGORIE_HOSPITALISATION)) return demandeeGnf;
+  return Math.ceil((demandeeGnf * (100 - c.tauxPourcent)) / 100);
+}
+
+type FactureCaution = {
+  tauxAssurancePourcent: number | null;
+  assureur: { exclusionsActes: { categorie: string }[] } | null;
+};
+type SejourCaution = { statut: string; cautionDemandeeGnf: number; accordAssureurNumero: string | null };
+
+/** La caution d'un sejour, ou null si aucune ne se demande en ce moment. */
+export function etatCaution(f: FactureCaution | null, s: SejourCaution | null | undefined, verseeGnf: number): { demandeeGnf: number; verseeGnf: number; restanteGnf: number } | null {
+  if (!s || !(STATUTS_CAUTION as readonly string[]).includes(s.statut) || s.cautionDemandeeGnf <= 0) return null;
+  const due = cautionDue(s.cautionDemandeeGnf, {
+    tauxPourcent: f?.assureur ? f.tauxAssurancePourcent : null,
+    exclues: f?.assureur?.exclusionsActes.map((e) => e.categorie) ?? [],
+    accord: !!s.accordAssureurNumero,
+  });
+  return { demandeeGnf: due, verseeGnf, restanteGnf: Math.max(0, due - verseeGnf) };
+}
+
+/** Ce que le patient a paye en plus de sa part. */
+export function tropPercu(f: { totalGnf: number; remiseGnf: number; payeGnf: number; partAssureurGnf?: number }): number {
+  return Math.max(0, f.payeGnf - (f.totalGnf - f.remiseGnf - (f.partAssureurGnf ?? 0)));
+}
+
+export const somme = (liste: readonly { montantGnf: number }[]) => liste.reduce((t, e) => t + e.montantGnf, 0);

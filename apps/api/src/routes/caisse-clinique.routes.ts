@@ -106,4 +106,20 @@ router.get('/encaissements/:id/recu', async (req: AuthRequest, res: Response) =>
   res.type('html').send(html);
 });
 
+// Lot 7c (2026-12-06) : le trop-percu rendu au patient, l'hospitalisation finie.
+router.get('/a-rendre', async (req: AuthRequest, res: Response) => {
+  const data = await caisse.facturesARendre(req.user!);
+  res.json({ success: true, data });
+});
+
+router.post('/factures/:id/rendre', async (req: AuthRequest, res: Response) => {
+  const data = await caisse.rendreTropPercu(req.user!, String(req.params['id']));
+  res.json({ success: true, data });
+});
+
+router.get('/rendus/:id/recu', async (req: AuthRequest, res: Response) => {
+  const html = await caisse.recuRendu(req.user!, String(req.params['id']));
+  res.type('html').send(html);
+});
+
 export default router;

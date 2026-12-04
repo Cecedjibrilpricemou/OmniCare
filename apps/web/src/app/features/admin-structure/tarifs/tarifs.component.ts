@@ -63,9 +63,13 @@ export class TarifsComponent implements OnInit {
   readonly paiementAvant = signal(true);
   readonly modesAcceptes = signal<ModePaiement[]>([...MODES_PAIEMENT]);
   readonly plafondRemise = signal<number | null>(0);
+  /** Lot 7c : la caution demandee a l'hospitalisation ; 0, pas de caution. */
+  readonly caution = signal<number | null>(0);
   readonly reglesValides = computed(() => {
     const p = this.plafondRemise();
-    return this.modesAcceptes().length > 0 && p !== null && Number.isInteger(p) && p >= 0 && p <= 100;
+    const c = this.caution();
+    return this.modesAcceptes().length > 0 && p !== null && Number.isInteger(p) && p >= 0 && p <= 100
+      && c !== null && Number.isInteger(c) && c >= 0;
   });
 
   // ── Les prix ──────────────────────────────────────────────────────
@@ -101,6 +105,7 @@ export class TarifsComponent implements OnInit {
         this.paiementAvant.set(r.data.paiementAvantConsultation);
         this.modesAcceptes.set(r.data.modesAcceptes);
         this.plafondRemise.set(r.data.plafondRemisePourcent);
+        this.caution.set(r.data.cautionHospitalisationGnf ?? 0);
       },
     });
     this.api.get<ApiResponse<ActeTarifeView[]>>('/admin-structure/tarifs').subscribe({
@@ -126,6 +131,7 @@ export class TarifsComponent implements OnInit {
       paiementAvantConsultation: this.paiementAvant(),
       modesAcceptes: this.modes.filter((m) => this.modesAcceptes().includes(m)),
       plafondRemisePourcent: this.plafondRemise()!,
+      cautionHospitalisationGnf: this.caution()!,
     };
     this.api.put<ApiResponse<ReglesCaisseView>>('/admin-structure/regles-caisse', dto).subscribe({
       next: () => { this.enCours.set(false); this.toastr.success(this.i18n.t('ADMIN_STRUCTURE.TARIFS.REGLES_OK')); },

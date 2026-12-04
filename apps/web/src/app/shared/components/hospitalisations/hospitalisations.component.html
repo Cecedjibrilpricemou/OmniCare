@@ -30,6 +30,14 @@
             <small>{{ s.numeroVisite }} · {{ 'HOSPI.DECIDE_PAR' | translate: { nom: s.decidePar, date: (s.decideLe | date:'dd/MM HH:mm') ?? '' } }}</small>
             @if (s.serviceSouhaite) { <small>{{ 'HOSPI.SERVICE_SOUHAITE' | translate }} : {{ s.serviceSouhaite.nom }}</small> }
             @if (s.consigne) { <small>{{ 'HOSPI.CONSIGNE' | translate }} : {{ s.consigne }}</small> }
+            <!-- Lot 7c : la caution, pour ceux qui voient l'argent. -->
+            @if (s.caution; as c) {
+              @if (c.restanteGnf > 0) {
+                <small class="bb-hos__reste" data-role="caution-manquante">{{ 'HOSPI.CAUTION_MANQUANTE' | translate: { restante: (c.restanteGnf | number:'1.0-0') ?? '', demandee: (c.demandeeGnf | number:'1.0-0') ?? '' } }}</small>
+              } @else {
+                <small data-role="caution-versee">{{ 'HOSPI.CAUTION_VERSEE' | translate: { montant: (c.verseeGnf | number:'1.0-0') ?? '' } }}</small>
+              }
+            }
           </div>
           @if (peutInstaller()) {
             <button matButton="filled" type="button" data-action="installer" (click)="ouvrirChoix(s, 'installer')">{{ 'HOSPI.CHOISIR_LIT' | translate }}</button>
@@ -79,6 +87,8 @@
               @if (s.resteAPayerGnf !== null) {
                 @if (s.resteAPayerGnf > 0) {
                   <small class="bb-hos__reste" data-role="reste">{{ 'HOSPI.RESTE' | translate: { montant: (s.resteAPayerGnf | number:'1.0-0') ?? '' } }}</small>
+                } @else if (s.aRendreGnf) {
+                  <small class="bb-hos__reste" data-role="a-rendre">{{ 'HOSPI.A_RENDRE' | translate: { montant: (s.aRendreGnf | number:'1.0-0') ?? '' } }}</small>
                 } @else {
                   <small data-role="solde">{{ 'HOSPI.SOLDE' | translate }}</small>
                 }
@@ -122,6 +132,14 @@
             <strong>{{ s.patient.prenom }} {{ s.patient.nom }}</strong>
             <small><span class="bb-hos__lit">{{ s.litActuel?.code }}</span>@if (s.litActuel?.service) { · {{ s.litActuel?.service }} } · {{ 'HOSPI.DEPUIS' | translate: { date: (s.entreeLe | date:'dd/MM HH:mm') ?? '' } }}</small>
             <small>{{ s.numeroVisite }} · {{ s.decidePar }}</small>
+            <!-- Lot 7c : la caution, pour ceux qui voient l'argent. -->
+            @if (s.caution; as c) {
+              @if (c.restanteGnf > 0) {
+                <small class="bb-hos__reste" data-role="caution-manquante">{{ 'HOSPI.CAUTION_MANQUANTE' | translate: { restante: (c.restanteGnf | number:'1.0-0') ?? '', demandee: (c.demandeeGnf | number:'1.0-0') ?? '' } }}</small>
+              } @else {
+                <small data-role="caution-versee">{{ 'HOSPI.CAUTION_VERSEE' | translate: { montant: (c.verseeGnf | number:'1.0-0') ?? '' } }}</small>
+              }
+            }
             <!-- Lot 7b : l'accord prealable de l'assureur, pour les nuits. -->
             @if (s.accordAssureur; as a) {
               <small data-role="accord">{{ 'HOSPI.ACCORD_AFFICHE' | translate: { numero: a.numero } }}@if (a.plafondGnf !== null) { · {{ 'HOSPI.ACCORD_PLAFOND_AFFICHE' | translate: { montant: (a.plafondGnf | number:'1.0-0') ?? '' } }} }</small>

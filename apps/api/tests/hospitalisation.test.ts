@@ -24,17 +24,20 @@ jest.mock('../src/config/prisma', () => {
   return { prisma };
 });
 jest.mock('../src/services/numero.service', () => ({ prochainNumero: jest.fn(async () => 'HO-2026-000001') }));
-jest.mock('../src/services/facture-visite.service', () => ({ facturerNuits: jest.fn(async () => 'fv-1') }));
+jest.mock('../src/services/facture-visite.service', () => ({ facturerNuits: jest.fn(async () => 'fv-1'), factureDe: jest.fn(async () => 'fv-1') }));
+jest.mock('../src/services/tarifs-clinique.service', () => ({ lireReglesDeLaStructure: jest.fn(async () => ({ cautionHospitalisationGnf: 0 })) }));
 jest.mock('../src/services/caisse-clinique.service', () => ({ accordDeLAdministrateur: jest.fn() }));
 jest.mock('../src/services/part-assureur', () => ({ ...jest.requireActual('../src/services/part-assureur'), recalculerPartAssureur: jest.fn() }));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $transaction: M } };
 
-import { annuler, hospitaliser, installer, noterAccordAssureur, sortie, transferer, validerSortie } from '../src/services/hospitalisation.service';
+import { annuler, hospitaliser, installer, lister, noterAccordAssureur, sortie, transferer, validerSortie } from '../src/services/hospitalisation.service';
 const { facturerNuits } = jest.requireMock('../src/services/facture-visite.service') as { facturerNuits: M };
 const { accordDeLAdministrateur } = jest.requireMock('../src/services/caisse-clinique.service') as { accordDeLAdministrateur: M };
 const { recalculerPartAssureur } = jest.requireMock('../src/services/part-assureur') as { recalculerPartAssureur: M };
+const { factureDe } = jest.requireMock('../src/services/facture-visite.service') as { factureDe: M };
+const { lireReglesDeLaStructure } = jest.requireMock('../src/services/tarifs-clinique.service') as { lireReglesDeLaStructure: M };
 
 const qui = (role: string, userId = 'u-1') => ({ userId, role, sessionId: 's' }) as never;
 const SEJOUR = (p: Record<string, unknown> = {}) => ({
@@ -220,5 +223,35 @@ describe('lot 7b : les nuits et la sortie validee', () => {
     prisma.factureVisite.findUniqueOrThrow.mockResolvedValue({ totalGnf: 300000, remiseGnf: 0, payeGnf: 300000, partAssureurGnf: 0 });
     const vue = await validerSortie(qui('CAISSIER'), 'ho-1', {});
     expect(vue.resteAPayerGnf).toBe(200000);
+  });
+});
+
+describe('lot 7c : la caution', () => {
+  it('figee a la decision du medecin ; la facture de la visite s ouvre pour la recevoir', async () => {
+    lireReglesDeLaStructure.mockResolvedValueOnce({ cautionHospitalisationGnf: 500000 });
+    prisma.episodeSoins.findFirst.mockResolvedValue({ id: 'ep-1', idPatient: 'p-1', statut: 'EN_COURS', sejour: null });
+    await hospitaliser(qui('MEDECIN', 'u-med'), 'ep-1', {});
+    expect(prisma.sejour.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ cautionDemandeeGnf: 500000 }) }));
+    expect(factureDe).toHaveBeenCalledWith(prisma, { id: 'ep-1', idStructure: 'cl-1', idPatient: 'p-1' });
+  });
+
+  it('sans caution, pas de facture vide', async () => {
+    prisma.episodeSoins.findFirst.mockResolvedValue({ id: 'ep-1', idPatient: 'p-1', statut: 'EN_COURS', sejour: null });
+    await hospitaliser(qui('MEDECIN', 'u-med'), 'ep-1', {});
+    expect(factureDe).not.toHaveBeenCalled();
+  });
+
+  it('la caisse voit la caution versee et ce qui est a rendre ; le medecin, rien', async () => {
+    const AVEC = SEJOUR({
+      cautionDemandeeGnf: 500000,
+      episode: { numero: 'EP-1', factureVisite: { totalGnf: 300000, remiseGnf: 0, payeGnf: 500000, partAssureurGnf: 0, idAssureur: null, tauxAssurancePourcent: null, assureur: null, encaissements: [{ montantGnf: 500000 }] } },
+    });
+    prisma.sejour.findMany.mockResolvedValue([AVEC]);
+    const [vue] = await lister(qui('CAISSIER'));
+    expect(vue!.caution).toEqual({ demandeeGnf: 500000, verseeGnf: 500000, restanteGnf: 0 });
+    expect(vue!.aRendreGnf).toBe(200000);
+    const [soignant] = await lister(qui('MEDECIN'));
+    expect(soignant!.caution).toBeNull();
+    expect(soignant!.aRendreGnf).toBeNull();
   });
 });

@@ -5299,6 +5299,8 @@ export interface ReglesCaisseView {
   modesAcceptes: ModePaiement[];
   /** La remise qu un caissier peut faire seul, en pourcentage. */
   plafondRemisePourcent: number;
+  /** Lot 7c : la caution demandee a l hospitalisation ; 0, pas de caution. */
+  cautionHospitalisationGnf: number;
 }
 
 // ── L argent des cliniques, lot 2 : la facture de la visite (2026-12-02) ────
@@ -5571,7 +5573,14 @@ export interface SejourView {
   resteAPayerGnf: number | null;
   /** Lot 7b : la facture porte une carte d'assurance (l'accord prealable a un sens). */
   assure: boolean;
+  /** Lot 7c : la caution, tant que le patient attend son lit ou l'occupe ; null pour les soignants, ou sans caution. */
+  caution: CautionView | null;
+  /** Lot 7c : ce que le patient a paye en plus de sa part, a lui rendre a la caisse ; null pour les soignants. */
+  aRendreGnf: number | null;
 }
+
+/** Lot 7c : la caution demandee (la part du patient, si l'assureur a donne son accord) et ce qui en est verse. */
+export interface CautionView { demandeeGnf: number; verseeGnf: number; restanteGnf: number }
 
 /** Lot 7b : POST /hospitalisations/:id/valider-sortie ; avec un reste a payer, l'accord de l'administrateur. */
 export interface ValiderSortieDto { autorisation?: AutorisationAdminDto }
@@ -5636,6 +5645,8 @@ export interface SessionCaisseCliniqueView {
   nombreEncaissements: number;
   /** Le fond, plus les especes encaissees : ce qui doit etre dans le tiroir. */
   montantTheoriqueGnf: number;
+  /** Lot 7c : les especes rendues aux patients, deja deduites du theorique. */
+  rendusGnf: number;
   montantCompteGnf: number | null;
   ecartGnf: number | null;
   motifEcart: string | null;
@@ -5654,6 +5665,27 @@ export interface FactureACaisserView {
   creeLe: HorodatageApi;
   /** Lot 5 : la part de l assureur, deja deduite du reste. */
   partAssureurGnf: number;
+  /** Lot 7c : la caution d'hospitalisation qui reste a verser. */
+  cautionRestanteGnf: number;
+}
+
+/** Lot 7c : une facture dont le patient a trop paye, l'hospitalisation finie. */
+export interface FactureARendreView {
+  id: string;
+  numero: string;
+  numeroVisite: string;
+  patient: { prenom: string; nom: string };
+  aRendreGnf: number;
+  sortieLe: HorodatageApi | null;
+}
+
+/** Lot 7c : les especes rendues au patient. */
+export interface RenduVisiteView {
+  id: string;
+  numero: string;
+  montantGnf: number;
+  creeLe: HorodatageApi;
+  caissier: string;
 }
 
 export interface EncaissementVisiteView {
@@ -5671,6 +5703,8 @@ export interface EncaissementVisiteView {
   canal: 'GUICHET' | 'TELEPHONE' | 'EN_LIGNE';
   statut: 'EN_ATTENTE' | 'CONFIRME' | 'ECHOUE';
   numeroPayeur: string | null;
+  /** Lot 7c : une caution d'hospitalisation, une avance sur les nuits. */
+  estCaution: boolean;
 }
 
 /** La facture a la caisse : ses lignes, sa remise, ses encaissements. */
@@ -5684,11 +5718,18 @@ export interface FactureCaisseView extends FactureVisiteView {
   modesAcceptes: ModePaiement[];
   /** Lot 3b : la demande sur le telephone du patient est-elle possible ? */
   paiementTelephone: boolean;
+  /** Lot 7c : la caution d'hospitalisation, tant qu'elle se demande. */
+  caution: CautionView | null;
+  /** Lot 7c : l'avance du patient hospitalise, que ses nuits consomment. */
+  avanceGnf: number;
+  /** Lot 7c : le trop-percu a rendre, l'hospitalisation finie. */
+  aRendreGnf: number;
+  rendus: RenduVisiteView[];
 }
 
 export interface OuvrirCaisseCliniqueDto { montantOuvertureGnf: number }
 export interface CloturerCaisseCliniqueDto { montantCompteGnf: number; motifEcart?: string }
-export interface EncaisserFactureDto { montantGnf: number; modePaiement: ModePaiement; referenceTransaction?: string }
+export interface EncaisserFactureDto { montantGnf: number; modePaiement: ModePaiement; referenceTransaction?: string; /** Lot 7c */ caution?: boolean }
 export interface RemiseFactureDto { montantGnf: number; motif: string; autorisation?: AutorisationAdminDto }
 export interface AnnulerEncaissementDto { motif: string; autorisation: AutorisationAdminDto }
 
@@ -5780,6 +5821,8 @@ export interface FinancesEtablissementView {
   /** null : paye en ligne par le patient, sans caissier. */
   parCaissier: { caissier: string | null; montantGnf: number; nombre: number }[];
   annulations: { nombre: number; montantGnf: number };
+  /** Lot 7c : le trop-percu rendu aux patients, en especes. */
+  rendus: { nombre: number; montantGnf: number };
   /** Demandes partie sur un telephone, pas encore confirmees. */
   enAttenteGnf: number;
   /** Les factures ouvertes sur la periode ; la part des assureurs n'est pas due par les patients. */

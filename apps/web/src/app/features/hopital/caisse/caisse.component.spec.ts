@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
-import type { EncaissementVisiteView, FactureCaisseView, SessionCaisseCliniqueView } from '@baobaoheath/shared-types';
+import type { EncaissementVisiteView, FactureARendreView, FactureCaisseView, SessionCaisseCliniqueView } from '@baobaoheath/shared-types';
 
 import { CaisseComponent } from './caisse.component';
 import { CaisseCliniqueService } from '../../../core/services/caisse-clinique.service';
@@ -20,7 +20,7 @@ class I18nMaquette {
 
 const SESSION: SessionCaisseCliniqueView = {
   id: 'sc-1', statut: 'OUVERTE', montantOuvertureGnf: 50000, ouverteLe: '2026-12-02T08:00:00.000Z', clotureeLe: null,
-  totaux: { ESPECES: 100000, ORANGE_MONEY: 0, MTN_MOMO: 0 }, nombreEncaissements: 1, montantTheoriqueGnf: 150000,
+  totaux: { ESPECES: 100000, ORANGE_MONEY: 0, MTN_MOMO: 0 }, nombreEncaissements: 1, montantTheoriqueGnf: 150000, rendusGnf: 0,
   montantCompteGnf: null, ecartGnf: null, motifEcart: null,
 };
 const FACTURE: FactureCaisseView = {
@@ -28,19 +28,23 @@ const FACTURE: FactureCaisseView = {
   lignes: [{ id: 'l-1', source: 'ACTE', libelle: 'Consultation', categorie: 'CONSULTATION', prixUnitaireGnf: 100000, quantite: 1, montantGnf: 100000, ajouteeLe: '', annulee: false, motifAnnulation: null }],
   numeroVisite: 'EP-1', patient: { prenom: 'Awa', nom: 'Diallo' }, motifRemise: null, encaissements: [],
   plafondRemisePourcent: 10, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], paiementTelephone: false, partAssureurGnf: 0, assurance: null,
+  caution: null, avanceGnf: 0, aRendreGnf: 0, rendus: [],
 };
 const ENC: EncaissementVisiteView = {
   id: 'e-1', numero: 'RC-1', montantGnf: 100000, modePaiement: 'ESPECES', referenceTransaction: null, creeLe: '', caissier: 'X',
-  annule: false, motifAnnulation: null, canal: 'GUICHET', statut: 'CONFIRME', numeroPayeur: null,
+  annule: false, motifAnnulation: null, canal: 'GUICHET', statut: 'CONFIRME', numeroPayeur: null, estCaution: false,
 };
 const EN_ATTENTE: EncaissementVisiteView = { ...ENC, id: 'e-2', modePaiement: 'ORANGE_MONEY', canal: 'TELEPHONE', statut: 'EN_ATTENTE', numeroPayeur: '620000099' };
 
-function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: FactureCaisseView = FACTURE) {
+function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: FactureCaisseView = FACTURE, aRendre: FactureARendreView[] = []) {
   const caisse = {
+    aRendre: vi.fn(() => of({ success: true, data: aRendre })),
+    rendre: vi.fn(() => of({ success: true, data: { ...facture, payeGnf: 300000, aRendreGnf: 0, rendus: [{ id: 'rd-1', numero: 'RD-1', montantGnf: 200000, creeLe: '', caissier: 'X' }] } })),
+    ouvrirRecuRendu: vi.fn(),
     maCaisse: vi.fn(() => of({ success: true, data: session })),
     ouvrir: vi.fn(() => of({ success: true, data: SESSION })),
     cloturer: vi.fn(() => of({ success: true, data: { ...SESSION, statut: 'CLOTUREE' } })),
-    factures: vi.fn(() => of({ success: true, data: [{ id: 'fv-1', numero: 'FV-2026-000001', numeroVisite: 'EP-1', patient: { prenom: 'Awa', nom: 'Diallo' }, totalGnf: 100000, remiseGnf: 0, payeGnf: 0, resteGnf: 100000, creeLe: '', partAssureurGnf: 0 }] })),
+    factures: vi.fn(() => of({ success: true, data: [{ id: 'fv-1', numero: 'FV-2026-000001', numeroVisite: 'EP-1', patient: { prenom: 'Awa', nom: 'Diallo' }, totalGnf: 100000, remiseGnf: 0, payeGnf: 0, resteGnf: 100000, creeLe: '', partAssureurGnf: 0, cautionRestanteGnf: 0 }] })),
     facture: vi.fn(() => of({ success: true, data: facture })),
     encaisser: vi.fn(() => of({ success: true, data: { ...FACTURE, payeGnf: 100000, resteGnf: 0, encaissements: [ENC] } })),
     demanderTelephone: vi.fn(() => of({ success: true, data: { ...facture, encaissements: [EN_ATTENTE] } })),
@@ -215,5 +219,61 @@ describe('la caisse de l etablissement', () => {
       expect(caisse.abandonner).toHaveBeenCalledWith('e-2');
       expect(c.disponibleGnf()).toBe(100000);
     });
+  });
+});
+
+describe('lot 7c : la caution et le rendu', () => {
+  const HOSPITALISE: FactureCaisseView = { ...FACTURE, totalGnf: 0, resteGnf: 0, lignes: [], caution: { demandeeGnf: 500000, verseeGnf: 0, restanteGnf: 500000 } };
+
+  it('une caution a verser : le montant propose est la caution, envoyee comme telle', () => {
+    const { c, el, fixture, caisse } = monter(SESSION, HOSPITALISE);
+    c.choisir('fv-1');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-role="caution-reste"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="soldee"]')).toBeNull();
+    expect(c.versCaution()).toBe(true);
+    expect(c.montant()).toBe(500000);
+    c.encaisser();
+    expect(caisse.encaisser).toHaveBeenCalledWith('fv-1', { montantGnf: 500000, modePaiement: 'ESPECES', caution: true });
+  });
+
+  it('caution et facture a payer : le caissier choisit', () => {
+    const { c, el, fixture } = monter(SESSION, { ...HOSPITALISE, totalGnf: 100000, resteGnf: 100000 });
+    c.choisir('fv-1');
+    fixture.detectChanges();
+    (el.querySelector('[data-quoi="facture"]') as HTMLInputElement).click();
+    expect(c.versCaution()).toBe(false);
+    expect(c.montant()).toBe(100000);
+  });
+
+  it('la caution ne part pas sur le telephone du patient', () => {
+    const { c } = monter(SESSION, { ...HOSPITALISE, paiementTelephone: true });
+    c.choisir('fv-1');
+    c.mode.set('ORANGE_MONEY');
+    c.surTelephone.set(true);
+    expect(c.parTelephone()).toBe(false);
+  });
+
+  it('le patient sorti a trop paye : on rend, puis on imprime le recu a signer', () => {
+    const SORTI: FactureCaisseView = { ...FACTURE, totalGnf: 300000, payeGnf: 500000, resteGnf: 0, aRendreGnf: 200000 };
+    const { c, el, fixture, caisse } = monter(SESSION, SORTI, [{ id: 'fv-1', numero: 'FV-2026-000001', numeroVisite: 'EP-1', patient: { prenom: 'Awa', nom: 'Diallo' }, aRendreGnf: 200000, sortieLe: null }]);
+    expect(el.querySelector('[data-a-rendre="FV-2026-000001"]')).not.toBeNull();
+    c.choisir('fv-1');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-role="soldee"]')).toBeNull();
+    (el.querySelector('[data-action="rendre"]') as HTMLButtonElement).click();
+    expect(caisse.rendre).toHaveBeenCalledWith('fv-1');
+    expect(c.dernierRendu()).toBe('rd-1');
+    expect(caisse.aRendre).toHaveBeenCalledTimes(2);
+    fixture.detectChanges();
+    (el.querySelector('[data-action="imprimer-rendu"]') as HTMLButtonElement).click();
+    expect(caisse.ouvrirRecuRendu).toHaveBeenCalledWith('rd-1');
+  });
+
+  it('caisse fermee : pas de rendu', () => {
+    const { c, el, fixture } = monter(null, { ...FACTURE, resteGnf: 0, aRendreGnf: 200000 });
+    c.choisir('fv-1');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-action="rendre"]')).toBeNull();
   });
 });

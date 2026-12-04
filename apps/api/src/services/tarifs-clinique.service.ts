@@ -37,6 +37,7 @@ const REGLES_PAR_DEFAUT: ReglesCaisseView = {
   paiementAvantConsultation: true,
   modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'],
   plafondRemisePourcent: 0,
+  cautionHospitalisationGnf: 0,
 };
 
 /**
@@ -134,11 +135,13 @@ export async function modifierActe(idUtilisateur: string, idActe: string, dto: M
   return versVue(await prisma.acteTarife.update({ where: { id: idActe }, data, select: SELECTION }));
 }
 
+const SELECTION_REGLES = { paiementAvantConsultation: true, modesAcceptes: true, plafondRemisePourcent: true, cautionHospitalisationGnf: true } as const;
+
 /** Les regles d un etablissement, pour la caisse : sans controle de role, l appelant l a fait. */
 export async function lireReglesDeLaStructure(idStructure: string): Promise<ReglesCaisseView> {
   const regles = await prisma.reglesCaisse.findUnique({
     where: { idStructure },
-    select: { paiementAvantConsultation: true, modesAcceptes: true, plafondRemisePourcent: true },
+    select: SELECTION_REGLES,
   });
   return regles ? { ...regles, modesAcceptes: regles.modesAcceptes as ModePaiement[] } : REGLES_PAR_DEFAUT;
 }
@@ -147,23 +150,32 @@ export async function lireReglesCaisse(idUtilisateur: string): Promise<ReglesCai
   return lireReglesDeLaStructure(await etablissementDe(idUtilisateur));
 }
 
-export async function definirReglesCaisse(idUtilisateur: string, dto: ReglesCaisseView): Promise<ReglesCaisseView> {
+export async function definirReglesCaisse(
+  idUtilisateur: string,
+  dto: Omit<ReglesCaisseView, 'cautionHospitalisationGnf'> & { cautionHospitalisationGnf?: number },
+): Promise<ReglesCaisseView> {
   const idStructure = await etablissementDe(idUtilisateur);
   const modes = [...new Set(dto.modesAcceptes)];
   if (modes.length === 0) throw new ValidationError('Acceptez au moins un mode de paiement');
   if (!Number.isInteger(dto.plafondRemisePourcent) || dto.plafondRemisePourcent < 0 || dto.plafondRemisePourcent > 100) {
     throw new ValidationError('Le plafond de remise est un pourcentage entre 0 et 100');
   }
+  const caution = dto.cautionHospitalisationGnf;
+  if (caution !== undefined && (!Number.isInteger(caution) || caution < 0 || caution > PRIX_MAX_GNF)) {
+    throw new ValidationError('La caution est un montant entier, positif ou nul');
+  }
   const donnees = {
     paiementAvantConsultation: dto.paiementAvantConsultation,
     modesAcceptes: modes,
     plafondRemisePourcent: dto.plafondRemisePourcent,
+    // Lot 7c : absente (un ancien ecran), elle ne change pas.
+    ...(caution !== undefined ? { cautionHospitalisationGnf: caution } : {}),
   };
   const regles = await prisma.reglesCaisse.upsert({
     where: { idStructure },
     create: { idStructure, ...donnees },
     update: donnees,
-    select: { paiementAvantConsultation: true, modesAcceptes: true, plafondRemisePourcent: true },
+    select: SELECTION_REGLES,
   });
   return { ...regles, modesAcceptes: regles.modesAcceptes as ModePaiement[] };
 }

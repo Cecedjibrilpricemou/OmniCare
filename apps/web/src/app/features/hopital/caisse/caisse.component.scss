@@ -137,3 +137,21 @@
   &__bouton-carte { justify-self: start; }
   &__attente { display: block; font-weight: 700; color: var(--bb-warning); }
 }
+
+// Lot 7c : la caution, et le trop-percu a rendre.
+.bb-caisse-cl__caution {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  p { margin: 0; }
+  button { justify-self: start; }
+}
+
+.bb-caisse-cl__rendu {
+  font-weight: 700;
+  color: var(--bb-warning);
+  white-space: nowrap;
+}
