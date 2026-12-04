@@ -71,6 +71,7 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     // Lot 6b (2026-12-04) : le plan des lits, la ou il y a des chambres.
     if (TYPES_AVEC_SERVICES.includes(type)) {
       rubriques[rubriques.length - 1]!.items.push({ labelKey: 'ADMIN_STRUCTURE.NAV_PLAN_LITS', icon: 'pi-table', route: '/hopital/plan-lits' });
+      rubriques[rubriques.length - 1]!.items.push({ labelKey: 'ADMIN_STRUCTURE.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/hopital/hospitalisations' });
     }
   }
 

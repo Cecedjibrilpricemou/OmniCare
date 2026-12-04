@@ -67,7 +67,7 @@ describe('les metiers de l etablissement', () => {
     c.nouveau();
     c.changerRoleBase('INFIRMIER');
     const codes = c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code));
-    expect(codes).toEqual(['LITS_VOIR', 'LITS_MENAGE']);
+    expect(codes).toEqual(['LITS_VOIR', 'LITS_MENAGE', 'HOSPI_INSTALLER']);
     c.changerRoleBase('CAISSIER');
     // La caisse peut recevoir les delegations ; elles ne sont pas cochees d'office.
     expect(c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code))).toEqual(['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES']);

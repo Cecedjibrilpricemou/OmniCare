@@ -50,7 +50,7 @@ export class PlanLitsComponent implements OnInit {
       .map((s) => ({
         ...s,
         chambres: s.chambres
-          .map((c) => ({ ...c, lits: this.seulementLibres() ? c.lits.filter((l) => l.etat === 'LIBRE') : c.lits }))
+          .map((c) => ({ ...c, lits: this.seulementLibres() ? c.lits.filter((l) => l.etat === 'LIBRE' && !l.occupant) : c.lits }))
           .filter((c) => c.lits.length > 0),
       }))
       .filter((s) => s.chambres.length > 0);
@@ -82,7 +82,8 @@ export class PlanLitsComponent implements OnInit {
   }
 
   choisir(l: LitPlanView): void {
-    if (!this.plan()?.peutChangerEtat) return;
+    // Un lit occupe se montre aussi : qui y est, et depuis quand.
+    if (!this.plan()?.peutChangerEtat && !l.occupant) return;
     this.litChoisi.set(this.litChoisi() === l.id ? null : l.id);
   }
 

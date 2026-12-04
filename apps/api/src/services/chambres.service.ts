@@ -223,6 +223,10 @@ export async function modifierChambre(adminId: string, id: string, dto: Modifier
     data.idService = dto.idService || null;
   }
   if (dto.genre !== undefined) data.genre = genreValide(dto.genre);
+  if (dto.actif === false) {
+    const occupes = await prisma.mouvementLit.count({ where: { fin: null, lit: { idChambre: id } } });
+    if (occupes > 0) throw new ConflictError('Des patients sont hospitalises dans cette chambre : transferez-les d abord');
+  }
   if (dto.actif !== undefined) data.actif = dto.actif;
   try {
     const c = await prisma.chambre.update({ where: { id }, data, select: SELECT_CHAMBRE });
@@ -261,6 +265,11 @@ export async function modifierLit(adminId: string, idLit: string, dto: ModifierL
   const idStructure = await etablissementDe(adminId);
   const lit = await prisma.lit.findFirst({ where: { id: idLit, chambre: { idStructure } }, select: { id: true, idChambre: true } });
   if (!lit) throw new NotFoundError('Lit introuvable dans votre etablissement');
+  // Lot 7 : un lit ou dort un patient ne se ferme pas.
+  if (dto.etat === 'HORS_SERVICE' || dto.actif === false) {
+    const occupe = await prisma.mouvementLit.count({ where: { idLit, fin: null } });
+    if (occupe > 0) throw new ConflictError('Un patient est hospitalise dans ce lit : transferez-le d abord');
+  }
   const data: Prisma.LitUpdateInput = {};
   if (dto.etat !== undefined) {
     if (dto.etat === 'HORS_SERVICE') {

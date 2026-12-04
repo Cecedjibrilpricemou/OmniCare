@@ -24,6 +24,7 @@
     &--LIBRE i { color: var(--bb-success); }
     &--A_NETTOYER i { color: var(--bb-warning); }
     &--HORS_SERVICE i { color: var(--bb-danger); }
+    &--OCCUPE i { color: var(--bb-primary); }
   }
 
   &__filtres {
@@ -86,6 +87,7 @@
     &--LIBRE { border-color: var(--bb-success); i { color: var(--bb-success); } }
     &--A_NETTOYER { border-color: var(--bb-warning); i { color: var(--bb-warning); } }
     &--HORS_SERVICE { border-style: dashed; border-color: var(--bb-danger); i { color: var(--bb-danger); } }
+    &--OCCUPE { border-color: var(--bb-primary); i { color: var(--bb-primary); } }
     &--choisi { box-shadow: var(--bb-focus-ring); }
     &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
   }

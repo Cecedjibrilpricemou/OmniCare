@@ -971,6 +971,8 @@ model StructureSante {
   chambres          Chambre[]
   /// Lot metiers (2026-12-04) : les metiers crees par son administrateur.
   metiers           MetierStructure[]
+  /// Lot 7 (2026-12-04) : les hospitalisations de l etablissement.
+  sejours           Sejour[]
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
 
   @@index([idStructureParente])
@@ -1434,6 +1436,7 @@ model PatientProfile {
   demandesRgpd         DemandeRgpd[]
   episodes             EpisodeSoins[]
   facturesVisite       FactureVisite[]
+  sejours              Sejour[]
   demandesAnalyse      DemandeAnalyse[]
 
   autorisationsAcces AutorisationAccesDossier[]
@@ -2681,6 +2684,8 @@ model EpisodeSoins {
   soinsInfirmiers    SoinInfirmier[]
   /// Lot 2 de l argent des cliniques (2026-12-02) : la facture de la visite.
   factureVisite FactureVisite?
+  /// Lot 7 (2026-12-04) : l hospitalisation decidee pendant cette visite.
+  sejour        Sejour?
   @@index([idStructure, statut, ouvertLe(sort: Desc)])
   @@index([idPatient, ouvertLe(sort: Desc)])
   @@map("episodes_soins")
@@ -4511,10 +4516,90 @@ model Lit {
   idEtatModifiePar String?
   actif            Boolean  @default(true)
   creeLe           DateTime @default(now())
+  /// Lot 7 (2026-12-04) : qui y a dormi, et quand.
+  mouvements       MouvementLit[]
 
   @@unique([idChambre, lettre])
   @@map("lits")
 }
+
+// ── L argent des cliniques, lot 7 : l hospitalisation (2026-12-04) ────────
+//
+// Le medecin (ou la sage-femme) decide d hospitaliser, depuis la visite.
+// L accueil ou l infirmier installe le patient dans un lit libre. Chaque
+// passage dans un lit est un mouvement, qui fige la categorie et le prix de la
+// nuit du moment ; un transfert ferme un mouvement et en ouvre un autre. Le
+// medecin decide la sortie ; le lit passe « a nettoyer ».
+
+enum StatutSejour {
+  /// Decide par le medecin, pas encore dans un lit.
+  A_INSTALLER
+  EN_COURS
+  TERMINE
+  /// La decision a ete retiree avant l installation.
+  ANNULE
+}
+
+enum ModeSortie {
+  NORMALE
+  /// Vers un autre etablissement.
+  TRANSFERT_EXTERNE
+  CONTRE_AVIS_MEDICAL
+  DECES
+}
+
+model Sejour {
+  id            String         @id @default(cuid())
+  /// HO-2026-000001.
+  numero        String         @unique
+  statut        StatutSejour   @default(A_INSTALLER)
+  idEpisode     String         @unique
+  episode       EpisodeSoins   @relation(fields: [idEpisode], references: [id], onDelete: Restrict)
+  idStructure   String
+  structure     StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  idPatient     String
+  patient       PatientProfile @relation(fields: [idPatient], references: [id], onDelete: Restrict)
+  /// Le service ou le medecin souhaite le patient ; l installation choisit le lit.
+  idServiceSouhaite String?
+  /// Une consigne pour l accueil (« chambre seule », « pres du poste ») : jamais un diagnostic.
+  consigne      String?
+  idDecidePar   String
+  decideLe      DateTime       @default(now())
+  entreeLe      DateTime?
+  sortieLe      DateTime?
+  modeSortie    ModeSortie?
+  idSortiePar   String?
+  annuleLe      DateTime?
+  idAnnulePar   String?
+  mouvements    MouvementLit[]
+
+  @@index([idStructure, statut])
+  @@index([idPatient])
+  @@map("sejours")
+}
+
+model MouvementLit {
+  id          String   @id @default(cuid())
+  idSejour    String
+  sejour      Sejour   @relation(fields: [idSejour], references: [id], onDelete: Restrict)
+  idLit       String
+  lit         Lit      @relation(fields: [idLit], references: [id], onDelete: Restrict)
+  debut       DateTime @default(now())
+  /// Null : le patient y est encore.
+  fin         DateTime?
+  /// Figes a l entree dans ce lit : changer la categorie ensuite ne touche pas ce sejour.
+  codeLit     String
+  categorie   String
+  prixNuitGnf Int
+  idPar       String
+  /// Un patient place dans une chambre d un autre genre : c est voulu, et dit pourquoi.
+  motifGenre  String?
+
+  @@index([idSejour])
+  @@index([idLit, fin])
+  @@map("mouvements_lit")
+}
+
 
 /// Lot 5 (2026-12-03) : un acte que l assureur retire de ses contrats. Le
 /// patient le paie en entier ; tout le reste est pris au taux de la carte.

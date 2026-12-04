@@ -6,7 +6,7 @@
 // patient au meme instant ne peuvent pas obtenir le meme numero.
 import { prisma } from '../config/prisma';
 
-export type PrefixeNumero = 'EP' | 'DA' | 'EC' | 'OR' | 'CM' | 'LV' | 'AP' | 'VE' | 'DP' | 'FV' | 'RC';
+export type PrefixeNumero = 'EP' | 'DA' | 'EC' | 'OR' | 'CM' | 'LV' | 'AP' | 'VE' | 'DP' | 'FV' | 'RC' | 'HO';
 
 // Seule capacite requise : $queryRaw. Le client Prisma (etendu) et le client
 // de transaction la fournissent tous deux.

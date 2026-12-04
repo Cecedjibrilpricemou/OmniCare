@@ -69,6 +69,8 @@ export const MEDECIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./messagerie/messagerie.component').then(m => m.MessagerieComponent)
       },
+      // Lot 7a (2026-12-04) : ses patients hospitalises ; il decide leur sortie.
+      { path: 'hospitalisations', loadComponent: () => import('../../shared/components/hospitalisations/hospitalisations.component').then(m => m.HospitalisationsComponent) },
       // Lot 6b (2026-12-04) : le plan des lits de son etablissement, sans prix.
       { path: 'lits', loadComponent: () => import('../../shared/components/plan-lits/plan-lits.component').then(m => m.PlanLitsComponent) }
     ]

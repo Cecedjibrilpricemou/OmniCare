@@ -38,6 +38,7 @@ import {
   RepartitionAnalysesDialogComponent, RepartitionAnalysesData, ResultatRepartition, envoisPour, EnvoiAnalyses,
 } from '../../../shared/components/repartition-analyses/repartition-analyses-dialog.component';
 import { ChoixLaboratoireComponent, ChoixLaboratoire } from '../../../shared/components/choix-laboratoire/choix-laboratoire.component';
+import { HospitalisationVisiteComponent } from '../../../shared/components/hospitalisation-visite/hospitalisation-visite.component';
 import { statutDemandeClasse, statutEpisodeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
 import { interpretationClasse, referenceLisible } from '../../../shared/utils/laboratoire.utils';
 import { roleDeLEspace } from '../../../shared/utils/role-espace';
@@ -47,7 +48,7 @@ import type { SoinInfirmierView } from '@baobaoheath/shared-types';
 @Component({
   selector: 'app-medecin-dossier',
   standalone: true,
-  imports: [
+  imports: [HospitalisationVisiteComponent, 
     RouterLink, DatePipe, FormsModule,
     MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule,
     ChoixLaboratoireComponent, TranslatePipe,

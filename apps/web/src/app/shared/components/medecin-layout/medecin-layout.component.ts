@@ -100,6 +100,7 @@ export class MedecinLayoutComponent {
     { labelKey: 'MEDECIN.NAV_BRIS',          icon: 'pi-unlock',       route: '/medecin/bris-de-glace' },
     { labelKey: 'MEDECIN.NAV_ORIENTATIONS',  icon: 'pi-directions',   route: '/medecin/orientations'  },
     { labelKey: 'MEDECIN.NAV_LITS',          icon: 'pi-table',        route: '/medecin/lits'          },
+    { labelKey: 'MEDECIN.NAV_HOSPITALISATIONS', icon: 'pi-building',  route: '/medecin/hospitalisations' },
     { labelKey: 'MEDECIN.NAV_RESULTATS',    icon: 'pi-inbox',        route: '/medecin/resultats'     },
     { labelKey: 'MEDECIN.NAV_REFERENCEMENTS', icon: 'pi-send',        route: '/medecin/referencements' },
     { labelKey: 'MEDECIN.NAV_MESSAGERIE',    icon: 'pi-comments',     route: '/medecin/messagerie'    }
