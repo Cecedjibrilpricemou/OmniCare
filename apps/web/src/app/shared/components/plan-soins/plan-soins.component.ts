@@ -77,6 +77,9 @@ export class PlanSoinsComponent implements OnInit {
   readonly siBesoin = signal(false);
   readonly maxParJour = signal<number | null>(3);
   readonly dureeJours = signal<number | null>(null);
+  /** Lot 9b : unites du stock par prise, et medicament apporte par le patient. */
+  readonly quantiteParPrise = signal<number | null>(1);
+  readonly apporteParPatient = signal(false);
 
   readonly medicamentsFiltres = computed(() => {
     const q = this.recherche().trim().toLocaleLowerCase('fr');
@@ -89,6 +92,7 @@ export class PlanSoinsComponent implements OnInit {
     const t = this.type();
     if (t === 'CONSIGNE') return this.libelle().trim().length >= 3;
     if (t === 'MEDICAMENT' && (!this.idMedicament() || !this.dose().trim() || !this.voie())) return false;
+    if (t === 'MEDICAMENT') { const q = this.quantiteParPrise(); if (q === null || !Number.isInteger(q) || q < 1 || q > 100) return false; }
     if (t === 'SOIN' && this.libelle().trim().length < 3) return false;
     if (this.siBesoin()) { const m = this.maxParJour(); return m !== null && Number.isInteger(m) && m >= 1 && m <= 24; }
     return this.heures().length > 0;
@@ -155,6 +159,8 @@ export class PlanSoinsComponent implements OnInit {
     this.siBesoin.set(false);
     this.maxParJour.set(3);
     this.dureeJours.set(null);
+    this.quantiteParPrise.set(1);
+    this.apporteParPatient.set(false);
   }
 
   basculerHeure(h: number, coche: boolean): void {
@@ -169,6 +175,8 @@ export class PlanSoinsComponent implements OnInit {
       dto.idMedicament = this.idMedicament();
       dto.dose = this.dose().trim();
       dto.voie = this.voie() as VoieAdministration;
+      dto.quantiteParPrise = this.quantiteParPrise()!;
+      if (this.apporteParPatient()) dto.apporteParPatient = true;
     } else {
       dto.libelle = this.libelle().trim();
     }

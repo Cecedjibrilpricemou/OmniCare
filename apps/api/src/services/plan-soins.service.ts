@@ -30,6 +30,7 @@ import { prisma } from '../config/prisma';
 import type { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { mesPermissions } from './metiers.service';
+import { consommerALaPrise } from './stock-soins.service';
 
 const PRESCRIPTEURS: readonly Role[] = [Role.MEDECIN, Role.SAGE_FEMME];
 const SOIGNANTS: readonly Role[] = [Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER];
@@ -100,6 +101,7 @@ const debutDuJour = (d: Date) => new Date(Math.floor(d.getTime() / JOUR_MS) * JO
 const SELECTION_LIGNE = {
   id: true, type: true, libelle: true, dose: true, voie: true, heures: true, siBesoin: true, maxParJour: true, debut: true, fin: true,
   idPrescripteur: true, creeLe: true, arreteeLe: true, idArreteePar: true, motifArret: true,
+  quantiteParPrise: true, apporteParPatient: true,
 } as const;
 
 type LigneLue = Prisma.LignePlanSoinsGetPayload<{ select: typeof SELECTION_LIGNE }> & {
@@ -135,7 +137,7 @@ function vueLigne(l: LigneLue, maintenant: Date, nom: Map<string, string>): Lign
     .sort((x, y) => y.faiteLe.getTime() - x.faiteLe.getTime());
   const minuit = debutDuJour(maintenant).getTime();
   return {
-    id: l.id, type: l.type as TypeLignePlan, libelle: l.libelle, dose: l.dose, voie: (l.voie as VoieAdministration | null) ?? null,
+    id: l.id, type: l.type as TypeLignePlan, quantiteParPrise: l.quantiteParPrise, apporteParPatient: l.apporteParPatient, libelle: l.libelle, dose: l.dose, voie: (l.voie as VoieAdministration | null) ?? null,
     heures: [...l.heures].sort((x, y) => x - y), siBesoin: l.siBesoin, maxParJour: l.maxParJour,
     debut: l.debut.toISOString(), fin: l.fin?.toISOString() ?? null,
     prescripteur: nom.get(l.idPrescripteur) ?? '', creeLe: l.creeLe.toISOString(),
@@ -232,6 +234,9 @@ export async function ajouterLigne(user: JwtPayload, idSejour: string, dto: Ajou
     data: {
       idSejour, type: dto.type, idMedicament, libelle: libelle.slice(0, 300), dose: dose?.slice(0, 80) ?? null, voie,
       heures, siBesoin, maxParJour: siBesoin ? dto.maxParJour! : null, debut, fin, idPrescripteur: user.userId,
+      // Lot 9b : ce qui sort du stock a chaque prise ; rien pour un soin ou une consigne.
+      quantiteParPrise: dto.type === 'MEDICAMENT' ? (dto.quantiteParPrise ?? 1) : 1,
+      apporteParPatient: dto.type === 'MEDICAMENT' && dto.apporteParPatient === true,
     },
   });
   logger.info('[PLAN DE SOINS] ligne ajoutee', { idSejour, type: dto.type, parQui: user.userId });
@@ -241,7 +246,7 @@ export async function ajouterLigne(user: JwtPayload, idSejour: string, dto: Ajou
 async function ligneDe(acces: Acces, idLigne: string) {
   const l = await prisma.lignePlanSoins.findFirst({
     where: { id: idLigne, sejour: { idStructure: acces.idStructure, ...dansLePerimetre(acces) } },
-    select: { ...SELECTION_LIGNE, idSejour: true, sejour: { select: { statut: true } } },
+    select: { ...SELECTION_LIGNE, idSejour: true, idMedicament: true, sejour: { select: { statut: true, idEpisode: true, idStructure: true, idPatient: true } } },
   });
   if (!l) throw new NotFoundError('Ligne du plan introuvable dans votre etablissement');
   if (!(STATUTS_PLAN as readonly string[]).includes(l.sejour.statut)) throw new ConflictError('Cette hospitalisation est terminee : son plan ne change plus');
@@ -289,8 +294,21 @@ export async function administrer(user: JwtPayload, idLigne: string, dto: Admini
   }
 
   try {
-    await prisma.administrationSoin.create({
-      data: { idLigne, prevueLe, statut: dto.statut, faiteLe: maintenant, motif: motif?.slice(0, 300) ?? null, idAuteur: user.userId },
+    await prisma.$transaction(async (tx) => {
+      const adm = await tx.administrationSoin.create({
+        data: { idLigne, prevueLe, statut: dto.statut, faiteLe: maintenant, motif: motif?.slice(0, 300) ?? null, idAuteur: user.userId },
+        select: { id: true },
+      });
+      // Lot 9b : un medicament de la clinique donne sort du stock et va sur la facture.
+      if (dto.statut === 'FAIT' && l.type === 'MEDICAMENT' && l.idMedicament && !l.apporteParPatient) {
+        await consommerALaPrise(tx, {
+          idAdministration: adm.id,
+          ligne: { libelle: l.libelle, idMedicament: l.idMedicament, quantiteParPrise: l.quantiteParPrise },
+          sejour: l.sejour,
+          idUtilisateur: user.userId,
+          maintenant,
+        });
+      }
     });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictError('Ce creneau est deja note');

@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
-import type { StockCliniqueView } from '@baobaoheath/shared-types';
+import type { ARegulariserView, StockCliniqueView } from '@baobaoheath/shared-types';
 
 import { StockCliniqueComponent } from './stock.component';
 import { ApiService } from '../../../core/services/api.service';
@@ -21,10 +21,10 @@ const FICHE = (p: Partial<StockCliniqueView> = {}): StockCliniqueView => ({
   prixVenteGnf: null, prixReferenceGnf: 12000, alerte: 'RUPTURE', alertePeremption: null, lots: [], ...p,
 });
 
-function monter(fiches = [FICHE()]) {
+function monter(fiches = [FICHE()], regul: ARegulariserView[] = []) {
   const api = {
-    get: vi.fn(() => of({ success: true, data: fiches })),
-    post: vi.fn(() => of({ success: true, data: FICHE({ quantite: 20, alerte: null }) })),
+    get: vi.fn((url: string) => of({ success: true, data: url.endsWith('/a-regulariser') ? regul : fiches })),
+    post: vi.fn((url: string) => of({ success: true, data: url.includes('/a-regulariser/') ? [] : FICHE({ quantite: 20, alerte: null }) })),
     patch: vi.fn(() => of({ success: true, data: FICHE({ prixVenteGnf: 15000 }) })),
   };
   TestBed.resetTestingModule();
@@ -43,6 +43,19 @@ function monter(fiches = [FICHE()]) {
 }
 
 describe('le stock de la clinique', () => {
+  // Lot 9b : les prises donnees sans stock.
+  it('a regulariser : sortir du stock quand il suffit', () => {
+    const R = (p: Partial<ARegulariserView>): ARegulariserView => ({ id: 'cs-1', libelle: 'Ceftriaxone 1 g', quantite: 2, donneLe: '2026-12-06T08:00:00.000Z', hospitalisation: 'HO-7', enStock: 0, ...p });
+    const { c, el, api } = monter([FICHE()], [R({}), R({ id: 'cs-2', enStock: 5 })]);
+    expect(el.querySelector('[data-role="a-regulariser"]')).not.toBeNull();
+    expect((el.querySelector('[data-regul="cs-1"] [data-action="regulariser"]') as HTMLButtonElement).disabled).toBe(true);
+    c.regulariser(c.aRegulariser()[0]);
+    expect(api.post).not.toHaveBeenCalled();
+    c.regulariser(c.aRegulariser()[1]);
+    expect(api.post).toHaveBeenCalledWith('/stock-clinique/a-regulariser/cs-2', {});
+    expect(c.aRegulariser()).toEqual([]);
+  });
+
   it('liste les fiches, l alerte visible', () => {
     const { el, api } = monter();
     expect(api.get).toHaveBeenCalledWith('/stock-clinique');

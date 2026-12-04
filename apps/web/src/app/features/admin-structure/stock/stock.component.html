@@ -40,6 +40,23 @@
     <button matButton="filled" type="button" data-action="recevoir" (click)="recevoir()" [disabled]="!peutRecevoir()">{{ 'STOCK_CLINIQUE.ENREGISTRER_RECEPTION' | translate }}</button>
   </section>
 
+  <!-- ── Lot 9b : les prises donnees sans stock ──────────────────── -->
+  @if (aRegulariser().length) {
+    <section class="bb-stk__bloc bb-stk__bloc--alerte" aria-labelledby="stk-regul" data-role="a-regulariser">
+      <h2 id="stk-regul" class="bb-stk__titre">{{ 'STOCK_CLINIQUE.A_REGULARISER' | translate: { n: aRegulariser().length } }}</h2>
+      <p class="bb-stk__muet">{{ 'STOCK_CLINIQUE.A_REGULARISER_AIDE' | translate }}</p>
+      @for (a of aRegulariser(); track a.id) {
+        <div class="bb-stk__ligne" [attr.data-regul]="a.id">
+          <div>
+            <strong>{{ a.quantite }} · {{ a.libelle }}</strong>
+            <small>{{ a.donneLe | date:'dd/MM HH:mm' }} · {{ a.hospitalisation }} · {{ 'STOCK_CLINIQUE.EN_STOCK_COURT' | translate: { n: a.enStock } }}</small>
+          </div>
+          <button matButton="filled" type="button" data-action="regulariser" (click)="regulariser(a)" [disabled]="enCours() || a.enStock < a.quantite">{{ 'STOCK_CLINIQUE.REGULARISER' | translate }}</button>
+        </div>
+      }
+    </section>
+  }
+
   <!-- ── Les fiches ───────────────────────────────────────────────── -->
   <section class="bb-stk__bloc" aria-labelledby="stk-fiches">
     <h2 id="stk-fiches" class="bb-stk__titre">{{ 'STOCK_CLINIQUE.FICHES' | translate }}</h2>

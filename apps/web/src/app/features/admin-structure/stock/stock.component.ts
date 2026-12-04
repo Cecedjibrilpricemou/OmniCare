@@ -11,7 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastrService } from 'ngx-toastr';
-import type { ApiResponse, ProduitCatalogueView, ReceptionStockDto, StockCliniqueView } from '@baobaoheath/shared-types';
+import type { ARegulariserView, ApiResponse, ProduitCatalogueView, ReceptionStockDto, StockCliniqueView } from '@baobaoheath/shared-types';
 
 import { ApiService } from '../../../core/services/api.service';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -30,6 +30,8 @@ export class StockCliniqueComponent implements OnInit {
   private readonly i18n = inject(I18nService);
 
   readonly fiches = signal<StockCliniqueView[]>([]);
+  /** Lot 9b : les prises donnees sans stock, a sortir au retour du stock. */
+  readonly aRegulariser = signal<ARegulariserView[]>([]);
   readonly chargement = signal(true);
   readonly enCours = signal(false);
 
@@ -60,6 +62,28 @@ export class StockCliniqueComponent implements OnInit {
 
   ngOnInit(): void {
     this.charger();
+    this.chargerARegulariser();
+  }
+
+  chargerARegulariser(): void {
+    this.api.get<ApiResponse<ARegulariserView[]>>('/stock-clinique/a-regulariser').subscribe({
+      next: (r) => this.aRegulariser.set(r.data ?? []),
+      error: () => this.aRegulariser.set([]),
+    });
+  }
+
+  regulariser(a: ARegulariserView): void {
+    if (this.enCours() || a.enStock < a.quantite) return;
+    this.enCours.set(true);
+    this.api.post<ApiResponse<ARegulariserView[]>>(`/stock-clinique/a-regulariser/${a.id}`, {}).subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        this.aRegulariser.set(r.data ?? []);
+        this.charger();
+        this.toastr.success(this.i18n.t('STOCK_CLINIQUE.REGULARISE'));
+      },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
+    });
   }
 
   charger(): void {
@@ -98,6 +122,7 @@ export class StockCliniqueComponent implements OnInit {
       next: (r) => {
         this.enCours.set(false);
         if (r.data) this.remplacer(r.data);
+        this.chargerARegulariser();
         this.produit.set(null);
         this.quantite.set(null);
         this.unite.set('');

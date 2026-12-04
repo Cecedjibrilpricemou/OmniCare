@@ -26,6 +26,7 @@ import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import type { JwtPayload } from '../types/auth.types';
 import { prochainNumero } from './numero.service';
+import { retourAuStock } from './stock-soins.service';
 import { CATEGORIE_HOSPITALISATION, calculerPartAssureur, conditionsHospitalisation, recalculerPartAssureur, resteAPayer } from './part-assureur';
 
 /** La transaction du client Prisma etendu du projet. */
@@ -66,7 +67,7 @@ export async function factureDe(tx: Tx, episode: { id: string; idStructure: stri
   return cree.id;
 }
 
-async function recalculer(tx: Tx, idFacture: string): Promise<void> {
+export async function recalculer(tx: Tx, idFacture: string): Promise<void> {
   const somme = await tx.ligneFactureVisite.aggregate({ where: { idFacture, annuleeLe: null }, _sum: { montantGnf: true } });
   await tx.factureVisite.update({ where: { id: idFacture }, data: { totalGnf: somme._sum.montantGnf ?? 0 } });
   // Lot 5 : un acte ajoute ou annule change aussi la part de l'assureur.
@@ -245,6 +246,8 @@ export async function annulerLigne(user: JwtPayload, idLigne: string, motif: str
       where: { id: idLigne },
       data: { annuleeLe: new Date(), motifAnnulation: propre.slice(0, 300), idAnnulePar: user.userId },
     });
+    // Lot 9b : un medicament annule (erreur) revient en stock.
+    if (ligne.source === 'MEDICAMENT') await retourAuStock(tx, idLigne, user.userId);
     await recalculer(tx, ligne.idFacture);
   });
   return (await lireFacture(user, ligne.facture.idEpisode))!;

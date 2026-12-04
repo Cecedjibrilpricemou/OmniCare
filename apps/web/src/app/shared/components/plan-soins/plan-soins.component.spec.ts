@@ -20,7 +20,7 @@ class I18nMaquette {
 }
 
 const ligne = (l: Partial<LignePlanSoinsView>): LignePlanSoinsView => ({
-  id: 'lg-1', type: 'MEDICAMENT', libelle: 'Paracetamol 500 mg', dose: '1 comprime', voie: 'ORALE', heures: [8, 20],
+  id: 'lg-1', type: 'MEDICAMENT', quantiteParPrise: 1, apporteParPatient: false, libelle: 'Paracetamol 500 mg', dose: '1 comprime', voie: 'ORALE', heures: [8, 20],
   siBesoin: false, maxParJour: null, debut: '2026-12-06T07:00:00.000Z', fin: null, prescripteur: 'Dr Bah',
   creeLe: '2026-12-06T07:00:00.000Z', arreteeLe: null, arreteePar: null, motifArret: null, active: true,
   creneaux: [], prisesDuJour: 0, prises: [], ...l,
@@ -131,8 +131,23 @@ describe('le plan de soins', () => {
     c.dureeJours.set(5);
     expect(c.peutAjouter()).toBe(true);
     c.ajouter();
-    expect(hospi.ajouterLigne).toHaveBeenCalledWith('ho-2', { type: 'MEDICAMENT', idMedicament: 'm-1', dose: '1 comprime', voie: 'ORALE', heures: [8, 20], dureeJours: 5 });
+    expect(hospi.ajouterLigne).toHaveBeenCalledWith('ho-2', { type: 'MEDICAMENT', idMedicament: 'm-1', dose: '1 comprime', voie: 'ORALE', quantiteParPrise: 1, heures: [8, 20], dureeJours: 5 });
     expect(c.formulaire()).toBe(false);
+  });
+
+  // Lot 9b : la quantite par prise, et le medicament apporte par le patient.
+  it('quantite par prise et medicament apporte par le patient', () => {
+    const { c, hospi } = monter(true);
+    c.ouvrirFormulaire('MEDICAMENT');
+    c.idMedicament.set('m-1');
+    c.dose.set('1 g');
+    c.basculerHeure(8, true);
+    c.quantiteParPrise.set(0);
+    expect(c.peutAjouter()).toBe(false);
+    c.quantiteParPrise.set(2);
+    c.apporteParPatient.set(true);
+    c.ajouter();
+    expect(hospi.ajouterLigne).toHaveBeenCalledWith('ho-2', { type: 'MEDICAMENT', idMedicament: 'm-1', dose: '1 g', voie: 'ORALE', quantiteParPrise: 2, apporteParPatient: true, heures: [8] });
   });
 
   it('si besoin : le maximum par jour remplace les heures', () => {
