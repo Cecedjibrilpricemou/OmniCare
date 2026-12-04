@@ -2051,6 +2051,8 @@ export const ajouterLignePlanSchema = z.object({
   siBesoin: z.boolean().optional(),
   maxParJour: z.number().int().min(1).max(24).optional(),
   dureeJours: z.number().int().min(1).max(90).optional(),
+  quantiteParPrise: z.number().int().min(1).max(100).optional(),
+  apporteParPatient: z.boolean().optional(),
 }).strict();
 export const arreterLignePlanSchema = z.object({ motif: z.string().trim().min(3).max(300) }).strict();
 // Lot 9a (2026-12-04) : le stock de la clinique.

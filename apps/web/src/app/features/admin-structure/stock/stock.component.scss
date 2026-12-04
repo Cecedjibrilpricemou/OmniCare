@@ -16,6 +16,7 @@
     small { font-weight: 400; color: var(--bb-text-secondary); }
   }
 
+  &__bloc--alerte { border-color: var(--bb-warning); }
   &__titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
   &__muet { margin: 0; color: var(--bb-text-secondary); }
   &__champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; align-items: end; }

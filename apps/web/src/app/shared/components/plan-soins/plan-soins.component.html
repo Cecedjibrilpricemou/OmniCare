@@ -41,7 +41,12 @@
                 <select class="bb-plan__champ" [ngModel]="voie()" (ngModelChange)="voie.set($event)" data-role="voie">
                   @for (v of voies; track v) { <option [value]="v">{{ libelleVoie(v) }}</option> }
                 </select></label>
+              <!-- Lot 9b : ce qui sort du stock a chaque prise. -->
+              <label><span>{{ 'PLAN_SOINS.QUANTITE_PRISE' | translate }}</span>
+                <input class="bb-plan__champ bb-plan__champ--court" type="number" min="1" max="100" [ngModel]="quantiteParPrise()" (ngModelChange)="quantiteParPrise.set($event)" data-role="quantite-prise" />
+                <small>{{ 'PLAN_SOINS.QUANTITE_PRISE_AIDE' | translate }}</small></label>
             </div>
+            <label class="bb-plan__case"><input type="checkbox" [checked]="apporteParPatient()" (change)="apporteParPatient.set($any($event.target).checked)" data-role="apporte" /> {{ 'PLAN_SOINS.APPORTE' | translate }}</label>
           } @else {
             <label><span>{{ (type() === 'SOIN' ? 'PLAN_SOINS.SOIN' : 'PLAN_SOINS.CONSIGNE') | translate }}</span>
               <input class="bb-plan__champ" maxlength="300" [placeholder]="(type() === 'SOIN' ? 'PLAN_SOINS.SOIN_PH' : 'PLAN_SOINS.CONSIGNE_PH') | translate"
@@ -100,6 +105,9 @@
           <div>
             <strong>{{ l.libelle }}</strong>
             <small>@if (l.dose) { {{ l.dose }} · }@if (l.voie) { {{ libelleVoie(l.voie) }} · }{{ rythme(l) }}@if (l.fin) { · {{ 'PLAN_SOINS.JUSQU_AU' | translate: { date: (l.fin | date:'dd/MM HH:mm') ?? '' } }} }</small>
+            @if (l.type === 'MEDICAMENT') {
+              <small data-role="stock">@if (l.apporteParPatient) { {{ 'PLAN_SOINS.APPORTE_COURT' | translate }} } @else { {{ 'PLAN_SOINS.PAR_PRISE' | translate: { n: l.quantiteParPrise } }} }</small>
+            }
             <small>{{ l.prescripteur }} · {{ l.creeLe | date:'dd/MM HH:mm' }}</small>
           </div>
 

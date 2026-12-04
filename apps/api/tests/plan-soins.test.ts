@@ -14,10 +14,13 @@ jest.mock('../src/config/prisma', () => {
     sejour: { findFirst: jest.fn(), findMany: jest.fn() },
     medicament: { findUnique: jest.fn() },
     lignePlanSoins: { create: jest.fn(), updateMany: jest.fn(), findFirst: jest.fn() },
-    administrationSoin: { create: jest.fn(), count: jest.fn() },
+    administrationSoin: { create: jest.fn(async () => ({ id: 'ad-1' })), count: jest.fn() },
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation(async (f: (t: unknown) => unknown) => f(prisma));
   return { prisma };
 });
+jest.mock('../src/services/stock-soins.service', () => ({ consommerALaPrise: jest.fn() }));
 jest.mock('../src/services/metiers.service', () => ({ mesPermissions: jest.fn(async () => ({ metier: null, permissions: null, idServices: null })) }));
 
 import { Prisma } from '../src/config/generated/client/client';
@@ -27,6 +30,7 @@ import { administrer, ajouterLigne, arreterLigne, creneauxEntre, etatCreneau, li
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> };
 const { mesPermissions } = jest.requireMock('../src/services/metiers.service') as { mesPermissions: M };
+const { consommerALaPrise } = jest.requireMock('../src/services/stock-soins.service') as { consommerALaPrise: M };
 
 const qui = (role: string, userId = 'u-1') => ({ userId, role, sessionId: 's' }) as never;
 const d = (iso: string) => new Date(iso);
@@ -130,7 +134,23 @@ describe('noter les soins', () => {
     await administrer(qui('INFIRMIER', 'u-inf'), 'lp-1', { prevueLe: '2026-12-06T08:00:00.000Z', statut: 'FAIT' });
     expect(prisma.administrationSoin.create).toHaveBeenCalledWith({ data: {
       idLigne: 'lp-1', prevueLe: d('2026-12-06T08:00:00Z'), statut: 'FAIT', faiteLe: MAINTENANT, motif: null, idAuteur: 'u-inf',
-    } });
+    }, select: { id: true } });
+  });
+
+  // Lot 9b : un medicament de la clinique donne sort du stock et va sur la facture.
+  it('fait : le medicament de la clinique est consomme ; pas fait ou apporte par le patient : rien', async () => {
+    const SEJ = { statut: 'EN_COURS', idEpisode: 'ep-1', idStructure: 'st-1', idPatient: 'p-1' };
+    prisma.lignePlanSoins.findFirst.mockResolvedValue({ ...LIGNE({ quantiteParPrise: 2, apporteParPatient: false }), idMedicament: 'm-1', idSejour: 'ho-1', sejour: SEJ });
+    await administrer(qui('INFIRMIER', 'u-inf'), 'lp-1', { prevueLe: '2026-12-06T08:00:00.000Z', statut: 'FAIT' });
+    expect(consommerALaPrise).toHaveBeenCalledWith(prisma, {
+      idAdministration: 'ad-1', ligne: { libelle: 'Paracetamol 500 mg comprime', idMedicament: 'm-1', quantiteParPrise: 2 },
+      sejour: SEJ, idUtilisateur: 'u-inf', maintenant: MAINTENANT,
+    });
+    consommerALaPrise.mockClear();
+    await administrer(qui('INFIRMIER', 'u-inf'), 'lp-1', { prevueLe: '2026-12-06T08:00:00.000Z', statut: 'NON_FAIT', motif: 'patient au bloc' });
+    prisma.lignePlanSoins.findFirst.mockResolvedValue({ ...LIGNE({ quantiteParPrise: 1, apporteParPatient: true }), idMedicament: 'm-1', idSejour: 'ho-1', sejour: SEJ });
+    await administrer(qui('INFIRMIER', 'u-inf'), 'lp-1', { prevueLe: '2026-12-06T08:00:00.000Z', statut: 'FAIT' });
+    expect(consommerALaPrise).not.toHaveBeenCalled();
   });
 
   it('pas un creneau hors du plan, ni trop en avance ; pas fait = un motif', async () => {
@@ -150,7 +170,7 @@ describe('noter les soins', () => {
   it('« si besoin » : sans creneau, jamais au-dela du maximum du jour', async () => {
     prisma.lignePlanSoins.findFirst.mockResolvedValue({ ...LIGNE({ siBesoin: true, heures: [], maxParJour: 3 }), idSejour: 'ho-1', sejour: { statut: 'EN_COURS' } });
     await administrer(qui('INFIRMIER'), 'lp-1', { statut: 'FAIT' });
-    expect(prisma.administrationSoin.create).toHaveBeenCalledWith({ data: expect.objectContaining({ prevueLe: null, statut: 'FAIT' }) });
+    expect(prisma.administrationSoin.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ prevueLe: null, statut: 'FAIT' }) }));
     prisma.administrationSoin.count.mockResolvedValueOnce(3);
     await expect(administrer(qui('INFIRMIER'), 'lp-1', { statut: 'FAIT' })).rejects.toThrow(/maximum/);
     await expect(administrer(qui('INFIRMIER'), 'lp-1', { prevueLe: '2026-12-06T08:00:00.000Z', statut: 'FAIT' })).rejects.toBeInstanceOf(ValidationError);

@@ -5318,7 +5318,7 @@ export interface ActeFacturableView {
 export interface LigneFactureVisiteView {
   id: string;
   /** Lot 7b : SEJOUR, les nuits d'un passage dans un lit. */
-  source: 'ACTE' | 'EXAMEN' | 'SEJOUR';
+  source: 'ACTE' | 'EXAMEN' | 'SEJOUR' | 'MEDICAMENT';
   libelle: string;
   /** Une CategorieActe, ou EXAMEN. */
   categorie: string;
@@ -5629,6 +5629,10 @@ export interface PriseSoinView { faiteLe: HorodatageApi; par: string }
 export interface LignePlanSoinsView {
   id: string;
   type: TypeLignePlan;
+  /** Lot 9b : unites du stock sorties a chaque prise. */
+  quantiteParPrise: number;
+  /** Lot 9b : apporte par le patient - ni stock ni facture. */
+  apporteParPatient: boolean;
   libelle: string;
   dose: string | null;
   voie: VoieAdministration | null;
@@ -5673,6 +5677,9 @@ export interface AjouterLignePlanDto {
   maxParJour?: number;
   /** La duree en jours ; absente, jusqu'a l'arret. */
   dureeJours?: number;
+  /** Lot 9b : unites du stock par prise (1 par defaut). */
+  quantiteParPrise?: number;
+  apporteParPatient?: boolean;
 }
 
 /** POST /hospitalisations/plan/:idLigne/arreter */
@@ -6723,4 +6730,17 @@ export interface ProduitCatalogueView {
   dosage: string | null;
   forme: string | null;
   prixReferenceGnf: number;
+}
+
+// ── Le stock au lit du patient (lot 9b, 2026-12-04) ─────────────────────
+/** Une prise donnee sans stock : la sortie se fera au retour du stock. */
+export interface ARegulariserView {
+  id: string;
+  libelle: string;
+  quantite: number;
+  donneLe: HorodatageApi;
+  /** Le numero de l'hospitalisation, pas le nom du patient. */
+  hospitalisation: string;
+  /** Ce qu'il y a en stock maintenant. */
+  enStock: number;
 }

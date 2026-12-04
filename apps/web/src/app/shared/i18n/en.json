@@ -5994,7 +5994,12 @@
     "ACTUALISER": "Refresh",
     "A_FAIRE_VIDE": "Nothing to do for now.",
     "OUVRIR": "Care plan",
-    "SI_BESOIN_EN_COURS": "{{n}} \"as needed\" medicine(s) in progress: see the plan."
+    "SI_BESOIN_EN_COURS": "{{n}} \"as needed\" medicine(s) in progress: see the plan.",
+    "QUANTITE_PRISE": "Quantity per dose",
+    "QUANTITE_PRISE_AIDE": "In stock units: 1 tablet, 1 ampoule…",
+    "APPORTE": "Brought by the patient (no stock, no bill)",
+    "APPORTE_COURT": "brought by the patient",
+    "PAR_PRISE": "{{n}} stock unit(s) per dose"
   },
   "VERIF_QR": {
     "ERREUR_TITRE": "Unable to verify",
@@ -6073,6 +6078,11 @@
     "ENREGISTRER": "Save",
     "REGLE": "Item updated.",
     "PERIME_LE": "expires on {{date}}",
-    "SANS_PEREMPTION": "no expiry date"
+    "SANS_PEREMPTION": "no expiry date",
+    "A_REGULARISER": "To reconcile ({{n}})",
+    "A_REGULARISER_AIDE": "Care given and billed while stock was missing: the stock exit happens when stock is back.",
+    "EN_STOCK_COURT": "{{n}} in stock",
+    "REGULARISER": "Take from stock",
+    "REGULARISE": "Stock exit reconciled."
   }
 }

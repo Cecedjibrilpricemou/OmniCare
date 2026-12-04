@@ -5994,7 +5994,12 @@
     "ACTUALISER": "Actualiser",
     "A_FAIRE_VIDE": "Rien à faire pour le moment.",
     "OUVRIR": "Plan de soins",
-    "SI_BESOIN_EN_COURS": "{{n}} médicament(s) « si besoin » en cours : voir le plan."
+    "SI_BESOIN_EN_COURS": "{{n}} médicament(s) « si besoin » en cours : voir le plan.",
+    "QUANTITE_PRISE": "Quantité par prise",
+    "QUANTITE_PRISE_AIDE": "En unités du stock : 1 comprimé, 1 ampoule…",
+    "APPORTE": "Apporté par le patient (ni stock ni facture)",
+    "APPORTE_COURT": "apporté par le patient",
+    "PAR_PRISE": "{{n}} unité(s) du stock par prise"
   },
   "VERIF_QR": {
     "ERREUR_TITRE": "Vérification impossible",
@@ -6073,6 +6078,11 @@
     "ENREGISTRER": "Enregistrer",
     "REGLE": "Fiche mise à jour.",
     "PERIME_LE": "périme le {{date}}",
-    "SANS_PEREMPTION": "sans date de péremption"
+    "SANS_PEREMPTION": "sans date de péremption",
+    "A_REGULARISER": "À régulariser ({{n}})",
+    "A_REGULARISER_AIDE": "Soins donnés et facturés alors que le stock manquait : la sortie se fait quand le stock revient.",
+    "EN_STOCK_COURT": "{{n}} en stock",
+    "REGULARISER": "Sortir du stock",
+    "REGULARISE": "Sortie régularisée."
   }
 }

@@ -4362,6 +4362,8 @@ enum SourceLigneFacture {
   EXAMEN
   /// Lot 7b (2026-12-05) : les nuits d un passage dans un lit.
   SEJOUR
+  /// Lot 9b (2026-12-04) : un medicament donne pendant l hospitalisation.
+  MEDICAMENT
 }
 
 enum StatutFactureVisite {
@@ -4666,6 +4668,8 @@ model LigneFactureVisite {
   /// Lot 7b : les nuits d un passage dans un lit ; une ligne par passage.
   idMouvementLit  String?             @unique
   mouvementLit    MouvementLit?       @relation(fields: [idMouvementLit], references: [id], onDelete: SetNull)
+  /// Lot 9b : la prise d un medicament qui a cree cette ligne.
+  consommation    ConsommationSoin?
   /// Figes au moment de l ajout.
   libelle         String
   categorie       String
@@ -4820,6 +4824,10 @@ model LignePlanSoins {
   arreteeLe      DateTime?
   idArreteePar   String?
   motifArret     String?
+  /// Lot 9b : ce qui sort du stock a chaque prise, en unites du stock.
+  quantiteParPrise  Int     @default(1)
+  /// Lot 9b : le patient a apporte le medicament - ni sortie de stock ni facture.
+  apporteParPatient Boolean @default(false)
   administrations AdministrationSoin[]
 
   @@index([idSejour])
@@ -4837,6 +4845,7 @@ model AdministrationSoin {
   /// Pourquoi ce n'est pas fait : refus, produit manquant, patient absent.
   motif    String?
   idAuteur String
+  consommation ConsommationSoin?
 
   @@unique([idLigne, prevueLe])
   @@index([idLigne, faiteLe])
@@ -4895,4 +4904,40 @@ model LectureReleve {
 
   @@unique([idReleve, idUtilisateur])
   @@map("lectures_releve")
+}
+
+// ── Le stock au lit du patient (lot 9b, 2026-12-04) ─────────────────────
+//
+// Une prise « faite » d'un medicament de la clinique sort du stock (le lot qui
+// se perime le plus tot d'abord) et s'ajoute a la facture de la visite. Le
+// stock ne bloque jamais un soin : sans stock, la prise est notee et facturee,
+// et la sortie reste a regulariser. Tout est en ajout seul.
+
+model ConsommationSoin {
+  id               String              @id @default(cuid())
+  idAdministration String              @unique
+  administration   AdministrationSoin  @relation(fields: [idAdministration], references: [id], onDelete: Restrict)
+  idStructure      String
+  idMedicament     String
+  quantite         Int
+  /// Vrai : la quantite est sortie du stock a la prise. Faux : a regulariser.
+  sortieFaite      Boolean
+  idLigneFacture   String?             @unique
+  ligneFacture     LigneFactureVisite? @relation(fields: [idLigneFacture], references: [id], onDelete: Restrict)
+  creeLe           DateTime            @default(now())
+  regularisation   RegularisationSoin?
+
+  @@index([idStructure, sortieFaite])
+  @@map("consommations_soins")
+}
+
+/// La sortie de stock faite apres coup, quand le stock est revenu.
+model RegularisationSoin {
+  id             String           @id @default(cuid())
+  idConsommation String           @unique
+  consommation   ConsommationSoin @relation(fields: [idConsommation], references: [id], onDelete: Restrict)
+  idUtilisateur  String
+  creeLe         DateTime         @default(now())
+
+  @@map("regularisations_soins")
 }
