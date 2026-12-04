@@ -2023,7 +2023,7 @@ export const modifierLitSchema = z.object({
 }).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
 
 // Les metiers de l'etablissement (2026-12-04).
-const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'HOSPI_INSTALLER']);
+const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER']);
 const perimetre = z.array(z.string().min(1).max(40)).max(50);
 export const creerMetierSchema = z.object({
   nom: z.string().trim().min(2).max(60),
@@ -2053,6 +2053,21 @@ export const ajouterLignePlanSchema = z.object({
   dureeJours: z.number().int().min(1).max(90).optional(),
 }).strict();
 export const arreterLignePlanSchema = z.object({ motif: z.string().trim().min(3).max(300) }).strict();
+// Lot 9a (2026-12-04) : le stock de la clinique.
+export const receptionStockSchema = z.object({
+  idMedicament: z.string().min(1).max(64),
+  quantite: z.number().int().min(1).max(1_000_000),
+  unite: z.string().trim().max(30).optional(),
+  numeroLot: z.string().trim().max(60).optional(),
+  datePeremption: z.string().datetime().optional(),
+  prixAchatGnf: z.number().int().min(0).max(100_000_000).optional(),
+}).strict();
+
+export const reglerStockSchema = z.object({
+  seuilAlerte: z.number().int().min(0).max(1_000_000).optional(),
+  prixVenteGnf: z.number().int().min(0).max(100_000_000).nullable().optional(),
+}).strict();
+
 // Lot 8b (2026-12-04) : la releve des equipes de soins.
 export const ecrireReleveSchema = z.object({
   texte: z.string().trim().min(3).max(2000),

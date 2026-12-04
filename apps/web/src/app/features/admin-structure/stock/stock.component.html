@@ -1,0 +1,97 @@
+<!-- Le stock de la clinique (lot 9a, 2026-12-04). -->
+<div class="bb-stk">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-box" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'STOCK_CLINIQUE.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'STOCK_CLINIQUE.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <!-- ── La reception ─────────────────────────────────────────────── -->
+  <section class="bb-stk__bloc" aria-labelledby="stk-reception" data-role="reception">
+    <h2 id="stk-reception" class="bb-stk__titre">{{ 'STOCK_CLINIQUE.RECEPTION' | translate }}</h2>
+    @if (produit(); as p) {
+      <p class="bb-stk__choisi" data-role="produit">{{ p.libelle }}@if (p.dosage) { {{ p.dosage }} }@if (p.forme) { · {{ p.forme }} }
+        <button matButton type="button" (click)="produit.set(null)">{{ 'STOCK_CLINIQUE.CHANGER' | translate }}</button></p>
+    } @else {
+      <label><span>{{ 'STOCK_CLINIQUE.CHERCHER' | translate }}</span>
+        <input class="bb-stk__champ" type="search" [ngModel]="recherche()" (ngModelChange)="chercher($event)" data-role="recherche" /></label>
+      @if (resultats().length) {
+        <ul class="bb-stk__resultats">
+          @for (r of resultats(); track r.id) {
+            <li><button type="button" class="bb-stk__resultat" (click)="choisir(r)" [attr.data-produit]="r.id">{{ r.libelle }}@if (r.dosage) { {{ r.dosage }} }@if (r.forme) { · {{ r.forme }} }</button></li>
+          }
+        </ul>
+      }
+    }
+    <div class="bb-stk__champs">
+      <label><span>{{ 'STOCK_CLINIQUE.QUANTITE' | translate }}</span>
+        <input class="bb-stk__champ" type="number" min="1" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" data-role="quantite" /></label>
+      <label><span>{{ 'STOCK_CLINIQUE.UNITE' | translate }}</span>
+        <input class="bb-stk__champ" maxlength="30" [placeholder]="'STOCK_CLINIQUE.UNITE_PH' | translate" [ngModel]="unite()" (ngModelChange)="unite.set($event)" /></label>
+      <label><span>{{ 'STOCK_CLINIQUE.LOT' | translate }}</span>
+        <input class="bb-stk__champ" maxlength="60" [ngModel]="numeroLot()" (ngModelChange)="numeroLot.set($event)" /></label>
+      <label><span>{{ 'STOCK_CLINIQUE.PEREMPTION' | translate }}</span>
+        <input class="bb-stk__champ" type="date" [ngModel]="peremption()" (ngModelChange)="peremption.set($event)" /></label>
+      <label><span>{{ 'STOCK_CLINIQUE.PRIX_ACHAT' | translate }}</span>
+        <input class="bb-stk__champ" type="number" min="0" [ngModel]="prixAchat()" (ngModelChange)="prixAchat.set($event)" /></label>
+    </div>
+    <button matButton="filled" type="button" data-action="recevoir" (click)="recevoir()" [disabled]="!peutRecevoir()">{{ 'STOCK_CLINIQUE.ENREGISTRER_RECEPTION' | translate }}</button>
+  </section>
+
+  <!-- ── Les fiches ───────────────────────────────────────────────── -->
+  <section class="bb-stk__bloc" aria-labelledby="stk-fiches">
+    <h2 id="stk-fiches" class="bb-stk__titre">{{ 'STOCK_CLINIQUE.FICHES' | translate }}</h2>
+    @if (chargement()) {
+      <p class="bb-stk__muet">{{ 'COMMON.LOADING' | translate }}</p>
+    } @else if (fiches().length === 0) {
+      <p class="bb-stk__muet" data-role="vide">{{ 'STOCK_CLINIQUE.VIDE' | translate }}</p>
+    }
+    @for (f of fiches(); track f.id) {
+      <article class="bb-stk__fiche" [class.bb-stk__fiche--alerte]="f.alerte || f.alertePeremption" [attr.data-fiche]="f.id">
+        <div class="bb-stk__ligne">
+          <div>
+            <strong>{{ f.libelle }}@if (f.dosage) { {{ f.dosage }} }</strong>
+            <small>{{ 'STOCK_CLINIQUE.EN_STOCK' | translate: { n: f.quantite, unite: f.unite } }} · {{ 'STOCK_CLINIQUE.SEUIL' | translate: { n: f.seuilAlerte } }}</small>
+            <small>
+              @if (f.prixVenteGnf !== null) {
+                {{ 'STOCK_CLINIQUE.PRIX_CLINIQUE' | translate: { prix: (f.prixVenteGnf | number:'1.0-0') ?? '' } }}
+              } @else {
+                {{ 'STOCK_CLINIQUE.PRIX_NATIONAL' | translate: { prix: (f.prixReferenceGnf | number:'1.0-0') ?? '' } }}
+              }
+            </small>
+          </div>
+          <div class="bb-stk__badges">
+            @if (f.alerte) { <span class="bb-stk__badge" [attr.data-alerte]="f.alerte">{{ ('STOCK_CLINIQUE.ALERTE_' + f.alerte) | translate }}</span> }
+            @if (f.alertePeremption) { <span class="bb-stk__badge" [attr.data-peremption]="f.alertePeremption">{{ ('STOCK_CLINIQUE.PEREMPTION_' + f.alertePeremption) | translate }}</span> }
+            <button matButton type="button" data-action="regler" (click)="ouvrirReglage(f)">{{ 'STOCK_CLINIQUE.REGLER' | translate }}</button>
+          </div>
+        </div>
+        @if (enReglage() === f.id) {
+          <div class="bb-stk__champs" data-role="reglage">
+            <label><span>{{ 'STOCK_CLINIQUE.SEUIL_ALERTE' | translate }}</span>
+              <input class="bb-stk__champ" type="number" min="0" [ngModel]="seuil()" (ngModelChange)="seuil.set($event)" data-role="seuil" /></label>
+            <label><span>{{ 'STOCK_CLINIQUE.PRIX_VENTE' | translate }}</span>
+              <input class="bb-stk__champ" type="number" min="0" [placeholder]="(f.prixReferenceGnf | number:'1.0-0') ?? ''" [ngModel]="prixVente()" (ngModelChange)="prixVente.set($event)" data-role="prix" />
+              <small>{{ 'STOCK_CLINIQUE.PRIX_VENTE_AIDE' | translate }}</small></label>
+            <div class="bb-stk__boutons">
+              <button matButton type="button" (click)="enReglage.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button matButton="filled" type="button" data-action="enregistrer-reglage" (click)="enregistrerReglage(f)" [disabled]="enCours()">{{ 'STOCK_CLINIQUE.ENREGISTRER' | translate }}</button>
+            </div>
+          </div>
+        }
+        @if (f.lots.length) {
+          <ul class="bb-stk__lots">
+            @for (l of f.lots; track l.id) {
+              <li [class.bb-stk__lot--perime]="l.perime" [class.bb-stk__lot--bientot]="l.bientot">
+                {{ l.quantite }} · {{ 'STOCK_CLINIQUE.LOT' | translate }} {{ l.numeroLot ?? '—' }} ·
+                @if (l.datePeremption) { {{ 'STOCK_CLINIQUE.PERIME_LE' | translate: { date: (l.datePeremption | date:'dd/MM/yyyy') ?? '' } }} } @else { {{ 'STOCK_CLINIQUE.SANS_PEREMPTION' | translate }} }
+              </li>
+            }
+          </ul>
+        }
+      </article>
+    }
+  </section>
+</div>

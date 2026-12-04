@@ -59,6 +59,8 @@ export const PAGES_DIRECTEUR_ETABLISSEMENT: Routes = [
   // Lot 4 (2026-12-04) : l'argent de l'etablissement, jour, semaine, mois, semestre, annee.
   // Lot 6a (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
   { path: 'chambres', ...DELEGUE('GESTION_CHAMBRES'), loadComponent: () => import('./chambres/chambres.component').then(m => m.ChambresComponent) },
+  // Lot 9a (2026-12-04) : le stock de la clinique.
+  { path: 'stock', ...DELEGUE('GESTION_STOCK'), loadComponent: () => import('./stock/stock.component').then(m => m.StockCliniqueComponent) },
   { path: 'finances', ...DELEGUE('GESTION_FINANCES'), loadComponent: () => import('./finances/finances.component').then(m => m.FinancesComponent) },
   { path: 'services', ...DIRECTEUR, loadComponent: () => import('./services/services.component').then(m => m.ServicesComponent) },
   { path: 'pharmacies', ...DIRECTEUR, loadComponent: () => import('./pharmacies/pharmacies.component').then(m => m.PharmaciesComponent) },

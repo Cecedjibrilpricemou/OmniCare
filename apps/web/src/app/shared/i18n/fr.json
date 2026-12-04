@@ -3899,7 +3899,8 @@
       "VIDE": "Aucun laboratoire conseillé pour le moment.",
       "AUCUN_CANDIDAT": "Tous les laboratoires disponibles sont déjà conseillés."
     },
-    "NAV_DOSSIER": "Dossier réglementaire"
+    "NAV_DOSSIER": "Dossier réglementaire",
+    "NAV_STOCK": "Stock"
   },
   "ROLE": {
     "CAISSIER": "Caissier",
@@ -3999,7 +4000,8 @@
     "PERIMETRE": "Limiter à certains services (facultatif)",
     "PERIMETRE_AIDE": "Sans case cochée, ce métier travaille dans toute la structure. Pour l’instant, le périmètre s’applique au plan des lits.",
     "PERIMETRE_LISTE": "Limité à : {{services}}",
-    "PERM_HOSPI_INSTALLER": "Installer et transférer les patients hospitalisés"
+    "PERM_HOSPI_INSTALLER": "Installer et transférer les patients hospitalisés",
+    "PERM_GESTION_STOCK": "Gérer le stock de la clinique"
   },
   "HOSPI": {
     "TITRE": "Hospitalisations",
@@ -6039,5 +6041,38 @@
     "DEBUT_JOUR": "Le jour commence à (h)",
     "DEBUT_NUIT": "La nuit commence à (h)",
     "HEURES_ENREGISTREES": "Heures des équipes enregistrées."
+  },
+  "STOCK_CLINIQUE": {
+    "TITRE": "Stock de la clinique",
+    "SOUS_TITRE": "Les médicaments reçus, leurs lots et leurs prix de vente.",
+    "RECEPTION": "Réception",
+    "CHERCHER": "Chercher un médicament du catalogue",
+    "CHANGER": "Changer",
+    "QUANTITE": "Quantité reçue",
+    "UNITE": "Unité",
+    "UNITE_PH": "ex. comprimé, ampoule, flacon",
+    "LOT": "Lot",
+    "PEREMPTION": "Péremption",
+    "PRIX_ACHAT": "Prix d'achat unitaire (GNF)",
+    "ENREGISTRER_RECEPTION": "Enregistrer la réception",
+    "RECU": "Réception enregistrée.",
+    "FICHES": "Médicaments en stock",
+    "VIDE": "Aucun médicament en stock pour le moment.",
+    "EN_STOCK": "{{n}} {{unite}} en stock",
+    "SEUIL": "alerte à {{n}}",
+    "PRIX_CLINIQUE": "Prix de la clinique : {{prix}} GNF",
+    "PRIX_NATIONAL": "Prix national de référence : {{prix}} GNF",
+    "ALERTE_RUPTURE": "Rupture",
+    "ALERTE_SOUS_SEUIL": "Sous le seuil",
+    "PEREMPTION_PERIME": "Lot périmé",
+    "PEREMPTION_BIENTOT": "Périme bientôt",
+    "REGLER": "Régler",
+    "SEUIL_ALERTE": "Seuil d'alerte",
+    "PRIX_VENTE": "Prix de vente unitaire (GNF)",
+    "PRIX_VENTE_AIDE": "Vide : le prix national de référence.",
+    "ENREGISTRER": "Enregistrer",
+    "REGLE": "Fiche mise à jour.",
+    "PERIME_LE": "périme le {{date}}",
+    "SANS_PEREMPTION": "sans date de péremption"
   }
 }

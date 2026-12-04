@@ -101,9 +101,12 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'ADMIN_STRUCTURE.CHAMBRES.ETAT_', valeurs: ['LIBRE', 'A_NETTOYER', 'HORS_SERVICE'] },
   // Les metiers de l'etablissement (2026-12-04).
   { prefixe: 'METIERS.ROLE_', valeurs: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] },
-  { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'HOSPI_INSTALLER'] },
+  { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER'] },
   // L'hospitalisation (lot 7a, 2026-12-04).
   { prefixe: 'HOSPI.MODE_', valeurs: ['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES'] },
+  // Le stock de la clinique (lot 9a, 2026-12-04).
+  { prefixe: 'STOCK_CLINIQUE.ALERTE_', valeurs: ['RUPTURE', 'SOUS_SEUIL'] },
+  { prefixe: 'STOCK_CLINIQUE.PEREMPTION_', valeurs: ['PERIME', 'BIENTOT'] },
   // La releve des equipes de soins (lot 8b, 2026-12-04).
   { prefixe: 'RELEVE.EQUIPE_', valeurs: ['JOUR', 'NUIT'] },
   // La page ouverte par un QR code (2026-12-04).

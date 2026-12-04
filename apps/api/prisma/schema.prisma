@@ -2082,6 +2082,9 @@ model Stock {
   seuilAlerte Int      @default(10)
   unite       String
   margeGnf    Int      @default(0) // Marge appliquee par la pharmacie
+  /// Lot 9a (2026-12-04) : le prix de vente d'une clinique, a l'unite. Vide :
+  /// le prix national de reference.
+  prixVenteGnf Int?
   modifieLe   DateTime @updatedAt
 
   idAsc String?

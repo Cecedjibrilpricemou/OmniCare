@@ -108,6 +108,7 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_CHAMBRES', icon: 'pi-th-large', route: `${R}/chambres` });
   }
   if (hospitaliere) {
+    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_STOCK', icon: 'pi-box', route: `${R}/stock` });
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_PHARMACIES', icon: 'pi-building', route: `${R}/pharmacies` });
     etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances` });
   }

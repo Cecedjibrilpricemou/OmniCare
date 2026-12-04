@@ -5448,6 +5448,8 @@ export const PERMISSIONS_METIER = [
   { code: 'GESTION_FINANCES', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
   { code: 'GESTION_TARIFS', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
   { code: 'GESTION_CHAMBRES', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
+  // Lot 9a (2026-12-04) : le stock de la clinique - receptions, prix de vente.
+  { code: 'GESTION_STOCK', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
 ] as const satisfies readonly PermissionMetier[];
 export type CodePermission = (typeof PERMISSIONS_METIER)[number]['code'];
 
@@ -6668,4 +6670,57 @@ export interface ReleveEquipeView {
   releve: ReleveView | null;
   /** Les soins de la garde precedente pas faits, ou jamais notes (motif null). */
   nonFaits: { libelle: string; prevueLe: HorodatageApi; motif: string | null }[];
+}
+
+// ── Le stock de la clinique (lot 9a, 2026-12-04) ───────────────────────
+export interface LotCliniqueView {
+  id: string;
+  numeroLot: string | null;
+  quantite: number;
+  datePeremption: HorodatageApi | null;
+  prixAchatGnf: number;
+  /** Perime, ou perime dans les 30 jours. */
+  perime: boolean;
+  bientot: boolean;
+}
+
+export interface StockCliniqueView {
+  id: string;
+  idMedicament: string;
+  libelle: string;
+  dosage: string | null;
+  forme: string | null;
+  unite: string;
+  quantite: number;
+  seuilAlerte: number;
+  /** Le prix de la clinique ; null : le prix national de reference s'applique. */
+  prixVenteGnf: number | null;
+  prixReferenceGnf: number;
+  alerte: 'RUPTURE' | 'SOUS_SEUIL' | null;
+  /** Un lot encore en stock perime ou perime bientot. */
+  alertePeremption: 'PERIME' | 'BIENTOT' | null;
+  lots: LotCliniqueView[];
+}
+
+export interface ReceptionStockDto {
+  idMedicament: string;
+  quantite: number;
+  unite?: string;
+  numeroLot?: string;
+  datePeremption?: string;
+  prixAchatGnf?: number;
+}
+
+export interface ReglerStockDto {
+  seuilAlerte?: number;
+  /** null : revenir au prix national de reference. */
+  prixVenteGnf?: number | null;
+}
+
+export interface ProduitCatalogueView {
+  id: string;
+  libelle: string;
+  dosage: string | null;
+  forme: string | null;
+  prixReferenceGnf: number;
 }
