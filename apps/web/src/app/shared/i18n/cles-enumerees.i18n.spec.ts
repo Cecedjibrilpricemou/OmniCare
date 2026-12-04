@@ -104,6 +104,8 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'HOSPI_INSTALLER'] },
   // L'hospitalisation (lot 7a, 2026-12-04).
   { prefixe: 'HOSPI.MODE_', valeurs: ['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES'] },
+  // La releve des equipes de soins (lot 8b, 2026-12-04).
+  { prefixe: 'RELEVE.EQUIPE_', valeurs: ['JOUR', 'NUIT'] },
   // La page ouverte par un QR code (2026-12-04).
   { prefixe: 'VERIF_QR.VALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },
   { prefixe: 'VERIF_QR.INVALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },

@@ -31,6 +31,7 @@ import { ApiService } from '../../../core/services/api.service';
 import { HospitalisationService } from '../../../core/services/hospitalisation.service';
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { RelevePatientComponent } from '../releve/releve-patient.component';
 
 /** L'heure prevue telle que le serveur l'attend : texte ISO. */
 function iso(h: HorodatageApi): string {
@@ -40,7 +41,7 @@ function iso(h: HorodatageApi): string {
 @Component({
   selector: 'app-plan-soins',
   standalone: true,
-  imports: [DatePipe, FormsModule, MatButtonModule, NgTemplateOutlet, RouterLink, TranslatePipe],
+  imports: [DatePipe, FormsModule, MatButtonModule, NgTemplateOutlet, RelevePatientComponent, RouterLink, TranslatePipe],
   templateUrl: './plan-soins.component.html',
   styleUrl: './plan-soins.component.scss',
 })

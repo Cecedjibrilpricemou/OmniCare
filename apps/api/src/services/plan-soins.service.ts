@@ -46,9 +46,9 @@ const AVENIR_MS = 12 * HEURE_MS;
 
 const net = (v: string | null | undefined) => (v ?? '').replace(/\s+/g, ' ').trim();
 
-type Acces = { idStructure: string; idServices: string[] | null };
+export type Acces = { idStructure: string; idServices: string[] | null };
 
-async function soignantDe(user: JwtPayload, roles: readonly Role[] = SOIGNANTS): Promise<Acces> {
+export async function soignantDe(user: JwtPayload, roles: readonly Role[] = SOIGNANTS): Promise<Acces> {
   if (!roles.includes(user.role as Role)) throw new ForbiddenError('Reserve aux soignants de l etablissement');
   const u = await prisma.utilisateur.findUnique({ where: { id: user.userId }, select: { idStructure: true } });
   if (!u?.idStructure) throw new ForbiddenError('Aucun etablissement rattache a votre compte');
@@ -57,7 +57,7 @@ async function soignantDe(user: JwtPayload, roles: readonly Role[] = SOIGNANTS):
 }
 
 /** Le perimetre d'un metier : le service du lit occupe, ou celui souhaite avant l'installation. */
-function dansLePerimetre(acces: Acces): Prisma.SejourWhereInput {
+export function dansLePerimetre(acces: Acces): Prisma.SejourWhereInput {
   if (!acces.idServices) return {};
   return {
     OR: [
@@ -106,7 +106,7 @@ type LigneLue = Prisma.LignePlanSoinsGetPayload<{ select: typeof SELECTION_LIGNE
   administrations: { prevueLe: Date | null; statut: string; faiteLe: Date; motif: string | null; idAuteur: string }[];
 };
 
-async function nomsDe(ids: string[]): Promise<Map<string, string>> {
+export async function nomsDe(ids: string[]): Promise<Map<string, string>> {
   const uniques = [...new Set(ids)];
   if (!uniques.length) return new Map();
   const u = await prisma.utilisateur.findMany({ where: { id: { in: uniques } }, select: { id: true, prenom: true, nom: true } });

@@ -51,6 +51,7 @@ function monter(role: string, peut = true, sejours: SejourView[] = [ATTENTE, INS
     sortie: vi.fn(() => of({ success: true, data: INSTALLE })),
     validerSortie: vi.fn(() => of({ success: true, data: { ...DECIDEE, statut: 'TERMINE' } })),
     noterAccord: vi.fn(() => of({ success: true, data: INSTALLE })),
+    equipes: vi.fn(() => of({ success: true, data: null })),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({

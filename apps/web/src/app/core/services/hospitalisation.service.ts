@@ -8,6 +8,11 @@ import type {
   AjouterLignePlanDto,
   ApiResponse,
   ArreterLignePlanDto,
+  EcrireReleveDto,
+  EquipesSoinsDto,
+  EquipesSoinsView,
+  ReleveEquipeView,
+  RelevesSejourView,
   HospitaliserDto,
   InstallerSejourDto,
   PlanSoinsView,
@@ -81,5 +86,31 @@ export class HospitalisationService {
   /** Ce qui est a faire maintenant ou en retard, patient par patient. */
   soinsAFaire(): Observable<ApiResponse<SoinsAFaireView[]>> {
     return this.api.get<ApiResponse<SoinsAFaireView[]>>('/hospitalisations/soins-a-faire');
+  }
+
+  // ── La releve des equipes (lot 8b) ───────────────────────────────
+  equipes(): Observable<ApiResponse<EquipesSoinsView>> {
+    return this.api.get<ApiResponse<EquipesSoinsView>>('/hospitalisations/equipes');
+  }
+
+  enregistrerEquipes(dto: EquipesSoinsDto): Observable<ApiResponse<EquipesSoinsView>> {
+    return this.api.put<ApiResponse<EquipesSoinsView>>('/hospitalisations/equipes', dto);
+  }
+
+  /** Ce que l'equipe qui arrive doit lire : la releve et les soins pas faits. */
+  releveEquipe(): Observable<ApiResponse<ReleveEquipeView[]>> {
+    return this.api.get<ApiResponse<ReleveEquipeView[]>>('/hospitalisations/releve');
+  }
+
+  releves(idSejour: string): Observable<ApiResponse<RelevesSejourView>> {
+    return this.api.get<ApiResponse<RelevesSejourView>>(`/hospitalisations/${idSejour}/releves`);
+  }
+
+  ecrireReleve(idSejour: string, dto: EcrireReleveDto): Observable<ApiResponse<RelevesSejourView>> {
+    return this.api.post<ApiResponse<RelevesSejourView>>(`/hospitalisations/${idSejour}/releves`, dto);
+  }
+
+  prendreConnaissance(idReleve: string): Observable<ApiResponse<{ lu: true }>> {
+    return this.api.post<ApiResponse<{ lu: true }>>(`/hospitalisations/releves/${idReleve}/lu`, {});
   }
 }

@@ -10,6 +10,9 @@
       <p data-role="patient"><strong>{{ p.sejour.patient.prenom }} {{ p.sejour.patient.nom }}</strong>@if (p.sejour.lit) { · {{ 'PLAN_SOINS.LIT' | translate: { lit: p.sejour.lit } }} } · {{ p.sejour.numero }}</p>
     </header>
 
+    <!-- Lot 8b : la releve de ce patient. -->
+    <app-releve-patient [idSejour]="p.sejour.id" />
+
     <!-- ── La prescription (medecin, sage-femme) ──────────────────── -->
     @if (p.peutPrescrire) {
       <div class="bb-plan__boutons" data-role="prescrire">

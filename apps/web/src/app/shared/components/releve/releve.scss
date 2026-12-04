@@ -1,0 +1,40 @@
+// La releve des equipes de soins (lot 8b, 2026-12-04).
+.bb-rl {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.1rem;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+
+  &__titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__ecrire { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+
+  &__champ {
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    font: inherit;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-1);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+  }
+
+  &__releve, &__patient {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.7rem;
+    border: 1px solid var(--bb-border-light);
+    border-left: 4px solid var(--bb-primary);
+    border-radius: var(--bb-radius);
+
+    p { margin: 0; white-space: pre-line; color: var(--bb-text-primary); }
+    small { color: var(--bb-text-secondary); }
+  }
+
+  &__patient--a-lire { border-left-color: var(--bb-warning); }
+  &__lu { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+  &__non-faits { margin: 0; padding-left: 1.1rem; color: var(--bb-warning); }
+  &__heures { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); } input { max-width: 6rem; } }
+}

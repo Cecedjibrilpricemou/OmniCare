@@ -46,6 +46,7 @@ function monter(peutPrescrire: boolean) {
     ajouterLigne: vi.fn(() => of({ success: true, data: plan })),
     arreterLigne: vi.fn(() => of({ success: true, data: plan })),
     administrer: vi.fn(() => of({ success: true, data: plan })),
+    releves: vi.fn(() => of({ success: true, data: null })),
   };
   const api = { get: vi.fn(() => of({ success: true, data: [
     { id: 'm-1', libelle: 'Paracetamol', categorie: 'MEDICAMENT', dci: 'paracetamol', dosage: '500 mg', forme: 'comprime' },

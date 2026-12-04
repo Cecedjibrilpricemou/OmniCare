@@ -6610,3 +6610,62 @@ export interface VerificationQrView {
   /** Carte : la fin de la couverture, si elle en a une. */
   dateFin: HorodatageApi | null;
 }
+
+// ── La releve des equipes de soins (lot 8b, 2026-12-04) ─────────────────
+export const EQUIPES_SOINS = ['JOUR', 'NUIT'] as const;
+export type EquipeSoins = (typeof EQUIPES_SOINS)[number];
+
+export interface GardeView {
+  equipe: EquipeSoins;
+  debut: HorodatageApi;
+  fin: HorodatageApi;
+}
+
+export interface EquipesSoinsView {
+  /** Heure de debut de l'equipe de jour, puis de nuit (0 a 23). */
+  debutJour: number;
+  debutNuit: number;
+  actuelle: GardeView;
+  precedente: GardeView;
+}
+
+export interface EquipesSoinsDto {
+  debutJour: number;
+  debutNuit: number;
+}
+
+export interface ReleveView {
+  id: string;
+  equipe: EquipeSoins;
+  debutEquipe: HorodatageApi;
+  texte: string;
+  auteur: string;
+  creeLe: HorodatageApi;
+  /** Combien de soignants ont clique « pris connaissance ». */
+  lectures: number;
+  luParMoi: boolean;
+}
+
+/** La releve d'un patient : la garde en cours, et les dernieres releves. */
+export interface RelevesSejourView {
+  garde: GardeView;
+  /** Vrai tant que personne n'a ecrit la releve de la garde en cours. */
+  aEcrire: boolean;
+  releves: ReleveView[];
+}
+
+export interface EcrireReleveDto {
+  texte: string;
+}
+
+/** Ce que l'equipe qui arrive doit lire : patient par patient. */
+export interface ReleveEquipeView {
+  idSejour: string;
+  patient: { prenom: string; nom: string };
+  lit: string | null;
+  service: string | null;
+  /** La releve de la garde precedente ; null si personne ne l'a ecrite. */
+  releve: ReleveView | null;
+  /** Les soins de la garde precedente pas faits, ou jamais notes (motif null). */
+  nonFaits: { libelle: string; prevueLe: HorodatageApi; motif: string | null }[];
+}

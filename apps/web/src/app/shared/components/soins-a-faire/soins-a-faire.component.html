@@ -8,6 +8,9 @@
     <button matButton type="button" data-action="actualiser" (click)="charger()" [disabled]="chargement()"><i class="pi pi-refresh" aria-hidden="true"></i> {{ 'PLAN_SOINS.ACTUALISER' | translate }}</button>
   </header>
 
+  <!-- Lot 8b : la releve de la garde precedente. -->
+  <app-releve-equipe />
+
   @if (chargement()) {
     <p class="bb-saf__muet">{{ 'COMMON.LOADING' | translate }}</p>
   } @else if (patients().length === 0) {
