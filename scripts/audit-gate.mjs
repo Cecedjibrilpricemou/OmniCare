@@ -57,17 +57,18 @@ const EXCEPTIONS = [
   {
     ghsa: 'GHSA-37g9-w4hg-h9qr',
     paquet: 'ws',
-    reexamen: '2026-12-07',
+    reexamen: '2026-12-31',
     motif:
       "Deni de service par epuisement memoire : des pings en rafale font " +
-      "accumuler les reponses pong. Touche le temps reel du serveur (socket.io). " +
-      "Avis apparu dans la CI le 2026-12-01 ; corrige par ws 8.23.0, mais engine.io 6.6.12 " +
-      "et socket.io-adapter 2.5.8 l epinglent en ~8.21.0, et un override force " +
-      "fait retirer ws de l arbre par npm (essaye le 2026-12-01). Les versions " +
-      "qui passent a ws ^8.23.0, engine.io 6.6.13 et socket.io-adapter 2.5.9, " +
-      "datent du 2026-11-23 : elles auront les deux semaines exigees le " +
-      "2026-12-07. Exception courte, a dessein : le 2026-12-07 la CI se " +
-      "rebloque, et il faut alors monter engine.io et socket.io-adapter.",
+      "accumuler les reponses pong. Avis apparu dans la CI le 2026-12-01, " +
+      "corrige par ws 8.23.0. Le serveur est corrige depuis le 2026-12-04 " +
+      "(engine.io 6.6.13, socket.io-adapter 2.5.9, ws 8.23.0). Reste une " +
+      "copie ws 8.21.0 sous engine.io-client (client web) : aucune version " +
+      "d engine.io-client ne passe encore a ws ^8.23.0 (6.6.8, la derniere, " +
+      "reste en ~8.21.0). Elle n est pas dans le site : pour le navigateur, " +
+      "engine.io-client remplace son transport ws par le WebSocket natif " +
+      "(champ browser de son package.json). A monter des qu une version " +
+      "corrigee d engine.io-client a deux semaines.",
   },
   {
     ghsa: 'GHSA-g3hv-75wg-m249',
