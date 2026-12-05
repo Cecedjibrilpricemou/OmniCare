@@ -51,6 +51,12 @@ export function adresseComplete(locale: string): string {
   return `${locale}@${domaineBoite()}`;
 }
 
+/** Vrai si l'adresse est une boite de la plateforme : un courriel qui y part revient dans une boite. */
+export function estAdresseDeBoite(adresse: string | null | undefined): boolean {
+  const domaine = domaineBoite();
+  return !!domaine && !!adresse && adresse.trim().toLowerCase().endsWith(`@${domaine}`);
+}
+
 /** « Clinique Sainte-Thérèse » -> « clinique-sainte-therese ». */
 export function adresseDepuisNom(nom: string): string {
   const base = nom

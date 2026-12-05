@@ -15,6 +15,7 @@ import {
   PLAFOND_PAR_JOUR,
   repondre,
 } from '../src/services/boite-structure.service';
+import { env } from '../src/config/env';
 import { verifierQr } from '../src/services/qr-public.service';
 import { ecrireStructureSchema, repondreMessageStructureSchema } from '../src/validators/api.schemas';
 import { JwtPayload } from '../src/types/auth.types';
@@ -128,6 +129,18 @@ describe('le formulaire public', () => {
     prisma.structureSante.findFirst.mockResolvedValue({ ...STRUCTURE, email: null });
     await ecrire('st-1', FORMULAIRE);
     expect(courriel.envoyerAlerteBoiteStructure.mock.calls.map(([a]) => a.destinataire)).toEqual(['directeur@fleuve.gn']);
+  });
+
+  it('l e-mail de contact est l adresse de la boite : l alerte va au responsable, pas dans la boite', async () => {
+    const avant = env.BOITE_DOMAINE;
+    (env as { BOITE_DOMAINE?: string }).BOITE_DOMAINE = 'boite.fleuve.gn';
+    try {
+      prisma.structureSante.findFirst.mockResolvedValue({ ...STRUCTURE, email: 'Fleuve@Boite.Fleuve.gn' });
+      await ecrire('st-1', FORMULAIRE);
+      expect(courriel.envoyerAlerteBoiteStructure.mock.calls.map(([a]) => a.destinataire)).toEqual(['directeur@fleuve.gn']);
+    } finally {
+      (env as { BOITE_DOMAINE?: string }).BOITE_DOMAINE = avant;
+    }
   });
 
   it('des non-lus attendaient deja : pas de nouveau courriel, la cloche suffit', async () => {
