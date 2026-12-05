@@ -1178,3 +1178,94 @@ export async function envoyerAvisSuppression(dto: {
         obligatoire: true,
     });
 }
+
+// ── La boite de la structure (messagerie, lot 3, 2026-12-05) ─────────────
+//
+// Le visiteur a ecrit a une structure depuis la carte ou son QR code.
+
+/**
+ * La reponse de la structure au visiteur. Elle part au nom de la structure ;
+ * « Repondre a » mene a son adresse de contact quand elle en a une. Le texte
+ * vient d'un membre de l'equipe : il est echappe quand meme, et ses retours a
+ * la ligne gardes.
+ *
+ * Sensible : le registre des envois n'en garde ni le sujet ni le texte, qui
+ * parle souvent de sante. La reponse elle-meme est gardee, chiffree, dans la
+ * boite de la structure.
+ */
+export async function envoyerReponseBoiteStructure(dto: {
+    destinataire: string;
+    nomDestinataire: string;
+    nomStructure: string;
+    sujet: string | null;
+    reponse: string;
+    /** L'adresse de contact de la structure, si elle en a une. */
+    repondreA: string | null;
+    /** Le formulaire, pour ecrire de nouveau a la structure. */
+    lienEcrire: string;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const structure = echapperHtml(dto.nomStructure);
+    const texte = echapperHtml(dto.reponse).replace(/\r?\n/g, '<br>');
+    const suite = dto.repondreA
+        ? `Pour lui répondre, répondez simplement à ce courriel : votre message ira à ${structure}.`
+        : `Pour lui écrire de nouveau, utilisez ce lien : <a href="${dto.lienEcrire}" style="color:#0f766e;">écrire à ${structure}</a>.`;
+    const html = gabaritAgrement({
+        nom: identite.nom,
+        slogan: identite.slogan,
+        titre: `Réponse de ${structure}`,
+        salutation: `Bonjour ${echapperHtml(dto.nomDestinataire)},`,
+        corps: `
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">
+                <strong>${structure}</strong> répond au message que vous lui avez écrit sur ${identite.nom}.
+              </p>
+              <div style="background:#f8fafc;border-left:4px solid #0f766e;border-radius:6px;padding:16px 20px;margin:0 0 20px;color:#222;font-size:15px;line-height:1.6;">
+                ${texte}
+              </div>
+              <p style="color:#666;font-size:13px;line-height:1.6;margin:0;">${suite}</p>`,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.nomDestinataire,
+        sujet: dto.sujet ? `Re: ${dto.sujet}` : `Réponse de ${dto.nomStructure}`,
+        html,
+        sensible: true,
+        nomExpediteur: `${dto.nomStructure} via ${identite.nom}`,
+        repondreA: dto.repondreA ?? undefined,
+    });
+}
+
+/**
+ * Prevenir la structure qu'un message l'attend. **Rien de ce que le visiteur
+ * a ecrit** : un texte tape par n'importe qui ne part pas dans un courriel
+ * signe de la plateforme. Le message se lit dans la boite, connecte.
+ */
+export async function envoyerAlerteBoiteStructure(dto: {
+    destinataire: string;
+    nomStructure: string;
+    lienBoite: string;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const structure = echapperHtml(dto.nomStructure);
+    const html = gabaritAgrement({
+        nom: identite.nom,
+        slogan: identite.slogan,
+        titre: 'Un nouveau message vous attend',
+        salutation: 'Bonjour,',
+        corps: `
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 20px;">
+                Quelqu'un a écrit à <strong>${structure}</strong> sur ${identite.nom}.
+                Le message se lit dans la boîte de la structure, une fois connecté.
+              </p>
+              <p style="margin:0 0 8px;">
+                <a href="${dto.lienBoite}" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;">Ouvrir la boîte</a>
+              </p>`,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        sujet: `Nouveau message pour ${dto.nomStructure}`,
+        html,
+    });
+}

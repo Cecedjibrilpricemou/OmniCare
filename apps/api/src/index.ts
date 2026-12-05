@@ -37,6 +37,7 @@ import parametresRoutes from './routes/parametres.routes';
 import apparenceRoutes from './routes/apparence.routes';
 import profilStructureRoutes from './routes/profil-structure.routes';
 import messagerieRoutes from './routes/messagerie.routes';
+import boiteStructureRoutes from './routes/boite-structure.routes';
 import hopitalRoutes from './routes/hopital.routes';
 import caisseCliniqueRoutes from './routes/caisse-clinique.routes';
 import litsRoutes from './routes/lits.routes';
@@ -222,6 +223,28 @@ const contactLimiter = rateLimit({
 });
 
 /**
+ * Le formulaire « Ecrire a la structure » (messagerie, lot 3) : meme cible a
+ * spam que celui de contact, memes cinq messages par heure et par adresse.
+ * Le service ajoute un plafond par structure et par jour.
+ */
+const boiteStructureLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'Trop de messages envoyés depuis cette connexion. Réessayez dans une heure.',
+  },
+  ...(redisClient && {
+    store: new RedisStore({
+      prefix: 'rl:boite-structure:',
+      sendCommand: async (...args: string[]) => redisClient!.call(args[0], ...args.slice(1)) as any,
+    }),
+  }),
+});
+
+/**
  * Les pages ouvertes par un QR code (2026-12-04) : publiques. Un telephone
  * qui scanne en fait quelques-unes ; une rafale cherche a deviner des codes.
  */
@@ -384,6 +407,9 @@ app.use('/api/v1/apparence', apparenceRoutes);
 app.use('/api/v1/profil-structure', profilStructureRoutes);
 // La messagerie interne d'une structure (2026-12-05).
 app.use('/api/v1/messagerie', messagerieRoutes);
+// Le limiteur serre ne couvre que l'envoi public, pas la lecture par l'equipe.
+app.post('/api/v1/boite-structure/public/:id', boiteStructureLimiter);
+app.use('/api/v1/boite-structure', boiteStructureRoutes);
 // A1 : sans authentification, comme /parametres/publics.
 app.use('/api/v1/recherche', rechercheRoutes);
 app.use('/api/v1/hopital', hopitalRoutes);

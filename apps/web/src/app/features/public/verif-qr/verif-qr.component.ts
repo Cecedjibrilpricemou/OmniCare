@@ -20,6 +20,8 @@ const SUITES: Record<TypeQrPublic, Partial<Record<Role, string>>> = {
   patient: { PHARMACIEN: '/pharmacien/ordonnances', TECHNICIEN_LABO: '/laboratoire/demandes', ASC: '/asc/triage' },
   carte: { PHARMACIEN: '/pharmacien/caisse', CAISSIER: '/hopital/caisse', AGENT_ACCUEIL: '/hopital/caisse' },
   livreur: { PHARMACIEN: '/pharmacien/commandes' },
+  // Le QR d'une structure mene a son formulaire, pour tout le monde.
+  structure: {},
 };
 
 type Etat = 'chargement' | 'valide' | 'invalide' | 'inconnu' | 'erreur';

@@ -4014,7 +4014,8 @@
     "PERIMETRE_LISTE": "Limited to: {{services}}",
     "PERM_HOSPI_INSTALLER": "Settle and transfer inpatients",
     "PERM_GESTION_STOCK": "Manage the clinic stock",
-    "PERM_MESSAGERIE_PUBLIER": "Post in the team thread"
+    "PERM_MESSAGERIE_PUBLIER": "Post in the team thread",
+    "PERM_BOITE_STRUCTURE": "Read and answer messages from the public (facility inbox)"
   },
   "HOSPI": {
     "TITRE": "Inpatients",
@@ -6090,7 +6091,11 @@
     "AIDE_LIVREUR": "This courier works with KÈNÈYA. Only hand over a parcel you are expecting.",
     "CONTINUER": "Open in my workspace",
     "PRO_CONNEXION": "Professional? Sign in",
-    "NOTE": "This page shows no personal data."
+    "NOTE": "This page shows no personal data.",
+    "VALIDE_STRUCTURE": "Health facility active on KÈNÈYA",
+    "INVALIDE_STRUCTURE": "Facility known to KÈNÈYA, but no longer active",
+    "AIDE_STRUCTURE": "You can write to it: your message reaches its inbox, and the answer comes to you by e-mail.",
+    "ECRIRE_STRUCTURE": "Write to the facility"
   },
   "ACTIVITE_PHARMACIE": {
     "TITRE": "Activity",
@@ -6177,5 +6182,57 @@
     "EN_STOCK_COURT": "{{n}} in stock",
     "REGULARISER": "Take from stock",
     "REGULARISE": "Stock exit reconciled."
+  },
+  "ECRIRE_STRUCTURE": {
+    "TAG": "Write to the facility",
+    "AIDE": "Your message reaches the facility’s inbox. It answers you by e-mail, at the address you give here.",
+    "NOM": "Your name",
+    "EMAIL": "Your e-mail address",
+    "SUJET": "Subject (optional)",
+    "MESSAGE": "Your message",
+    "MESSAGE_PLACEHOLDER": "Write your question or request.",
+    "SITE": "Leave this field empty",
+    "NOTE": "In an emergency, call the facility or emergency services directly: a message may wait several hours.",
+    "ENVOYER": "Send the message",
+    "ENVOI": "Sending…",
+    "ENVOYE": "Your message has been sent. The facility will answer you by e-mail.",
+    "AUTRE": "Write another message",
+    "ERREUR": "The message was not sent. Check your connection and try again.",
+    "INTROUVABLE_TITRE": "Facility not found",
+    "INTROUVABLE": "This facility does not exist, or it is no longer active on the platform.",
+    "VOIR_CARTE": "See the care map"
+  },
+  "BOITE_STRUCTURE": {
+    "NAV": "Facility inbox",
+    "TITLE": "Facility inbox",
+    "SUBTITLE": "What the public writes to you from the care map or your QR code. Answers go out by e-mail.",
+    "QR_TITRE": "Your “Write to us” QR code",
+    "QR_AIDE": "Display it at the front desk or print it: a phone that scans it opens the form to write to you.",
+    "QR_ALT": "QR code leading to the form to write to the facility",
+    "QR_TELECHARGER": "Download the QR code",
+    "SANS_EMAIL": "Your facility has no contact e-mail: visitors cannot reply directly to your answers. Add it in the facility profile.",
+    "FILTRE_NON_LUS": "Unread",
+    "FILTRE_TOUS": "To handle",
+    "FILTRE_ARCHIVES": "Archived",
+    "VIDE": "No messages here.",
+    "CHOISIR": "Choose a message to read it.",
+    "SANS_SUJET": "(no subject)",
+    "REPONDU": "Answered",
+    "REPONSE_DE": "Answer from {{auteur}}",
+    "REPONDRE": "Your answer",
+    "REPONSE_PLACEHOLDER": "Write the answer to the visitor.",
+    "REPONSE_NOTE": "It goes by e-mail to {{email}}, on behalf of the facility, and stays here under the message.",
+    "ENVOYER": "Send the answer",
+    "ENVOI": "Sending…",
+    "REPONSE_OK": "Answer sent",
+    "NON_LU": "Mark as unread",
+    "ARCHIVER": "Archive",
+    "DESARCHIVER": "Unarchive",
+    "ARCHIVE_OK": "Message archived",
+    "DESARCHIVE_OK": "Message unarchived",
+    "PRECEDENT": "Previous",
+    "SUIVANT": "Next",
+    "PAGE": "Page {{page}} of {{total}}",
+    "ERR": "The inbox is not responding. Try again."
   }
 }

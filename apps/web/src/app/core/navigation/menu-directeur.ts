@@ -74,6 +74,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     { titreKey: 'MESSAGERIE.NAV', direct: true, items: [
       { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: `${R}/messagerie` },
     ] },
+    // La boite de la structure (lot 3) : ce que le public lui ecrit, juste apres.
+    { titreKey: 'BOITE_STRUCTURE.NAV', direct: true, items: [
+      { labelKey: 'BOITE_STRUCTURE.NAV', icon: 'pi-inbox', route: `${R}/boite` },
+    ] },
   ];
 
   // L'argent de l'etablissement : ses comptes (lot 4), ses prix, ses assureurs.

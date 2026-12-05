@@ -1,0 +1,129 @@
+<div class="bb-boite">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-inbox" aria-hidden="true"></i> {{ structure()?.nom ?? '' }}</span>
+      <h1 class="bb-page-head__title">{{ 'BOITE_STRUCTURE.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'BOITE_STRUCTURE.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  @if (structure(); as s) {
+    <section class="bx-qr" data-role="qr">
+      @if (qrImage()) {
+        <img [src]="qrImage()" width="128" height="128" [alt]="'BOITE_STRUCTURE.QR_ALT' | translate">
+      }
+      <div class="bx-qr__texte">
+        <h2>{{ 'BOITE_STRUCTURE.QR_TITRE' | translate }}</h2>
+        <p>{{ 'BOITE_STRUCTURE.QR_AIDE' | translate }}</p>
+        <p class="bx-qr__lien"><a [href]="lien()" target="_blank" rel="noopener">{{ lien() }}</a></p>
+        @if (qrImage()) {
+          <a class="bx-bouton" [href]="qrImage()" download="qr-ecrivez-nous.png" data-action="telecharger-qr">
+            <i class="pi pi-download" aria-hidden="true"></i> {{ 'BOITE_STRUCTURE.QR_TELECHARGER' | translate }}
+          </a>
+        }
+        @if (!s.email) {
+          <p class="bx-qr__alerte" data-role="sans-email">{{ 'BOITE_STRUCTURE.SANS_EMAIL' | translate }}</p>
+        }
+      </div>
+    </section>
+  }
+
+  <div class="msg-filtres" role="tablist">
+    @for (f of filtres; track f) {
+      <button type="button" role="tab" class="msg-filtre" [class.msg-filtre--actif]="filtre() === f"
+              [attr.aria-selected]="filtre() === f" (click)="choisirFiltre(f)">
+        {{ 'BOITE_STRUCTURE.FILTRE_' + f | translate }}
+        @if (f === 'NON_LUS' && nonLus() > 0) {
+          <span class="msg-filtre__nombre">{{ nonLus() }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  @if (erreur()) {
+    <div class="msg-erreur" role="alert">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ erreur() }}</span>
+    </div>
+  }
+
+  <div class="msg-grille">
+    <section class="bx-carte msg-liste">
+      @if (chargement()) {
+        <div class="bb-empty" role="status"><p>{{ 'COMMON.LOADING' | translate }}</p></div>
+      } @else if (messages().length === 0) {
+        <div class="bb-empty">
+          <i class="pi pi-inbox" aria-hidden="true"></i>
+          <p>{{ 'BOITE_STRUCTURE.VIDE' | translate }}</p>
+        </div>
+      } @else {
+        <ul>
+          @for (m of messages(); track m.id) {
+            <li>
+              <button type="button" class="msg-item" [class.msg-item--non-lu]="!m.luLe"
+                      [class.msg-item--ouvert]="ouvert()?.id === m.id" (click)="ouvrir(m)">
+                <span class="msg-item__tete">
+                  <span class="msg-item__nom">{{ m.nom }}</span>
+                  <span class="msg-item__date">{{ m.creeLe | date:'short' }}</span>
+                </span>
+                <span class="msg-item__sujet">
+                  {{ m.sujet ?? ('BOITE_STRUCTURE.SANS_SUJET' | translate) }}
+                  @if (m.reponses.length > 0) { <i class="pi pi-reply" [attr.aria-label]="'BOITE_STRUCTURE.REPONDU' | translate"></i> }
+                </span>
+                <span class="msg-item__extrait">{{ m.message }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (totalPages() > 1) {
+          <div class="msg-pagination">
+            <button type="button" class="bx-bouton" (click)="charger(page() - 1)" [disabled]="page() <= 1">{{ 'BOITE_STRUCTURE.PRECEDENT' | translate }}</button>
+            <span>{{ 'BOITE_STRUCTURE.PAGE' | translate:{ page: page(), total: totalPages() } }}</span>
+            <button type="button" class="bx-bouton" (click)="charger(page() + 1)" [disabled]="page() >= totalPages()">{{ 'BOITE_STRUCTURE.SUIVANT' | translate }}</button>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="bx-carte msg-detail">
+      @if (ouvert(); as m) {
+        <div class="msg-detail__tete">
+          <h2>{{ m.sujet ?? ('BOITE_STRUCTURE.SANS_SUJET' | translate) }}</h2>
+          <p class="msg-detail__de"><strong>{{ m.nom }}</strong> · {{ m.email }}</p>
+          <p class="msg-detail__date">{{ m.creeLe | date:'medium' }}</p>
+        </div>
+        <p class="msg-detail__corps" data-role="message">{{ m.message }}</p>
+
+        @for (r of m.reponses; track r.id) {
+          <div class="bx-reponse" data-role="reponse">
+            <p class="bx-reponse__tete">{{ 'BOITE_STRUCTURE.REPONSE_DE' | translate:{ auteur: r.auteur } }} · {{ r.envoyeLe | date:'medium' }}</p>
+            <p class="bx-reponse__corps">{{ r.contenu }}</p>
+          </div>
+        }
+
+        <label class="bx-label" for="bx-reponse">{{ 'BOITE_STRUCTURE.REPONDRE' | translate }}</label>
+        <textarea id="bx-reponse" class="bb-input bb-textarea" rows="5" [attr.maxlength]="max"
+                  [placeholder]="'BOITE_STRUCTURE.REPONSE_PLACEHOLDER' | translate"
+                  [value]="reponse()" (input)="reponse.set($any($event.target).value)"></textarea>
+        <p class="bx-note">{{ 'BOITE_STRUCTURE.REPONSE_NOTE' | translate:{ email: m.email } }}</p>
+
+        <div class="msg-detail__actions">
+          <button type="button" class="bx-bouton bx-bouton--plein" (click)="repondre()" [disabled]="!peutRepondre()" data-action="repondre">
+            <i class="pi pi-send" aria-hidden="true"></i>
+            {{ (envoi() ? 'BOITE_STRUCTURE.ENVOI' : 'BOITE_STRUCTURE.ENVOYER') | translate }}
+          </button>
+          <button type="button" class="bx-bouton" (click)="marquerNonLu()" data-action="non-lu">{{ 'BOITE_STRUCTURE.NON_LU' | translate }}</button>
+          <button type="button" class="bx-bouton" (click)="basculerArchive()" data-action="archive">
+            {{ (m.archiveLe ? 'BOITE_STRUCTURE.DESARCHIVER' : 'BOITE_STRUCTURE.ARCHIVER') | translate }}
+          </button>
+        </div>
+      } @else {
+        <div class="bb-empty">
+          <i class="pi pi-envelope" aria-hidden="true"></i>
+          <p>{{ 'BOITE_STRUCTURE.CHOISIR' | translate }}</p>
+        </div>
+      }
+    </section>
+  </div>
+</div>

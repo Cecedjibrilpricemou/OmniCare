@@ -5462,6 +5462,9 @@ export const PERMISSIONS_METIER = [
   // Messagerie, lot 2 (2026-12-05) : publier les annonces du fil « Toute
   // l'equipe ». Ni argent ni dossier : elle peut aller a un soignant (le major).
   { code: 'MESSAGERIE_PUBLIER', domaine: 'GESTION', roles: [], argent: false, delegation: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] },
+  // La boite de la structure (messagerie, lot 3) : lire ce que le public
+  // ecrit a la structure, et lui repondre en son nom. L'accueil ou la caisse.
+  { code: 'BOITE_STRUCTURE', domaine: 'GESTION', roles: [], argent: false, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
 ] as const satisfies readonly PermissionMetier[];
 export type CodePermission = (typeof PERMISSIONS_METIER)[number]['code'];
 
@@ -6650,7 +6653,7 @@ export interface SuiviTrajetView {
 // Un QR scanne par n'importe quel telephone ouvre /q/<type>/<code>. Sans
 // connexion, la page ne dit que « authentique et valide » : jamais un nom,
 // une donnee medicale, un taux ni une adresse.
-export const TYPES_QR_PUBLIC = ['patient', 'carte', 'livreur'] as const;
+export const TYPES_QR_PUBLIC = ['patient', 'carte', 'livreur', 'structure'] as const;
 export type TypeQrPublic = (typeof TYPES_QR_PUBLIC)[number];
 
 export interface VerificationQrView {
@@ -6888,3 +6891,63 @@ export interface EnvoyerMessageInterneDto {
 
 /** Longueur maximale d un message. */
 export const MESSAGE_INTERNE_LONGUEUR_MAX = 4000;
+
+// ── La boite de la structure (messagerie, lot 3, 2026-12-05) ──────────────
+//
+// Un visiteur sans compte ecrit a une structure depuis la carte ou son QR
+// code. Le responsable, ou le metier a qui il a confie la boite, lit et
+// repond : la reponse part par courriel au visiteur.
+
+/** Longueurs maximales du formulaire public et de la reponse. */
+export const MESSAGE_STRUCTURE_LONGUEUR_MAX = 3000;
+
+/** GET /boite-structure/public/:id : ce que le formulaire affiche en tete. */
+export interface StructureBoitePubliqueView {
+  id: string;
+  nom: string;
+  type: string;
+  commune: string | null;
+}
+
+/** POST /boite-structure/public/:id. `site` est le champ piege. */
+export interface EcrireStructureDto {
+  nom: string;
+  email: string;
+  sujet?: string;
+  message: string;
+  site?: string;
+}
+
+export interface ReponseMessageStructureView {
+  id: string;
+  contenu: string;
+  envoyeLe: HorodatageApi;
+  /** Prenom et nom de celui qui a repondu. */
+  auteur: string;
+}
+
+export interface MessageStructureView {
+  id: string;
+  nom: string;
+  email: string;
+  sujet: string | null;
+  message: string;
+  luLe: HorodatageApi | null;
+  archiveLe: HorodatageApi | null;
+  creeLe: HorodatageApi;
+  reponses: ReponseMessageStructureView[];
+}
+
+export interface PageBoiteStructureView {
+  /** La structure : son QR code, et l'adresse ou le visiteur peut repondre. */
+  structure: { id: string; nom: string; email: string | null };
+  messages: MessageStructureView[];
+  meta: PaginationMeta;
+  /** Les non lus hors archives, quel que soit le filtre. */
+  nonLus: number;
+}
+
+/** POST /boite-structure/messages/:id/reponses */
+export interface RepondreMessageStructureDto {
+  contenu: string;
+}

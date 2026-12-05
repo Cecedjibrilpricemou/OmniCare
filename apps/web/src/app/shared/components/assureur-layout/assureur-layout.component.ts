@@ -99,6 +99,7 @@ export class AssureurLayoutComponent {
     { labelKey: 'ASSUREUR.NAV_CONTRATS',    icon: 'pi-briefcase',  route: '/assureur/contrats' },
     { labelKey: 'ASSUREUR.NAV_PHARMACIES',  icon: 'pi-building',   route: '/assureur/pharmacies' },
     { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/assureur/messagerie' },
+    { labelKey: 'BOITE_STRUCTURE.NAV', icon: 'pi-inbox', route: '/assureur/boite' },
     { labelKey: 'PROFIL_STRUCTURE.NAV',     icon: 'pi-id-card',    route: '/assureur/profil' },
     { labelKey: 'APPARENCE.NAV',            icon: 'pi-palette',    route: '/assureur/apparence' },
   ];

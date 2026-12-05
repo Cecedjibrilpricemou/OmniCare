@@ -2,7 +2,9 @@
 // scanne par n'importe quel telephone (2026-12-04).
 //
 // Sans connexion, on ne dit que « authentique » et « valide » : ni nom, ni
-// donnee medicale, ni taux, ni adresse. Le detail reste dans les espaces des
+// donnee medicale, ni taux, ni adresse. Le QR d'une structure (messagerie,
+// lot 3) mene a son formulaire « Ecrire a la structure » : il dit seulement
+// si elle est active sur la plateforme. Le detail reste dans les espaces des
 // professionnels, avec leurs droits habituels.
 import { StatutContrat } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
@@ -36,6 +38,12 @@ export async function verifierQr(type: TypeQrPublic, code: string, maintenant = 
     const l = await prisma.livreurProfile.findUnique({ where: { qrCode: code }, select: { estActif: true, utilisateur } });
     if (!l) return inconnu(type);
     return { type, reconnu: true, valide: l.estActif && compteActif(l.utilisateur), statut: null, dateFin: null };
+  }
+
+  if (type === 'structure') {
+    const s = await prisma.structureSante.findUnique({ where: { id: code }, select: { estActive: true, supprimeeLe: true } });
+    if (!s) return inconnu(type);
+    return { type, reconnu: true, valide: s.estActive && !s.supprimeeLe, statut: null, dateFin: null };
   }
 
   const c = await etatPublicCarte(code, maintenant);

@@ -22,6 +22,8 @@ export const ROUTES_FRONT_OFFICE: Routes = [
   { path: '', loadComponent: () => import('../../app/features/landing/landing.component').then((m) => m.LandingComponent) },
   // La page ouverte par un QR code, pour n'importe quel telephone (2026-12-04).
   { path: 'q/:type/:code', loadComponent: () => import('../../app/features/public/verif-qr/verif-qr.component').then((m) => m.VerifQrComponent) },
+  // « Ecrire a la structure » (messagerie, lot 3) : depuis la carte ou le QR de la structure.
+  { path: 'structures/:id/ecrire', loadComponent: () => import('../../app/features/public/ecrire-structure/ecrire-structure.component').then((m) => m.EcrireStructureComponent) },
   { path: 'recherche', loadComponent: () => import('../../app/features/public/recherche/recherche.component').then((m) => m.RechercheComponent) },
   {
     path: 'demande-agrement',
