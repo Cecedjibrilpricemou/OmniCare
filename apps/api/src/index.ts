@@ -75,6 +75,7 @@ import { requestContextMiddleware } from './middlewares/request-context.middlewa
 import { entetesFichiersPublics, OPTIONS_FICHIERS_PUBLICS } from './middlewares/fichiers-publics.middleware';
 import { createServer } from 'http';
 import { initSocketServer } from './realtime/socket.server';
+import { brancherMessagerie } from './realtime/messagerie.events';
 
 initSentry(env.SENTRY_DSN);
 
@@ -459,6 +460,7 @@ app.use(globalErrorHandler);
 
 const httpServer = createServer(app);
 initSocketServer(httpServer);
+brancherMessagerie();
 
 httpServer.listen(env.PORT, () => {
   logger.info(`Documentation API : http://localhost:${env.PORT}/api/docs`);

@@ -23,6 +23,9 @@
 
   &__liste-tete { padding: 12px; border-bottom: 1px solid var(--bb-border-light); }
 
+  // Le nom de l'auteur, plus clair sur fond sombre.
+  :host-context([data-theme="dark"]) & { --clarte-nom: 70%; }
+
   &__convs, &__annuaire, &__fil { list-style: none; margin: 0; padding: 0; }
 
   &__convs, &__annuaire { overflow-y: auto; flex: 1; }
@@ -72,28 +75,136 @@
     background: var(--bb-surface-1); color: var(--bb-text-primary);
   }
 
-  &__fil { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  &__fil { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 3px; }
 
   &__plus { align-self: center; }
 
-  &__bulle {
-    align-self: flex-start; max-width: min(78%, 560px);
-    display: grid; gap: 2px; padding: 8px 12px;
-    border-radius: 14px 14px 14px 4px;
-    background: var(--bb-surface-1); color: var(--bb-text-primary);
-    border: 1px solid var(--bb-border-light);
+  // ── Lot 5 : la tete, la presence, le son ──────────────────────────────────
+  &__liste-tete { display: flex; align-items: center; gap: 8px; }
+
+  &__son {
+    display: grid; place-items: center; width: 38px; height: 38px; margin-left: auto;
+    border-radius: 50%; border: 1px solid var(--bb-border-light);
+    background: var(--bb-surface-1); color: var(--bb-text-secondary); cursor: pointer;
+    &[aria-pressed="true"] { color: var(--bb-primary); }
+    &:focus-visible { outline: 2px solid var(--bb-primary); outline-offset: 2px; }
   }
 
+  &__photo { position: relative; display: inline-flex; flex: 0 0 auto; }
+
+  &__point {
+    position: absolute; right: 0; bottom: 0; width: 11px; height: 11px;
+    border-radius: 50%; background: var(--bb-success, #22a559);
+    box-shadow: 0 0 0 2px var(--bb-surface-card);
+  }
+
+  &__tete-texte { min-width: 0; }
+  &__en-ligne { color: var(--bb-success, #22a559); font-weight: 600; }
+  &__ecrit { color: var(--bb-primary); font-style: italic; font-weight: 600; }
+
+  // ── Lot 5 : le fil, a la maniere de WhatsApp ──────────────────────────────
+  &__jour {
+    align-self: center; margin: 10px 0 6px;
+    span {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      background: var(--bb-surface-1); border: 1px solid var(--bb-border-light);
+      font-size: 11.5px; font-weight: 600; color: var(--bb-text-secondary);
+    }
+  }
+
+  &__ligne {
+    display: flex; align-items: flex-end; gap: 8px; margin-top: 7px;
+    &--suite { margin-top: 0; }
+    &--moi { justify-content: flex-end; }
+  }
+
+  // La place de la photo reste reservee : les bulles d'une serie s'alignent.
+  &__auteur-photo { width: 30px; flex: 0 0 auto; align-self: flex-start; }
+  &__avatar--petit { width: 30px; height: 30px; }
+
+  &__bulle {
+    max-width: min(78%, 560px);
+    display: grid; gap: 2px; padding: 7px 11px 5px;
+    border-radius: 4px 14px 14px 14px;
+    background: var(--bb-surface-1); color: var(--bb-text-primary);
+    border: 1px solid var(--bb-border-light);
+    cursor: pointer; outline: none;
+    &:focus-visible { box-shadow: 0 0 0 2px var(--bb-primary); }
+  }
+
+  &__ligne--suite &__bulle { border-radius: 14px; }
+
   &__bulle--moi {
-    align-self: flex-end; border-radius: 14px 14px 4px 14px;
+    border-radius: 14px 4px 14px 14px;
     background: var(--bb-bright); color: var(--bb-deep); border-color: transparent;
   }
 
-  &__auteur { font-size: 12px; font-weight: 700; color: var(--bb-text-secondary); }
+  &__ligne--suite &__bulle--moi { border-radius: 14px; }
+
+  &__bulle--choisie { box-shadow: 0 0 0 2px color-mix(in srgb, var(--bb-primary) 55%, transparent); }
+
+  // Je suis cite : la bulle le montre.
+  &__bulle--cite { border-left: 3px solid var(--bb-warning, #e0a100); }
+
+  &__bulle--supprime { background: transparent; border-style: dashed; cursor: default; }
+
+  &__auteur {
+    font-size: 12.5px; font-weight: 700;
+    color: hsl(var(--teinte, 160) 55% var(--clarte-nom, 34%));
+  }
+
+  &__metier { font-weight: 500; color: var(--bb-text-muted); font-size: 11.5px; }
+
   &__texte { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
-  &__heure { justify-self: end; font-size: 11px; opacity: .75; }
+
+  &__texte--supprime { font-style: italic; color: var(--bb-text-muted); font-size: 13px; .pi { font-size: 12px; } }
+
+  &__mention {
+    font-weight: 700; color: var(--bb-primary);
+    &--moi { padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--bb-warning, #e0a100) 22%, transparent); }
+  }
+
+  &__pied { display: inline-flex; justify-content: flex-end; align-items: center; gap: 4px; }
+  &__heure { font-size: 11px; opacity: .75; }
+
+  // Les coches : gris (envoye, recu), bleu (lu). Seul le bleu vient de WhatsApp.
+  &__coches {
+    display: inline-flex; line-height: 0;
+    svg { height: 11px; width: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    &--gris { color: color-mix(in srgb, currentColor 55%, transparent); }
+    &--lu { color: #1a8cdb; }
+  }
+
+  &__bulle--moi &__coches--gris { color: color-mix(in srgb, var(--bb-deep) 50%, transparent); }
+
+  &__actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 2px 38px;
+    &--moi { justify-content: flex-end; margin-left: 0; }
+  }
+
+  &__action {
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+    border-radius: 999px; border: 1px solid var(--bb-border-light);
+    background: var(--bb-surface-card); color: var(--bb-text-primary);
+    font: inherit; font-size: 12.5px; cursor: pointer;
+    &--danger { color: var(--bb-danger); border-color: color-mix(in srgb, var(--bb-danger) 40%, transparent); }
+  }
+
+  &__confirmer { font-size: 12.5px; font-weight: 600; color: var(--bb-danger); }
+
+  &__lectures {
+    align-self: flex-end; width: min(100%, 360px); margin: 2px 0 6px;
+    padding: 10px 12px; border-radius: 12px;
+    background: var(--bb-surface-card); border: 1px solid var(--bb-border-light);
+    font-size: 12.5px;
+    p { margin: 0 0 6px; color: var(--bb-text-secondary); }
+  }
+
+  &__lectures-titre { font-weight: 700; color: var(--bb-text-primary) !important; margin-top: 4px !important; }
+  &__personne { display: inline-block; margin: 0 6px 2px 0; }
 
   &__saisie {
+    position: relative;
     display: flex; gap: 10px; align-items: flex-end;
     padding: 10px 14px; border-top: 1px solid var(--bb-border-light);
     textarea {
@@ -101,6 +212,23 @@
       border: 1px solid var(--bb-border-light); border-radius: var(--bb-radius-md, 8px);
       background: var(--bb-surface-1); color: var(--bb-text-primary);
     }
+  }
+
+  // Les mentions proposees, au-dessus de la saisie.
+  &__suggestions {
+    position: absolute; left: 14px; bottom: calc(100% - 4px); z-index: 5;
+    width: min(320px, calc(100% - 28px)); max-height: 260px; overflow-y: auto;
+    list-style: none; margin: 0; padding: 4px;
+    background: var(--bb-surface-card); border: 1px solid var(--bb-border-light);
+    border-radius: 12px; box-shadow: 0 12px 28px -12px rgba(0, 0, 0, .35);
+  }
+
+  &__suggestion {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 7px 8px; border: 0; border-radius: 8px; background: none;
+    color: var(--bb-text-primary); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+    &--active, &:hover { background: var(--bb-surface-1); }
+    .bb-msg__metier { margin-left: auto; }
   }
 
   &__lecture-seule {

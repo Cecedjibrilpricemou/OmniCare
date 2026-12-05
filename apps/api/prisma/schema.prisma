@@ -2119,6 +2119,9 @@ model ParticipantConversation {
   utilisateur    Utilisateur  @relation(fields: [idUtilisateur], references: [id], onDelete: Restrict)
   /// Tout message envoye apres cette date et par un autre est non lu.
   luJusquA       DateTime?
+  /// Lot 5 : tout message envoye avant cette date lui est parvenu (il avait
+  /// la plateforme ouverte). Fait passer la coche simple a la double grise.
+  recuJusquA     DateTime?
   ajouteLe       DateTime     @default(now())
 
   @@id([idConversation, idUtilisateur])
@@ -2135,6 +2138,12 @@ model MessageInterne {
   /// Chiffre au repos.
   contenu        String
   envoyeLe       DateTime     @default(now())
+  /// Lot 5 : les personnes citees par @ dans le fil d'equipe.
+  mentions       String[]     @default([])
+  /// Lot 5 : supprime par son auteur (dans l'heure) ou par le responsable
+  /// (fil d'equipe). Le texte est alors efface : il n'en reste rien.
+  supprimeLe     DateTime?
+  supprimePar    String?
 
   @@index([idConversation, envoyeLe])
   @@index([idExpediteur])

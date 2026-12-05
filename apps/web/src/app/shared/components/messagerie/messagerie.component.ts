@@ -9,27 +9,78 @@
 // Le fil d'equipe se lit par tous ; le responsable seul y publie. Une
 // conversation avec un collegue parti se relit, sans y ecrire.
 //
+// Lot 5 (2026-12-05), a la maniere de WhatsApp, aux couleurs de la plateforme :
+//   - la photo ronde et le nom de l'auteur au premier message d'une serie ;
+//     dans le fil d'equipe, son nom en couleur (toujours la meme pour lui) ;
+//   - les coches : ✓ envoye, ✓✓ gris recu, ✓✓ bleu lu ; dans le fil d'equipe,
+//     bleu quand tous ont lu, et « Lu par 8 sur 12 » en touchant le message ;
+//   - « En ligne », « ecrit... », les separateurs de jour ;
+//   - supprimer un message (le sien dans l'heure ; tout, pour le responsable
+//     dans le fil d'equipe) ;
+//   - citer un membre par @ dans le fil d'equipe ; le son a l'arrivee.
+//
 // Tous les champs sont des signaux : l'application est zoneless.
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import { MESSAGE_INTERNE_LONGUEUR_MAX } from '@baobaoheath/shared-types';
-import type { CollegueView, ConversationView, MessageInterneView } from '@baobaoheath/shared-types';
+import { DELAI_SUPPRESSION_MESSAGE_MS, MESSAGE_INTERNE_LONGUEUR_MAX, etatMessageInterne } from '@baobaoheath/shared-types';
+import type {
+  CollegueView,
+  ConversationView,
+  EcritureEvent,
+  EtatConversationEvent,
+  EtatMessageInterne,
+  HorodatageApi,
+  MessageInterneView,
+  RepereLectureView,
+} from '@baobaoheath/shared-types';
 
 import { AvatarComponent } from '../avatar/avatar.component';
 import { MessagerieService } from '../../services/messagerie.service';
 import { I18nService } from '../../services/i18n.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
 /** Une page de messages, comme l'API. */
 const PAGE = 50;
+/** Deux messages de la meme personne a moins de 5 minutes : une seule serie. */
+const SERIE_MS = 5 * 60 * 1000;
+/** « ecrit... » s'efface sans nouveau signal. */
+const ECRITURE_MS = 4000;
 
 export function initiales(prenom: string, nom: string): string {
   return `${prenom.charAt(0)}${nom.charAt(0)}`.toUpperCase();
 }
+
+/** Une teinte fixe par personne, tiree de son identifiant. */
+export function teinte(id: string): number {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
+export interface Segment { texte: string; mention: boolean; moi: boolean }
+
+/** Le texte d'un message, les mentions mises a part pour les surligner. */
+export function segments(m: MessageInterneView, idMoi: string | null): Segment[] {
+  if (m.supprime || m.mentions.length === 0) return [{ texte: m.contenu, mention: false, moi: false }];
+  const parLibelle = new Map(m.mentions.map((x) => [`@${x.prenom} ${x.nom}`, x.id]));
+  const motif = new RegExp(`(${[...parLibelle.keys()].sort((a, b) => b.length - a.length).map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
+  return m.contenu.split(motif).filter((t) => t !== '').map((texte) => {
+    const id = parLibelle.get(texte);
+    return { texte, mention: !!id, moi: !!id && id === idMoi };
+  });
+}
+
+type Ligne =
+  | { type: 'jour'; cle: string; libelle: string }
+  | { type: 'message'; cle: string; m: MessageInterneView; premier: boolean; teinte: number; etat: EtatMessageInterne | null; meCite: boolean; segments: Segment[] };
+
+const t = (d: HorodatageApi) => new Date(d).getTime();
+const plusTard = (a: HorodatageApi | null, b: HorodatageApi | null) => (!a ? b : !b ? a : t(a) >= t(b) ? a : b);
 
 @Component({
   selector: 'app-messagerie',
@@ -39,15 +90,20 @@ export function initiales(prenom: string, nom: string): string {
   styleUrl: './messagerie.component.scss',
 })
 export class MessagerieComponent implements OnInit {
-  private service = inject(MessagerieService);
+  readonly service = inject(MessagerieService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
+  private auth = inject(AuthService);
   private detruit = inject(DestroyRef);
+
+  private zoneFil = viewChild<ElementRef<HTMLElement>>('zoneFil');
+  private champ = viewChild<ElementRef<HTMLTextAreaElement>>('champ');
 
   readonly max = MESSAGE_INTERNE_LONGUEUR_MAX;
   readonly initiales = initiales;
+  readonly teinte = teinte;
 
   readonly conversations = signal<ConversationView[]>([]);
   readonly chargement = signal(true);
@@ -71,15 +127,140 @@ export class MessagerieComponent implements OnInit {
     return this.collegues().filter((c) => !q || `${c.prenom} ${c.nom} ${c.structure}`.toLowerCase().includes(q));
   });
 
+  /** Lot 5 : jusqu'ou chacun a recu et lu la conversation ouverte. */
+  readonly reperes = signal<RepereLectureView[]>([]);
+  /** Lot 5 : le message touche (ses actions), et celui dont on confirme la suppression. */
+  readonly selection = signal<string | null>(null);
+  readonly aConfirmer = signal<string | null>(null);
+  /** Lot 5 : le message dont on regarde qui l'a lu. */
+  readonly infosDe = signal<string | null>(null);
+  /** Lot 5 : qui ecrit, par conversation. */
+  readonly ecrivent = signal<Record<string, { prenom: string; jusqua: number }>>({});
+  /** Lot 5 : les mentions proposees en tapant @. */
+  readonly suggestions = signal<RepereLectureView[]>([]);
+  readonly indexSuggestion = signal(0);
+  private mention: { debut: number; fin: number } | null = null;
+  private mentionsChoisies = new Map<string, string>();
+
+  readonly idMoi = computed(() => this.auth.currentUser()?.id ?? null);
+
+  /** Les lignes du fil : separateurs de jour, series, coches. */
+  readonly lignes = computed<Ligne[]>(() => {
+    const c = this.active();
+    const reperes = this.reperes();
+    const moi = this.idMoi();
+    const lignes: Ligne[] = [];
+    let precedent: MessageInterneView | null = null;
+    for (const m of this.fil()) {
+      const jour = new Date(m.envoyeLe).toDateString();
+      const nouveauJour = !precedent || new Date(precedent.envoyeLe).toDateString() !== jour;
+      if (nouveauJour) lignes.push({ type: 'jour', cle: `j-${jour}`, libelle: this.libelleJour(m.envoyeLe) });
+      const premier = nouveauJour || !precedent || precedent.expediteur.id !== m.expediteur.id
+        || t(m.envoyeLe) - t(precedent.envoyeLe) > SERIE_MS;
+      // Pas de coches dans le fil d'equipe pour qui n'en voit pas les lectures.
+      const etat = m.deMoi && !m.supprime && !(c?.type === 'EQUIPE' && reperes.length === 0)
+        ? etatMessageInterne(m.envoyeLe, reperes)
+        : null;
+      lignes.push({
+        type: 'message', cle: m.id, m, premier, teinte: teinte(m.expediteur.id), etat,
+        meCite: !!moi && m.mentions.some((x) => x.id === moi),
+        segments: segments(m, moi),
+      });
+      precedent = m;
+    }
+    return lignes;
+  });
+
   ngOnInit() {
     this.service.suivreNonLus();
     this.charger(this.route.snapshot.queryParamMap.get('c'));
     this.service.arrivees().pipe(takeUntilDestroyed(this.detruit)).subscribe((m) => this.recu(m));
+    this.service.etats().pipe(takeUntilDestroyed(this.detruit)).subscribe((e) => this.etat(e));
+    this.service.presences().pipe(takeUntilDestroyed(this.detruit)).subscribe((p) =>
+      this.conversations.update((l) => l.map((c) => (c.autre?.id === p.idUtilisateur ? { ...c, enLigne: p.enLigne } : c))));
+    this.service.ecritures().pipe(takeUntilDestroyed(this.detruit)).subscribe((e) => this.ecrit(e));
+    this.service.suppressions().pipe(takeUntilDestroyed(this.detruit)).subscribe((s) => {
+      if (s.idConversation === this.idActive()) {
+        this.fil.update((f) => f.map((m) => (m.id === s.idMessage ? { ...m, supprime: true, contenu: '', mentions: [] } : m)));
+      }
+      this.charger();
+    });
+    this.detruit.onDestroy(() => this.service.conversationOuverte.set(null));
   }
 
   /** Le nom affiche d'une conversation. */
   titre(c: ConversationView): string {
     return c.type === 'EQUIPE' ? this.i18n.t('MESSAGERIE.FIL_EQUIPE') : `${c.autre?.prenom ?? ''} ${c.autre?.nom ?? ''}`.trim();
+  }
+
+  /** « Aujourd'hui », « Hier », ou « Lundi 1 decembre ». */
+  libelleJour(d: HorodatageApi): string {
+    const date = new Date(d);
+    const debut = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const ecart = Math.round((debut(new Date()) - debut(date)) / 86_400_000);
+    if (ecart === 0) return this.i18n.t('MESSAGERIE.AUJOURDHUI');
+    if (ecart === 1) return this.i18n.t('MESSAGERIE.HIER');
+    const texte = new Intl.DateTimeFormat(this.i18n.lang() === 'en' ? 'en-GB' : 'fr-FR', {
+      weekday: 'long', day: 'numeric', month: 'long',
+      ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),
+    }).format(date);
+    return texte.charAt(0).toUpperCase() + texte.slice(1);
+  }
+
+  /** Qui ecrit dans cette conversation, s'il y a lieu. */
+  ecritDans(idConversation: string): string | null {
+    const e = this.ecrivent()[idConversation];
+    return e && e.jusqua > Date.now() ? e.prenom : null;
+  }
+
+  etatLibelle(etat: EtatMessageInterne): string {
+    const cles: Record<EtatMessageInterne, string> = { ENVOYE: 'MESSAGERIE.ETAT_ENVOYE', RECU: 'MESSAGERIE.ETAT_RECU', LU: 'MESSAGERIE.ETAT_LU' };
+    return this.i18n.t(cles[etat]);
+  }
+
+  /** Fil d'equipe : qui a lu, qui a recu, qui attend. */
+  lectures(m: MessageInterneView): { lus: RepereLectureView[]; recus: RepereLectureView[]; attente: RepereLectureView[] } {
+    const envoye = t(m.envoyeLe);
+    const atteint = (d: HorodatageApi | null) => !!d && t(d) >= envoye;
+    const lus = this.reperes().filter((r) => atteint(r.luJusquA));
+    const recus = this.reperes().filter((r) => !atteint(r.luJusquA) && atteint(r.recuJusquA));
+    const attente = this.reperes().filter((r) => !atteint(r.luJusquA) && !atteint(r.recuJusquA));
+    return { lus, recus, attente };
+  }
+
+  peutSupprimer(m: MessageInterneView): boolean {
+    if (m.supprime) return false;
+    if (this.active()?.jeModere) return true;
+    return m.deMoi && Date.now() - t(m.envoyeLe) <= DELAI_SUPPRESSION_MESSAGE_MS;
+  }
+
+  /** Toucher un message montre ses actions ; le toucher de nouveau les cache. */
+  toucher(m: MessageInterneView) {
+    if (m.supprime) return;
+    this.selection.update((s) => (s === m.id ? null : m.id));
+    this.aConfirmer.set(null);
+  }
+
+  supprimer(m: MessageInterneView) {
+    const id = this.idActive();
+    if (!id) return;
+    if (this.aConfirmer() !== m.id) {
+      this.aConfirmer.set(m.id);
+      return;
+    }
+    this.aConfirmer.set(null);
+    this.selection.set(null);
+    this.service.supprimer(id, m.id).subscribe({
+      next: () => {
+        this.fil.update((f) => f.map((x) => (x.id === m.id ? { ...x, supprime: true, contenu: '', mentions: [] } : x)));
+        this.charger(id);
+      },
+      error: (err) => this.erreur(err),
+    });
+  }
+
+  basculerInfos(m: MessageInterneView) {
+    this.infosDe.update((x) => (x === m.id ? null : m.id));
   }
 
   charger(aOuvrir: string | null = this.idActive()) {
@@ -96,8 +277,14 @@ export class MessagerieComponent implements OnInit {
 
   choisir(id: string) {
     this.idActive.set(id);
+    this.service.conversationOuverte.set(id);
     this.fil.set([]);
+    this.reperes.set([]);
     this.brouillon.set('');
+    this.suggestions.set([]);
+    this.mentionsChoisies.clear();
+    this.selection.set(null);
+    this.infosDe.set(null);
     this.annuaireOuvert.set(false);
     void this.router.navigate([], { relativeTo: this.route, queryParams: { c: id }, replaceUrl: true });
     this.chargementFil.set(true);
@@ -108,14 +295,20 @@ export class MessagerieComponent implements OnInit {
         this.plusAnciens.set(messages.length === PAGE);
         this.chargementFil.set(false);
         this.lu(id);
+        this.enBas();
       },
       error: (err) => { this.chargementFil.set(false); this.erreur(err); },
+    });
+    this.service.reperes(id).subscribe({
+      next: (r) => { if (this.idActive() === id) this.reperes.set(r.data ?? []); },
+      error: () => undefined,
     });
   }
 
   /** Revenir a la liste (telephone). */
   fermer() {
     this.idActive.set(null);
+    this.service.conversationOuverte.set(null);
     void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
@@ -137,20 +330,90 @@ export class MessagerieComponent implements OnInit {
     const id = this.idActive();
     const texte = this.brouillon().trim();
     if (!id || !texte || this.envoi() || !this.active()?.peutEcrire) return;
+    // Une mention effacee du texte n'est plus une mention.
+    const mentions = [...this.mentionsChoisies].filter(([, libelle]) => texte.includes(libelle)).map(([idMembre]) => idMembre);
     this.envoi.set(true);
-    this.service.envoyer(id, texte).subscribe({
+    this.service.envoyer(id, texte, mentions).subscribe({
       next: (r) => {
         this.envoi.set(false);
         this.brouillon.set('');
+        this.mentionsChoisies.clear();
+        this.suggestions.set([]);
         if (r.data) this.fil.update((f) => [...f, r.data!]);
+        this.enBas();
         this.charger(id);
       },
       error: (err) => { this.envoi.set(false); this.erreur(err); },
     });
   }
 
-  /** Entree envoie ; Maj+Entree passe a la ligne. */
+  /** La saisie : le brouillon, « ecrit... », et les mentions par @. */
+  saisir(e: Event) {
+    const champ = e.target as HTMLTextAreaElement;
+    this.brouillon.set(champ.value);
+    const id = this.idActive();
+    if (id && champ.value.trim()) this.service.signalerEcriture(id);
+    this.chercherMention(champ);
+  }
+
+  private chercherMention(champ: HTMLTextAreaElement) {
+    const c = this.active();
+    if (c?.type !== 'EQUIPE' || !c.peutEcrire) return;
+    const curseur = champ.selectionStart ?? champ.value.length;
+    const trouve = /(^|\s)@([^\s@]{0,30})$/.exec(champ.value.slice(0, curseur));
+    if (!trouve) {
+      this.mention = null;
+      this.suggestions.set([]);
+      return;
+    }
+    const q = trouve[2].toLowerCase();
+    this.mention = { debut: curseur - trouve[2].length - 1, fin: curseur };
+    this.suggestions.set(this.reperes()
+      .filter((r) => r.prenom.toLowerCase().startsWith(q) || r.nom.toLowerCase().startsWith(q) || `${r.prenom} ${r.nom}`.toLowerCase().startsWith(q))
+      .slice(0, 6));
+    this.indexSuggestion.set(0);
+  }
+
+  choisirMention(r: RepereLectureView) {
+    const zone = this.mention;
+    if (!zone) return;
+    const libelle = `@${r.prenom} ${r.nom}`;
+    const avant = this.brouillon().slice(0, zone.debut);
+    const apres = this.brouillon().slice(zone.fin);
+    const texte = `${avant}${libelle} ${apres}`;
+    this.brouillon.set(texte);
+    this.mentionsChoisies.set(r.id, libelle);
+    this.suggestions.set([]);
+    this.mention = null;
+    const champ = this.champ()?.nativeElement;
+    if (champ) {
+      champ.value = texte;
+      const position = avant.length + libelle.length + 1;
+      champ.focus();
+      champ.setSelectionRange(position, position);
+    }
+  }
+
+  /** Entree envoie ; Maj+Entree passe a la ligne. Avec des suggestions, les fleches choisissent. */
   touche(e: KeyboardEvent) {
+    const liste = this.suggestions();
+    if (liste.length > 0) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const pas = e.key === 'ArrowDown' ? 1 : -1;
+        this.indexSuggestion.update((i) => (i + pas + liste.length) % liste.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        this.choisirMention(liste[this.indexSuggestion()]!);
+        return;
+      }
+      if (e.key === 'Escape') {
+        this.suggestions.set([]);
+        return;
+      }
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       this.envoyer();
@@ -180,11 +443,45 @@ export class MessagerieComponent implements OnInit {
 
   /** Un message arrive en direct. */
   private recu(m: MessageInterneView) {
+    // Il a envoye : il n'ecrit plus.
+    this.ecrivent.update((e) => {
+      if (!e[m.idConversation]) return e;
+      const { [m.idConversation]: _, ...reste } = e;
+      return reste;
+    });
     if (m.idConversation === this.idActive()) {
       if (!this.fil().some((x) => x.id === m.id)) this.fil.update((f) => [...f, m]);
       this.lu(m.idConversation);
+      this.enBas();
     }
     this.charger();
+  }
+
+  /** Quelqu'un a recu ou lu : les coches suivent. */
+  private etat(e: EtatConversationEvent) {
+    if (e.idConversation !== this.idActive()) return;
+    this.reperes.update((l) => l.map((r) => (r.id === e.idUtilisateur
+      ? { ...r, recuJusquA: plusTard(r.recuJusquA, e.recuJusquA), luJusquA: plusTard(r.luJusquA, e.luJusquA) }
+      : r)));
+  }
+
+  private ecrit(e: EcritureEvent) {
+    if (e.idUtilisateur === this.idMoi()) return;
+    this.ecrivent.update((x) => ({ ...x, [e.idConversation]: { prenom: e.prenom, jusqua: Date.now() + ECRITURE_MS } }));
+    setTimeout(() => this.ecrivent.update((x) => {
+      const entree = x[e.idConversation];
+      if (!entree || entree.jusqua > Date.now()) return x;
+      const { [e.idConversation]: _, ...reste } = x;
+      return reste;
+    }), ECRITURE_MS + 50);
+  }
+
+  /** Descendre au dernier message. */
+  private enBas() {
+    setTimeout(() => {
+      const zone = this.zoneFil()?.nativeElement;
+      if (zone) zone.scrollTop = zone.scrollHeight;
+    });
   }
 
   private lu(id: string) {

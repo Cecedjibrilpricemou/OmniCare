@@ -12,6 +12,20 @@ interface AuthenticatedSocket extends Socket {
 
 let io: SocketIoServer | undefined;
 
+/** Ce qu'un module branche sur chaque connexion (la messagerie, lot 5). */
+export type EcouteurConnexion = (socket: Socket, user: JwtPayload) => void;
+const ecouteurs: EcouteurConnexion[] = [];
+
+export function surConnexion(ecouteur: EcouteurConnexion): void {
+  ecouteurs.push(ecouteur);
+}
+
+/** La personne a au moins un onglet ouvert sur la plateforme. Un seul serveur d'API : la salle suffit. */
+export async function estConnecte(userId: string): Promise<boolean> {
+  if (!io) return false;
+  return (await io.in(userRoom(userId)).fetchSockets()).length > 0;
+}
+
 function userRoom(userId: string): string {
   return `user:${userId}`;
 }
@@ -68,6 +82,14 @@ export function initSocketServer(httpServer: HttpServer): SocketIoServer {
     socket.on('disconnect', () => {
       logger.debug('[WS] déconnexion', { userId: user.userId, socketId: socket.id });
     });
+
+    for (const ecouteur of ecouteurs) {
+      try {
+        ecouteur(socket, user);
+      } catch (e) {
+        logger.warn('[WS] ecouteur de connexion en echec', { erreur: (e as Error).message });
+      }
+    }
   });
 
   logger.info('[WS] Socket.IO initialisé');
