@@ -4,12 +4,19 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { mesPermissions } from '../services/metiers.service';
+import { prisma } from '../config/prisma';
 
 const router = Router();
 router.use(authenticate);
 
 router.get('/moi', async (req: AuthRequest, res: Response) => {
-  res.json({ success: true, data: await mesPermissions(req.user!.userId) });
+  // Le type de la structure, lu ici et non dans `mesPermissions` : celle-ci
+  // sert a chaque requete gardee, et n'en a pas besoin.
+  const [permissions, compte] = await Promise.all([
+    mesPermissions(req.user!.userId),
+    prisma.utilisateur.findUnique({ where: { id: req.user!.userId }, select: { structure: { select: { type: true } } } }),
+  ]);
+  res.json({ success: true, data: { ...permissions, typeStructure: compte?.structure?.type ?? null } });
 });
 
 export default router;

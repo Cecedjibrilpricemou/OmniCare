@@ -42,6 +42,21 @@ describe('l espace de l etablissement', () => {
     expect(c.racineFil()).toBe('HOPITAL.ROLE');
   });
 
+  it('l accueil d un laboratoire : les analyses recues, sans les menus de l hopital (2026-12-05)', () => {
+    const c = monter('AGENT_ACCUEIL', { '/metiers/moi': () => of({ success: true, data: { metier: null, permissions: null, idServices: null, typeStructure: 'LABORATOIRE' } }) });
+    expect(routes(c)).toContain('/hopital/laboratoire/demandes');
+    expect(routes(c)).toContain('/hopital/messagerie');
+    for (const r of ['/hopital/admission', '/hopital/episodes', '/hopital/plan-lits', '/hopital/hospitalisations', '/hopital/presences', '/hopital/demandes']) {
+      expect(routes(c)).not.toContain(r);
+    }
+  });
+
+  it('l accueil d un hopital garde l admission et les analyses recues', () => {
+    const c = monter('AGENT_ACCUEIL', { '/metiers/moi': () => of({ success: true, data: { metier: null, permissions: null, idServices: null, typeStructure: 'CHU' } }) });
+    expect(routes(c)).toContain('/hopital/admission');
+    expect(routes(c)).toContain('/hopital/laboratoire/demandes');
+  });
+
   it('le directeur d un hopital voit en plus ses menus de gestion, dans ce meme espace', () => {
     const c = monter('ADMIN_STRUCTURE', structure({ hospitaliere: true, type: 'CHU' }));
     expect(routes(c)).toEqual(expect.arrayContaining(['/hopital/pilotage', '/hopital/admission', '/hopital/agents', '/hopital/pharmacies', '/hopital/assurances']));

@@ -162,6 +162,15 @@ export class HopitalLayoutComponent {
     };
     // La messagerie interne (2026-12-05).
     items.push({ labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/hopital/messagerie' });
-    return [...items.filter((i) => !exige[i.route] || p.peut(exige[i.route]!)), ...delegations];
+    // L'accueil d'un laboratoire (2026-12-05) : ni admission, ni visites, ni
+    // lits, ni rendez-vous de medecin. Il recoit les demandes d'analyses.
+    const horsLaboratoire = new Set(['/hopital/admission', '/hopital/episodes', '/hopital/plan-lits', '/hopital/hospitalisations', '/hopital/presences', '/hopital/demandes']);
+    const laboratoire = p.typeStructure() === 'LABORATOIRE';
+    return [
+      ...items
+        .filter((i) => !laboratoire || !horsLaboratoire.has(i.route))
+        .filter((i) => !exige[i.route] || p.peut(exige[i.route]!)),
+      ...delegations,
+    ];
   });
 }
