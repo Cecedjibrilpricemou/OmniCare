@@ -991,6 +991,10 @@ model StructureSante {
   conversations Conversation[]
   /// Boite de la structure (2026-12-05) : ce que le public lui ecrit.
   messagesBoite MessageStructure[]
+  /// Lot 4 : son adresse de courriel sur la plateforme, la partie avant
+  /// l'arobase (le domaine est BOITE_DOMAINE). Changee une fois au plus.
+  adresseBoite           String?   @unique
+  adresseBoiteModifieeLe DateTime?
 
   @@index([idStructureParente])
   @@map("structures")
@@ -2137,6 +2141,12 @@ model MessageInterne {
   @@map("messages_internes")
 }
 
+/// Lot 4 : d'ou vient un message de la boite de la structure.
+enum OrigineMessageStructure {
+  FORMULAIRE
+  EMAIL
+}
+
 /// Boite de la structure (messagerie, lot 3, 2026-12-05) : un visiteur sans
 /// compte ecrit a la structure depuis la carte ou son QR code.
 model MessageStructure {
@@ -2152,7 +2162,14 @@ model MessageStructure {
   archiveLe   DateTime?
   creeLe      DateTime                  @default(now())
   reponses    ReponseMessageStructure[]
+  /// Lot 4 : un courriel recu a l'adresse de la structure.
+  origine        OrigineMessageStructure @default(FORMULAIRE)
+  /// Les pieces jointes du courriel, non reprises : leur nombre seulement.
+  piecesJointes  Int                     @default(0)
+  /// Le Message-ID du courriel : un courriel rejoue n'entre pas deux fois.
+  idMessageEmail String?
 
+  @@unique([idStructure, idMessageEmail])
   @@index([idStructure, archiveLe, creeLe])
   @@index([idStructure, luLe])
   @@map("messages_structure")

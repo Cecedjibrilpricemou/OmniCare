@@ -9,6 +9,10 @@
 // En tete, le QR code « Ecrivez-nous » de la structure, a imprimer pour
 // l'accueil. Il mene au site public, quel que soit l'espace ou on l'affiche.
 //
+// Lot 4 : l'adresse de courriel de la structure sur la plateforme, quand elle
+// en distribue. Un courriel qui y arrive entre ici aussi ; le responsable
+// peut la changer une fois.
+//
 // Le texte vient d'un visiteur inconnu : il s'affiche en texte brut (Angular
 // l'echappe), jamais en HTML.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -61,6 +65,13 @@ export class BoiteStructureComponent implements OnInit {
   });
   readonly qrImage = signal('');
 
+  /** Lot 4 : la nouvelle adresse, la partie avant l'arobase. */
+  readonly nouvelleAdresse = signal('');
+  readonly changementAdresse = signal(false);
+  readonly domaine = computed(() => this.structure()?.adresseBoite?.split('@')[1] ?? '');
+  readonly adresseValide = computed(() => /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(this.nouvelleAdresse().trim().toLowerCase())
+    && !this.nouvelleAdresse().includes('--'));
+
   ngOnInit(): void {
     this.charger();
   }
@@ -112,6 +123,23 @@ export class BoiteStructureComponent implements OnInit {
         this.nonLus.update((n) => Math.max(0, n - 1));
       },
       error: (err) => this.toastr.error(this.messageDe(err)),
+    });
+  }
+
+  changerAdresse(): void {
+    if (!this.adresseValide() || this.changementAdresse()) return;
+    this.changementAdresse.set(true);
+    this.boite.changerAdresse(this.nouvelleAdresse().trim().toLowerCase()).subscribe({
+      next: (res) => {
+        this.changementAdresse.set(false);
+        this.nouvelleAdresse.set('');
+        this.structure.update((s) => (s ? { ...s, adresseBoite: res.data?.adresse ?? s.adresseBoite, adresseModifiable: false } : s));
+        this.toastr.success(this.i18n.t('BOITE_STRUCTURE.ADRESSE_OK'));
+      },
+      error: (err) => {
+        this.changementAdresse.set(false);
+        this.toastr.error(this.messageDe(err));
+      },
     });
   }
 

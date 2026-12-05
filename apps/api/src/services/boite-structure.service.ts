@@ -13,8 +13,11 @@
 // journal d'audit, lectures comprises, comme pour les autres delegations.
 //
 // **La reponse** part par courriel au visiteur, au nom de la structure ;
-// « Repondre a » mene a l'adresse de contact de la structure quand elle en a
-// une. Elle est gardee, chiffree, sous le message.
+// « Repondre a » mene a l'adresse de la structure sur la plateforme (lot 4),
+// sinon a son adresse de contact. Elle est gardee, chiffree, sous le message.
+//
+// **Lot 4** : un courriel ecrit a l'adresse de la structure arrive aussi ici
+// (boite-email.service.ts), par le meme depot et sous les memes plafonds.
 //
 // **Ce qui ne sort jamais.** Le texte du visiteur est chiffre au repos
 // (`MessageStructure.message`). Ni la cloche, ni le courriel d'alerte ne le
@@ -35,6 +38,7 @@ import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import type { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { adresseComplete, adresseDeLaStructure, domaineBoite } from './boite-email.service';
 import { estResponsable, membre, structureDuMembre } from './apparence.service';
 import { envoyerAlerteBoiteStructure, envoyerReponseBoiteStructure } from './email.service';
 import { aLaPermission } from './metiers.service';
@@ -60,7 +64,7 @@ const PAGE_MAX = 100;
 
 // ── Le cote public ──────────────────────────────────────────────────────
 
-async function structureOuverte(id: string) {
+export async function structureOuverte(id: string) {
   const s = await prisma.structureSante.findFirst({
     where: { id, estActive: true, supprimeeLe: null },
     select: { id: true, nom: true, type: true, commune: true, email: true },
@@ -132,7 +136,34 @@ export async function ecrire(idStructure: string, dto: EcrireStructureDto, maint
     return;
   }
   const s = await structureOuverte(idStructure);
+  await deposer(s, {
+    nom: dto.nom.trim(),
+    email: dto.email.trim().toLowerCase(),
+    sujet: dto.sujet?.trim() || null,
+    message: dto.message.trim(),
+  }, maintenant);
+}
 
+export type StructureOuverte = Awaited<ReturnType<typeof structureOuverte>>;
+
+/** Ce qui entre dans la boite, d'ou qu'il vienne. */
+export interface Depot {
+  nom: string;
+  email: string;
+  sujet: string | null;
+  message: string;
+  origine?: 'FORMULAIRE' | 'EMAIL';
+  piecesJointes?: number;
+  idMessageEmail?: string | null;
+}
+
+/**
+ * Range un message dans la boite, sous le plafond du jour, et previent
+ * l'equipe. Rend `false` si le message est ecarte (plafond, ou courriel deja
+ * recu).
+ */
+export async function deposer(s: StructureOuverte, d: Depot, maintenant = new Date()): Promise<boolean> {
+  const idStructure = s.id;
   const depuis = new Date(maintenant.getTime() - 24 * 60 * 60 * 1000);
   const [duJour, nonLusAvant] = await Promise.all([
     prisma.messageStructure.count({ where: { idStructure, creeLe: { gte: depuis } } }),
@@ -140,19 +171,29 @@ export async function ecrire(idStructure: string, dto: EcrireStructureDto, maint
   ]);
   if (duJour >= PLAFOND_PAR_JOUR) {
     logger.warn('[BOITE] plafond du jour atteint, message ecarte', { idStructure });
-    return;
+    return false;
   }
 
-  const m = await prisma.messageStructure.create({
-    data: {
-      idStructure,
-      nom: dto.nom.trim(),
-      email: dto.email.trim().toLowerCase(),
-      sujet: dto.sujet?.trim() || null,
-      message: dto.message.trim(),
-    },
-    select: { id: true },
-  });
+  let m: { id: string };
+  try {
+    m = await prisma.messageStructure.create({
+      data: {
+        idStructure,
+        nom: d.nom,
+        email: d.email,
+        sujet: d.sujet,
+        message: d.message,
+        ...(d.origine ? { origine: d.origine } : {}),
+        ...(d.piecesJointes ? { piecesJointes: d.piecesJointes } : {}),
+        ...(d.idMessageEmail ? { idMessageEmail: d.idMessageEmail } : {}),
+      },
+      select: { id: true },
+    });
+  } catch (e) {
+    // Un courriel rejoue (meme Message-ID) : il est deja dans la boite.
+    if ((e as { code?: string }).code === 'P2002') return false;
+    throw e;
+  }
 
   const teneurs = await teneursDeLaBoite(idStructure);
   for (const t of teneurs) {
@@ -166,7 +207,7 @@ export async function ecrire(idStructure: string, dto: EcrireStructureDto, maint
     });
   }
 
-  if (nonLusAvant > 0) return;
+  if (nonLusAvant > 0) return true;
   const responsables = teneurs.filter((t) => !DELEGUES_POSSIBLES.includes(t.role));
   const destinataires = s.email ? [s.email] : [...new Set(responsables.map((t) => t.email).filter((e): e is string => !!e))];
   const lienBoite = `${(env.PRO_URL || env.FRONTEND_URL).replace(/\/+$/, '')}${cheminBoite(s.type)}`;
@@ -175,6 +216,7 @@ export async function ecrire(idStructure: string, dto: EcrireStructureDto, maint
       logger.warn('[BOITE] alerte par courriel non envoyee', { idStructure, erreur: (e as Error).message }),
     );
   }
+  return true;
 }
 
 // ── Le cote de l'equipe ─────────────────────────────────────────────────
@@ -184,19 +226,19 @@ export async function ecrire(idStructure: string, dto: EcrireStructureDto, maint
  * par `aLaPermission` seule : elle laisse passer un role que la permission ne
  * concerne pas.
  */
-async function acces(user: JwtPayload): Promise<{ idStructure: string }> {
+async function acces(user: JwtPayload): Promise<{ idStructure: string; responsable: boolean }> {
   if (!(ROLES_BOITE as readonly string[]).includes(user.role)) {
     throw new ForbiddenError("La boite de la structure n'est pas ouverte a ce compte.");
   }
   const m = await membre(user.userId);
   const idStructure = structureDuMembre(m);
   if (!idStructure) throw new ForbiddenError("Ce compte n'est rattache a aucune structure.");
-  if (estResponsable(m)) return { idStructure };
+  if (estResponsable(m)) return { idStructure, responsable: true };
   if (DELEGUES_POSSIBLES.includes(user.role) && (await aLaPermission(user.userId, user.role, 'BOITE_STRUCTURE'))) {
     await prisma.journalAudit.create({
       data: { action: 'DELEGATION_UTILISEE', ressource: 'boite-structure', idUtilisateur: user.userId, metadonnees: { permission: 'BOITE_STRUCTURE' } },
     }).catch((e) => logger.error('[BOITE] journal de delegation', { erreur: (e as Error).message }));
-    return { idStructure };
+    return { idStructure, responsable: false };
   }
   throw new ForbiddenError('La boite est reservee au responsable de la structure, et a ceux a qui il l a confiee.');
 }
@@ -211,6 +253,7 @@ const AVEC_REPONSES = {
 type MessageEnBase = {
   id: string; nom: string; email: string; sujet: string | null; message: string;
   luLe: Date | null; archiveLe: Date | null; creeLe: Date;
+  origine: 'FORMULAIRE' | 'EMAIL'; piecesJointes: number;
   reponses: { id: string; contenu: string; envoyeLe: Date; auteur: { prenom: string; nom: string } }[];
 };
 
@@ -221,6 +264,8 @@ export function versVue(m: MessageEnBase): MessageStructureView {
     email: m.email,
     sujet: m.sujet,
     message: m.message,
+    origine: m.origine,
+    piecesJointes: m.piecesJointes,
     luLe: m.luLe?.toISOString() ?? null,
     archiveLe: m.archiveLe?.toISOString() ?? null,
     creeLe: m.creeLe.toISOString(),
@@ -245,11 +290,11 @@ export async function lister(
   page = 1,
   limit = 30,
 ): Promise<PageBoiteStructureView> {
-  const { idStructure } = await acces(user);
+  const { idStructure, responsable } = await acces(user);
   const taille = Math.min(limit, PAGE_MAX);
   const where = { idStructure, ...OU[filtre] };
   const [structure, lignes, total, nonLus] = await Promise.all([
-    prisma.structureSante.findUnique({ where: { id: idStructure }, select: { id: true, nom: true, email: true } }),
+    prisma.structureSante.findUnique({ where: { id: idStructure }, select: { id: true, nom: true, email: true, adresseBoiteModifieeLe: true } }),
     prisma.messageStructure.findMany({
       where, orderBy: { creeLe: 'desc' }, skip: (page - 1) * taille, take: taille, include: AVEC_REPONSES,
     }),
@@ -257,8 +302,15 @@ export async function lister(
     prisma.messageStructure.count({ where: { idStructure, ...OU.NON_LUS } }),
   ]);
   if (!structure) throw new NotFoundError('Structure introuvable');
+  const locale = await adresseDeLaStructure(idStructure);
   return {
-    structure,
+    structure: {
+      id: structure.id,
+      nom: structure.nom,
+      email: structure.email,
+      adresseBoite: locale ? adresseComplete(locale) : null,
+      adresseModifiable: !!locale && responsable && !structure.adresseBoiteModifieeLe,
+    },
     messages: (lignes as MessageEnBase[]).map(versVue),
     meta: { total, page, limit: taille, totalPages: Math.ceil(total / taille) },
     nonLus,
@@ -303,7 +355,7 @@ export async function repondre(user: JwtPayload, id: string, contenu: string): P
   const m = await messageDe(idStructure, id);
   const texte = contenu.trim();
   if (!texte) throw new ValidationError('La reponse est vide');
-  const structure = await prisma.structureSante.findUnique({ where: { id: idStructure }, select: { nom: true, email: true } });
+  const structure = await prisma.structureSante.findUnique({ where: { id: idStructure }, select: { nom: true, email: true, adresseBoite: true } });
   if (!structure) throw new NotFoundError('Structure introuvable');
 
   await envoyerReponseBoiteStructure({
@@ -312,7 +364,8 @@ export async function repondre(user: JwtPayload, id: string, contenu: string): P
     nomStructure: structure.nom.replace(/["<>\r\n]/g, ' ').trim(),
     sujet: m.sujet,
     reponse: texte,
-    repondreA: structure.email,
+    // Lot 4 : la reponse du visiteur revient dans la boite, par l'adresse de la structure.
+    repondreA: structure.adresseBoite && domaineBoite() ? adresseComplete(structure.adresseBoite) : structure.email,
     lienEcrire: lienEcrire(idStructure),
   });
 

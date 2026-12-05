@@ -94,6 +94,8 @@ const PUBLIQUES: Record<string, string> = {
   // La boite de la structure (messagerie, lot 3) : le visiteur qui ecrit a
   // une structure depuis la carte ou son QR code n'a pas de compte.
   'boite-structure GET /public/:id': "nom, type et commune d'une structure active, deja affiches sur la carte publique ; rien d'autre",
+  // Lot 4 : Brevo n'a pas de compte ; la route vaut par son en-tete secret.
+  'boite-structure POST /entrant': "courriels recus aux adresses des structures, transmis par Brevo ; refuse sans l'en-tete secret X-Boite-Secret (compare en temps constant), refuse tout quand le secret n'est pas configure ; ni pieces jointes ni HTML gardes",
   'boite-structure POST /public/:id': "formulaire « Ecrire a la structure » ; cinq par heure et par adresse, trente par structure et par jour, champs bornes, champ piege anti-robot, aucun compte cree",
   'parametres GET /publics': "nom et logo de la plateforme, affichés sur l'écran de connexion",
   'stats GET /public': 'compteurs agrégés, aucune donnée nominative',
