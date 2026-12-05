@@ -1,0 +1,55 @@
+<!-- Le menu lateral en rubriques depliantes (2026-12-05). -->
+<ng-template #lien let-item>
+  <a
+    mat-list-item
+    class="bb-nav__item"
+    [routerLink]="item.route"
+    routerLinkActive="bb-nav__item--active"
+    (click)="navigue.emit()"
+  >
+    <mat-icon matListItemIcon fontSet="pi" [fontIcon]="item.icon" aria-hidden="true"></mat-icon>
+    <span matListItemTitle>{{ item.labelKey | translate }}</span>
+  </a>
+</ng-template>
+
+@for (r of rubriques(); track r.titreKey) {
+  @if (r.direct) {
+    <mat-nav-list class="bb-nav__list">
+      @for (item of r.items; track item.route) {
+        <ng-container *ngTemplateOutlet="lien; context: { $implicit: item }" />
+      }
+    </mat-nav-list>
+  } @else if (r.icon) {
+    @let ouvert = ouverte() === r.titreKey;
+    <div class="bb-nav__groupe" [class.bb-nav__groupe--ouvert]="ouvert" [attr.data-rubrique]="r.titreKey">
+      <button
+        type="button"
+        class="bb-nav__groupe-titre"
+        [class.bb-nav__groupe-titre--actif]="!ouvert && active() === r.titreKey"
+        [attr.aria-expanded]="ouvert"
+        [attr.aria-controls]="idDe(r)"
+        (click)="basculer(r)"
+      >
+        <i class="pi {{ r.icon }} bb-nav__groupe-icone" aria-hidden="true"></i>
+        <span class="bb-nav__groupe-nom">{{ r.titreKey | translate }}</span>
+        <i class="pi pi-chevron-down bb-nav__groupe-fleche" aria-hidden="true"></i>
+      </button>
+      <!-- Refermee, la rubrique est inerte : ses liens ne prennent pas le
+           focus au clavier. Barre repliee : tout reste accessible. -->
+      <div class="bb-nav__groupe-corps" [id]="idDe(r)" [attr.inert]="ouvert || layout.repliee() ? null : ''">
+        <mat-nav-list class="bb-nav__list bb-nav__sous-liste">
+          @for (item of r.items; track item.route) {
+            <ng-container *ngTemplateOutlet="lien; context: { $implicit: item }" />
+          }
+        </mat-nav-list>
+      </div>
+    </div>
+  } @else {
+    <p class="bb-nav__section">{{ r.titreKey | translate }}</p>
+    <mat-nav-list class="bb-nav__list">
+      @for (item of r.items; track item.route) {
+        <ng-container *ngTemplateOutlet="lien; context: { $implicit: item }" />
+      }
+    </mat-nav-list>
+  }
+}

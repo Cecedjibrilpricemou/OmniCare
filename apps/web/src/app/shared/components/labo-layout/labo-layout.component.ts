@@ -25,6 +25,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
 import { BrandComponent } from '../brand/brand.component';
 import { DirecteurService, type StructureDuDirecteur } from '../../../core/services/directeur.service';
 import { rubriquesDirecteur, type RubriqueNav } from '../../../core/navigation/menu-directeur';
+import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
 import { OfflineQueueService } from '../../../core/services/offline-queue.service';
 
 @Component({
@@ -34,7 +35,7 @@ import { OfflineQueueService } from '../../../core/services/offline-queue.servic
     BrandComponent, CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
-    MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule,
+    MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule, NavRubriquesComponent,
   ],
   templateUrl: './labo-layout.component.html',
   styleUrl: './labo-layout.component.scss'

@@ -220,6 +220,79 @@
   }
 }
 
+// ── MENU EN RUBRIQUES DÉPLIANTES (2026-12-05) ──────────────────────
+//
+// Une rubrique est un titre (icone, nom, fleche) ; ses pages se deplient
+// dessous, en retrait, le long d'un trait. Le titre a la hauteur et les
+// couleurs d'une entree, pour que la colonne reste d'un seul tenant.
+app-nav-rubriques { display: block; }
+
+.bb-nav__groupe { margin-bottom: 3px; }
+
+.bb-nav__groupe-titre {
+  display: flex; align-items: center; gap: 16px;
+  width: 100%; height: 42px; padding: 0 12px 0 16px;
+  font-family: var(--bb-font-body); font-size: 13.5px; font-weight: 600; text-align: left;
+  color: var(--nav-ink);
+  background: transparent; border: 0; border-radius: var(--bb-radius); cursor: pointer;
+  transition: background var(--bb-transition), color var(--bb-transition);
+
+  &:hover { background: var(--nav-hover); }
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+
+  // Refermee alors qu'elle contient la page en cours : on le voit.
+  &--actif { color: var(--nav-ink-strong); background: var(--nav-hover); font-weight: 700; }
+}
+
+.bb-nav__groupe-icone { width: 24px; font-size: 16px; text-align: center; flex-shrink: 0; }
+.bb-nav__groupe-nom { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-nav__groupe-fleche { font-size: 11px; transition: transform var(--bb-transition); }
+.bb-nav__groupe--ouvert .bb-nav__groupe-fleche { transform: rotate(180deg); }
+.bb-nav__groupe--ouvert .bb-nav__groupe-titre { color: var(--nav-ink-strong); }
+
+// Le depliage : une grille dont la ligne passe de 0 a la hauteur du contenu.
+.bb-nav__groupe-corps {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms ease;
+  > .bb-nav__sous-liste { min-height: 0; overflow: hidden; }
+}
+.bb-nav__groupe--ouvert .bb-nav__groupe-corps { grid-template-rows: 1fr; }
+
+// Les pages d'une rubrique : en retrait, le long d'un trait, sans icone.
+.bb-nav__sous-liste.bb-nav__sous-liste {
+  margin: 2px 0 6px 27px;
+  padding-left: 8px;
+  border-left: 1px solid var(--nav-line);
+
+  .bb-nav__item {
+    --mat-list-list-item-one-line-container-height: 36px;
+    --mat-list-list-item-label-text-size: 13px;
+    margin-bottom: 2px;
+    // Sans son icone, Material collerait le texte au trait.
+    padding-left: 12px;
+    .mat-mdc-list-item-icon { display: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-nav__groupe-corps, .bb-nav__groupe-fleche { transition: none; }
+}
+
+// Le bas du menu de l'administrateur : sa carte, puis la deconnexion.
+// Theme et langue sont dans la barre du haut ; sur petit telephone, ou elle
+// les cache, ils restent ici.
+.bb-nav__moi--bas {
+  padding: 0.35rem 0.5rem; margin-bottom: 0.35rem;
+  .bb-nav__moi-nom { font-size: 14px; font-weight: 700; }
+  app-avatar.bb-nav__moi-photo { width: 36px; height: 36px; font-size: 13px; }
+  &:hover { background: var(--nav-hover); }
+}
+// Classe doublee : la regle de mat-list-item, injectee apres, gagnerait.
+.bb-nav__item--petit-ecran.bb-nav__item--petit-ecran { display: none; }
+@media (max-width: 480px) {
+  .bb-nav__item--petit-ecran.bb-nav__item--petit-ecran { display: flex; }
+}
+
 // ── BARRE SUPÉRIEURE ───────────────────────────────────────────────
 .bb-topbar {
   height: var(--bb-topbar-height);
@@ -556,5 +629,16 @@
     }
 
     .bb-nav__footer { padding-top: .75rem; }
+
+    // Menu depliant : les titres disparaissent, toutes les pages restent,
+    // une rubrique separee de la suivante par un trait.
+    .bb-nav__groupe-titre { display: none; }
+    .bb-nav__groupe-corps { grid-template-rows: 1fr; }
+    .bb-nav__groupe + .bb-nav__groupe { border-top: 1px solid var(--nav-line); padding-top: 3px; }
+    .bb-nav__sous-liste.bb-nav__sous-liste {
+      margin: 0; padding: 0; border: 0;
+      .bb-nav__item { --mat-list-list-item-one-line-container-height: 42px; padding-left: 0; }
+      .mat-mdc-list-item-icon { display: inline-flex; }
+    }
   }
 }
