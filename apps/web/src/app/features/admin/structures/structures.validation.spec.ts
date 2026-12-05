@@ -143,6 +143,8 @@ function remplir(component: StructuresComponent, type: string): void {
     latitude: null,
     longitude: null,
     telephone: '620000001',
+    telephone2: '',
+    email: '',
     rccm: 'GN.TCC.2026.A.1',
     numeroAgrementCreation: 'ARR/2026/01',
     numeroAgrementExploitation: 'ARR/2026/02',

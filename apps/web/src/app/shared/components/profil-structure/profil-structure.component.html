@@ -1,0 +1,87 @@
+<div class="bb-pst">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-id-card" aria-hidden="true"></i> {{ 'PROFIL_STRUCTURE.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PROFIL_STRUCTURE.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PROFIL_STRUCTURE.SUB' | translate }}</p>
+    </div>
+  </header>
+
+  @if (isLoading()) {
+    <p class="bb-pst__muted">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (refusee()) {
+    <p class="bb-pst__muted" data-etat="refusee">{{ 'PROFIL_STRUCTURE.REFUSEE' | translate }}</p>
+  } @else if (vue(); as v) {
+    <!-- L'identite : le logo (il remplace celui de la plateforme pour toute
+         l'equipe, et en tete des documents), le nom et le type, en lecture. -->
+    <section class="bb-pst__carte bb-pst__identite" [attr.aria-label]="'PROFIL_STRUCTURE.IDENTITE' | translate">
+      <span class="bb-pst__logo" aria-hidden="true">
+        @if (logo() && logo() !== logoCasse()) { <img [src]="logo()" alt="" (error)="logoCasse.set(logo())" /> } @else { <span class="bb-pst__mono">{{ initiales() }}</span> }
+      </span>
+      <div class="bb-pst__identite-texte">
+        <h2 class="bb-pst__nom">{{ v.nom }}</h2>
+        <p class="bb-pst__type">{{ 'PROFIL_STRUCTURE.TYPE_' + v.type | translate }} · {{ v.prefecture }}</p>
+        <p class="bb-pst__aide"><i class="pi pi-lock" aria-hidden="true"></i> {{ 'PROFIL_STRUCTURE.NOM_VERROUILLE' | translate }}</p>
+        <div class="bb-pst__logo-actions">
+          <input #champLogo type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="choisirLogo($event)" />
+          <button matButton="outlined" type="button" data-role="logo-envoyer" [disabled]="envoiLogo()" (click)="champLogo.click()">
+            <i class="pi pi-upload" aria-hidden="true"></i>
+            {{ (v.logoUrl ? 'APPARENCE.LOGO_REMPLACER' : 'APPARENCE.LOGO_AJOUTER') | translate }}
+          </button>
+          @if (v.logoUrl) {
+            <button matButton type="button" class="bb-btn-danger" data-role="logo-retirer" [disabled]="envoiLogo()" (click)="retirerLogo()">
+              <i class="pi pi-times" aria-hidden="true"></i> {{ 'APPARENCE.LOGO_RETIRER' | translate }}
+            </button>
+          }
+        </div>
+        <p class="bb-pst__aide">{{ 'APPARENCE.LOGO_AIDE' | translate }}</p>
+      </div>
+    </section>
+
+    <div class="bb-pst__colonnes">
+      <!-- Les coordonnees : affichees sur la carte publique et en bas des
+           documents imprimes. Un champ vide efface la valeur. -->
+      <section class="bb-pst__carte">
+        <h2 class="bb-pst__titre">{{ 'PROFIL_STRUCTURE.COORDONNEES' | translate }}</h2>
+        <p class="bb-pst__aide">{{ 'PROFIL_STRUCTURE.COORDONNEES_AIDE' | translate }}</p>
+        <form class="bb-pst__form" (ngSubmit)="enregistrer()">
+          @for (c of champs; track c) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.bb-pst__large]="c === 'adresse' || c === 'email'">
+              <mat-label>{{ 'PROFIL_STRUCTURE.CHAMP_' + c | translate }}</mat-label>
+              <input matInput [name]="c" [attr.data-champ]="c"
+                     [type]="c === 'email' ? 'email' : (c === 'telephone' || c === 'telephone2' ? 'tel' : 'text')"
+                     [attr.autocomplete]="c === 'email' ? 'email' : (c === 'telephone' || c === 'telephone2' ? 'tel' : 'off')"
+                     [value]="saisie()[c]" (input)="changer(c, $any($event.target).value)" />
+            </mat-form-field>
+          }
+          <div class="bb-pst__actions">
+            <button matButton type="button" [disabled]="inchange() || enCours()" (click)="annuler()">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button matButton="filled" type="submit" data-role="enregistrer" [disabled]="inchange() || enCours()">
+              <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
+              {{ 'COMMON.SAVE' | translate }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div class="bb-pst__pile">
+        <!-- Les numeros officiels, en lecture : ils se deposent dans le dossier. -->
+        <section class="bb-pst__carte">
+          <h2 class="bb-pst__titre">{{ 'PROFIL_STRUCTURE.OFFICIELS' | translate }}</h2>
+          <dl class="bb-pst__liste">
+            <dt>{{ 'PROFIL_STRUCTURE.RCCM' | translate }}</dt><dd>{{ v.rccm || '—' }}</dd>
+            <dt>{{ 'PROFIL_STRUCTURE.AGREMENT_CREATION' | translate }}</dt><dd>{{ v.numeroAgrementCreation || '—' }}</dd>
+            <dt>{{ 'PROFIL_STRUCTURE.AGREMENT_EXPLOITATION' | translate }}</dt><dd>{{ v.numeroAgrementExploitation || '—' }}</dd>
+          </dl>
+        </section>
+
+        <!-- Son mot de passe, a cote, dans le meme onglet (2026-12-05). -->
+        <section class="bb-pst__carte" data-section="mot-de-passe">
+          <h2 class="bb-pst__titre">{{ 'PROFIL_STRUCTURE.MOT_DE_PASSE' | translate }}</h2>
+          <p class="bb-pst__aide">{{ 'PROFIL_STRUCTURE.MOT_DE_PASSE_AIDE' | translate }}</p>
+          <app-changer-mot-de-passe />
+        </section>
+      </div>
+    </div>
+  }
+</div>

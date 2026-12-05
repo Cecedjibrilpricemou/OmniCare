@@ -1937,6 +1937,8 @@ export interface StructureAdminView {
   latitude?: number | null;
   longitude?: number | null;
   telephone?: string | null;
+  telephone2?: string | null;
+  email?: string | null;
   photoUrl?: string | null;
   estActive: boolean;
   /**
@@ -5281,6 +5283,9 @@ export interface StructureCarteView {
   commune: string | null;
   quartier: string | null;
   telephone: string | null;
+  /** Profil de la structure (2026-12-05) : second numero et e-mail de contact. */
+  telephone2: string | null;
+  email: string | null;
   latitude: number | null;
   longitude: number | null;
   ouverture: EtatOuvertureView;
@@ -6088,6 +6093,39 @@ export interface ApparenceStructureView {
 
 export interface ChangerPaletteDto {
   palette: PaletteStructure;
+}
+
+/**
+ * GET /profil-structure (2026-12-05) : la fiche de sa structure, vue par son
+ * responsable (administrateur, titulaire, assureur). Le nom, le type, la
+ * prefecture et les numeros officiels se lisent seulement : le nom porte
+ * l'agrement, la plateforme seule le change.
+ */
+export interface ProfilStructureView {
+  nom: string;
+  type: TypeStructure;
+  prefecture: string;
+  commune: string | null;
+  quartier: string | null;
+  adresse: string | null;
+  telephone: string | null;
+  telephone2: string | null;
+  email: string | null;
+  /** Le logo (/uploads/structures/...) ; vide : son monogramme. */
+  logoUrl: string;
+  rccm: string | null;
+  numeroAgrementCreation: string | null;
+  numeroAgrementExploitation: string | null;
+}
+
+/** PUT /profil-structure : ce que le responsable change. Nul ou vide : effacer. */
+export interface ModifierProfilStructureDto {
+  telephone?: string | null;
+  telephone2?: string | null;
+  email?: string | null;
+  adresse?: string | null;
+  quartier?: string | null;
+  commune?: string | null;
 }
 
 // ── Les images des pages publiques ───────────────────────────────────

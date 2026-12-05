@@ -479,6 +479,8 @@ const structureBase = z.object({
   latitude: z.coerce.number().min(-90).max(90).optional(),
   longitude: z.coerce.number().min(-180).max(180).optional(),
   telephone: phone.optional(),
+  telephone2: phone.optional(),
+  email: optionalEmail,
   admin: z.object({
     prenom: z.string().trim().min(1).max(80),
     nom: z.string().trim().min(1).max(80),
@@ -517,6 +519,8 @@ const pharmacieBase = z.object({
   latitude: z.coerce.number().min(-90).max(90).optional(),
   longitude: z.coerce.number().min(-180).max(180).optional(),
   telephone: phone.optional(),
+  telephone2: phone.optional(),
+  email: optionalEmail,
   pharmacien: z.object({
     prenom: z.string().trim().min(1).max(80),
     nom: z.string().trim().min(1).max(80),
@@ -549,6 +553,25 @@ export const demandePharmacieHospitaliereSchema = z.object({
     telephone: phone,
     email: z.string().trim().toLowerCase().email().max(160),
   }).strict(),
+}).strict();
+
+/**
+ * Le profil de la structure, change par son responsable (2026-12-05).
+ *
+ * Ni le nom, ni le type, ni la prefecture, ni les numeros officiels : le nom
+ * porte l'agrement et s'imprime sur les documents, la plateforme seule le
+ * change. Un champ vide efface la valeur ; un champ absent n'y touche pas.
+ */
+const videEnNul = <T extends z.ZodTypeAny>(s: T) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), s.nullable().optional());
+
+export const modifierProfilStructureSchema = z.object({
+  telephone: videEnNul(phone),
+  telephone2: videEnNul(phone),
+  email: videEnNul(z.string().trim().toLowerCase().email().max(160)),
+  adresse: videEnNul(z.string().trim().max(200)),
+  quartier: videEnNul(z.string().trim().max(80)),
+  commune: videEnNul(z.string().trim().max(80)),
 }).strict();
 
 export const updateStructureSchema = structureBase

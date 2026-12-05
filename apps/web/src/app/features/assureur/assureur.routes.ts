@@ -33,6 +33,12 @@ export const ASSUREUR_ROUTES: Routes = [
           import('./pharmacies/pharmacies.component').then(m => m.AssureurPharmaciesComponent)
       },
       {
+        // Le profil de la structure (2026-12-05) ; le responsable seul (l'API refuse les autres).
+        path: 'profil',
+        loadComponent: () =>
+          import('../../shared/components/profil-structure/profil-structure.component').then(m => m.ProfilStructureComponent)
+      },
+      {
         path: 'apparence',
         loadComponent: () =>
           import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent)

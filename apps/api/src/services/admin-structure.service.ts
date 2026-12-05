@@ -102,6 +102,7 @@ export function genererMotDePasseTemp(): string {
 export async function creerStructureAvecAdmin(dto: {
     nom: string; type: string; prefecture: string; commune: string; quartier?: string;
     adresse?: string; latitude?: number; longitude?: number; telephone?: string;
+    telephone2?: string; email?: string;
     admin: { prenom: string; nom: string; telephone: string; email?: string; };
 } & IdentifiantsRecus, pieces: readonly FichierRecu[] = [], libelles: Readonly<Record<string, string | undefined>> = {}) {
     const typeValid = Object.values(TypeStructure).includes(dto.type as TypeStructure);
@@ -136,7 +137,8 @@ export async function creerStructureAvecAdmin(dto: {
                 prefecture: dto.prefecture, commune: dto.commune.trim(), quartier: dto.quartier?.trim() || null,
                 adresse: dto.adresse,
                 latitude: dto.latitude, longitude: dto.longitude,
-                telephone: dto.telephone, estActive: true,
+                telephone: dto.telephone, telephone2: dto.telephone2, email: dto.email,
+                estActive: true,
                 // **Partenaire des la creation.** Le drapeau decide qui recoit
                 // les appels de commande du quartier ; sans lui, une officine
                 // entree avec son agrement complet n'en recevait aucun, et rien
@@ -257,6 +259,7 @@ export async function creerPharmacieAvecPharmacien(auteur: JwtPayload, dto: {
     nom: string; prefecture: string; commune?: string; quartier?: string;
     idStructureParente?: string;
     adresse?: string; latitude?: number; longitude?: number; telephone?: string;
+    telephone2?: string; email?: string;
     pharmacien: { prenom: string; nom: string; telephone: string; email?: string; motDePasse?: string; };
 } & IdentifiantsRecus, pieces: readonly FichierRecu[] = [], libelles: Readonly<Record<string, string | undefined>> = {}) {
     const idStructureParente: string | null = dto.idStructureParente ?? null;
@@ -336,6 +339,8 @@ export async function creerPharmacieAvecPharmacien(auteur: JwtPayload, dto: {
                 latitude: dto.latitude,
                 longitude: dto.longitude,
                 telephone: dto.telephone,
+                telephone2: dto.telephone2,
+                email: dto.email,
                 estActive: true,
                 // Partenaire des la creation, comme toute structure que
                 // l'administration ouvre elle-meme : sans ce drapeau, l'officine

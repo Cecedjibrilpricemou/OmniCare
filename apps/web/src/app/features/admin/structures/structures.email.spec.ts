@@ -54,7 +54,7 @@ function monter(emailEnvoye: boolean) {
   const c = fixture.componentInstance;
   c.newStructure = {
     nom: 'Centre de Ratoma', type: 'CENTRE', prefecture: 'Conakry', commune: 'Ratoma', quartier: '',
-    adresse: '', latitude: null, longitude: null, telephone: '',
+    adresse: '', latitude: null, longitude: null, telephone: '', telephone2: '', email: '',
     rccm: '', numeroAgrementCreation: '', numeroAgrementExploitation: '', lieuAutorise: '',
     admin: { prenom: 'Awa', nom: 'Bah', telephone: '622000001', email: 'awa@example.gn' },
   };

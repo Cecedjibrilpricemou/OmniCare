@@ -110,6 +110,9 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   // La releve des equipes de soins (lot 8b, 2026-12-04).
   { prefixe: 'RELEVE.EQUIPE_', valeurs: ['JOUR', 'NUIT'] },
   { prefixe: 'EQUIPES_OFFICINE.CHOIX_', valeurs: ['JOUR', 'NUIT'] },
+  // Profil de la structure (2026-12-05).
+  { prefixe: 'PROFIL_STRUCTURE.TYPE_', valeurs: ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'LABORATOIRE', 'PHARMACIE', 'ASSURANCE'] },
+  { prefixe: 'PROFIL_STRUCTURE.CHAMP_', valeurs: ['telephone', 'telephone2', 'email', 'adresse', 'quartier', 'commune'] },
   // La page ouverte par un QR code (2026-12-04).
   { prefixe: 'VERIF_QR.VALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },
   { prefixe: 'VERIF_QR.INVALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },

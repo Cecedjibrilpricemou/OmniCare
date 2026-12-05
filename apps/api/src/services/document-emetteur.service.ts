@@ -18,15 +18,17 @@ import { getIdentitePlateforme } from './parametres.service';
 export type IdentiteDocument = Pick<IdentitePlateformeView, 'nom' | 'logoUrl' | 'telephone' | 'emailContact' | 'copyright'>;
 
 /**
- * L'identite qui signe un document. `emailContact` porte ici l'adresse de la
- * structure : les gabarits l'affichent a cote du telephone, en pied de page.
+ * L'identite qui signe un document. `emailContact` porte ici l'adresse
+ * electronique puis l'adresse de la structure : les gabarits l'affichent a
+ * cote du telephone, en pied de page. Ses deux numeros (2026-12-05) se
+ * suivent dans `telephone`.
  */
 export async function identiteDocument(idStructure: string | null | undefined): Promise<IdentiteDocument> {
   const plateforme = await getIdentitePlateforme();
   if (!idStructure) return plateforme;
   const s = await prisma.structureSante.findUnique({
     where: { id: idStructure },
-    select: { nom: true, photoUrl: true, telephone: true, adresse: true, quartier: true, commune: true, prefecture: true },
+    select: { nom: true, photoUrl: true, telephone: true, telephone2: true, email: true, adresse: true, quartier: true, commune: true, prefecture: true },
   });
   if (!s) return plateforme;
   const adresse = [s.adresse, s.quartier, s.commune, s.prefecture]
@@ -37,8 +39,8 @@ export async function identiteDocument(idStructure: string | null | undefined): 
   return {
     nom: s.nom,
     logoUrl: s.photoUrl ?? '',
-    telephone: s.telephone ?? '',
-    emailContact: adresse,
+    telephone: [s.telephone, s.telephone2].map((v) => (v ?? '').trim()).filter(Boolean).join(' / '),
+    emailContact: [(s.email ?? '').trim(), adresse].filter(Boolean).join(' · '),
     copyright: `Émis par ${s.nom} · vérifiable sur ${verification}`,
   };
 }

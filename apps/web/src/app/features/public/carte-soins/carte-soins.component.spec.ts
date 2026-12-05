@@ -38,7 +38,7 @@ const SANS_HORAIRES = { ouvert: null, fermeA: null, prochaine: null };
 function structure(id: string, type: StructureCarteView['type'], latitude: number | null, longitude: number | null): StructureCarteView {
   return {
     id, nom: `${type} ${id}`, type, adresse: null, commune: 'Ratoma', quartier: 'Kipé',
-    telephone: '620000000', latitude, longitude, ouverture: SANS_HORAIRES,
+    telephone: '620000000', telephone2: null, email: null, latitude, longitude, ouverture: SANS_HORAIRES,
   };
 }
 

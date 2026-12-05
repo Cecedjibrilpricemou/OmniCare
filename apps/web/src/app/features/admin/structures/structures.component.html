@@ -184,6 +184,12 @@
         <div class="bb-struct__field"><label for="struct-tel">{{ 'ADMIN.STRUCTURES.PHONE_LABEL' | translate }}</label><mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
   <input matInput id="struct-tel" [(ngModel)]="newStructure.telephone" [placeholder]="'ADMIN.STRUCTURES.TEL_PH' | translate" />
 </mat-form-field></div>
+        <div class="bb-struct__field"><label for="struct-tel2">{{ 'ADMIN.STRUCTURES.PHONE2_LABEL' | translate }}</label><mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+  <input matInput id="struct-tel2" type="tel" [(ngModel)]="newStructure.telephone2" [placeholder]="'ADMIN.STRUCTURES.TEL_PH' | translate" />
+</mat-form-field></div>
+        <div class="bb-struct__field"><label for="struct-email">{{ 'ADMIN.STRUCTURES.EMAIL_STRUCTURE_LABEL' | translate }}</label><mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+  <input matInput id="struct-email" type="email" [(ngModel)]="newStructure.email" [placeholder]="'ADMIN.STRUCTURES.EMAIL_STRUCTURE_PH' | translate" />
+</mat-form-field></div>
         <div class="bb-struct__field"><label id="struct-lat-label" for="struct-lat">{{ 'ADMIN.STRUCTURES.LAT_LABEL' | translate }}</label><mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
   <input matInput type="number"
     id="struct-lat"

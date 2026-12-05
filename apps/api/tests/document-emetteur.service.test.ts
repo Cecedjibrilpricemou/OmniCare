@@ -44,6 +44,18 @@ describe('identiteDocument', () => {
     });
   });
 
+  it('profil de la structure : ses deux numeros, son e-mail avant son adresse', async () => {
+    prisma.structureSante.findUnique.mockResolvedValue({
+      nom: 'Clinique du Fleuve', photoUrl: null, telephone: '+224620000001', telephone2: ' +224620000002 ',
+      email: 'contact@fleuve.gn', adresse: null, quartier: null, commune: 'Kaloum', prefecture: 'Conakry',
+    });
+
+    const i = await identiteDocument('st-3');
+
+    expect(i.telephone).toBe('+224620000001 / +224620000002');
+    expect(i.emailContact).toBe('contact@fleuve.gn · Kaloum, Conakry');
+  });
+
   it('sans site web, la verification nomme la plateforme ; sans logo, aucun', async () => {
     getIdentitePlateforme.mockResolvedValue({ ...PLATEFORME, siteWeb: '' });
     prisma.structureSante.findUnique.mockResolvedValue({

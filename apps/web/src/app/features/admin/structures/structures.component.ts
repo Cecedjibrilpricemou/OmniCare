@@ -116,6 +116,7 @@ export class StructuresComponent implements OnInit {
   newStructure = {
     nom: '', type: 'CENTRE', prefecture: '', commune: '', quartier: '', adresse: '',
     latitude: null as number | null, longitude: null as number | null, telephone: '',
+    telephone2: '', email: '',
     rccm: '', numeroAgrementCreation: '', numeroAgrementExploitation: '', lieuAutorise: '',
     admin: { prenom: '', nom: '', telephone: '', email: '' }
   };
@@ -453,6 +454,8 @@ export class StructuresComponent implements OnInit {
         quartier: this.newStructure.quartier.trim() || undefined,
         adresse: this.newStructure.adresse || undefined,
         telephone: this.newStructure.telephone || undefined,
+        telephone2: this.newStructure.telephone2.trim() || undefined,
+        email: this.newStructure.email.trim() || undefined,
         latitude: this.newStructure.latitude ?? undefined,
         longitude: this.newStructure.longitude ?? undefined,
         ...this.identifiants(),
@@ -473,6 +476,8 @@ export class StructuresComponent implements OnInit {
         quartier: this.newStructure.quartier.trim() || undefined,
         adresse: this.newStructure.adresse || undefined,
         telephone: this.newStructure.telephone || undefined,
+        telephone2: this.newStructure.telephone2.trim() || undefined,
+        email: this.newStructure.email.trim() || undefined,
         latitude: this.newStructure.latitude ?? undefined,
         longitude: this.newStructure.longitude ?? undefined,
         ...this.identifiants(),
@@ -493,7 +498,7 @@ export class StructuresComponent implements OnInit {
         this.showForm.set(false);
         this.newStructure = {
           nom: '', type: 'CENTRE', prefecture: '', commune: '', quartier: '', adresse: '',
-          latitude: null, longitude: null, telephone: '',
+          latitude: null, longitude: null, telephone: '', telephone2: '', email: '',
           rccm: '', numeroAgrementCreation: '', numeroAgrementExploitation: '', lieuAutorise: '',
           admin: { prenom: '', nom: '', telephone: '', email: '' }
         };

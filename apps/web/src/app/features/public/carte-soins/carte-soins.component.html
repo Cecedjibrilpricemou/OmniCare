@@ -87,6 +87,17 @@
                     <i class="pi pi-phone" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.APPELER' | translate }}
                   </a>
                 }
+                <!-- Profil de la structure (2026-12-05) : son second numero et son e-mail. -->
+                @if (s.telephone2) {
+                  <a class="pub-btn pub-btn--ghost" [href]="'tel:' + s.telephone2" data-role="appeler-2">
+                    <i class="pi pi-phone" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.APPELER_2' | translate }}
+                  </a>
+                }
+                @if (s.email) {
+                  <a class="pub-btn pub-btn--ghost" [href]="'mailto:' + s.email" data-role="ecrire">
+                    <i class="pi pi-envelope" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.ECRIRE' | translate }}
+                  </a>
+                }
                 @if (itineraire(s); as lien) {
                   <a class="pub-btn pub-btn--ghost" [href]="lien" target="_blank" rel="noopener noreferrer" data-role="itineraire">
                     <i class="pi pi-directions" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.ITINERAIRE' | translate }}

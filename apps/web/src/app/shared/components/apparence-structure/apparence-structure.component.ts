@@ -1,5 +1,7 @@
 // shared/components/apparence-structure — les couleurs de la structure.
 //
+// Le logo est passe dans la page « Profil de la structure » (2026-12-05).
+//
 // Le responsable (administrateur, titulaire, assureur) choisit une palette ;
 // tout son personnel la voit. **Un clic suffit** : l'interface se repeint
 // sous ses yeux, puis le choix s'enregistre. S'il echoue, l'ecran revient a
@@ -15,8 +17,6 @@ import { PALETTES_STRUCTURE } from '@baobaoheath/shared-types';
 import type { ApparenceStructureView, PaletteStructure, TypeStructure } from '@baobaoheath/shared-types';
 
 import { APERCUS } from '../../../core/theme/palettes-structure';
-import { monogramme } from '../../utils/monogramme';
-import { urlMedia } from '../../utils/url-media';
 import { PaletteStructureService } from '../../services/palette-structure.service';
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -59,13 +59,6 @@ export class ApparenceStructureComponent implements OnInit {
   /** La palette affichee : celle de l'ecran, apercu compris. */
   readonly active = this.palette.active;
 
-  /** Le logo, ou les initiales qui en tiennent lieu. */
-  readonly logo = computed(() => urlMedia(this.vue()?.logoUrl ?? ''));
-  readonly initiales = computed(() => monogramme(this.vue()?.nomStructure ?? ''));
-  envoiLogo = signal(false);
-  /** Un logo introuvable : l'apercu montre les initiales, pas une image cassee. */
-  logoCasse = signal<string | null>(null);
-
   readonly conseillee = computed(() => {
     const v = this.vue();
     return v ? PALETTE_CONSEILLEE[v.typeStructure] : null;
@@ -92,43 +85,6 @@ export class ApparenceStructureComponent implements OnInit {
         );
       },
       error: (err) => { this.enCours.set(false); this.erreur(err); },
-    });
-  }
-
-  choisirLogo(evenement: Event) {
-    const champ = evenement.target as HTMLInputElement;
-    const fichier = champ.files?.[0];
-    champ.value = '';
-    if (!fichier || this.envoiLogo()) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(fichier.type)) {
-      this.toastr.error(this.i18n.t('APPARENCE.LOGO_ERR_TYPE'), this.i18n.t('COMMON.ERROR_TITLE'));
-      return;
-    }
-    if (fichier.size > 3 * 1024 * 1024) {
-      this.toastr.error(this.i18n.t('APPARENCE.LOGO_ERR_POIDS'), this.i18n.t('COMMON.ERROR_TITLE'));
-      return;
-    }
-    this.envoiLogo.set(true);
-    this.palette.televerserLogo(fichier).subscribe({
-      next: (r) => {
-        this.envoiLogo.set(false);
-        if (r.data) this.vue.set(r.data);
-        this.toastr.success(this.i18n.t('APPARENCE.LOGO_ENREGISTRE'), this.i18n.t('COMMON.SUCCESS'));
-      },
-      error: (err) => { this.envoiLogo.set(false); this.erreur(err); },
-    });
-  }
-
-  retirerLogo() {
-    if (this.envoiLogo()) return;
-    this.envoiLogo.set(true);
-    this.palette.retirerLogo().subscribe({
-      next: (r) => {
-        this.envoiLogo.set(false);
-        if (r.data) this.vue.set(r.data);
-        this.toastr.success(this.i18n.t('APPARENCE.LOGO_RETIRE'), this.i18n.t('COMMON.SUCCESS'));
-      },
-      error: (err) => { this.envoiLogo.set(false); this.erreur(err); },
     });
   }
 

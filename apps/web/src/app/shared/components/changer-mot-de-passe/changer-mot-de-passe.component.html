@@ -1,0 +1,34 @@
+<form class="bb-mdp" (ngSubmit)="envoyer()" autocomplete="on">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'PROFIL_MODAL.OLD_PASSWORD_LABEL' | translate }}</mat-label>
+    <input matInput name="ancien" data-champ="ancien" autocomplete="current-password"
+           [type]="voir() ? 'text' : 'password'" [ngModel]="ancien()" (ngModelChange)="ancien.set($event)" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'PROFIL_MODAL.NEW_PASSWORD_LABEL' | translate }}</mat-label>
+    <input matInput name="nouveau" data-champ="nouveau" autocomplete="new-password"
+           [type]="voir() ? 'text' : 'password'" [ngModel]="nouveau()" (ngModelChange)="nouveau.set($event)" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'PROFIL_MODAL.CONFIRM_PASSWORD_LABEL' | translate }}</mat-label>
+    <input matInput name="confirmation" data-champ="confirmation" autocomplete="new-password"
+           [type]="voir() ? 'text' : 'password'" [ngModel]="confirmation()" (ngModelChange)="confirmation.set($event)" />
+  </mat-form-field>
+
+  @if (erreur()) {
+    <p class="bb-mdp__erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  <div class="bb-mdp__actions">
+    <button matButton type="button" (click)="voir.update(v => !v)" [attr.aria-pressed]="voir()">
+      <i [class]="voir() ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
+      {{ (voir() ? 'AUTH.REGISTER.PASSWORD_HIDE_ARIA' : 'AUTH.REGISTER.PASSWORD_SHOW_ARIA') | translate }}
+    </button>
+    <button matButton="filled" type="submit" data-role="changer-mdp" [disabled]="enCours()">
+      <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-lock'" aria-hidden="true"></i>
+      {{ (enCours() ? 'PROFIL_MODAL.CHANGING' : 'PROFIL_MODAL.CHANGE_PASSWORD_BTN') | translate }}
+    </button>
+  </div>
+</form>

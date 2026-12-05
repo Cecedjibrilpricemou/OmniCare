@@ -35,6 +35,7 @@ import statsRoutes from './routes/stats.routes';
 import uploadRoutes from './routes/upload.routes';
 import parametresRoutes from './routes/parametres.routes';
 import apparenceRoutes from './routes/apparence.routes';
+import profilStructureRoutes from './routes/profil-structure.routes';
 import hopitalRoutes from './routes/hopital.routes';
 import caisseCliniqueRoutes from './routes/caisse-clinique.routes';
 import litsRoutes from './routes/lits.routes';
@@ -378,6 +379,8 @@ app.use('/api/v1/stats', statsRoutes);
 app.use('/api/v1/uploads', uploadRoutes);
 app.use('/api/v1/parametres', parametresRoutes);
 app.use('/api/v1/apparence', apparenceRoutes);
+// Le profil de la structure (2026-12-05), par son responsable.
+app.use('/api/v1/profil-structure', profilStructureRoutes);
 // A1 : sans authentification, comme /parametres/publics.
 app.use('/api/v1/recherche', rechercheRoutes);
 app.use('/api/v1/hopital', hopitalRoutes);

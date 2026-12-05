@@ -33,7 +33,7 @@ describe('le menu du directeur', () => {
       '/hopital/pilotage', '/hopital/admission', '/hopital/episodes', '/hopital/presences',
       '/hopital/laboratoire/demandes', '/hopital/laboratoire/plateau-technique',
       '/hopital/agents', '/hopital/acces-urgence', '/hopital/services', '/hopital/pharmacies', '/hopital/assurances',
-      '/hopital/identites', '/hopital/dossier', '/hopital/apparence',
+      '/hopital/identites', '/hopital/profil', '/hopital/dossier', '/hopital/apparence',
     ]) expect(r).toContain(attendu);
   });
 
@@ -145,7 +145,7 @@ describe('les rubriques depliantes du directeur', () => {
       LABO: ['tableau-de-bord', 'plateau-technique', 'demandes'],
       PHARMACIE: ['pharmacies', 'stock'],
       EQUIPE: ['agents', 'metiers', 'services', 'acces-urgence'],
-      ETABLISSEMENT: ['horaires', 'position', 'conseillees', 'dossier', 'apparence'],
+      ETABLISSEMENT: ['profil', 'horaires', 'position', 'conseillees', 'dossier', 'apparence'],
     });
   });
 
