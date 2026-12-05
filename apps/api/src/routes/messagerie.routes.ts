@@ -36,7 +36,18 @@ router.get('/conversations/:id/messages', validateQuery(messagesConversationQuer
 });
 
 router.post('/conversations/:id/messages', validateBody(envoyerMessageInterneSchema), async (req: AuthRequest, res: Response) => {
-  res.status(201).json({ success: true, data: await messagerie.envoyer(req.user!, String(req.params.id), req.body.contenu) });
+  res.status(201).json({ success: true, data: await messagerie.envoyer(req.user!, String(req.params.id), req.body.contenu, req.body.mentions) });
+});
+
+// Lot 5 : supprimer un message (le sien dans l'heure ; le responsable dans le fil d'equipe).
+router.delete('/conversations/:id/messages/:idMessage', async (req: AuthRequest, res: Response) => {
+  await messagerie.supprimer(req.user!, String(req.params.id), String(req.params.idMessage));
+  res.json({ success: true });
+});
+
+// Lot 5 : jusqu'ou chacun a recu et lu, pour les coches.
+router.get('/conversations/:id/reperes', async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await messagerie.reperes(req.user!, String(req.params.id)) });
 });
 
 router.post('/conversations/:id/lu', async (req: AuthRequest, res: Response) => {

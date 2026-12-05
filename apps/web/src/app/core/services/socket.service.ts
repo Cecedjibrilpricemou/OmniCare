@@ -48,6 +48,11 @@ export class SocketService implements OnDestroy {
     });
   }
 
+  /** Send an event to the server (messagerie, lot 5 : « X ecrit... »). Dropped while offline. */
+  emit(event: string, payload: unknown): void {
+    if (this.socket.connected) this.socket.emit(event, payload);
+  }
+
   ngOnDestroy(): void {
     this.socket.disconnect();
   }

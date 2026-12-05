@@ -20,16 +20,41 @@
 // **Le texte est chiffre au repos** (`MessageInterne.contenu`), masque dans le
 // journal d'audit, et absent des notifications : la cloche dit qui a ecrit,
 // jamais ce qu'il a ecrit.
-import type { CollegueView, ConversationView, MessageInterneView, Role as RoleVue } from '@baobaoheath/shared-types';
+//
+// **Lot 5 (2026-12-05), a la maniere de WhatsApp.**
+//   - Les coches : chaque participant porte `recuJusquA` (il avait la
+//     plateforme ouverte) et `luJusquA`. L'ecran en deduit la coche simple,
+//     double grise ou double bleue ; dans le fil d'equipe, bleue quand tous
+//     ont lu. Seul qui publie dans le fil voit qui l'a lu.
+//   - « En ligne » a deux, d'apres les sockets ouvertes. Jamais « vu a » :
+//     entre collegues, ce serait surveiller les heures de chacun.
+//   - Supprimer : son propre message pendant une heure ; dans le fil d'equipe,
+//     le responsable supprime n'importe lequel. Le texte est efface, le journal
+//     d'audit ne garde que qui et quand.
+//   - Les mentions @ dans le fil d'equipe : seuls les membres de la structure.
+//   - « X ecrit... » : un evenement sans texte, jamais garde.
+import type {
+  CollegueView,
+  ConversationView,
+  EcritureEvent,
+  EtatConversationEvent,
+  MessageInterneEvent,
+  MessageInterneView,
+  MessageSupprimeEvent,
+  PresenceEvent,
+  RepereLectureView,
+  Role as RoleVue,
+} from '@baobaoheath/shared-types';
+import { DELAI_SUPPRESSION_MESSAGE_MS, PERMISSIONS_METIER } from '@baobaoheath/shared-types';
 import { Role, TypeConversation } from '../config/generated/client/client';
+import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
-import { emitToUser } from '../realtime/socket.server';
+import { emitToUser, estConnecte } from '../realtime/socket.server';
 import type { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { estResponsable, membre, structureDuMembre } from './apparence.service';
 import { notifierSansBloquer } from './notification.service';
 import { aLaPermission } from './metiers.service';
-import { PERMISSIONS_METIER } from '@baobaoheath/shared-types';
 
 /** Les roles qui ont la messagerie. */
 export const ROLES_MESSAGERIE: readonly Role[] = [
@@ -38,6 +63,18 @@ export const ROLES_MESSAGERIE: readonly Role[] = [
   // Lot 2 (2026-12-05).
   Role.MEDECIN, Role.SAGE_FEMME,
 ];
+
+/** Les evenements en direct (lot 5). */
+export const EVENEMENTS = {
+  message: 'messagerie:message',
+  etat: 'messagerie:etat',
+  presence: 'messagerie:presence',
+  ecrit: 'messagerie:ecrit',
+  supprime: 'messagerie:supprime',
+} as const;
+
+/** Au plus tant de personnes citees dans une annonce. */
+const MENTIONS_MAX = 20;
 
 /** Les metiers a qui l'administrateur peut confier la publication des annonces. */
 const DELEGUES_POSSIBLES: readonly string[] =
@@ -164,9 +201,10 @@ async function filEquipe(idStructure: string, idUtilisateur: string) {
     select: { id: true },
   });
   // Un nouveau venu ne trouve pas tout l'historique en non lu.
+  const maintenant = new Date();
   await prisma.participantConversation.upsert({
     where: { idConversation_idUtilisateur: { idConversation: conv.id, idUtilisateur } },
-    create: { idConversation: conv.id, idUtilisateur, luJusquA: new Date() },
+    create: { idConversation: conv.id, idUtilisateur, luJusquA: maintenant, recuJusquA: maintenant },
     update: {},
   });
   return conv.id;
@@ -217,7 +255,7 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
           id: true, type: true, idStructure: true, dernierMessageLe: true,
           structure: { select: { nom: true } },
           participants: { where: { idUtilisateur: { not: me.id } }, select: { utilisateur: { select: SELECTION_COLLEGUE } } },
-          messages: { orderBy: { envoyeLe: 'desc' }, take: 1, select: { contenu: true, envoyeLe: true, idExpediteur: true } },
+          messages: { orderBy: { envoyeLe: 'desc' }, take: 1, select: { contenu: true, envoyeLe: true, idExpediteur: true, supprimeLe: true } },
         },
       },
     },
@@ -233,6 +271,7 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
       where: {
         idConversation: c.id,
         idExpediteur: { not: me.id },
+        supprimeLe: null,
         ...(p.luJusquA ? { envoyeLe: { gt: p.luJusquA } } : {}),
       },
     });
@@ -246,10 +285,14 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
       type: c.type,
       autre: autreLigne ? vueCollegue(autreLigne, noms) : null,
       nomStructure: c.structure.nom,
-      dernierMessage: dernier ? { contenu: dernier.contenu, envoyeLe: dernier.envoyeLe, deMoi: dernier.idExpediteur === me.id } : null,
+      dernierMessage: dernier
+        ? { contenu: dernier.supprimeLe ? '' : dernier.contenu, envoyeLe: dernier.envoyeLe, deMoi: dernier.idExpediteur === me.id, supprime: !!dernier.supprimeLe }
+        : null,
       dernierMessageLe: c.dernierMessageLe,
       nonLus,
       peutEcrire,
+      enLigne: autreLigne ? await estConnecte(autreLigne.id) : false,
+      jeModere: c.type === TypeConversation.EQUIPE && me.responsable,
     };
   }));
 
@@ -276,41 +319,110 @@ async function conversationLisible(idConversation: string, me: { id: string; idS
   return c;
 }
 
-function vueMessage(
-  m: { id: string; idConversation: string; contenu: string; envoyeLe: Date; expediteur: { id: string; prenom: string; nom: string; photoUrl: string | null } },
-  idMoi: string,
-): MessageInterneView {
-  return { ...m, deMoi: m.expediteur.id === idMoi };
-}
+type ConversationLisible = Awaited<ReturnType<typeof conversationLisible>>;
 
 const SELECTION_MESSAGE = {
-  id: true, idConversation: true, contenu: true, envoyeLe: true,
-  expediteur: { select: { id: true, prenom: true, nom: true, photoUrl: true } },
+  id: true, idConversation: true, contenu: true, envoyeLe: true, mentions: true, supprimeLe: true,
+  expediteur: { select: { id: true, prenom: true, nom: true, photoUrl: true, role: true } },
 } as const;
+
+type LigneMessage = {
+  id: string; idConversation: string; contenu: string; envoyeLe: Date; mentions: string[]; supprimeLe: Date | null;
+  expediteur: { id: string; prenom: string; nom: string; photoUrl: string | null; role: Role };
+};
+
+type Noms = Map<string, { prenom: string; nom: string }>;
+
+/** Les noms des personnes citees, en une lecture. */
+async function nomsDesMentions(lignes: LigneMessage[]): Promise<Noms> {
+  const ids = [...new Set(lignes.flatMap((m) => m.mentions))];
+  if (ids.length === 0) return new Map();
+  const gens = await prisma.utilisateur.findMany({ where: { id: { in: ids } }, select: { id: true, prenom: true, nom: true } });
+  return new Map(gens.map((g) => [g.id, { prenom: g.prenom, nom: g.nom }]));
+}
+
+function vueMessage(m: LigneMessage, idMoi: string, noms: Noms): MessageInterneView {
+  const supprime = !!m.supprimeLe;
+  return {
+    id: m.id,
+    idConversation: m.idConversation,
+    // Supprime : le texte est deja efface en base ; on ne renvoie rien.
+    contenu: supprime ? '' : m.contenu,
+    envoyeLe: m.envoyeLe,
+    expediteur: { ...m.expediteur, role: m.expediteur.role as RoleVue },
+    deMoi: m.expediteur.id === idMoi,
+    supprime,
+    mentions: supprime ? [] : m.mentions.flatMap((id) => {
+      const n = noms.get(id);
+      return n ? [{ id, prenom: n.prenom, nom: n.nom }] : [];
+    }),
+  };
+}
 
 /** Les messages d'une conversation, du plus ancien au plus recent ; `avant` pour remonter. */
 export async function messages(user: JwtPayload, idConversation: string, avant?: Date): Promise<MessageInterneView[]> {
   const me = await moi(user);
   await conversationLisible(idConversation, me);
-  const lignes = await prisma.messageInterne.findMany({
+  const lignes = (await prisma.messageInterne.findMany({
     where: { idConversation, ...(avant ? { envoyeLe: { lt: avant } } : {}) },
     orderBy: { envoyeLe: 'desc' },
     take: PAGE_MESSAGES,
     select: SELECTION_MESSAGE,
-  });
-  return lignes.reverse().map((m) => vueMessage(m, me.id));
+  })) as LigneMessage[];
+  const noms = await nomsDesMentions(lignes);
+  return lignes.reverse().map((m) => vueMessage(m, me.id, noms));
 }
 
-/** Tout est lu jusqu'a maintenant. */
+/** Ceux qui suivent la lecture d'une conversation : l'autre (a deux), ceux qui y ont publie (equipe). */
+async function interessesParLaLecture(c: ConversationLisible, idLecteur: string): Promise<string[]> {
+  if (c.type === TypeConversation.DIRECTE) return c.participants.map((p) => p.idUtilisateur).filter((id) => id !== idLecteur);
+  const auteurs = await prisma.messageInterne.findMany({
+    where: { idConversation: c.id, idExpediteur: { not: idLecteur } },
+    distinct: ['idExpediteur'],
+    select: { idExpediteur: true },
+  });
+  return auteurs.map((a) => a.idExpediteur);
+}
+
+/** Tout est lu jusqu'a maintenant. Ceux qui attendent les coches bleues le savent tout de suite. */
 export async function marquerLu(user: JwtPayload, idConversation: string): Promise<void> {
   const me = await moi(user);
-  await conversationLisible(idConversation, me);
+  const c = await conversationLisible(idConversation, me);
   const maintenant = new Date();
   await prisma.participantConversation.upsert({
     where: { idConversation_idUtilisateur: { idConversation, idUtilisateur: me.id } },
-    create: { idConversation, idUtilisateur: me.id, luJusquA: maintenant },
-    update: { luJusquA: maintenant },
+    create: { idConversation, idUtilisateur: me.id, luJusquA: maintenant, recuJusquA: maintenant },
+    update: { luJusquA: maintenant, recuJusquA: maintenant },
   });
+  const evenement: EtatConversationEvent = { idConversation, idUtilisateur: me.id, recuJusquA: maintenant, luJusquA: maintenant };
+  for (const id of await interessesParLaLecture(c, me.id)) emitToUser(id, EVENEMENTS.etat, evenement);
+}
+
+/**
+ * Jusqu'ou chacun a recu et lu : de quoi dessiner les coches. A deux :
+ * l'autre. Fil d'equipe : tous les membres, mais pour qui y publie
+ * seulement ; les autres n'ont pas a savoir qui lit quoi.
+ */
+export async function reperes(user: JwtPayload, idConversation: string): Promise<RepereLectureView[]> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  const lignes = await prisma.participantConversation.findMany({
+    where: { idConversation, idUtilisateur: { not: me.id } },
+    select: { idUtilisateur: true, recuJusquA: true, luJusquA: true, utilisateur: { select: { prenom: true, nom: true, photoUrl: true, role: true } } },
+  });
+  if (c.type === TypeConversation.DIRECTE) {
+    return lignes.map((l) => ({
+      id: l.idUtilisateur, prenom: l.utilisateur.prenom, nom: l.utilisateur.nom, photoUrl: l.utilisateur.photoUrl,
+      role: l.utilisateur.role as RoleVue, recuJusquA: l.recuJusquA, luJusquA: l.luJusquA,
+    }));
+  }
+  if (!me.publie) return [];
+  const parId = new Map(lignes.map((l) => [l.idUtilisateur, l]));
+  return (await membresDe([c.idStructure], me.id)).map((u) => ({
+    id: u.id, prenom: u.prenom, nom: u.nom, photoUrl: u.photoUrl, role: u.role as RoleVue,
+    recuJusquA: parId.get(u.id)?.recuJusquA ?? null,
+    luJusquA: parId.get(u.id)?.luJusquA ?? null,
+  }));
 }
 
 /** Le nombre de messages non lus, toutes conversations confondues (le menu). */
@@ -337,17 +449,23 @@ export function lienMessagerie(role: Role, typeStructure: string | null, idConve
   return racine ? `${racine}/messagerie?c=${encodeURIComponent(idConversation)}` : undefined;
 }
 
-/** Envoyer un message. Le texte part tel quel aux destinataires, jamais dans la cloche. */
-export async function envoyer(user: JwtPayload, idConversation: string, contenu: string): Promise<MessageInterneView> {
+/**
+ * Envoyer un message. Le texte part tel quel aux destinataires, jamais dans la
+ * cloche. `mentions` : dans le fil d'equipe, les membres cites par @ ; un id
+ * hors de la structure est ignore.
+ */
+export async function envoyer(user: JwtPayload, idConversation: string, contenu: string, mentions: string[] = []): Promise<MessageInterneView> {
   const me = await moi(user);
   const c = await conversationLisible(idConversation, me);
   const texte = contenu.trim();
   if (!texte) throw new ValidationError('Message vide.');
 
   let destinataires: string[];
+  let cites: string[] = [];
   if (c.type === TypeConversation.EQUIPE) {
     if (!me.publie) throw new ForbiddenError("Seuls le responsable de la structure et ses delegues publient dans le fil de l'equipe.");
     destinataires = (await membresDe([c.idStructure], me.id)).map((u) => u.id);
+    cites = [...new Set(mentions)].filter((id) => destinataires.includes(id)).slice(0, MENTIONS_MAX);
   } else {
     const idAutre = c.participants.find((p) => p.idUtilisateur !== me.id)?.idUtilisateur;
     const autre = idAutre
@@ -361,34 +479,180 @@ export async function envoyer(user: JwtPayload, idConversation: string, contenu:
     destinataires = [autre.id];
   }
 
-  const m = await prisma.messageInterne.create({
-    data: { idConversation, idExpediteur: me.id, contenu: texte },
+  const m = (await prisma.messageInterne.create({
+    data: { idConversation, idExpediteur: me.id, contenu: texte, mentions: cites },
     select: SELECTION_MESSAGE,
-  });
+  })) as LigneMessage;
   await prisma.conversation.update({ where: { id: idConversation }, data: { dernierMessageLe: m.envoyeLe } });
   // Ce que j'envoie, je l'ai lu.
   await prisma.participantConversation.upsert({
     where: { idConversation_idUtilisateur: { idConversation, idUtilisateur: me.id } },
-    create: { idConversation, idUtilisateur: me.id, luJusquA: m.envoyeLe },
-    update: { luJusquA: m.envoyeLe },
+    create: { idConversation, idUtilisateur: me.id, luJusquA: m.envoyeLe, recuJusquA: m.envoyeLe },
+    update: { luJusquA: m.envoyeLe, recuJusquA: m.envoyeLe },
   });
 
+  const noms = await nomsDesMentions(m.mentions.length ? [m] : []);
   const lignes = await prisma.utilisateur.findMany({
     where: { id: { in: destinataires } },
     select: { id: true, role: true, structure: { select: { type: true } } },
   });
   const auteur = `${m.expediteur.prenom} ${m.expediteur.nom}`;
   for (const d of lignes) {
-    emitToUser(d.id, 'messagerie:message', vueMessage(m, d.id));
+    const lien = lienMessagerie(d.role, d.structure?.type ?? null, idConversation) ?? null;
+    const mentionne = m.mentions.includes(d.id);
+    const evenement: MessageInterneEvent = { ...vueMessage(m, d.id, noms), lien, mentionne };
+    emitToUser(d.id, EVENEMENTS.message, evenement);
+    await recuSiConnecte(d.id, idConversation, m.envoyeLe, me.id);
     await notifierSansBloquer({
       idUtilisateur: d.id,
       type: 'NOUVEAU_MESSAGE',
-      titre: c.type === TypeConversation.EQUIPE ? `Annonce de ${auteur}` : `Nouveau message de ${auteur}`,
+      titre: mentionne
+        ? `${auteur} vous a mentionne`
+        : c.type === TypeConversation.EQUIPE ? `Annonce de ${auteur}` : `Nouveau message de ${auteur}`,
       // Jamais le texte : la table des notifications n'est pas chiffree.
-      contenu: c.type === TypeConversation.EQUIPE ? "Une annonce a l'equipe vous attend dans la messagerie." : 'Un message vous attend dans la messagerie.',
-      lienAction: lienMessagerie(d.role, d.structure?.type ?? null, idConversation),
+      contenu: mentionne
+        ? "Vous etes cite dans une annonce a l'equipe."
+        : c.type === TypeConversation.EQUIPE ? "Une annonce a l'equipe vous attend dans la messagerie." : 'Un message vous attend dans la messagerie.',
+      lienAction: lien ?? undefined,
       metadonnees: { idConversation, idMessage: m.id },
     });
   }
-  return vueMessage(m, me.id);
+  return vueMessage(m, me.id, noms);
+}
+
+/**
+ * Le destinataire a la plateforme ouverte : le message lui est parvenu. La
+ * coche de l'auteur passe au double gris tout de suite.
+ */
+async function recuSiConnecte(idDestinataire: string, idConversation: string, envoyeLe: Date, idAuteur: string): Promise<void> {
+  try {
+    if (!(await estConnecte(idDestinataire))) return;
+    await prisma.participantConversation.upsert({
+      where: { idConversation_idUtilisateur: { idConversation, idUtilisateur: idDestinataire } },
+      // Fil d'equipe jamais ouvert : ce message est non lu, pas l'historique.
+      create: { idConversation, idUtilisateur: idDestinataire, recuJusquA: envoyeLe, luJusquA: new Date(envoyeLe.getTime() - 1) },
+      update: { recuJusquA: envoyeLe },
+    });
+    const evenement: EtatConversationEvent = { idConversation, idUtilisateur: idDestinataire, recuJusquA: envoyeLe, luJusquA: null };
+    emitToUser(idAuteur, EVENEMENTS.etat, evenement);
+  } catch (e) {
+    logger.warn('[MESSAGERIE] reception non notee', { erreur: (e as Error).message });
+  }
+}
+
+/**
+ * Supprimer un message : le sien, dans l'heure ; dans le fil d'equipe, le
+ * responsable supprime n'importe lequel, a tout moment. Le texte est efface ;
+ * le journal d'audit ne garde que qui, quand, et si c'etait l'auteur.
+ */
+export async function supprimer(user: JwtPayload, idConversation: string, idMessage: string): Promise<void> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  const m = await prisma.messageInterne.findFirst({
+    where: { id: idMessage, idConversation },
+    select: { id: true, idExpediteur: true, envoyeLe: true, supprimeLe: true },
+  });
+  if (!m) throw new NotFoundError('Message introuvable');
+  if (m.supprimeLe) return;
+
+  const maintenant = new Date();
+  const deSonAuteur = m.idExpediteur === me.id;
+  const dansLeDelai = maintenant.getTime() - m.envoyeLe.getTime() <= DELAI_SUPPRESSION_MESSAGE_MS;
+  const moderation = c.type === TypeConversation.EQUIPE && me.responsable;
+  if (!(deSonAuteur && dansLeDelai) && !moderation) {
+    throw new ForbiddenError(deSonAuteur
+      ? "Un message ne se supprime que dans l'heure qui suit son envoi."
+      : 'Seul son auteur supprime ce message.');
+  }
+
+  await prisma.messageInterne.update({
+    where: { id: m.id },
+    data: { contenu: '', mentions: [], supprimeLe: maintenant, supprimePar: me.id },
+  });
+  await prisma.journalAudit.create({
+    data: {
+      action: 'MESSAGE_INTERNE_SUPPRIME', ressource: 'messages_internes', idRessource: m.id,
+      idUtilisateur: me.id, metadonnees: { idConversation, deSonAuteur },
+    },
+  }).catch((e) => logger.error('[MESSAGERIE] journal de suppression', { erreur: (e as Error).message }));
+
+  const concernes = c.type === TypeConversation.EQUIPE
+    ? [...(await membresDe([c.idStructure])).map((u) => u.id), m.idExpediteur]
+    : c.participants.map((p) => p.idUtilisateur);
+  const evenement: MessageSupprimeEvent = { idConversation, idMessage: m.id };
+  for (const id of new Set(concernes)) emitToUser(id, EVENEMENTS.supprime, evenement);
+}
+
+/** « X ecrit... » : rien n'est garde, et rien ne part si l'on ne peut pas ecrire ici. */
+export async function signalerEcriture(user: JwtPayload, idConversation: string): Promise<void> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  let destinataires: string[];
+  if (c.type === TypeConversation.EQUIPE) {
+    if (!me.publie) return;
+    destinataires = (await membresDe([c.idStructure], me.id)).map((u) => u.id);
+  } else {
+    destinataires = c.participants.map((p) => p.idUtilisateur).filter((id) => id !== me.id);
+  }
+  const u = await prisma.utilisateur.findUnique({ where: { id: me.id }, select: { prenom: true } });
+  const evenement: EcritureEvent = { idConversation, idUtilisateur: me.id, prenom: u?.prenom ?? '' };
+  for (const id of destinataires) emitToUser(id, EVENEMENTS.ecrit, evenement);
+}
+
+/** Ceux avec qui j'ai une conversation a deux : ils voient si je suis en ligne. */
+async function correspondants(idUtilisateur: string): Promise<string[]> {
+  const lignes = await prisma.participantConversation.findMany({
+    where: { idConversation: { in: (await prisma.participantConversation.findMany({
+      where: { idUtilisateur, conversation: { type: TypeConversation.DIRECTE } },
+      select: { idConversation: true },
+    })).map((p) => p.idConversation) }, idUtilisateur: { not: idUtilisateur } },
+    select: { idUtilisateur: true },
+  });
+  return [...new Set(lignes.map((l) => l.idUtilisateur))];
+}
+
+export async function signalerPresence(idUtilisateur: string, enLigne: boolean): Promise<void> {
+  const evenement: PresenceEvent = { idUtilisateur, enLigne };
+  for (const id of await correspondants(idUtilisateur)) emitToUser(id, EVENEMENTS.presence, evenement);
+}
+
+/**
+ * La personne ouvre la plateforme : tout ce qui l'attendait lui est parvenu.
+ * Les auteurs voient leur coche simple passer au double gris, et ses
+ * correspondants la voient en ligne.
+ */
+export async function connexion(user: JwtPayload): Promise<void> {
+  if (!(ROLES_MESSAGERIE as readonly string[]).includes(user.role)) return;
+  const maintenant = new Date();
+  // Le fil d'equipe existe pour lui des sa premiere connexion.
+  try {
+    const idStructure = structureDuMembre(await membre(user.userId));
+    if (idStructure) await filEquipe(idStructure, user.userId);
+  } catch {
+    // Pas de structure : pas de fil d'equipe.
+  }
+
+  const participations = await prisma.participantConversation.findMany({
+    where: { idUtilisateur: user.userId },
+    select: { idConversation: true, recuJusquA: true, luJusquA: true },
+  });
+  if (participations.length > 0) {
+    const enAttente = await prisma.messageInterne.findMany({
+      where: {
+        idExpediteur: { not: user.userId },
+        OR: participations.map((p) => ({ idConversation: p.idConversation, envoyeLe: { gt: p.recuJusquA ?? new Date(0) } })),
+      },
+      distinct: ['idConversation', 'idExpediteur'],
+      select: { idConversation: true, idExpediteur: true },
+    });
+    await prisma.participantConversation.updateMany({ where: { idUtilisateur: user.userId }, data: { recuJusquA: maintenant } });
+    const luDe = new Map(participations.map((p) => [p.idConversation, p.luJusquA]));
+    for (const e of enAttente) {
+      const evenement: EtatConversationEvent = {
+        idConversation: e.idConversation, idUtilisateur: user.userId, recuJusquA: maintenant, luJusquA: luDe.get(e.idConversation) ?? null,
+      };
+      emitToUser(e.idExpediteur, EVENEMENTS.etat, evenement);
+    }
+  }
+  await signalerPresence(user.userId, true);
 }

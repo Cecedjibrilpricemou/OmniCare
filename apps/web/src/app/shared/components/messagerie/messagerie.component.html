@@ -14,6 +14,12 @@
         <button matButton="filled" type="button" data-role="nouveau" (click)="ouvrirAnnuaire()">
           <i class="pi pi-pencil" aria-hidden="true"></i> {{ 'MESSAGERIE.NOUVEAU' | translate }}
         </button>
+        <button type="button" class="bb-msg__son" data-role="son" (click)="service.basculerSon()"
+                [attr.aria-pressed]="service.sonActif()"
+                [attr.aria-label]="(service.sonActif() ? 'MESSAGERIE.SON_COUPER' : 'MESSAGERIE.SON_ACTIVER') | translate"
+                [attr.title]="(service.sonActif() ? 'MESSAGERIE.SON_COUPER' : 'MESSAGERIE.SON_ACTIVER') | translate">
+          <i [class]="service.sonActif() ? 'pi pi-volume-up' : 'pi pi-volume-off'" aria-hidden="true"></i>
+        </button>
       </div>
       @if (chargement()) {
         <p class="bb-msg__discret">{{ 'COMMON.LOADING' | translate }}</p>
@@ -26,13 +32,19 @@
                 @if (c.type === 'EQUIPE') {
                   <span class="bb-msg__equipe-icone" aria-hidden="true"><i class="pi pi-megaphone"></i></span>
                 } @else {
-                  <app-avatar class="bb-msg__avatar" [photoUrl]="c.autre?.photoUrl" [initiales]="initiales(c.autre?.prenom ?? '', c.autre?.nom ?? '')" />
+                  <span class="bb-msg__photo">
+                    <app-avatar class="bb-msg__avatar" [photoUrl]="c.autre?.photoUrl" [initiales]="initiales(c.autre?.prenom ?? '', c.autre?.nom ?? '')" />
+                    @if (c.enLigne) { <span class="bb-msg__point" data-role="en-ligne" [attr.aria-label]="'MESSAGERIE.EN_LIGNE' | translate"></span> }
+                  </span>
                 }
                 <span class="bb-msg__conv-texte">
                   <span class="bb-msg__conv-nom">{{ titre(c) }}</span>
                   <span class="bb-msg__conv-apercu">
-                    @if (c.dernierMessage; as d) {
-                      @if (d.deMoi) { {{ 'MESSAGERIE.VOUS' | translate }} : }{{ d.contenu }}
+                    @if (ecritDans(c.id); as prenom) {
+                      <span class="bb-msg__ecrit">{{ (c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIT' : 'MESSAGERIE.ECRIT_SEUL') | translate: { prenom } }}</span>
+                    } @else if (c.dernierMessage; as d) {
+                      @if (d.deMoi) { {{ 'MESSAGERIE.VOUS' | translate }} : }
+                      @if (d.supprime) { <em>{{ 'MESSAGERIE.SUPPRIME_APERCU' | translate }}</em> } @else { {{ d.contenu }} }
                     } @else if (c.type === 'EQUIPE') {
                       {{ c.nomStructure }}
                     } @else {
@@ -81,30 +93,115 @@
           <button matButton type="button" class="bb-msg__retour" (click)="fermer()" [attr.aria-label]="'COMMON.BACK' | translate">
             <i class="pi pi-arrow-left" aria-hidden="true"></i>
           </button>
-          <div>
+          @if (c.type === 'EQUIPE') {
+            <span class="bb-msg__equipe-icone" aria-hidden="true"><i class="pi pi-megaphone"></i></span>
+          } @else {
+            <span class="bb-msg__photo">
+              <app-avatar class="bb-msg__avatar" [photoUrl]="c.autre?.photoUrl" [initiales]="initiales(c.autre?.prenom ?? '', c.autre?.nom ?? '')" />
+              @if (c.enLigne) { <span class="bb-msg__point"></span> }
+            </span>
+          }
+          <div class="bb-msg__tete-texte">
             <h2 class="bb-msg__titre">{{ titre(c) }}</h2>
-            <p class="bb-msg__sous-titre">
-              @if (c.type === 'EQUIPE') { {{ 'MESSAGERIE.FIL_EQUIPE_AIDE' | translate: { structure: c.nomStructure } }} }
-              @else if (c.autre) { {{ 'ROLE.' + c.autre.role | translate }} · {{ c.autre.structure }} }
+            <p class="bb-msg__sous-titre" data-role="sous-titre">
+              @if (ecritDans(c.id); as prenom) {
+                <span class="bb-msg__ecrit">{{ (c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIT' : 'MESSAGERIE.ECRIT_SEUL') | translate: { prenom } }}</span>
+              } @else if (c.type === 'EQUIPE') {
+                {{ 'MESSAGERIE.FIL_EQUIPE_AIDE' | translate: { structure: c.nomStructure } }}
+              } @else if (c.enLigne) {
+                <span class="bb-msg__en-ligne">{{ 'MESSAGERIE.EN_LIGNE' | translate }}</span>
+              } @else if (c.autre) {
+                {{ 'ROLE.' + c.autre.role | translate }} · {{ c.autre.structure }}
+              }
             </p>
           </div>
         </div>
 
-        <ol class="bb-msg__fil" aria-live="polite">
+        <ol class="bb-msg__fil" aria-live="polite" #zoneFil>
           @if (plusAnciens()) {
             <li class="bb-msg__plus"><button matButton type="button" (click)="remonter()">{{ 'MESSAGERIE.PLUS_ANCIENS' | translate }}</button></li>
           }
           @if (chargementFil()) {
             <li class="bb-msg__discret">{{ 'COMMON.LOADING' | translate }}</li>
           }
-          @for (m of fil(); track m.id) {
-            <li class="bb-msg__bulle" [class.bb-msg__bulle--moi]="m.deMoi" [attr.data-message]="m.id">
-              @if (!m.deMoi && c.type === 'EQUIPE') {
-                <span class="bb-msg__auteur">{{ m.expediteur.prenom }} {{ m.expediteur.nom }}</span>
+          @for (l of lignes(); track l.cle) {
+            @if (l.type === 'jour') {
+              <li class="bb-msg__jour" data-role="jour"><span>{{ l.libelle }}</span></li>
+            } @else {
+              <li class="bb-msg__ligne" [class.bb-msg__ligne--moi]="l.m.deMoi" [class.bb-msg__ligne--suite]="!l.premier">
+                @if (!l.m.deMoi) {
+                  <span class="bb-msg__auteur-photo" aria-hidden="true">
+                    @if (l.premier) {
+                      <app-avatar class="bb-msg__avatar bb-msg__avatar--petit" [photoUrl]="l.m.expediteur.photoUrl" [initiales]="initiales(l.m.expediteur.prenom, l.m.expediteur.nom)" />
+                    }
+                  </span>
+                }
+                <div class="bb-msg__bulle" [class.bb-msg__bulle--moi]="l.m.deMoi" [class.bb-msg__bulle--supprime]="l.m.supprime"
+                     [class.bb-msg__bulle--cite]="l.meCite" [class.bb-msg__bulle--choisie]="selection() === l.m.id"
+                     [attr.data-message]="l.m.id" tabindex="0" (click)="toucher(l.m)" (keydown.enter)="toucher(l.m)">
+                  @if (!l.m.deMoi && l.premier && c.type === 'EQUIPE') {
+                    <span class="bb-msg__auteur" [style.--teinte]="l.teinte">
+                      {{ l.m.expediteur.prenom }} {{ l.m.expediteur.nom }}
+                      <span class="bb-msg__metier">· {{ 'ROLE.' + l.m.expediteur.role | translate }}</span>
+                    </span>
+                  }
+                  @if (l.m.supprime) {
+                    <span class="bb-msg__texte bb-msg__texte--supprime" data-role="supprime">
+                      <i class="pi pi-ban" aria-hidden="true"></i> {{ 'MESSAGERIE.SUPPRIME' | translate }}
+                    </span>
+                  } @else {
+                    <span class="bb-msg__texte">@for (s of l.segments; track $index) {<span [class.bb-msg__mention]="s.mention" [class.bb-msg__mention--moi]="s.moi">{{ s.texte }}</span>}</span>
+                  }
+                  <span class="bb-msg__pied">
+                    <time class="bb-msg__heure" [attr.datetime]="l.m.envoyeLe">{{ l.m.envoyeLe | date: 'HH:mm' }}</time>
+                    @if (l.etat; as etat) {
+                      <span class="bb-msg__coches bb-msg__coches--{{ etat === 'LU' ? 'lu' : 'gris' }}" [attr.data-etat]="etat"
+                            role="img" [attr.aria-label]="etatLibelle(etat)" [attr.title]="etatLibelle(etat)">
+                        @if (etat === 'ENVOYE') {
+                          <svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5.5l3 3L11 1.5" /></svg>
+                        } @else {
+                          <svg viewBox="0 0 17 10" aria-hidden="true"><path d="M1 5.5l3 3L11 1.5" /><path d="M7.5 8.5L16 1.5" /></svg>
+                        }
+                      </span>
+                    }
+                  </span>
+                </div>
+              </li>
+              @if (selection() === l.m.id && !l.m.supprime) {
+                <li class="bb-msg__actions" [class.bb-msg__actions--moi]="l.m.deMoi" data-role="actions">
+                  @if (l.m.deMoi && c.type === 'EQUIPE' && reperes().length > 0) {
+                    @let lect = lectures(l.m);
+                    <button type="button" class="bb-msg__action" data-action="infos" (click)="basculerInfos(l.m)">
+                      <i class="pi pi-eye" aria-hidden="true"></i> {{ 'MESSAGERIE.LU_PAR' | translate: { n: lect.lus.length, total: reperes().length } }}
+                    </button>
+                  }
+                  @if (peutSupprimer(l.m)) {
+                    @if (aConfirmer() === l.m.id) {
+                      <span class="bb-msg__confirmer">{{ 'MESSAGERIE.SUPPRIMER_CONFIRMER' | translate }}</span>
+                      <button type="button" class="bb-msg__action bb-msg__action--danger" data-action="confirmer-suppression" (click)="supprimer(l.m)">
+                        {{ 'MESSAGERIE.SUPPRIMER' | translate }}
+                      </button>
+                      <button type="button" class="bb-msg__action" (click)="aConfirmer.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                    } @else {
+                      <button type="button" class="bb-msg__action bb-msg__action--danger" data-action="supprimer" (click)="supprimer(l.m)">
+                        <i class="pi pi-trash" aria-hidden="true"></i> {{ 'MESSAGERIE.SUPPRIMER' | translate }}
+                      </button>
+                    }
+                  }
+                </li>
+                @if (infosDe() === l.m.id) {
+                  @let lect = lectures(l.m);
+                  <li class="bb-msg__lectures" data-role="lectures">
+                    <p class="bb-msg__lectures-titre bb-msg__coches--lu">{{ 'MESSAGERIE.LECTURE_LU' | translate }} ({{ lect.lus.length }})</p>
+                    <p>@for (r of lect.lus; track r.id) { <span class="bb-msg__personne">{{ r.prenom }} {{ r.nom }}</span> } @empty { — }</p>
+                    <p class="bb-msg__lectures-titre">{{ 'MESSAGERIE.LECTURE_RECU' | translate }} ({{ lect.recus.length }})</p>
+                    <p>@for (r of lect.recus; track r.id) { <span class="bb-msg__personne">{{ r.prenom }} {{ r.nom }}</span> } @empty { — }</p>
+                    <p class="bb-msg__lectures-titre">{{ 'MESSAGERIE.LECTURE_ATTENTE' | translate }} ({{ lect.attente.length }})</p>
+                    <p>@for (r of lect.attente; track r.id) { <span class="bb-msg__personne">{{ r.prenom }} {{ r.nom }}</span> } @empty { — }</p>
+                  </li>
+                }
               }
-              <span class="bb-msg__texte">{{ m.contenu }}</span>
-              <time class="bb-msg__heure" [attr.datetime]="m.envoyeLe">{{ m.envoyeLe | date: 'dd/MM HH:mm' }}</time>
-            </li>
+            }
           } @empty {
             @if (!chargementFil()) {
               <li class="bb-msg__discret">{{ 'MESSAGERIE.FIL_VIDE' | translate }}</li>
@@ -114,8 +211,23 @@
 
         @if (c.peutEcrire) {
           <form class="bb-msg__saisie" (submit)="$event.preventDefault(); envoyer()">
-            <textarea rows="2" data-role="saisie" [maxLength]="max" [value]="brouillon()" (input)="brouillon.set($any($event.target).value)"
-                      (keydown)="touche($event)" [placeholder]="'MESSAGERIE.ECRIRE' | translate" [attr.aria-label]="'MESSAGERIE.ECRIRE' | translate"></textarea>
+            @if (suggestions().length > 0) {
+              <ul class="bb-msg__suggestions" role="listbox" data-role="suggestions" [attr.aria-label]="'MESSAGERIE.MENTIONNER' | translate">
+                @for (r of suggestions(); track r.id; let i = $index) {
+                  <li role="option" [attr.aria-selected]="i === indexSuggestion()">
+                    <button type="button" class="bb-msg__suggestion" [class.bb-msg__suggestion--active]="i === indexSuggestion()"
+                            [attr.data-mention]="r.id" (mousedown)="$event.preventDefault()" (click)="choisirMention(r)">
+                      <app-avatar class="bb-msg__avatar bb-msg__avatar--petit" [photoUrl]="r.photoUrl" [initiales]="initiales(r.prenom, r.nom)" />
+                      <span>{{ r.prenom }} {{ r.nom }}</span>
+                      <span class="bb-msg__metier">{{ 'ROLE.' + r.role | translate }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <textarea #champ rows="2" data-role="saisie" [maxLength]="max" [value]="brouillon()" (input)="saisir($event)"
+                      (keydown)="touche($event)" [placeholder]="(c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIRE_EQUIPE' : 'MESSAGERIE.ECRIRE') | translate"
+                      [attr.aria-label]="'MESSAGERIE.ECRIRE' | translate"></textarea>
             <button matButton="filled" type="submit" data-role="envoyer" [disabled]="!brouillon().trim() || envoi()">
               <i [class]="envoi() ? 'pi pi-spinner pi-spin' : 'pi pi-send'" aria-hidden="true"></i> {{ 'MESSAGERIE.ENVOYER' | translate }}
             </button>

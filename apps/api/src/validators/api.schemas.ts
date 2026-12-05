@@ -578,6 +578,8 @@ export const modifierProfilStructureSchema = z.object({
 export const ouvrirConversationSchema = z.object({ idCollegue: id }).strict();
 export const envoyerMessageInterneSchema = z.object({
   contenu: z.string().trim().min(1).max(MESSAGE_INTERNE_LONGUEUR_MAX),
+  /** Lot 5 : les membres cites par @ dans le fil d'equipe. */
+  mentions: z.array(z.string().min(1).max(64)).max(20).optional(),
 }).strict();
 /** Boite de la structure (lot 3) : le formulaire public, borne comme celui de contact. */
 export const ecrireStructureSchema = z.object({

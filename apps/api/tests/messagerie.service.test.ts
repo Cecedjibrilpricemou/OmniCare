@@ -10,10 +10,14 @@
 //   - la cloche dit qui a ecrit, jamais ce qu'il a ecrit.
 import {
   collegues,
+  connexion,
   envoyer,
   lienMessagerie,
+  marquerLu,
   messages,
   ouvrirConversation,
+  reperes,
+  supprimer,
 } from '../src/services/messagerie.service';
 import { envoyerMessageInterneSchema } from '../src/validators/api.schemas';
 import { JwtPayload } from '../src/types/auth.types';
@@ -24,8 +28,9 @@ jest.mock('../src/config/prisma', () => ({
     structureSante: { findUnique: jest.fn() },
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
     conversation: { upsert: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-    participantConversation: { upsert: jest.fn(), findMany: jest.fn() },
-    messageInterne: { create: jest.fn(), count: jest.fn(), findMany: jest.fn() },
+    participantConversation: { upsert: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
+    messageInterne: { create: jest.fn(), count: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    journalAudit: { create: jest.fn() },
   },
 }));
 jest.mock('../src/services/apparence.service', () => ({
@@ -34,7 +39,7 @@ jest.mock('../src/services/apparence.service', () => ({
   estResponsable: jest.fn(),
 }));
 jest.mock('../src/services/metiers.service', () => ({ aLaPermission: jest.fn() }));
-jest.mock('../src/realtime/socket.server', () => ({ emitToUser: jest.fn() }));
+jest.mock('../src/realtime/socket.server', () => ({ emitToUser: jest.fn(), estConnecte: jest.fn() }));
 jest.mock('../src/services/notification.service', () => ({ notifierSansBloquer: jest.fn() }));
 
 type M = jest.Mock;
@@ -43,12 +48,13 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     structureSante: { findUnique: M };
     utilisateur: { findUnique: M; findMany: M };
     conversation: { upsert: M; findUnique: M; update: M };
-    participantConversation: { upsert: M; findMany: M };
-    messageInterne: { create: M; count: M; findMany: M };
+    participantConversation: { upsert: M; findMany: M; updateMany: M };
+    messageInterne: { create: M; count: M; findMany: M; findFirst: M; update: M };
+    journalAudit: { create: M };
   };
 };
 const app = jest.requireMock('../src/services/apparence.service') as { membre: M; structureDuMembre: M; estResponsable: M };
-const { emitToUser } = jest.requireMock('../src/realtime/socket.server') as { emitToUser: M };
+const { emitToUser, estConnecte } = jest.requireMock('../src/realtime/socket.server') as { emitToUser: M; estConnecte: M };
 const { aLaPermission } = jest.requireMock('../src/services/metiers.service') as { aLaPermission: M };
 const { notifierSansBloquer } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M };
 
@@ -75,7 +81,8 @@ function collegue(id: string, structure: string, o: Partial<{ role: string; estA
 
 const MESSAGE = {
   id: 'm-1', idConversation: 'c-1', contenu: 'Le patient de la chambre 4 sort a 15 h', envoyeLe: new Date('2026-12-05T10:00:00Z'),
-  expediteur: { id: 'u-moi', prenom: 'Fanta', nom: 'Camara', photoUrl: null },
+  expediteur: { id: 'u-moi', prenom: 'Fanta', nom: 'Camara', photoUrl: null, role: 'AGENT_ACCUEIL' },
+  mentions: [] as string[], supprimeLe: null as Date | null,
 };
 
 beforeEach(() => {
@@ -90,6 +97,8 @@ beforeEach(() => {
   prisma.messageInterne.create.mockResolvedValue(MESSAGE);
   prisma.messageInterne.findMany.mockResolvedValue([MESSAGE]);
   prisma.utilisateur.findMany.mockResolvedValue([]);
+  prisma.journalAudit.create.mockResolvedValue({});
+  estConnecte.mockResolvedValue(false);
 });
 
 describe('qui a la messagerie', () => {
@@ -197,7 +206,7 @@ describe('ecrire', () => {
       ]);
     await envoyer(directeur, 'c-e', '  Le patient de la chambre 4 sort a 15 h  ');
     expect(prisma.messageInterne.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: { idConversation: 'c-e', idExpediteur: 'u-moi', contenu: 'Le patient de la chambre 4 sort a 15 h' },
+      data: { idConversation: 'c-e', idExpediteur: 'u-moi', contenu: 'Le patient de la chambre 4 sort a 15 h', mentions: [] },
     }));
     expect(emitToUser).toHaveBeenCalledTimes(2);
     expect(notifierSansBloquer).toHaveBeenCalledTimes(2);
@@ -220,6 +229,139 @@ describe('ecrire', () => {
     expect(envoyerMessageInterneSchema.safeParse({ contenu: '   ' }).success).toBe(false);
     expect(envoyerMessageInterneSchema.safeParse({ contenu: 'x'.repeat(4001) }).success).toBe(false);
     expect(envoyerMessageInterneSchema.safeParse({ contenu: 'Bonjour', idExpediteur: 'u-autre' }).success).toBe(false);
+  });
+});
+
+// ── Lot 5 (2026-12-05) : mentions, suppression, coches, presence ──────────
+
+const EQUIPE = { id: 'c-e', type: 'EQUIPE', idStructure: 'st-1', participants: [] };
+const A_DEUX = { id: 'c-1', type: 'DIRECTE', idStructure: 'st-1', participants: [{ idUtilisateur: 'u-moi' }, { idUtilisateur: 'u-b' }] };
+
+describe('lot 5 : les mentions @', () => {
+  it('seuls les membres de la structure sont cites ; le cite le sait, sans le texte', async () => {
+    app.estResponsable.mockReturnValue(true);
+    prisma.conversation.findUnique.mockResolvedValue(EQUIPE);
+    prisma.messageInterne.create.mockImplementation(async ({ data }: { data: { mentions: string[] } }) => ({ ...MESSAGE, idConversation: 'c-e', mentions: data.mentions }));
+    prisma.utilisateur.findMany
+      .mockResolvedValueOnce([collegue('u-a', 'st-1'), collegue('u-b', 'st-1')])
+      .mockResolvedValueOnce([{ id: 'u-a', prenom: 'Awa', nom: 'Diallo' }])
+      .mockResolvedValueOnce([
+        { id: 'u-a', role: 'CAISSIER', structure: { type: 'CLINIQUE' } },
+        { id: 'u-b', role: 'AGENT_ACCUEIL', structure: { type: 'CLINIQUE' } },
+      ]);
+    const vue = await envoyer(directeur, 'c-e', '@Awa Diallo la caisse ferme a 18 h', ['u-a', 'u-pas-ici', 'u-a']);
+    expect(prisma.messageInterne.create.mock.calls[0][0].data.mentions).toEqual(['u-a']);
+    expect(vue.mentions).toEqual([{ id: 'u-a', prenom: 'Awa', nom: 'Diallo' }]);
+    const pourA = notifierSansBloquer.mock.calls.find(([n]) => n.idUtilisateur === 'u-a')![0];
+    expect(pourA.titre).toContain('vous a mentionne');
+    expect(JSON.stringify(pourA)).not.toContain('caisse ferme');
+    const evenementA = emitToUser.mock.calls.find(([id, ev]) => id === 'u-a' && ev === 'messagerie:message')![2];
+    expect(evenementA).toEqual(expect.objectContaining({ mentionne: true, lien: '/hopital/messagerie?c=c-e' }));
+  });
+
+  it('a deux, une mention est ignoree', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-1'));
+    await envoyer(accueil, 'c-1', 'Bonjour', ['u-b']);
+    expect(prisma.messageInterne.create.mock.calls[0][0].data.mentions).toEqual([]);
+  });
+});
+
+describe('lot 5 : supprimer un message', () => {
+  const recent = () => ({ id: 'm-1', idExpediteur: 'u-moi', envoyeLe: new Date(Date.now() - 10 * 60 * 1000), supprimeLe: null });
+
+  it('le sien, dans l heure : le texte est efface, le journal ne garde pas le texte', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.messageInterne.findFirst.mockResolvedValue(recent());
+    await supprimer(accueil, 'c-1', 'm-1');
+    expect(prisma.messageInterne.update).toHaveBeenCalledWith({
+      where: { id: 'm-1' },
+      data: expect.objectContaining({ contenu: '', mentions: [], supprimePar: 'u-moi', supprimeLe: expect.any(Date) }),
+    });
+    const audit = prisma.journalAudit.create.mock.calls[0][0].data;
+    expect(audit).toEqual(expect.objectContaining({ action: 'MESSAGE_INTERNE_SUPPRIME', idRessource: 'm-1', metadonnees: { idConversation: 'c-1', deSonAuteur: true } }));
+    expect(emitToUser.mock.calls.filter(([, ev]) => ev === 'messagerie:supprime').map(([id]) => id).sort()).toEqual(['u-b', 'u-moi']);
+  });
+
+  it('le sien, apres une heure : refuse', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.messageInterne.findFirst.mockResolvedValue({ ...recent(), envoyeLe: new Date(Date.now() - 61 * 60 * 1000) });
+    await expect(supprimer(accueil, 'c-1', 'm-1')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(prisma.messageInterne.update).not.toHaveBeenCalled();
+  });
+
+  it('celui d un autre, a deux : refuse, meme pour l administrateur', async () => {
+    app.estResponsable.mockReturnValue(true);
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.messageInterne.findFirst.mockResolvedValue({ ...recent(), idExpediteur: 'u-b' });
+    await expect(supprimer(directeur, 'c-1', 'm-1')).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('dans le fil d equipe, le responsable supprime n importe quel message, a tout moment', async () => {
+    app.estResponsable.mockReturnValue(true);
+    prisma.conversation.findUnique.mockResolvedValue(EQUIPE);
+    prisma.messageInterne.findFirst.mockResolvedValue({ ...recent(), idExpediteur: 'u-delegue', envoyeLe: new Date('2026-01-01T00:00:00Z') });
+    await supprimer(directeur, 'c-e', 'm-1');
+    expect(prisma.messageInterne.update).toHaveBeenCalled();
+    expect(prisma.journalAudit.create.mock.calls[0][0].data.metadonnees).toEqual({ idConversation: 'c-e', deSonAuteur: false });
+  });
+
+  it('un message supprime se relit vide', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.messageInterne.findMany.mockResolvedValue([{ ...MESSAGE, contenu: 'reste chiffre', supprimeLe: new Date() }]);
+    const [m] = await messages(accueil, 'c-1');
+    expect(m).toEqual(expect.objectContaining({ supprime: true, contenu: '', mentions: [] }));
+  });
+});
+
+describe('lot 5 : les coches', () => {
+  it('lire previent l autre : ses coches passent au bleu', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    await marquerLu(accueil, 'c-1');
+    const [id, ev, charge] = emitToUser.mock.calls[0];
+    expect([id, ev]).toEqual(['u-b', 'messagerie:etat']);
+    expect(charge).toEqual(expect.objectContaining({ idConversation: 'c-1', idUtilisateur: 'u-moi', luJusquA: expect.any(Date) }));
+  });
+
+  it('un destinataire connecte recoit tout de suite : double coche grise chez l auteur', async () => {
+    estConnecte.mockResolvedValue(true);
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-1'));
+    prisma.utilisateur.findMany.mockResolvedValue([{ id: 'u-b', role: 'CAISSIER', structure: { type: 'CLINIQUE' } }]);
+    await envoyer(accueil, 'c-1', 'Bonjour');
+    expect(prisma.participantConversation.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { idConversation_idUtilisateur: { idConversation: 'c-1', idUtilisateur: 'u-b' } },
+      update: { recuJusquA: MESSAGE.envoyeLe },
+    }));
+    expect(emitToUser).toHaveBeenCalledWith('u-moi', 'messagerie:etat', expect.objectContaining({ idUtilisateur: 'u-b', recuJusquA: MESSAGE.envoyeLe }));
+  });
+
+  it('les reperes du fil d equipe : pour qui y publie seulement', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(EQUIPE);
+    await expect(reperes(accueil, 'c-e')).resolves.toEqual([]);
+    app.estResponsable.mockReturnValue(true);
+    prisma.utilisateur.findMany.mockResolvedValue([collegue('u-a', 'st-1')]);
+    prisma.participantConversation.findMany.mockResolvedValue([
+      { idUtilisateur: 'u-a', recuJusquA: new Date('2026-12-05T11:00:00Z'), luJusquA: null, utilisateur: { prenom: 'Awa', nom: 'u-a', photoUrl: null, role: 'CAISSIER' } },
+    ]);
+    await expect(reperes(directeur, 'c-e')).resolves.toEqual([
+      expect.objectContaining({ id: 'u-a', recuJusquA: new Date('2026-12-05T11:00:00Z'), luJusquA: null }),
+    ]);
+  });
+
+  it('a la connexion : ce qui attendait est recu, et les auteurs le voient', async () => {
+    prisma.participantConversation.findMany
+      .mockResolvedValueOnce([{ idConversation: 'c-1', recuJusquA: null, luJusquA: null }])
+      .mockResolvedValue([]);
+    prisma.messageInterne.findMany.mockResolvedValue([{ idConversation: 'c-1', idExpediteur: 'u-b' }]);
+    await connexion(accueil);
+    expect(prisma.participantConversation.updateMany).toHaveBeenCalledWith({ where: { idUtilisateur: 'u-moi' }, data: { recuJusquA: expect.any(Date) } });
+    expect(emitToUser).toHaveBeenCalledWith('u-b', 'messagerie:etat', expect.objectContaining({ idConversation: 'c-1', idUtilisateur: 'u-moi' }));
+  });
+
+  it('un compte hors de la messagerie ne declenche rien a la connexion', async () => {
+    await connexion({ ...accueil, role: 'PATIENT' } as JwtPayload);
+    expect(prisma.participantConversation.findMany).not.toHaveBeenCalled();
   });
 });
 

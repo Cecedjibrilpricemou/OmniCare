@@ -6863,20 +6863,89 @@ export interface ConversationView {
   autre: CollegueView | null;
   /** Fil d equipe : le nom de la structure. */
   nomStructure: string;
-  dernierMessage: { contenu: string; envoyeLe: HorodatageApi; deMoi: boolean } | null;
+  dernierMessage: { contenu: string; envoyeLe: HorodatageApi; deMoi: boolean; supprime: boolean } | null;
   dernierMessageLe: HorodatageApi;
   nonLus: number;
   /** Fil d equipe : le responsable seul. A deux : tant que l autre est la. */
   peutEcrire: boolean;
+  /** Lot 5 : a deux, l autre a la plateforme ouverte. Jamais « vu a ». */
+  enLigne: boolean;
+  /** Lot 5 : fil d equipe, le responsable supprime n importe quel message. */
+  jeModere: boolean;
 }
+
+/** Lot 5 : ce qu est devenu un message que j ai envoye (les coches). */
+export type EtatMessageInterne = 'ENVOYE' | 'RECU' | 'LU';
 
 export interface MessageInterneView {
   id: string;
   idConversation: string;
+  /** Vide quand le message est supprime. */
   contenu: string;
   envoyeLe: HorodatageApi;
-  expediteur: { id: string; prenom: string; nom: string; photoUrl: string | null };
+  expediteur: { id: string; prenom: string; nom: string; photoUrl: string | null; role: Role };
   deMoi: boolean;
+  /** Lot 5 : « Ce message a ete supprime ». */
+  supprime: boolean;
+  /** Lot 5 : les personnes citees par @ (fil d equipe). */
+  mentions: { id: string; prenom: string; nom: string }[];
+}
+
+/** Lot 5 : un message en direct, avec la page ou il mene et si l on y est cite. */
+export interface MessageInterneEvent extends MessageInterneView {
+  lien: string | null;
+  mentionne: boolean;
+}
+
+/**
+ * Lot 5 : jusqu ou une personne a recu et lu une conversation. A deux :
+ * l autre. Fil d equipe : tous les membres, pour qui y publie seulement.
+ */
+export interface RepereLectureView {
+  id: string;
+  prenom: string;
+  nom: string;
+  photoUrl: string | null;
+  role: Role;
+  recuJusquA: HorodatageApi | null;
+  luJusquA: HorodatageApi | null;
+}
+
+/** Lot 5 : evenements en direct de la messagerie. */
+export interface EtatConversationEvent {
+  idConversation: string;
+  idUtilisateur: string;
+  recuJusquA: HorodatageApi | null;
+  luJusquA: HorodatageApi | null;
+}
+export interface PresenceEvent {
+  idUtilisateur: string;
+  enLigne: boolean;
+}
+export interface EcritureEvent {
+  idConversation: string;
+  idUtilisateur: string;
+  prenom: string;
+}
+export interface MessageSupprimeEvent {
+  idConversation: string;
+  idMessage: string;
+}
+
+/** Lot 5 : l auteur supprime son message pendant une heure. */
+export const DELAI_SUPPRESSION_MESSAGE_MS = 60 * 60 * 1000;
+
+/**
+ * Lot 5 : l etat d un message que j ai envoye, d apres les reperes des
+ * destinataires. Lu quand tous l ont lu ; recu quand tous l ont recu.
+ */
+export function etatMessageInterne(envoyeLe: HorodatageApi, reperes: Pick<RepereLectureView, 'recuJusquA' | 'luJusquA'>[]): EtatMessageInterne {
+  if (reperes.length === 0) return 'ENVOYE';
+  const t = new Date(envoyeLe).getTime();
+  const atteint = (d: HorodatageApi | null) => !!d && new Date(d).getTime() >= t;
+  if (reperes.every((r) => atteint(r.luJusquA))) return 'LU';
+  if (reperes.every((r) => atteint(r.luJusquA) || atteint(r.recuJusquA))) return 'RECU';
+  return 'ENVOYE';
 }
 
 /** POST /messagerie/conversations : ouvrir (ou retrouver) la conversation avec un collegue. */
