@@ -31,7 +31,10 @@ const RUBRIQUES: RubriqueNav[] = [
     { labelKey: 'L.FINANCES', icon: 'pi-chart-line', route: '/hopital/finances' },
     { labelKey: 'L.TARIFS', icon: 'pi-wallet', route: '/hopital/tarifs' },
   ] },
-  { titreKey: 'R.EQUIPE', icon: 'pi-users', items: [{ labelKey: 'L.AGENTS', icon: 'pi-users', route: '/hopital/agents' }] },
+  { titreKey: 'R.EQUIPE', icon: 'pi-users', items: [
+    { labelKey: 'L.AGENTS', icon: 'pi-users', route: '/hopital/agents' },
+    { labelKey: 'L.METIERS', icon: 'pi-briefcase', route: '/hopital/metiers' },
+  ] },
 ];
 
 async function monter(url: string, rubriques = RUBRIQUES, repliee = false) {
@@ -111,6 +114,18 @@ describe('le menu en rubriques depliantes', () => {
     expect(el.querySelector('.bb-nav__section')!.textContent).toContain('COMMON.NAVIGATION');
     expect(el.querySelector('.bb-nav__groupe')).toBeNull();
     expect(el.querySelector('a[href="/hopital/admission"]')).not.toBeNull();
+  });
+
+  it('une rubrique d une seule page s affiche en lien direct ; une rubrique vide disparait', async () => {
+    const { el } = await monter('/hopital/finances', [
+      ...RUBRIQUES.slice(0, 2),
+      { titreKey: 'R.STOCK', icon: 'pi-box', items: [{ labelKey: 'L.STOCK', icon: 'pi-box', route: '/hopital/stock' }] },
+      { titreKey: 'R.VIDE', icon: 'pi-cog', items: [] },
+    ]);
+    expect(el.querySelector('[data-rubrique="R.STOCK"]')).toBeNull();
+    expect(el.querySelector('a[href="/hopital/stock"]')).not.toBeNull();
+    expect(el.querySelector('[data-rubrique="R.VIDE"]')).toBeNull();
+    expect(el.querySelectorAll('.bb-nav__groupe-titre')).toHaveLength(1);
   });
 
   it('une entree choisie previent la coquille', async () => {

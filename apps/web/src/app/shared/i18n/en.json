@@ -420,6 +420,9 @@
     "FOOTER_MADE": "Made in Guinea 🇬🇳"
   },
   "PATIENT": {
+    "NAV_RUBRIQUE_SOINS": "My care",
+    "NAV_RUBRIQUE_PHARMACIE": "Pharmacy and payments",
+    "NAV_RUBRIQUE_COMPTE": "My account",
     "SUIVI": {
       "BOUTON": "Follow the rider on the map",
       "MASQUER": "Hide the map",
@@ -1475,6 +1478,9 @@
     "NAV_SOINS": "Care to do"
   },
   "MEDECIN": {
+    "NAV_RUBRIQUE_CONSULTATIONS": "Consultations",
+    "NAV_RUBRIQUE_HOSPITALISATION": "Inpatient care",
+    "NAV_RUBRIQUE_SUIVI": "Follow-up",
     "NAV_HOSPITALISATIONS": "Inpatients",
     "NAV_LITS": "Bed board",
     "ROLE": "Doctor",
@@ -1719,6 +1725,12 @@
     "NAV_BRIS": "Emergency access"
   },
   "ADMIN": {
+    "NAV_RUBRIQUE_STRUCTURES": "Facilities",
+    "NAV_RUBRIQUE_COMPTES": "Accounts",
+    "NAV_RUBRIQUE_CATALOGUE": "Catalogue",
+    "NAV_RUBRIQUE_ECHANGES": "Messages",
+    "NAV_RUBRIQUE_CONTROLE": "Oversight",
+    "NAV_RUBRIQUE_PLATEFORME": "Platform",
     "ROLE": "Administrator",
     "NAV_ANALYTICS": "Analytics",
     "NAV_EXPORT": "DHIS2 Export",
@@ -2700,6 +2712,10 @@
     }
   },
   "PHARMACIEN": {
+    "NAV_RUBRIQUE_VENTES": "Sales",
+    "NAV_RUBRIQUE_STOCK": "Stock",
+    "NAV_RUBRIQUE_EQUIPE": "Team",
+    "NAV_RUBRIQUE_OFFICINE": "Pharmacy",
     "IMPORT_STOCK": {
       "BOUTON": "Import an Excel file",
       "TITRE": "Import stock from an Excel file",

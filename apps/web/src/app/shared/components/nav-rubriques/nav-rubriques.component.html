@@ -12,7 +12,7 @@
   </a>
 </ng-template>
 
-@for (r of rubriques(); track r.titreKey) {
+@for (r of vues(); track r.titreKey) {
   @if (r.direct) {
     <mat-nav-list class="bb-nav__list">
       @for (item of r.items; track item.route) {

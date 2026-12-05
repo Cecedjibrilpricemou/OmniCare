@@ -1,6 +1,6 @@
 // shared/components/patient-layout/patient-layout.component.ts
-import { Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { computed, Component, inject, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -21,13 +21,17 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
 import { TopbarCrumbComponent } from '../topbar-crumb/topbar-crumb.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
 
+import { grouperMenu, PLAN_PATIENT } from '../../../core/navigation/menu-groupes';
+import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+
 @Component({
   selector: 'app-patient-layout',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
+  imports: [CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule,
+    NavRubriquesComponent,
   ],
   templateUrl: './patient-layout.component.html',
   styleUrl: './patient-layout.component.scss'
@@ -106,4 +110,7 @@ export class PatientLayoutComponent {
     ...this.navItems,
     { labelKey: 'PATIENT.DASHBOARD.VACCINE_BOOK', icon: 'pi-book', route: '/patient/carnet-vaccinal' }
   ];
+
+  /** Le menu en rubriques depliantes (2026-12-05) : la meme liste, rangee. */
+  readonly rubriques = computed(() => grouperMenu(this.crumbItems, PLAN_PATIENT));
 }
