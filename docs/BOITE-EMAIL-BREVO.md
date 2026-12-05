@@ -53,8 +53,13 @@ vérifié chez Brevo (rubrique des domaines).
 ### 2. Le secret
 
 Fabriquez une suite d'au moins 32 caractères au hasard, par exemple avec un
-gestionnaire de mots de passe. **Ne l'envoyez à personne, ni dans une
-conversation.**
+gestionnaire de mots de passe, ou dans un terminal où Node est installé :
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+**Ne l'envoyez à personne, ni dans une conversation.**
 
 ### 3. Dokploy
 
@@ -69,8 +74,28 @@ Puis redéployez l'API.
 
 ### 4. Brevo : créer la réception
 
-La création se fait par l'API de Brevo, avec votre clé d'API Brevo. Depuis
-un terminal, en remplaçant les deux valeurs entre chevrons :
+La création se fait par l'API de Brevo, avec votre clé d'API Brevo.
+
+Sous Windows, dans PowerShell (la commande `curl` de PowerShell n'est pas le
+vrai curl). La clé et le secret sont demandés au clavier, pour ne pas rester
+dans l'historique :
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$cle = Read-Host "Cle API Brevo"
+$secret = Read-Host "Secret de la boite"
+$corps = @{
+  type        = "inbound"
+  events      = @("inboundEmailProcessed")
+  domain      = "boite.omnicare.pariso.tech"
+  url         = "https://omnicare.pariso.tech/api/v1/boite-structure/entrant"
+  description = "Boites des structures"
+  headers     = @(@{ key = "X-Boite-Secret"; value = $secret })
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Method Post -Uri "https://api.brevo.com/v3/webhooks" -Headers @{ "api-key" = $cle } -ContentType "application/json" -Body $corps
+```
+
+Sous Linux ou macOS, en remplaçant les deux valeurs entre chevrons :
 
 ```
 curl -X POST https://api.brevo.com/v3/webhooks \
