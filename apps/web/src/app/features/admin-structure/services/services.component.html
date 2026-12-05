@@ -80,7 +80,7 @@
         <button matButton type="button" class="bb-svc__btn-renommer" [disabled]="enCours()" (click)="ouvrirRenommage(s)">
           <i class="pi pi-pencil" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.SERVICES.RENOMMER' | translate }}
         </button>
-        <button matButton type="button" class="bb-svc__basculer" [disabled]="enCours()" (click)="basculer(s)">
+        <button matButton type="button" class="bb-svc__basculer" [class.bb-btn-danger]="s.actif" [disabled]="enCours()" (click)="basculer(s)">
           <i [class]="'pi ' + (s.actif ? 'pi-lock' : 'pi-lock-open')" aria-hidden="true"></i>
           {{ (s.actif ? 'ADMIN_STRUCTURE.SERVICES.FERMER' : 'ADMIN_STRUCTURE.SERVICES.ROUVRIR') | translate }}
         </button>

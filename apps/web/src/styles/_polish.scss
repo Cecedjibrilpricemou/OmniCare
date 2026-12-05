@@ -88,6 +88,26 @@ html.bb-palette-transition *::after {
   background-color: var(--bb-accent-bg);
 }
 
+// Action qui retire, ferme ou desactive : en rouge, quelle que soit la
+// variante (texte, contour, plein, icone). Avec le theme M3, `color="warn"`
+// ne colore rien : c'est cette classe qui le fait.
+.mat-mdc-button-base.bb-btn-danger {
+  --mat-button-text-label-text-color: var(--bb-danger);
+  --mat-button-text-state-layer-color: var(--bb-danger);
+  --mat-button-outlined-label-text-color: var(--bb-danger);
+  --mat-button-outlined-outline-color: var(--bb-danger-border);
+  --mat-button-outlined-state-layer-color: var(--bb-danger);
+  --mat-button-filled-container-color: var(--bb-danger);
+  --mat-button-filled-label-text-color: #fff;
+  --mat-icon-button-icon-color: var(--bb-danger);
+  --mat-icon-button-state-layer-color: var(--bb-danger);
+}
+
+.mat-mdc-outlined-button.bb-btn-danger:not(:disabled):hover {
+  border-color: var(--bb-danger);
+  background-color: var(--bb-danger-bg);
+}
+
 .mat-mdc-icon-button { transition: transform var(--bb-transition), background-color var(--bb-transition); }
 .mat-mdc-icon-button:active:not(:disabled) { transform: scale(0.92); }
 

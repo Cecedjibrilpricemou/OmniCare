@@ -6,8 +6,8 @@
       <p class="bb-page-head__sub">{{ 'ADMIN_STRUCTURE.AGENTS.SUBTITLE' | translate }}</p>
     </div>
     <div class="bb-page-head__actions">
-      <button class="bb-agents__add-btn" (click)="showForm.set(true)">
-        <i class="pi pi-plus"></i> {{ 'ADMIN_STRUCTURE.AGENTS.ADD_BTN' | translate }}
+      <button matButton="filled" type="button" class="bb-agents__add-btn" (click)="showForm.set(true)">
+        <i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.AGENTS.ADD_BTN' | translate }}
       </button>
     </div>
   </header>
@@ -158,9 +158,9 @@
         </div>
       </div>
       <div class="bb-agents__form-actions">
-        <button class="bb-agents__cancel-btn" (click)="showForm.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
-        <button class="bb-agents__save-btn" (click)="creerAgent()" [disabled]="isSaving()">
-          <i class="pi pi-user-plus"></i> {{ (isSaving() ? 'ADMIN_STRUCTURE.AGENTS.CREATING' : 'ADMIN_STRUCTURE.AGENTS.CREATE_BTN') | translate }}
+        <button matButton type="button" class="bb-agents__cancel-btn" (click)="showForm.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+        <button matButton="filled" type="button" class="bb-agents__save-btn" (click)="creerAgent()" [disabled]="isSaving()">
+          <i class="pi pi-user-plus" aria-hidden="true"></i> {{ (isSaving() ? 'ADMIN_STRUCTURE.AGENTS.CREATING' : 'ADMIN_STRUCTURE.AGENTS.CREATE_BTN') | translate }}
         </button>
       </div>
     </div>
@@ -228,8 +228,8 @@
                   <mat-hint>{{ 'ADMIN_STRUCTURE.AGENTS.NUMERO_ORDRE_MODIF_HINT' | translate }}</mat-hint>
                 </mat-form-field>
                 <div class="bb-agents__bureau-actions">
-                  <button class="bb-agents__cancel-btn" type="button" (click)="annulerProfil()">{{ 'COMMON.CANCEL' | translate }}</button>
-                  <button class="bb-agents__save-btn bb-agents__profil-save" type="button" (click)="enregistrerProfil(agent)">{{ 'COMMON.SAVE' | translate }}</button>
+                  <button matButton type="button" class="bb-agents__cancel-btn" (click)="annulerProfil()">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button matButton="filled" type="button" class="bb-agents__save-btn bb-agents__profil-save" (click)="enregistrerProfil(agent)">{{ 'COMMON.SAVE' | translate }}</button>
                 </div>
               </div>
             }
@@ -247,10 +247,10 @@
                     <mat-hint>{{ 'ADMIN_STRUCTURE.AGENTS.BUREAU_HINT' | translate }}</mat-hint>
                   </mat-form-field>
                   <div class="bb-agents__bureau-actions">
-                    <button class="bb-agents__cancel-btn" type="button" (click)="annulerBureau()">
+                    <button matButton type="button" class="bb-agents__cancel-btn" (click)="annulerBureau()">
                       {{ 'COMMON.CANCEL' | translate }}
                     </button>
-                    <button class="bb-agents__save-btn" type="button" (click)="enregistrerBureau(agent.id)">
+                    <button matButton="filled" type="button" class="bb-agents__save-btn" (click)="enregistrerBureau(agent.id)">
                       {{ 'COMMON.SAVE' | translate }}
                     </button>
                   </div>
@@ -271,7 +271,7 @@
             <span class="bb-badge bb-badge--info">{{ libelleMetier(agent) }}</span>
             @if (agent.estActif === false) {
               <span class="bb-badge bb-badge--neutral">{{ 'ADMIN_STRUCTURE.AGENTS.INACTIF' | translate }}</span>
-              <button class="bb-agents__action bb-agents__reactiver" type="button" (click)="reactiver(agent)">
+              <button matButton="outlined" type="button" class="bb-agents__reactiver" (click)="reactiver(agent)">
                 <i class="pi pi-replay" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.AGENTS.REACTIVER' | translate }}
               </button>
             } @else {

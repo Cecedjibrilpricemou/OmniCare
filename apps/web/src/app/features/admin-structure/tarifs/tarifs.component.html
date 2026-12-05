@@ -128,7 +128,7 @@
                     {{ 'ADMIN_STRUCTURE.TARIFS.ENREGISTRER' | translate }}
                   </button>
                 }
-                <button matButton type="button" data-action="basculer" (click)="basculerActif(a)" [disabled]="enCours()">
+                <button matButton type="button" [class.bb-btn-danger]="a.actif" data-action="basculer" (click)="basculerActif(a)" [disabled]="enCours()">
                   {{ (a.actif ? 'ADMIN_STRUCTURE.TARIFS.DESACTIVER' : 'ADMIN_STRUCTURE.TARIFS.REACTIVER') | translate }}
                 </button>
               </div>

@@ -31,7 +31,7 @@
               {{ (v.logoUrl ? 'APPARENCE.LOGO_REMPLACER' : 'APPARENCE.LOGO_AJOUTER') | translate }}
             </button>
             @if (v.logoUrl) {
-              <button matButton type="button" class="bb-app__logo-retirer" [disabled]="envoiLogo()" (click)="retirerLogo()">
+              <button matButton type="button" class="bb-app__logo-retirer bb-btn-danger" [disabled]="envoiLogo()" (click)="retirerLogo()">
                 <i class="pi pi-times" aria-hidden="true"></i> {{ 'APPARENCE.LOGO_RETIRER' | translate }}
               </button>
             }

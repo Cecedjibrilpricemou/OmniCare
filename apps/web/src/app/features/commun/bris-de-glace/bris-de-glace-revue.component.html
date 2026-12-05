@@ -84,7 +84,7 @@
 
           <div class="revue-ligne__pied">
             @if (b.statutRevue === 'A_REVOIR') {
-              <button mat-flat-button color="primary" (click)="ouvrir(b)">
+              <button matButton="filled" color="primary" (click)="ouvrir(b)">
                 {{ 'BRIS_DE_GLACE.REVUE_ACTION' | translate }}
               </button>
             } @else {
@@ -131,14 +131,14 @@
         }
 
         <div class="revue-boite__actions">
-          <button mat-stroked-button (click)="fermer()" [disabled]="enCours()">
+          <button matButton="outlined" (click)="fermer()" [disabled]="enCours()">
             {{ 'BRIS_DE_GLACE.ANNULER' | translate }}
           </button>
-          <button mat-stroked-button color="warn" (click)="juger('INJUSTIFIE')"
+          <button matButton="outlined" color="warn" (click)="juger('INJUSTIFIE')"
                   [disabled]="!peutEnregistrer()">
             {{ 'BRIS_DE_GLACE.REVUE_JUGER_NON_FONDE' | translate }}
           </button>
-          <button mat-flat-button color="primary" (click)="juger('JUSTIFIE')"
+          <button matButton="filled" color="primary" (click)="juger('JUSTIFIE')"
                   [disabled]="!peutEnregistrer()">
             {{ 'BRIS_DE_GLACE.REVUE_JUGER_FONDE' | translate }}
           </button>

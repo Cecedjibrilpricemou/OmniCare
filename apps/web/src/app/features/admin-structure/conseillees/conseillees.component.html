@@ -42,7 +42,7 @@
         <span class="bb-badge bb-badge--neutral">{{ 'LANDING.STRUCT_TYPE_' + c.type | translate }}</span>
         <span class="bb-conseil__lieu">{{ c.prefecture }}</span>
         <span class="bb-conseil__date">{{ c.declareLe | date: 'dd/MM/yyyy' }}</span>
-        <button matButton type="button" (click)="retirer(c)">
+        <button matButton type="button" class="bb-btn-danger" (click)="retirer(c)">
           <i class="pi pi-times" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.CONSEILLEES.RETIRER' | translate }}
         </button>
       </div>

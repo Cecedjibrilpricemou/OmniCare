@@ -116,7 +116,7 @@
               </div>
               <div class="bb-met__boutons">
                 <button matButton type="button" (click)="modifier(m)">{{ 'METIERS.MODIFIER' | translate }}</button>
-                <button matButton type="button" (click)="basculerActif(m)" [disabled]="enCours()">
+                <button matButton type="button" [class.bb-btn-danger]="m.actif" (click)="basculerActif(m)" [disabled]="enCours()">
                   {{ (m.actif ? 'METIERS.DESACTIVER' : 'METIERS.REACTIVER') | translate }}
                 </button>
               </div>
