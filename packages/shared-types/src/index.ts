@@ -5552,6 +5552,12 @@ export interface MesPermissionsView {
   permissions: CodePermission[] | null;
   /** Lot M-b : les services de son perimetre ; null ou vide = toute la structure. */
   idServices: string[] | null;
+  /**
+   * Le type de la structure du compte (2026-12-05) : l'accueil d'un
+   * laboratoire n'a pas les menus d'un hopital. Absent si le compte n'a pas
+   * de structure.
+   */
+  typeStructure?: TypeStructure | null;
 }
 
 // ── Lot 6b : le plan des lits, pour le personnel (2026-12-04) ──────────────

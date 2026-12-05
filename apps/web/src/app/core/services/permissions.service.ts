@@ -6,7 +6,7 @@
 // proposer un bouton qui echouerait. Le serveur, lui, verifie a chaque requete.
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay } from 'rxjs';
-import type { ApiResponse, CodePermission, MesPermissionsView } from '@baobaoheath/shared-types';
+import type { ApiResponse, CodePermission, MesPermissionsView, TypeStructure } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +17,8 @@ export class PermissionsService {
   /** null tant que rien n'est lu, ou pour un compte sans metier : tout son role. */
   readonly permissions = signal<CodePermission[] | null>(null);
   readonly metier = signal<{ id: string; nom: string } | null>(null);
+  /** Le type de la structure du compte (2026-12-05) : un laboratoire n'a pas les menus d'un hopital. */
+  readonly typeStructure = signal<TypeStructure | null>(null);
 
   /** Lit une fois les permissions du compte connecte. */
   charger(): void {
@@ -30,6 +32,7 @@ export class PermissionsService {
         map((r) => {
           this.permissions.set(r.data?.permissions ?? null);
           this.metier.set(r.data?.metier ?? null);
+          this.typeStructure.set(r.data?.typeStructure ?? null);
           return r.data ?? null;
         }),
         // En cas d'echec, on n'enleve rien : le serveur refusera ce qui n'est pas permis.
