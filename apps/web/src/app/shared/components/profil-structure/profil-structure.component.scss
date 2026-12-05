@@ -1,0 +1,84 @@
+// shared/components/profil-structure — meme grammaire que les autres ecrans
+// (cartes a bord fin, titres en display).
+
+:host { display: block; }
+
+.bb-pst {
+  max-width: 1040px;
+  margin: 0 auto;
+
+  &__muted { color: var(--bb-text-secondary); font-size: 13.5px; }
+
+  &__carte {
+    padding: 16px 18px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__identite {
+    display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap;
+    margin: 0 0 18px;
+  }
+
+  &__logo {
+    display: grid; place-items: center; flex: 0 0 auto;
+    width: 84px; height: 84px; border-radius: 50%; overflow: hidden;
+    background: var(--bb-surface-1); border: 1px solid var(--bb-border-light);
+    img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  }
+
+  &__mono {
+    display: grid; place-items: center; width: 100%; height: 100%;
+    background: var(--bb-bright); color: var(--bb-deep);
+    font-family: var(--bb-font-display); font-size: 28px; font-weight: 800; letter-spacing: -.02em;
+  }
+
+  &__identite-texte { flex: 1; min-width: 220px; display: grid; gap: 6px; }
+
+  &__nom, &__titre {
+    margin: 0;
+    font-family: var(--bb-font-display); font-weight: 800;
+    letter-spacing: -.2px; color: var(--bb-text-primary);
+  }
+
+  &__nom { font-size: 20px; }
+  &__titre { font-size: 16px; margin-bottom: 4px; }
+
+  &__type { margin: 0; font-size: 13.5px; color: var(--bb-text-secondary); }
+
+  &__aide {
+    margin: 0 0 10px; font-size: 13px; line-height: 1.55; color: var(--bb-text-muted);
+    i { font-size: 11px; margin-right: 4px; }
+  }
+
+  &__logo-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  &__colonnes {
+    display: grid; gap: 18px; align-items: start;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    @media (max-width: 900px) { grid-template-columns: 1fr; }
+  }
+
+  &__pile { display: grid; gap: 18px; }
+
+  &__form {
+    display: grid; gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    @media (max-width: 560px) { grid-template-columns: 1fr; }
+  }
+
+  &__large { grid-column: 1 / -1; }
+
+  &__actions {
+    grid-column: 1 / -1;
+    display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;
+  }
+
+  &__liste {
+    display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0;
+    font-size: 13.5px;
+    dt { color: var(--bb-text-secondary); }
+    dd { margin: 0; color: var(--bb-text-primary); font-weight: 600; overflow-wrap: anywhere; }
+  }
+}

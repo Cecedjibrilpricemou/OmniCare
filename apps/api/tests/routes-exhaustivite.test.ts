@@ -45,7 +45,7 @@ const FICHIERS = [
   'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
   'fhir', 'geographie', 'hopital', 'hospitalisation',
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
-  'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'qr', 'stock-clinique',
+  'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'profil-structure', 'qr', 'stock-clinique',
   'rapprochement', 'recherche', 'referentiel', 'resultats', 'rgpd', 'stats', 'sync', 'triage', 'upload',
   'ussd', 'vaccination', 'webhook-chapchap',
 ] as const;

@@ -134,7 +134,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
   rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', items: equipe });
 
   // Le profil de l'etablissement.
-  const etablissement: EntreeNav[] = [];
+  const etablissement: EntreeNav[] = [
+    // Nom, logo, coordonnees et mot de passe (2026-12-05).
+    { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil` },
+  ];
   // EF-11-01 : les structures de la carte publique s'y posent elles-memes ;
   // toutes depuis le 2026-12-02 (hopitaux et centres compris).
   if (accueil || type === 'LABORATOIRE') {

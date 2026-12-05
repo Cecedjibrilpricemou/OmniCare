@@ -79,7 +79,7 @@ export function estResponsable(m: Membre, maintenant = new Date()): boolean {
   return effectif === RoleOfficine.TITULAIRE;
 }
 
-async function membre(userId: string): Promise<Membre> {
+export async function membre(userId: string): Promise<Membre> {
   const m = await prisma.utilisateur.findUnique({ where: { id: userId }, select: MEMBRE_SELECT });
   if (!m) throw new NotFoundError('Utilisateur non trouve');
   return m;

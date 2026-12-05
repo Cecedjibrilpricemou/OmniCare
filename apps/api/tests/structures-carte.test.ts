@@ -37,7 +37,7 @@ describe('la carte publique', () => {
     const requete = prisma.structureSante.findMany.mock.calls[0][0];
     expect(requete.where).toEqual({ type: { in: ['CLINIQUE', 'LABORATOIRE', 'POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU'] }, estActive: true, supprimeeLe: null });
     expect(Object.keys(requete.select).sort()).toEqual(
-      ['adresse', 'commune', 'horaires', 'id', 'latitude', 'longitude', 'nom', 'quartier', 'telephone', 'type'],
+      ['adresse', 'commune', 'email', 'horaires', 'id', 'latitude', 'longitude', 'nom', 'quartier', 'telephone', 'telephone2', 'type'],
     );
     expect(vue[0]).toEqual(expect.objectContaining({ nom: 'Clinique Ambroise', type: 'CLINIQUE', latitude: 9.6 }));
     // Sans horaires saisis, on ne devine pas.

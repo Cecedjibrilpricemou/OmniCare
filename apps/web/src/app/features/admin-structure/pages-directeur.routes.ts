@@ -45,6 +45,8 @@ export const PAGES_DIRECTEUR: Routes = [
     providers: [{ provide: SOURCE_HORAIRES, useFactory: sourceHorairesStructure }],
     loadComponent: () => import('../pharmacien/horaires/horaires.component').then(m => m.HorairesComponent),
   },
+  // Le profil de la structure (2026-12-05) : nom, logo, coordonnees, mot de passe.
+  { path: 'profil', ...DIRECTEUR, loadComponent: () => import('../../shared/components/profil-structure/profil-structure.component').then(m => m.ProfilStructureComponent) },
   { path: 'apparence', ...DIRECTEUR, loadComponent: () => import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent) },
   // La relecture des acces d'urgence pris dans son etablissement, et eux
   // seuls : l'API limite au sien ce qu'elle lui montre.

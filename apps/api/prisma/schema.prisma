@@ -894,6 +894,12 @@ model StructureSante {
   palette String?
 
   telephone   String?
+  /// Profil de la structure (2026-12-05) : un second numero, et l'adresse
+  /// electronique de contact. Saisis par son responsable ; affiches sur la
+  /// carte publique et en bas des documents. Ce n'est pas un compte : on ne
+  /// s'y connecte pas.
+  telephone2  String?
+  email       String?
   photoUrl    String?
   estActive   Boolean       @default(true)
   brisDeGlace BrisDeGlace[]

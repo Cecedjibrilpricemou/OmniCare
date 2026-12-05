@@ -35,7 +35,7 @@ export async function listerStructuresCarte(): Promise<StructureCarteView[]> {
     where: { type: { in: TYPES_CARTE }, estActive: true, supprimeeLe: null },
     select: {
       id: true, nom: true, type: true, adresse: true, commune: true, quartier: true,
-      telephone: true, latitude: true, longitude: true, horaires: true,
+      telephone: true, telephone2: true, email: true, latitude: true, longitude: true, horaires: true,
     },
     orderBy: { nom: 'asc' },
     take: MAX_CARTE,
@@ -48,6 +48,8 @@ export async function listerStructuresCarte(): Promise<StructureCarteView[]> {
     commune: s.commune,
     quartier: s.quartier,
     telephone: s.telephone,
+    telephone2: s.telephone2,
+    email: s.email,
     latitude: s.latitude,
     longitude: s.longitude,
     ouverture: etatOuverture(horairesDepuisLaBase(s.horaires)),
