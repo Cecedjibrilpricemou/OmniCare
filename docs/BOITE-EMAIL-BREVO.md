@@ -47,8 +47,28 @@ sous-domaine :
 | `boite.omnicare` | MX | 10 | `inbound1.sendinblue.com.` |
 | `boite.omnicare` | MX | 20 | `inbound2.sendinblue.com.` |
 
-La prise en compte peut prendre plusieurs heures. Le domaine doit aussi être
-vérifié chez Brevo (rubrique des domaines).
+La prise en compte peut prendre plusieurs heures.
+
+Le sous-domaine doit ensuite être **ajouté et authentifié dans Brevo lui-même**.
+Que `pariso.tech` soit déjà authentifié ne suffit pas : sans cela, Brevo
+répond `Domain is not found or is inactive` à l'étape 4.
+
+1. Brevo, Paramètres, « Expéditeurs, domaines et IP dédiées », onglet
+   « Domaines », « Ajouter un nouveau domaine » : `boite.omnicare.pariso.tech`.
+2. Sous-domaine personnalisé : laisser vide (facultatif, inutile ici).
+3. Méthode : **« Enregistrements DNS individuels »**, en manuel. Ne pas prendre
+   « Configuration gérée par Brevo » : elle confie tout le sous-domaine à Brevo
+   par une ligne NS, et les lignes MX posées chez Hostinger ne seraient plus
+   lues.
+4. Poser chez Hostinger les lignes données par Brevo : un TXT `brevo-code` sur
+   `boite.omnicare`, deux CNAME `brevo1._domainkey.boite.omnicare` et
+   `brevo2._domainkey.boite.omnicare`. La ligne DMARC est déjà couverte par
+   celle de `pariso.tech`.
+5. Dans le champ « Name » de Hostinger, ne jamais écrire `.pariso.tech` : il
+   est ajouté tout seul.
+6. « Vérifier les enregistrements », puis « Authentifier le domaine ».
+   « Sans marque » reste affiché : sans importance, rien n'est envoyé depuis ce
+   sous-domaine.
 
 ### 2. Le secret
 
@@ -74,7 +94,13 @@ Puis redéployez l'API.
 
 ### 4. Brevo : créer la réception
 
-La création se fait par l'API de Brevo, avec votre clé d'API Brevo.
+La création se fait seulement par l'API de Brevo, pas depuis ses écrans, avec
+une clé d'API Brevo.
+
+Créez une clé à part (Brevo, « SMTP et API », onglet « Clés API ») en accès
+restreint, avec **Webhooks sur « Read/write »** et tout le reste sur « None ».
+Une clé restreinte sans ce droit donne
+`api key is not authorized for resource "webhooks"`.
 
 Sous Windows, dans PowerShell (la commande `curl` de PowerShell n'est pas le
 vrai curl). La clé et le secret sont demandés au clavier, pour ne pas rester
