@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
 import { AdminService } from '../../../core/services/admin.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -9,7 +10,7 @@ import type { AssureurView } from '@baobaoheath/shared-types';
 @Component({
   selector: 'app-admin-structure-assurances',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [CommonModule, MatButtonModule, TranslatePipe],
   template: `
     <header class="bb-page-head">
       <div class="bb-page-head__text">
@@ -47,7 +48,8 @@ import type { AssureurView } from '@baobaoheath/shared-types';
               </span>
             }
             @if (conventionsModifiables()) {
-              <button class="bb-agents__deactivate" type="button"
+              <button matIconButton class="bb-assur__basculer" type="button"
+                [class.bb-btn-danger]="conventions().has(assureur.id)"
                 [disabled]="saving() === assureur.id"
                 [attr.aria-label]="(conventions().has(assureur.id) ? 'ADMIN_STRUCTURE.ASSURANCES.REMOVE' : 'ADMIN_STRUCTURE.ASSURANCES.ADD') | translate"
                 (click)="basculer(assureur)">

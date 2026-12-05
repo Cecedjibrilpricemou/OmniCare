@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
 import { AdminService } from '../../../core/services/admin.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
@@ -33,7 +34,7 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
 @Component({
   selector: 'app-admin-structure-pharmacies',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, TranslatePipe, SuggestionsLieuxComponent],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, SuggestionsLieuxComponent],
   styleUrl: './pharmacies.component.scss',
   template: `
     <header class="bb-page-head">
@@ -43,7 +44,7 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
         <p class="bb-page-head__sub">{{ 'ADMIN_STRUCTURE.PHARMACIES.SUBTITLE' | translate }}</p>
       </div>
       <div class="bb-page-head__actions">
-        <button class="bb-agents__add-btn" type="button" (click)="showForm.update(v => !v)">
+        <button matButton="filled" class="bb-agents__add-btn" type="button" (click)="showForm.update(v => !v)">
           <i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.PHARMACIES.ADD_BTN' | translate }}
         </button>
       </div>
@@ -54,7 +55,7 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
       <section class="bb-agents__form bb-pharma__envoyee" role="status">
         <h2>{{ 'ADMIN_STRUCTURE.PHARMACIES.SENT' | translate: { numero: envoyee()! } }}</h2>
         <p>{{ 'ADMIN_STRUCTURE.PHARMACIES.SENT_HINT' | translate }}</p>
-        <button class="bb-agents__cancel-btn" type="button" (click)="envoyee.set(null)">{{ 'COMMON.CLOSE' | translate }}</button>
+        <button matButton class="bb-agents__cancel-btn" type="button" (click)="envoyee.set(null)">{{ 'COMMON.CLOSE' | translate }}</button>
       </section>
     }
     @if (showForm()) {
@@ -73,8 +74,8 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
           <mat-form-field appearance="outline"><mat-label>{{ 'ADMIN_STRUCTURE.PHARMACIES.ADMIN_EMAIL' | translate }}</mat-label><input matInput id="pharmacie-email-titulaire" type="email" [(ngModel)]="form.email" required /></mat-form-field>
         </div>
         <div class="bb-agents__form-actions">
-          <button class="bb-agents__cancel-btn" type="button" (click)="showForm.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
-          <button class="bb-agents__save-btn" type="button" [disabled]="saving()" (click)="create()">
+          <button matButton class="bb-agents__cancel-btn" type="button" (click)="showForm.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" class="bb-agents__save-btn" type="button" [disabled]="saving()" (click)="create()">
             {{ (saving() ? 'ADMIN_STRUCTURE.PHARMACIES.CREATING' : 'ADMIN_STRUCTURE.PHARMACIES.CREATE_BTN') | translate }}
           </button>
         </div>

@@ -41,3 +41,9 @@
 .bb-agents button,
 .bb-agents input,
 .bb-agents select { min-height: 44px; }
+
+// Ajouter un assureur : vert ; le retirer : rouge (classe commune bb-btn-danger).
+.bb-assur__basculer:not(.bb-btn-danger) {
+  --mat-icon-button-icon-color: var(--bb-primary);
+  --mat-icon-button-state-layer-color: var(--bb-primary);
+}

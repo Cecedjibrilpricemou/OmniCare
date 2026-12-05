@@ -2,6 +2,7 @@ import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -32,7 +33,7 @@ interface MotDePasseAffiche {
   selector: 'app-agents',
   standalone: true,
   imports: [
-    MatFormFieldModule, MatInputModule, MatSelectModule, MatDialogModule, CommonModule, FormsModule, TranslatePipe, ExportListeComponent],
+    MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, CommonModule, FormsModule, TranslatePipe, ExportListeComponent],
   templateUrl: './agents.component.html',
   styleUrl: './agents.component.scss'
 })

@@ -41,7 +41,7 @@
               </div>
               <div class="bb-chb__boutons">
                 <button matButton type="button" (click)="editerCategorie(c)">{{ 'ADMIN_STRUCTURE.CHAMBRES.MODIFIER' | translate }}</button>
-                <button matButton type="button" [attr.data-action]="c.actif ? 'desactiver-categorie' : 'reactiver-categorie'" (click)="basculerCategorie(c)" [disabled]="enCours()">
+                <button matButton type="button" [class.bb-btn-danger]="c.actif" [attr.data-action]="c.actif ? 'desactiver-categorie' : 'reactiver-categorie'" (click)="basculerCategorie(c)" [disabled]="enCours()">
                   {{ (c.actif ? 'ADMIN_STRUCTURE.CHAMBRES.DESACTIVER' : 'ADMIN_STRUCTURE.CHAMBRES.REACTIVER') | translate }}
                 </button>
               </div>
@@ -170,7 +170,7 @@
                         <i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.CHAMBRES.AJOUTER_LIT' | translate }}
                       </button>
                       <button matButton type="button" (click)="editerChambre(c)">{{ 'ADMIN_STRUCTURE.CHAMBRES.MODIFIER' | translate }}</button>
-                      <button matButton type="button" (click)="basculerChambre(c)" [disabled]="enCours()">
+                      <button matButton type="button" [class.bb-btn-danger]="c.actif" (click)="basculerChambre(c)" [disabled]="enCours()">
                         {{ (c.actif ? 'ADMIN_STRUCTURE.CHAMBRES.FERMER' : 'ADMIN_STRUCTURE.CHAMBRES.ROUVRIR') | translate }}
                       </button>
                     </div>
@@ -196,9 +196,9 @@
                       } @else {
                         <label class="bb-chb__large"><span>{{ 'ADMIN_STRUCTURE.CHAMBRES.MOTIF_HORS_SERVICE' | translate }}</span>
                           <input class="bb-chb__champ" maxlength="300" data-role="motif" [ngModel]="motifHorsService()" (ngModelChange)="motifHorsService.set($event)" /></label>
-                        <button matButton type="button" data-action="hors-service" (click)="mettreHorsService()" [disabled]="enCours() || motifHorsService().trim().length < 3">{{ 'ADMIN_STRUCTURE.CHAMBRES.METTRE_HORS_SERVICE' | translate }}</button>
+                        <button matButton type="button" class="bb-btn-danger" data-action="hors-service" (click)="mettreHorsService()" [disabled]="enCours() || motifHorsService().trim().length < 3">{{ 'ADMIN_STRUCTURE.CHAMBRES.METTRE_HORS_SERVICE' | translate }}</button>
                       }
-                      <button matButton type="button" (click)="basculerLit()" [disabled]="enCours()">
+                      <button matButton type="button" [class.bb-btn-danger]="l.actif" (click)="basculerLit()" [disabled]="enCours()">
                         {{ (l.actif ? 'ADMIN_STRUCTURE.CHAMBRES.DESACTIVER_LIT' : 'ADMIN_STRUCTURE.CHAMBRES.REACTIVER_LIT') | translate }}
                       </button>
                     </div>
