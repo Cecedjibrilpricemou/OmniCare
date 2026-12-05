@@ -420,6 +420,9 @@
     "FOOTER_MADE": "Made in Guinea 🇬🇳"
   },
   "PATIENT": {
+    "NAV_RUBRIQUE_SOINS": "Mes soins",
+    "NAV_RUBRIQUE_PHARMACIE": "Pharmacie et paiements",
+    "NAV_RUBRIQUE_COMPTE": "Mon compte",
     "SUIVI": {
       "BOUTON": "Suivre le livreur sur la carte",
       "MASQUER": "Masquer la carte",
@@ -1475,6 +1478,9 @@
     "NAV_SOINS": "Soins à faire"
   },
   "MEDECIN": {
+    "NAV_RUBRIQUE_CONSULTATIONS": "Consultations",
+    "NAV_RUBRIQUE_HOSPITALISATION": "Hospitalisation",
+    "NAV_RUBRIQUE_SUIVI": "Suivi",
     "NAV_HOSPITALISATIONS": "Hospitalisations",
     "NAV_LITS": "Plan des lits",
     "ROLE": "Médecin",
@@ -1719,6 +1725,10 @@
     "NAV_BRIS": "Accès d'urgence"
   },
   "PHARMACIEN": {
+    "NAV_RUBRIQUE_VENTES": "Ventes",
+    "NAV_RUBRIQUE_STOCK": "Stock",
+    "NAV_RUBRIQUE_EQUIPE": "Équipe",
+    "NAV_RUBRIQUE_OFFICINE": "Officine",
     "IMPORT_STOCK": {
       "BOUTON": "Importer un fichier Excel",
       "TITRE": "Importer le stock depuis un fichier Excel",
@@ -2539,6 +2549,12 @@
     "STATUT_ANNULEE": "Annulée"
   },
   "ADMIN": {
+    "NAV_RUBRIQUE_STRUCTURES": "Structures",
+    "NAV_RUBRIQUE_COMPTES": "Comptes",
+    "NAV_RUBRIQUE_CATALOGUE": "Catalogue",
+    "NAV_RUBRIQUE_ECHANGES": "Échanges",
+    "NAV_RUBRIQUE_CONTROLE": "Contrôle",
+    "NAV_RUBRIQUE_PLATEFORME": "Plateforme",
     "ROLE": "Administrateur",
     "NAV_ANALYTICS": "Statistiques",
     "NAV_EXPORT": "Export DHIS2",

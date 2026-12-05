@@ -2,7 +2,7 @@
 // Espace « Laboratoire » (role TECHNICIEN_LABO) : file des
 // demandes, prelevements, resultats, validation. Meme coquille que les autres espaces.
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -32,7 +32,7 @@ import { OfflineQueueService } from '../../../core/services/offline-queue.servic
   selector: 'app-labo-layout',
   standalone: true,
   imports: [
-    BrandComponent, CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
+    BrandComponent, CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule, NavRubriquesComponent,

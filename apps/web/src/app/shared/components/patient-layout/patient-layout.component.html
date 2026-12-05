@@ -23,33 +23,21 @@
     </div>
 
 
-    <p class="bb-nav__section">{{ 'COMMON.NAVIGATION' | translate }}</p>
-
-    <mat-nav-list class="bb-nav__list">
-      @for (item of navItems; track item.route) {
-        <a
-          mat-list-item
-          class="bb-nav__item"
-          [routerLink]="item.route"
-          routerLinkActive="bb-nav__item--active"
-          (click)="closeSidebar()"
-        >
-          <mat-icon matListItemIcon fontSet="pi" [fontIcon]="item.icon" aria-hidden="true"></mat-icon>
-          <span matListItemTitle>{{ item.labelKey | translate }}</span>
-        </a>
-      }
-    </mat-nav-list>
+    <!-- Menu depliant (2026-12-05). -->
+    <app-nav-rubriques [rubriques]="rubriques()" (navigue)="closeSidebar()" />
 
     <div class="bb-nav__footer">
-      <p class="bb-nav__section">{{ 'COMMON.GENERAL' | translate }}</p>
+      <!-- Le bas du menu (2026-12-05) : la carte du patient est deja en
+           haut ; ici la deconnexion. Theme et langue sont dans la barre du
+           haut ; sur petit telephone, ou elle les cache, ils restent ici. -->
 
       <mat-nav-list class="bb-nav__list">
-        <button mat-list-item class="bb-nav__item" type="button" (click)="toggleTheme()">
+        <button mat-list-item class="bb-nav__item bb-nav__item--petit-ecran" type="button" (click)="toggleTheme()">
           <mat-icon matListItemIcon fontSet="pi" [fontIcon]="themeService.isDark() ? 'pi-sun' : 'pi-moon'" aria-hidden="true"></mat-icon>
           <span matListItemTitle>{{ themeService.isDark() ? ('COMMON.LIGHT_MODE' | translate) : ('COMMON.DARK_MODE' | translate) }}</span>
         </button>
 
-        <button mat-list-item class="bb-nav__item" type="button" (click)="toggleLang()">
+        <button mat-list-item class="bb-nav__item bb-nav__item--petit-ecran" type="button" (click)="toggleLang()">
           <mat-icon matListItemIcon fontSet="pi" fontIcon="pi-globe" aria-hidden="true"></mat-icon>
           <span matListItemTitle>{{ 'COMMON.LANG_TOGGLE' | translate }}</span>
         </button>

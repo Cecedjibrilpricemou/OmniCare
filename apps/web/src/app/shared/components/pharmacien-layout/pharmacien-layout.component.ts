@@ -1,6 +1,6 @@
 // shared/components/pharmacien-layout/pharmacien-layout.component.ts
-import { Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { computed, Component, inject, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -23,14 +23,18 @@ import { TopbarCrumbComponent } from '../topbar-crumb/topbar-crumb.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
 import { BrandComponent } from '../brand/brand.component';
 
+import { grouperMenu, PLAN_PHARMACIE } from '../../../core/navigation/menu-groupes';
+import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+
 @Component({
   selector: 'app-pharmacien-layout',
   standalone: true,
   imports: [BrandComponent, 
-    CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
+    CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule,
+    NavRubriquesComponent,
   ],
   templateUrl: './pharmacien-layout.component.html',
   styleUrl: './pharmacien-layout.component.scss'
@@ -121,4 +125,7 @@ export class PharmacienLayoutComponent {
     const role = this.currentUser()?.roleOfficine ?? 'ADJOINT';
     return this.allNavItems.filter(item => item.roles.includes(role));
   }
+
+  /** Le menu en rubriques depliantes (2026-12-05) : la meme liste, rangee. */
+  readonly rubriques = computed(() => grouperMenu(this.navItems, PLAN_PHARMACIE));
 }

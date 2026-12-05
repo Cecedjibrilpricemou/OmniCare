@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -22,14 +22,18 @@ import { TopbarCrumbComponent } from '../topbar-crumb/topbar-crumb.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
 import { BrandComponent } from '../brand/brand.component';
 
+import { grouperMenu, PLAN_ADMIN } from '../../../core/navigation/menu-groupes';
+import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
   imports: [BrandComponent, 
-    CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
+    CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatBadgeModule, MatTooltipModule, MatDialogModule,
+    NavRubriquesComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
@@ -140,4 +144,7 @@ export class AdminLayoutComponent {
       (i) => role !== undefined && i.roles.includes(role)
     );
   });
+
+  /** Le menu en rubriques depliantes (2026-12-05) : la meme liste, rangee. */
+  readonly rubriques = computed(() => grouperMenu(this.navItems(), PLAN_ADMIN));
 }

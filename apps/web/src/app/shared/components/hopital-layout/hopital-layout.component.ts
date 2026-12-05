@@ -2,7 +2,7 @@
 // Espace Â« Accueil hopital Â» (role AGENT_ACCUEIL) : admission, episodes de
 // soins, demandes d'analyse. Meme coquille que les autres espaces.
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -33,7 +33,7 @@ import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component'
   selector: 'app-hopital-layout',
   standalone: true,
   imports: [
-    BrandComponent, CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
+    BrandComponent, CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule, NavRubriquesComponent,

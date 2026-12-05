@@ -36,15 +36,25 @@
     </mat-nav-list>
 
     <div class="bb-nav__footer">
-      <p class="bb-nav__section">{{ 'COMMON.GENERAL' | translate }}</p>
+      <!-- Le bas du menu (2026-12-05) : sa carte, qui ouvre son profil, puis la
+           deconnexion. Theme et langue sont dans la barre du haut ; sur petit
+           telephone, ou elle les cache, ils restent ici. -->
+      <button type="button" class="bb-nav__moi bb-nav__moi--bas" data-role="moi" (click)="showProfil.set(true)"
+              [attr.aria-label]="'PROFIL_MODAL.TAB_PROFIL' | translate">
+        <app-avatar class="bb-nav__moi-photo" [photoUrl]="currentUser()?.photoUrl" [initiales]="getInitiales()" />
+        <span class="bb-nav__moi-texte">
+          <span class="bb-nav__moi-nom">{{ currentUser()?.prenom }} {{ currentUser()?.nom }}</span>
+          <span class="bb-nav__moi-role">{{ 'ASC.ROLE' | translate }}</span>
+        </span>
+      </button>
 
       <mat-nav-list class="bb-nav__list">
-        <button mat-list-item class="bb-nav__item" type="button" (click)="toggleTheme()">
+        <button mat-list-item class="bb-nav__item bb-nav__item--petit-ecran" type="button" (click)="toggleTheme()">
           <mat-icon matListItemIcon fontSet="pi" [fontIcon]="themeService.isDark() ? 'pi-sun' : 'pi-moon'" aria-hidden="true"></mat-icon>
           <span matListItemTitle>{{ themeService.isDark() ? ('COMMON.LIGHT_MODE' | translate) : ('COMMON.DARK_MODE' | translate) }}</span>
         </button>
 
-        <button mat-list-item class="bb-nav__item" type="button" (click)="toggleLang()">
+        <button mat-list-item class="bb-nav__item bb-nav__item--petit-ecran" type="button" (click)="toggleLang()">
           <mat-icon matListItemIcon fontSet="pi" fontIcon="pi-globe" aria-hidden="true"></mat-icon>
           <span matListItemTitle>{{ 'COMMON.LANG_TOGGLE' | translate }}</span>
         </button>

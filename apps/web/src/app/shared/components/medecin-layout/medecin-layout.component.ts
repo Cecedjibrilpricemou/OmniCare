@@ -1,6 +1,6 @@
 // shared/components/medecin-layout/medecin-layout.component.ts
 import { computed, Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -24,14 +24,18 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
 import { BrandComponent } from '../brand/brand.component';
 import { roleDeLEspace } from '../../utils/role-espace';
 
+import { grouperMenu, PLAN_MEDECIN } from '../../../core/navigation/menu-groupes';
+import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+
 @Component({
   selector: 'app-medecin-layout',
   standalone: true,
   imports: [BrandComponent, 
-    CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
+    CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule,
+    NavRubriquesComponent,
   ],
   templateUrl: './medecin-layout.component.html',
   styleUrl: './medecin-layout.component.scss'
@@ -107,4 +111,7 @@ export class MedecinLayoutComponent {
   ];
   readonly navItemsVisibles = computed(() => this.tousLesItems.filter((i) => i.route !== '/medecin/lits' || this.permissions.peut('LITS_VOIR')));
   get navItems() { return this.navItemsVisibles(); }
+
+  /** Le menu en rubriques depliantes (2026-12-05) : la meme liste, rangee. */
+  readonly rubriques = computed(() => grouperMenu(this.navItems, PLAN_MEDECIN));
 }
