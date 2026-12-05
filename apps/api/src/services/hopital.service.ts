@@ -168,13 +168,15 @@ export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
  * (validation du laboratoire, et accuse du prescripteur si critique — EF-04-09).
  */
 export function versDemandeViewPatient(d: DemandeRow): DemandeAnalyseView {
-  const vue = versDemandeView(d);
+  const complete = versDemandeView(d);
+  // Le patient voit ou aller, pas les raisons internes des laboratoires - y
+  // compris une fois ses resultats diffuses : la diffusion ouvre les
+  // resultats, pas le motif d'un renvoi ni le nom de qui l'a fait.
+  const vue: DemandeAnalyseView = { ...complete, redirections: complete.redirections?.map((r) => ({ ...r, motif: null, par: null })) };
   if (vue.diffuseePatientLe) return vue;
   return {
     ...vue, commentaireLaboratoire: null, commentaireMedecin: null, libereePar: null,
     lignes: vue.lignes.map((l) => ({ ...l, resultat: null })),
-    // Le patient voit ou aller, pas les raisons internes des laboratoires.
-    redirections: vue.redirections?.map((r) => ({ ...r, motif: null, par: null })),
   };
 }
 
