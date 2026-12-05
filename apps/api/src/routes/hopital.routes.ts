@@ -21,6 +21,8 @@ import {
   createEpisodeSchema,
   episodesQuerySchema,
   orientationSchema,
+  changerMedecinSchema,
+  annulerOrientationSchema,
   orienterDemandeRendezVousSchema,
   updateEpisodeSchema,
   creerPatientComptoirSchema,
@@ -237,6 +239,22 @@ router.post('/episodes/:id/annuler', ADMISSION, async (req: AuthRequest, res: Re
 router.post('/episodes/:id/orientation', ADMISSION, validateBody(orientationSchema), async (req: AuthRequest, res: Response) => {
   const data: EpisodeSoinsView = await hopital.orienter(req.user!, req.params['id'] as string, req.body);
   res.json({ success: true, data });
+});
+
+/**
+ * Lot O2 (2026-12-05) : changer de medecin ou annuler l orientation. Ouvert a
+ * l accueil, a l administration et aux praticiens : le service dit qui peut
+ * (qui a oriente, le responsable de la structure, le medecin lui-meme).
+ * La garde de l admission ne retient que l accueil : un praticien la passe.
+ */
+router.post('/episodes/:id/orientation/changer', ADMISSION, validateBody(changerMedecinSchema), async (req: AuthRequest, res: Response) => {
+  const data: EpisodeSoinsView = await hopital.changerMedecin(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Medecin change : l ancien, le nouveau et le patient sont prevenus' });
+});
+
+router.post('/episodes/:id/orientation/annuler', ADMISSION, validateBody(annulerOrientationSchema), async (req: AuthRequest, res: Response) => {
+  const data: EpisodeSoinsView = await hopital.annulerOrientation(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Orientation annulee : le medecin et le patient sont prevenus' });
 });
 
 // ── Demandes d'analyse (EF-03-03, EF-03-04, EF-03-06) ────────────────

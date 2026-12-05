@@ -470,6 +470,10 @@ model Utilisateur {
   attributionsRecues        AttributionDemandeAnalyse[] @relation("AttributionLaborantin")
   attributionsQuittees      AttributionDemandeAnalyse[] @relation("AttributionPrecedent")
   attributionsFaites        AttributionDemandeAnalyse[] @relation("AttributionAuteur")
+  /// Lot O2 (2026-12-05) : l historique des orientations vers un medecin.
+  orientationsRecues        OrientationEpisode[]     @relation("OrientationMedecin")
+  orientationsQuittees      OrientationEpisode[]     @relation("OrientationPrecedent")
+  orientationsFaites        OrientationEpisode[]     @relation("OrientationAuteur")
   echantillonsPreleves      Echantillon[]            @relation("Preleveur")
   resultatsSaisis           ResultatAnalyse[]        @relation("SaisiPar")
   alertesCritiques          AlerteResultatCritique[] @relation("DestinataireAlerte")
@@ -2848,6 +2852,8 @@ model EpisodeSoins {
   factureVisite FactureVisite?
   /// Lot 7 (2026-12-04) : l hospitalisation decidee pendant cette visite.
   sejour        Sejour?
+  /// Lot O2 (2026-12-05) : qui a oriente, change, annule ; le chemin du patient.
+  orientations  OrientationEpisode[]
   @@index([idStructure, statut, ouvertLe(sort: Desc)])
   @@index([idPatient, ouvertLe(sort: Desc)])
   @@map("episodes_soins")
@@ -3111,6 +3117,49 @@ model AttributionDemandeAnalyse {
 
   @@index([idDemande, creeLe])
   @@map("attributions_demande_analyse")
+}
+
+/// Lot O2 (2026-12-05) : ce qui est arrive au medecin responsable d une visite.
+enum TypeOrientation {
+  /// Premiere orientation, ou nouvelle apres un medecin qui avait termine.
+  ORIENTEE
+  /// Changement de medecin avant la fin : motif obligatoire.
+  CHANGEE
+  /// Orientation annulee sans nouveau medecin : motif obligatoire.
+  ANNULEE
+  /// Un medecin a pris un patient que personne n avait.
+  PRISE
+  /// Le medecin en pleine consultation a passe la main a un confrere.
+  PASSEE
+}
+
+/// Une ligne par geste sur le medecin responsable : la fiche garde le chemin.
+///
+/// Un patient oriente est verrouille : un seul medecin l attend. Le changer
+/// demande un motif, que l ancien medecin et la fiche gardent.
+model OrientationEpisode {
+  id      String          @id @default(cuid())
+  type    TypeOrientation
+  motif   String?
+  service String?
+  creeLe  DateTime        @default(now())
+
+  idEpisode String
+  episode   EpisodeSoins @relation(fields: [idEpisode], references: [id], onDelete: Cascade)
+
+  /// Le medecin desormais responsable ; vide quand l orientation est annulee.
+  idMedecin String?
+  medecin   Utilisateur? @relation("OrientationMedecin", fields: [idMedecin], references: [id], onDelete: Restrict)
+
+  /// Le medecin qui l etait avant, s il y en avait un.
+  idPrecedent String?
+  precedent   Utilisateur? @relation("OrientationPrecedent", fields: [idPrecedent], references: [id], onDelete: Restrict)
+
+  idAuteur String
+  auteur   Utilisateur @relation("OrientationAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  @@index([idEpisode, creeLe])
+  @@map("orientations_episode")
 }
 
 model LigneDemandeAnalyse {

@@ -4589,7 +4589,44 @@
       "ERR_DEMANDE": "The request could not be processed."
     },
     "NAV_IDENTITES": "Identities",
-    "NAV_ANALYSES_RECUES": "Tests received"
+    "NAV_ANALYSES_RECUES": "Tests received",
+    "ORIENTATION": {
+      "VERROU": "This patient is referred to {{nom}}.",
+      "VERROU_AIDE": "To send them to another doctor, change doctor with a reason: the previous doctor, the new one and the patient will be notified.",
+      "COMMENCEE": "The consultation has started: only this doctor can hand over to a colleague.",
+      "PAS_LE_DROIT": "Only the person who referred this patient, the facility manager and the doctor can change or cancel this referral.",
+      "CHANGER": "Change doctor",
+      "ANNULER": "Cancel referral",
+      "PASSER": "Hand over",
+      "HISTORIQUE": "Referral history",
+      "PERSONNE": "Nobody",
+      "MOTIF_LU": "Reason: {{motif}}",
+      "PAR": "By {{nom}}, on {{date}}",
+      "TYPE": {
+        "ORIENTEE": "Referral",
+        "CHANGEE": "Doctor changed",
+        "ANNULEE": "Referral cancelled",
+        "PRISE": "Taken directly",
+        "PASSEE": "Handed over to a colleague"
+      },
+      "TITRE_CHANGER": "Change doctor — {{numero}}",
+      "TITRE_PASSER": "Hand over — {{numero}}",
+      "TITRE_ANNULER": "Cancel referral — {{numero}}",
+      "ACTUEL": "Currently: {{nom}}.",
+      "AIDE_CHANGER": "The appointment planned with them is cancelled. The previous doctor, the new one and the patient are notified; the patient does not see the reason.",
+      "AIDE_PASSER": "Your colleague takes over the patient, even if the consultation is open. They are notified, and so is the patient; the patient does not see the reason.",
+      "AIDE_ANNULER": "Nobody is expecting the patient any more: the doctor and the patient are notified. Reception can refer them again.",
+      "NOUVEAU": "New doctor",
+      "AUCUN_MEDECIN": "No other doctor in your facility.",
+      "MOTIF": "Reason",
+      "MOTIF_EXEMPLE": "E.g. doctor absent today",
+      "CONFIRMER_CHANGER": "Change doctor",
+      "CONFIRMER_PASSER": "Hand over",
+      "CONFIRMER_ANNULER": "Cancel referral",
+      "OK_CHANGER": "Doctor changed: the previous doctor, the new one and the patient are notified.",
+      "OK_ANNULER": "Referral cancelled: the doctor and the patient are notified.",
+      "OK_PASSER": "You handed over: your colleague and the patient are notified."
+    }
   },
   "LABO": {
     "ROLE": "Laboratory",

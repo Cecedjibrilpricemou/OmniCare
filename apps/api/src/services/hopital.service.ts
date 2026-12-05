@@ -28,7 +28,10 @@ import type {
   PresenceDuJourView,
   CreateDemandeAnalyseDto,
   CreateDemandesRepartiesDto,
+  AnnulerOrientationDto,
+  ChangerMedecinDto,
   CreateEpisodeDto,
+  DroitsOrientationView,
   DemandeAnalyseView,
   EpisodePatientView,
   EpisodeSoinsResumeView,
@@ -40,7 +43,7 @@ import type {
   TableauDeBordHopitalView,
   UpdateEpisodeDto,
 } from '@baobaoheath/shared-types';
-import { ROLES_PRATICIENS } from '../utils/praticien.util';
+import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 import { filsDesVisites } from './fil-parcours.service';
 import { notifierArriveeDemande } from './arrivee-labo.service';
 
@@ -100,6 +103,13 @@ const EPISODE_INCLUDE = {
   demandesAnalyse: { include: DEMANDE_INCLUDE, orderBy: { creeLe: 'desc' } },
   rendezVous: { select: RDV_SELECT, orderBy: { prevuLe: 'asc' } },
   _count: { select: { consultations: true, demandesAnalyse: true } },
+  // Lot O2 (2026-12-05) : le chemin du medecin responsable, et de quoi savoir
+  // si la consultation a commence ou si le medecin a termine.
+  orientations: {
+    include: { medecin: { select: PERSONNE_SELECT }, precedent: { select: PERSONNE_SELECT }, auteur: { select: PERSONNE_SELECT } },
+    orderBy: { creeLe: 'asc' },
+  },
+  consultations: { select: { statut: true, idMedecinValideur: true } },
 } satisfies Prisma.EpisodeSoinsInclude;
 
 export type DemandeRow = Prisma.DemandeAnalyseGetPayload<{ include: typeof DEMANDE_INCLUDE }>;
@@ -229,11 +239,15 @@ function versEpisodeView(e: EpisodeRow): EpisodeSoinsView {
     demandesAnalyse: e.demandesAnalyse.map(versDemandeView),
     rendezVous: e.rendezVous,
     nbConsultations: e._count.consultations,
+    orientations: e.orientations.map((o) => ({
+      id: o.id, type: o.type, le: o.creeLe, medecin: o.medecin, precedent: o.precedent,
+      par: o.auteur, motif: o.motif, service: o.service,
+    })),
   };
 }
 
 function versEpisodeResume(e: EpisodeRow): EpisodeSoinsResumeView {
-  const { demandesAnalyse: _d, rendezVous: _r, ...reste } = versEpisodeView(e);
+  const { demandesAnalyse: _d, rendezVous: _r, orientations: _o, ...reste } = versEpisodeView(e);
   return { ...reste, nbDemandesAnalyse: e._count.demandesAnalyse };
 }
 
@@ -284,6 +298,26 @@ export async function ouvrirConsultationDeLEpisode(
     throw new ValidationError(
       `Cette visite est ${episode.statut === 'CLOS' ? 'close' : 'annulee'} : rouvrez-en une pour consulter.`,
     );
+  }
+
+  // Lot O2 (2026-12-05) : un patient oriente est attendu par un medecin, et
+  // par lui seul. Un confrere qui veut le reprendre le lui demande : c'est
+  // lui qui passe la main.
+  if (episode.idResponsable && episode.idResponsable !== user.userId) {
+    throw new ForbiddenError(
+      `Ce patient est oriente vers ${nomDuPraticien(episode.responsable!)} : lui seul ouvre sa consultation. Pour le reprendre, demandez-lui de vous passer la main.`,
+    );
+  }
+  // Personne ne l'attendait : le medecin qui ouvre la consultation le prend,
+  // d'un geste que deux confreres ne peuvent pas faire en meme temps.
+  if (!episode.idResponsable) {
+    const prise = await prisma.episodeSoins.updateMany({ where: { id: episode.id, idResponsable: null }, data: { idResponsable: user.userId } });
+    if (prise.count === 0) {
+      throw new ConflictError('Un confrere vient de prendre ce patient : rechargez la fiche.');
+    }
+    await prisma.orientationEpisode.create({
+      data: { type: 'PRISE', service: episode.service, idEpisode: episode.id, idMedecin: user.userId, idAuteur: user.userId },
+    });
   }
 
   // **Une consultation ouverte a la fois par visite.** Deux consultations
@@ -401,7 +435,7 @@ export async function creerEpisode(user: JwtPayload, dto: CreateEpisodeDto): Pro
   });
   if (ouvert) throw new ConflictError(`Un episode est deja ouvert pour ce patient dans votre structure (${ouvert.numero})`);
 
-  if (dto.idResponsable) await verifierMedecinDeLaStructure(dto.idResponsable, idStructure);
+  const medecin = dto.idResponsable ? await verifierMedecinDeLaStructure(dto.idResponsable, idStructure) : null;
   // Lot 2 de l'argent des cliniques : seuls l'accueil et l'administrateur
   // facturent ; le medecin ne touche a aucun montant.
   if (dto.idActeConsultation && user.role !== 'AGENT_ACCUEIL' && user.role !== 'ADMIN_STRUCTURE') {
@@ -420,6 +454,10 @@ export async function creerEpisode(user: JwtPayload, dto: CreateEpisodeDto): Pro
         idStructure,
         idOuvertPar: user.userId,
         idResponsable: dto.idResponsable ?? null,
+        // Lot O2 : orienter des l admission, c est deja orienter ; la fiche le garde.
+        ...(dto.idResponsable && {
+          orientations: { create: { type: 'ORIENTEE', service: dto.service ?? null, idMedecin: dto.idResponsable, idAuteur: user.userId } },
+        }),
       },
       include: EPISODE_INCLUDE,
     });
@@ -439,6 +477,10 @@ export async function creerEpisode(user: JwtPayload, dto: CreateEpisodeDto): Pro
     metadonnees: { idEpisode: episode.id },
   });
 
+  // Lot O2 : le medecin choisi a l admission est prevenu, comme apres une
+  // orientation. Il ne l etait pas : le patient arrivait sans qu il le sache.
+  if (medecin) await prevenirMedecinOriente(medecin.id, episode, dto.motif);
+
   return versEpisodeView(episode);
 }
 
@@ -448,9 +490,10 @@ async function verifierMedecinDeLaStructure(idMedecin: string, idStructure: stri
       id: idMedecin, role: { in: [...ROLES_PRATICIENS] }, estActif: true,
       OR: [{ idStructure }, { medecinProfile: { idStructure } }],
     },
-    select: { id: true },
+    select: PERSONNE_SELECT,
   });
   if (!medecin) throw new ValidationError("Ce medecin n'appartient pas a votre structure");
+  return medecin;
 }
 
 export async function listerEpisodes(
@@ -500,27 +543,35 @@ function sansValeursPourLAccueil(user: JwtPayload, vue: EpisodeSoinsView): Episo
   };
 }
 
+/** La fiche telle que la personne connectee la voit, avec ce qu'elle peut faire de l'orientation. */
+function vuePour(user: JwtPayload, e: EpisodeRow): EpisodeSoinsView {
+  return sansValeursPourLAccueil(user, { ...versEpisodeView(e), droitsOrientation: droitsOrientation(user, e) });
+}
+
 export async function getEpisode(user: JwtPayload, idEpisode: string): Promise<EpisodeSoinsView> {
-  return sansValeursPourLAccueil(user, versEpisodeView(await episodeDeLaStructure(user, idEpisode)));
+  return vuePour(user, await episodeDeLaStructure(user, idEpisode));
 }
 
 export async function modifierEpisode(user: JwtPayload, idEpisode: string, dto: UpdateEpisodeDto): Promise<EpisodeSoinsView> {
   const episode = await episodeDeLaStructure(user, idEpisode);
   if (episode.statut === 'CLOS' || episode.statut === 'ANNULE') throw new ConflictError('Cet episode est termine');
-  if (dto.idResponsable) await verifierMedecinDeLaStructure(dto.idResponsable, episode.idStructure);
+  // Lot O2 : le medecin responsable ne se change plus ici. Ce chemin passait
+  // a cote du verrou, du motif et des messages : il ne garde que le reste.
+  if (dto.idResponsable !== undefined && dto.idResponsable !== episode.idResponsable) {
+    throw new ValidationError('Le medecin responsable se change depuis l orientation : « Orienter », « Changer de medecin » ou « Annuler l orientation ».');
+  }
 
   const maj = await prisma.episodeSoins.update({
     where: { id: idEpisode },
     data: {
       ...(dto.motif !== undefined && { motif: dto.motif }),
       ...(dto.service !== undefined && { service: dto.service }),
-      ...(dto.idResponsable !== undefined && { idResponsable: dto.idResponsable }),
       ...(dto.notes !== undefined && { notes: dto.notes }),
       ...(dto.statut !== undefined && { statut: dto.statut }),
     },
     include: EPISODE_INCLUDE,
   });
-  return versEpisodeView(maj);
+  return vuePour(user, maj);
 }
 
 export async function cloturerEpisode(user: JwtPayload, idEpisode: string, annuler = false): Promise<EpisodeSoinsView> {
@@ -531,11 +582,108 @@ export async function cloturerEpisode(user: JwtPayload, idEpisode: string, annul
     data: { statut: annuler ? 'ANNULE' : 'CLOS', closLe: new Date() },
     include: EPISODE_INCLUDE,
   });
-  return versEpisodeView(maj);
+  return vuePour(user, maj);
 }
 
 // ── EF-03-05 : orientation vers un medecin ou un service ─────────────
 //
+// Lot O2 (2026-12-05) : **un seul medecin responsable a la fois.** Un patient
+// oriente est verrouille. On n'oriente librement que s'il n'attend personne,
+// ou si son medecin a termine (consultation validee, ou rendez-vous termine).
+// Sinon, c'est « Changer de medecin » avec un motif, ou « Annuler
+// l'orientation ». Le verrou est en base : deux agents qui orientent en meme
+// temps donnent un gagnant et un perdant, jamais deux medecins.
+
+type TxHopital = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/** Au moins quelques lettres : l'ancien medecin et la fiche le liront. */
+export const MOTIF_ORIENTATION_MIN = 3;
+
+/** La consultation a commence ; le medecin responsable a termine. */
+function etatOrientation(e: EpisodeRow): { commencee: boolean; libre: boolean } {
+  const commencee = e.consultations.some((c) => c.statut === 'EN_COURS');
+  const ouverte = e.consultations.some((c) => c.statut === 'EN_COURS' || c.statut === 'PLANIFIEE');
+  const fini = !!e.idResponsable && !ouverte && (
+    e.consultations.some((c) => c.statut === 'TERMINEE' && c.idMedecinValideur === e.idResponsable)
+    || e.rendezVous.some((r) => r.statut === 'TERMINE' && r.medecin?.id === e.idResponsable)
+  );
+  return { commencee, libre: !e.idResponsable || fini };
+}
+
+/** Qui a oriente le patient vers son medecin actuel ; personne sur une fiche d'avant le lot. */
+function auteurOrientation(e: EpisodeRow): string | null {
+  const derniere = [...e.orientations].reverse().find((o) => o.type !== 'ANNULEE');
+  return derniere && derniere.idMedecin === e.idResponsable ? derniere.idAuteur : null;
+}
+
+/**
+ * Changer ou annuler revient a qui a oriente, au responsable de la structure
+ * et au medecin lui-meme ; une fois la consultation commencee, a ce medecin
+ * seul, et il ne peut que passer la main.
+ */
+function droitsOrientation(user: JwtPayload, e: EpisodeRow): DroitsOrientationView {
+  const { commencee, libre } = etatOrientation(e);
+  if (e.statut === 'CLOS' || e.statut === 'ANNULE') return { orienter: false, changer: false, annuler: false, consultationCommencee: commencee };
+  if (!e.idResponsable) return { orienter: true, changer: false, annuler: false, consultationCommencee: commencee };
+  const estSonMedecin = e.idResponsable === user.userId;
+  if (commencee) return { orienter: libre, changer: estSonMedecin, annuler: false, consultationCommencee: true };
+  const auteur = auteurOrientation(e);
+  const peut = estSonMedecin || user.role === Role.ADMIN_STRUCTURE
+    || (user.role === Role.AGENT_ACCUEIL && (auteur === null || auteur === user.userId));
+  return { orienter: libre, changer: peut, annuler: peut, consultationCommencee: false };
+}
+
+function refusOrientation(user: JwtPayload, e: EpisodeRow, nom: string): ForbiddenError {
+  if (etatOrientation(e).commencee) {
+    return new ForbiddenError(`La consultation a commence : seul ${nom} peut passer la main a un confrere.`);
+  }
+  return new ForbiddenError(`Seuls la personne qui a oriente ce patient, le responsable de la structure et ${nom} peuvent changer ou annuler cette orientation.`);
+}
+
+const nomPatient = (e: EpisodeRow) => `${e.patient.utilisateur.prenom} ${e.patient.utilisateur.nom}`;
+
+/** Le compte du patient, pour le prevenir. */
+async function comptePatient(idPatient: string): Promise<string | null> {
+  const u = await prisma.utilisateur.findFirst({ where: { patientProfile: { id: idPatient } }, select: { id: true } });
+  return u?.id ?? null;
+}
+
+/** Le medecin qui recoit un patient doit le savoir : c'est a lui de fixer le rendez-vous. */
+async function prevenirMedecinOriente(idMedecin: string, e: EpisodeRow, motif?: string | null) {
+  await notifierSansBloquer({
+    idUtilisateur: idMedecin,
+    type: 'ORIENTATION',
+    titre: 'Un patient vous est oriente',
+    contenu: `${nomPatient(e)} — episode ${e.numero} — ${motif ?? e.motif}. Fixez-lui un rendez-vous.`,
+    lienAction: '/medecin/orientations',
+    metadonnees: { idEpisode: e.id },
+  });
+}
+
+/** Les rendez-vous encore planifies avec l'ancien medecin tombent avec lui. */
+async function annulerRendezVousDe(tx: TxHopital, idEpisode: string, idMedecin: string): Promise<number> {
+  const r = await tx.rendezVous.updateMany({ where: { idEpisode, statut: 'PLANIFIE', idMedecin }, data: { statut: 'ANNULE' } });
+  return r.count;
+}
+
+/**
+ * Le verrou : l'episode ne change de medecin que s'il a encore celui qu'on a
+ * lu. Sinon quelqu'un est passe entre-temps, et on ne l'ecrase pas.
+ */
+async function poserResponsable(
+  tx: TxHopital, e: EpisodeRow, idMedecin: string | null, service?: string,
+): Promise<void> {
+  const r = await tx.episodeSoins.updateMany({
+    where: { id: e.id, idResponsable: e.idResponsable, statut: { notIn: ['CLOS', 'ANNULE'] } },
+    data: {
+      idResponsable: idMedecin,
+      ...(idMedecin && { statut: 'EN_COURS' }),
+      ...(service !== undefined && { service }),
+    },
+  });
+  if (r.count === 0) throw new ConflictError('Quelqu un vient de modifier l orientation de ce patient : rechargez la fiche.');
+}
+
 // L'accueil oriente, il ne fixe plus l'heure (addendum du 2026-09-28,
 // point 3). Le creneau appartient au medecin, qui seul connait son agenda :
 // jusqu'ici l'accueil posait une convocation que le medecin subissait.
@@ -543,57 +691,194 @@ export async function orienter(user: JwtPayload, idEpisode: string, dto: Orienta
   const episode = await episodeDeLaStructure(user, idEpisode);
   if (episode.statut === 'CLOS' || episode.statut === 'ANNULE') throw new ConflictError('Cet episode est termine');
   if (!dto.idMedecin && !dto.service) throw new ValidationError('Indiquez un medecin ou un service');
-  if (dto.idMedecin) await verifierMedecinDeLaStructure(dto.idMedecin, episode.idStructure);
+  const medecin = dto.idMedecin ? await verifierMedecinDeLaStructure(dto.idMedecin, episode.idStructure) : null;
+  const nouveau = !!medecin && medecin.id !== episode.idResponsable;
+
+  if (nouveau && !etatOrientation(episode).libre) {
+    throw new ConflictError(
+      `Ce patient est deja oriente vers ${nomDuPraticien(episode.responsable!)}. Pour en changer, utilisez « Changer de medecin » avec un motif.`,
+    );
+  }
 
   await prisma.$transaction(async (tx) => {
-    await tx.episodeSoins.update({
-      where: { id: idEpisode },
-      data: {
-        statut: 'EN_COURS',
-        ...(dto.service !== undefined && { service: dto.service }),
-        ...(dto.idMedecin && { idResponsable: dto.idMedecin }),
-      },
-    });
-    // Reorienter vers quelqu'un d'autre annule la convocation precedente : on
-    // ne laisse pas un patient attendu par deux medecins.
-    if (dto.idMedecin) {
-      await tx.rendezVous.updateMany({
-        where: { idEpisode, statut: 'PLANIFIE', idMedecin: { not: dto.idMedecin } },
-        data: { statut: 'ANNULE' },
+    if (medecin) {
+      await poserResponsable(tx, episode, medecin.id, dto.service);
+    } else {
+      await tx.episodeSoins.update({ where: { id: idEpisode }, data: { statut: 'EN_COURS', service: dto.service } });
+    }
+    if (nouveau) {
+      // Le medecin d'avant avait termine : ses rendez-vous encore planifies
+      // n'ont plus lieu d'etre, on ne laisse pas un patient attendu par deux.
+      if (episode.idResponsable) await annulerRendezVousDe(tx, idEpisode, episode.idResponsable);
+      await tx.orientationEpisode.create({
+        data: {
+          type: 'ORIENTEE', motif: dto.motif ?? null, service: dto.service ?? episode.service,
+          idEpisode, idMedecin: medecin.id, idPrecedent: episode.idResponsable, idAuteur: user.userId,
+        },
       });
     }
   });
 
   // Le medecin destinataire doit etre prevenu : sans cela l'orientation
-  // s'ecrit en base et personne ne voit arriver le patient. C'est a lui, et
-  // non plus a l'accueil, de poser le rendez-vous.
-  if (dto.idMedecin) {
-    await notifierSansBloquer({
-      idUtilisateur: dto.idMedecin,
-      type: 'ORIENTATION',
-      titre: 'Un patient vous est oriente',
-      contenu: `Episode ${episode.numero} — ${dto.motif ?? episode.motif}. Fixez-lui un rendez-vous.`,
-      lienAction: '/medecin/orientations',
-      metadonnees: { idEpisode },
-    });
-  }
+  // s'ecrit en base et personne ne voit arriver le patient.
+  if (nouveau) await prevenirMedecinOriente(medecin.id, episode, dto.motif);
 
   // Le patient n'est prevenu d'aucune heure ici : il n'y en a pas encore. Lui
   // en annoncer une que le medecin n'a pas confirmee serait lui faire perdre
-  // un deplacement.
-  const patientUser = await prisma.utilisateur.findFirst({ where: { patientProfile: { id: episode.idPatient } }, select: { id: true, telephone: true } });
-  if (patientUser) {
+  // un deplacement. Il sait en revanche qui l'attend, et ou.
+  const idComptePatient = await comptePatient(episode.idPatient);
+  if (idComptePatient && (nouveau || !medecin)) {
+    const service = dto.service ?? episode.service;
+    const vers = medecin
+      ? `${nomDuPraticien(medecin)}${service ? ` (${service})` : ''}`
+      : (service ?? 'un service');
     await notifierSansBloquer({
-      idUtilisateur: patientUser.id,
+      idUtilisateur: idComptePatient,
       type: 'ORIENTATION',
       titre: 'Orientation',
-      contenu: `Vous etes oriente(e) vers ${dto.service ?? 'un medecin'} a ${episode.structure.nom}. Vous serez prevenu(e) des qu'un rendez-vous sera fixe.`,
+      contenu: `Vous etes oriente(e) vers ${vers} a ${episode.structure.nom}. Vous serez prevenu(e) des qu'un rendez-vous sera fixe.`,
       lienAction: '/patient/parcours',
       metadonnees: { idEpisode },
     });
   }
 
-  return versEpisodeView(await episodeDeLaStructure(user, idEpisode));
+  return vuePour(user, await episodeDeLaStructure(user, idEpisode));
+}
+
+/**
+ * « Changer de medecin » : annule l'orientation en cours et en pose une
+ * nouvelle, d'un seul geste. Le motif est obligatoire ; l'ancien medecin, le
+ * nouveau et le patient sont prevenus chacun de ce qui le concerne. Quand
+ * c'est le medecin lui-meme qui le fait, il « passe la main ».
+ */
+export async function changerMedecin(user: JwtPayload, idEpisode: string, dto: ChangerMedecinDto): Promise<EpisodeSoinsView> {
+  const episode = await episodeDeLaStructure(user, idEpisode);
+  if (episode.statut === 'CLOS' || episode.statut === 'ANNULE') throw new ConflictError('Cet episode est termine');
+  const ancien = episode.responsable;
+  if (!ancien) throw new ValidationError('Ce patient n est oriente vers personne : orientez-le directement.');
+  if (dto.idMedecin === ancien.id) throw new ValidationError(`Ce patient est deja suivi par ${nomDuPraticien(ancien)}.`);
+  const motif = dto.motif.trim();
+  if (motif.length < MOTIF_ORIENTATION_MIN) throw new ValidationError('Indiquez le motif du changement : l ancien medecin le lira.');
+  if (!droitsOrientation(user, episode).changer) throw refusOrientation(user, episode, nomDuPraticien(ancien));
+
+  const nouveau = await verifierMedecinDeLaStructure(dto.idMedecin, episode.idStructure);
+  const { commencee } = etatOrientation(episode);
+  const passe = user.userId === ancien.id;
+
+  const rdvAnnules = await prisma.$transaction(async (tx) => {
+    await poserResponsable(tx, episode, nouveau.id, dto.service);
+    const n = await annulerRendezVousDe(tx, idEpisode, ancien.id);
+    await tx.orientationEpisode.create({
+      data: {
+        type: passe ? 'PASSEE' : 'CHANGEE', motif, service: dto.service ?? episode.service,
+        idEpisode, idMedecin: nouveau.id, idPrecedent: ancien.id, idAuteur: user.userId,
+      },
+    });
+    return n;
+  });
+
+  await prisma.journalAudit.create({
+    data: {
+      action: passe ? 'ORIENTATION_PASSEE' : 'ORIENTATION_CHANGEE', ressource: 'EpisodeSoins', idRessource: idEpisode,
+      idUtilisateur: user.userId, metadonnees: { ancien: ancien.id, nouveau: nouveau.id, motif, rendezVousAnnules: rdvAnnules },
+    },
+  }).catch((e: unknown) => logger.error(e));
+
+  const nomAncien = nomDuPraticien(ancien);
+  const nomNouveau = nomDuPraticien(nouveau);
+  const patient = nomPatient(episode);
+  const service = dto.service ?? episode.service;
+
+  if (!passe) {
+    await notifierSansBloquer({
+      idUtilisateur: ancien.id,
+      type: 'ORIENTATION',
+      titre: 'Patient retire de votre liste',
+      contenu: `${patient} (episode ${episode.numero}) ne vous est plus oriente : il est confie a ${nomNouveau}. Motif : ${motif}.${rdvAnnules ? ' Son rendez-vous avec vous est annule.' : ''} Vous n'avez plus a le recevoir.`,
+      lienAction: '/medecin/orientations',
+      metadonnees: { idEpisode },
+    });
+  }
+  await notifierSansBloquer({
+    idUtilisateur: nouveau.id,
+    type: 'ORIENTATION',
+    titre: passe ? 'Un confrere vous passe la main' : 'Un patient vous est oriente',
+    contenu: `${patient} — episode ${episode.numero}. ${passe ? `${nomAncien} vous passe la main` : `Il etait oriente vers ${nomAncien}`}. Motif : ${motif}. ${commencee ? 'La consultation est deja ouverte : reprenez-la.' : 'Fixez-lui un rendez-vous.'}`,
+    lienAction: '/medecin/orientations',
+    metadonnees: { idEpisode },
+  });
+  const idComptePatient = await comptePatient(episode.idPatient);
+  if (idComptePatient) {
+    await notifierSansBloquer({
+      idUtilisateur: idComptePatient,
+      type: 'ORIENTATION',
+      titre: 'Changement de medecin',
+      contenu: `${rdvAnnules ? `Votre rendez-vous avec ${nomAncien} est annule.` : `Votre orientation vers ${nomAncien} est annulee.`} Vous etes maintenant suivi(e) par ${nomNouveau} (${service ? `${service}, ` : ''}${episode.structure.nom}). Ne vous presentez pas chez ${nomAncien}.${commencee ? '' : " Vous serez prevenu(e) des qu'un rendez-vous sera fixe."}`,
+      lienAction: '/patient/parcours',
+      metadonnees: { idEpisode },
+    });
+  }
+
+  return vuePour(user, await episodeDeLaStructure(user, idEpisode));
+}
+
+/**
+ * Annuler l'orientation sans nouveau medecin : le patient n'est plus attendu
+ * par personne, l'accueil pourra l'orienter de nouveau. Impossible une fois la
+ * consultation commencee : le medecin la termine, ou passe la main.
+ */
+export async function annulerOrientation(user: JwtPayload, idEpisode: string, dto: AnnulerOrientationDto): Promise<EpisodeSoinsView> {
+  const episode = await episodeDeLaStructure(user, idEpisode);
+  if (episode.statut === 'CLOS' || episode.statut === 'ANNULE') throw new ConflictError('Cet episode est termine');
+  const ancien = episode.responsable;
+  if (!ancien) throw new ValidationError('Ce patient n est oriente vers personne.');
+  const motif = dto.motif.trim();
+  if (motif.length < MOTIF_ORIENTATION_MIN) throw new ValidationError('Indiquez le motif de l annulation : le medecin le lira.');
+  if (etatOrientation(episode).commencee) {
+    throw new ConflictError(`La consultation a commence : ${nomDuPraticien(ancien)} la termine, ou passe la main a un confrere.`);
+  }
+  if (!droitsOrientation(user, episode).annuler) throw refusOrientation(user, episode, nomDuPraticien(ancien));
+
+  const rdvAnnules = await prisma.$transaction(async (tx) => {
+    await poserResponsable(tx, episode, null);
+    const n = await annulerRendezVousDe(tx, idEpisode, ancien.id);
+    await tx.orientationEpisode.create({
+      data: { type: 'ANNULEE', motif, service: episode.service, idEpisode, idMedecin: null, idPrecedent: ancien.id, idAuteur: user.userId },
+    });
+    return n;
+  });
+
+  await prisma.journalAudit.create({
+    data: {
+      action: 'ORIENTATION_ANNULEE', ressource: 'EpisodeSoins', idRessource: idEpisode,
+      idUtilisateur: user.userId, metadonnees: { ancien: ancien.id, motif, rendezVousAnnules: rdvAnnules },
+    },
+  }).catch((e: unknown) => logger.error(e));
+
+  const nomAncien = nomDuPraticien(ancien);
+  if (user.userId !== ancien.id) {
+    await notifierSansBloquer({
+      idUtilisateur: ancien.id,
+      type: 'ORIENTATION',
+      titre: 'Orientation annulee',
+      contenu: `L'orientation de ${nomPatient(episode)} (episode ${episode.numero}) vers vous est annulee. Motif : ${motif}.${rdvAnnules ? ' Son rendez-vous avec vous est annule.' : ''} Vous n'avez plus a le recevoir.`,
+      lienAction: '/medecin/orientations',
+      metadonnees: { idEpisode },
+    });
+  }
+  const idComptePatient = await comptePatient(episode.idPatient);
+  if (idComptePatient) {
+    await notifierSansBloquer({
+      idUtilisateur: idComptePatient,
+      type: 'ORIENTATION',
+      titre: 'Orientation annulee',
+      contenu: `${rdvAnnules ? `Votre rendez-vous avec ${nomAncien} est annule.` : `Votre orientation vers ${nomAncien} est annulee.`} Ne vous presentez pas chez ${nomAncien}. L'accueil de ${episode.structure.nom} vous indiquera la suite.`,
+      lienAction: '/patient/parcours',
+      metadonnees: { idEpisode },
+    });
+  }
+
+  return vuePour(user, await episodeDeLaStructure(user, idEpisode));
 }
 
 // ── Referentiels ─────────────────────────────────────────────────────

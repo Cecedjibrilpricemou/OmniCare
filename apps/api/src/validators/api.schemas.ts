@@ -1297,6 +1297,17 @@ export const orientationSchema = z.object({
   motif: texteLibre(300).optional(),
 }).strict().refine((v) => v.idMedecin || v.service, { message: 'Indiquez un medecin ou un service' });
 
+// Lot O2 (2026-12-05) : le motif est obligatoire, l ancien medecin le lira.
+export const changerMedecinSchema = z.object({
+  idMedecin: id,
+  motif: z.string().trim().min(3, 'Indiquez le motif du changement').max(500),
+  service: texteLibre(120).optional(),
+}).strict();
+
+export const annulerOrientationSchema = z.object({
+  motif: z.string().trim().min(3, 'Indiquez le motif de l annulation').max(500),
+}).strict();
+
 export const createDemandeAnalyseSchema = z.object({
   idLaboratoire: id,
   urgence: z.enum(['ROUTINE', 'URGENT', 'URGENCE_VITALE']).optional(),

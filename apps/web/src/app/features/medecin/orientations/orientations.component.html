@@ -70,6 +70,9 @@
           {{ (ouverte() === o.idEpisode ? 'COMMON.CANCEL' : 'MEDECIN.RDV.FIXER') | translate }}
         </button>
       }
+      <button type="button" class="bb-orient__btn" data-action="passer" (click)="passerLaMain(o)">
+        <i class="pi pi-arrow-right-arrow-left" aria-hidden="true"></i> {{ 'HOPITAL.ORIENTATION.PASSER' | translate }}
+      </button>
     </p>
 
     <!-- C'est ici, et nulle part ailleurs, qu'une heure est annoncee au

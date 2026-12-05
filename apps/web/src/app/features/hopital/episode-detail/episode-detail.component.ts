@@ -30,6 +30,9 @@ import { ListeRechercheComponent, OptionListe } from '../../../shared/components
 import { RACINE_ACCUEIL } from '../../../core/navigation/racines';
 import { libelleSpecialite } from '../../../shared/utils/metiers-personnel';
 import { NomPraticienPipe, nomPraticien } from '../../../shared/pipes/nom-praticien.pipe';
+import {
+  ModeOrientation, OrientationDialogComponent, OrientationDialogData,
+} from '../../../shared/components/orientation-dialog/orientation-dialog.component';
 
 type Panneau = 'aucun' | 'orientation' | 'analyse';
 
@@ -107,6 +110,19 @@ export class EpisodeDetailComponent implements OnInit {
 
   readonly termine = computed(() => { const s = this.episode()?.statut; return s === 'CLOS' || s === 'ANNULE'; });
 
+  /**
+   * Lot O2 (2026-12-05) : un patient oriente est verrouille. Tant que son
+   * medecin n a pas termine, on ne l oriente plus librement : on change de
+   * medecin avec un motif, ou on annule l orientation.
+   */
+  readonly verrouille = computed(() => {
+    const ep = this.episode();
+    return !!ep?.responsable && ep.droitsOrientation?.orienter === false;
+  });
+  readonly droits = computed(() => this.episode()?.droitsOrientation);
+  /** Le chemin, du plus recent au plus ancien : c est le dernier geste qu on cherche. */
+  readonly historique = computed(() => [...(this.episode()?.orientations ?? [])].reverse());
+
   // Referentiels (charges une fois)
   medecins = signal<MedecinRefView[]>([]);
   examens  = signal<ExamenView[]>([]);
@@ -183,6 +199,21 @@ export class EpisodeDetailComponent implements OnInit {
     }).subscribe({
       next: (r) => { this.isSaving.set(false); this.episode.set(r.data ?? ep); this.panneau.set('aucun'); this.toastr.success(this.i18n.t('HOPITAL.DETAIL.ORIENT_SUCCESS'), this.i18n.t('COMMON.SUCCESS')); },
       error: (err) => { this.isSaving.set(false); this.erreur(err); },
+    });
+  }
+
+  /** Changer de medecin ou annuler : le dialogue demande le motif. */
+  modifierOrientation(mode: Extract<ModeOrientation, 'changer' | 'annuler'>) {
+    const ep = this.episode();
+    if (!ep?.responsable) return;
+    this.dialog.open<OrientationDialogComponent, OrientationDialogData, EpisodeSoinsView | undefined>(OrientationDialogComponent, {
+      data: { mode, idEpisode: ep.id, numero: ep.numero, actuel: ep.responsable },
+      autoFocus: false,
+    }).afterClosed().subscribe((maj) => {
+      if (!maj) return;
+      this.episode.set(maj);
+      this.panneau.set('aucun');
+      this.toastr.success(this.i18n.t(mode === 'annuler' ? 'HOPITAL.ORIENTATION.OK_ANNULER' : 'HOPITAL.ORIENTATION.OK_CHANGER'), this.i18n.t('COMMON.SUCCESS'));
     });
   }
 

@@ -53,6 +53,32 @@
   @if (panneau() === 'orientation') {
     <section class="bb-hop-panel">
       <h2 class="bb-hop-card__title"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'HOPITAL.DETAIL.ORIENT_TITLE' | translate }}</h2>
+      @if (verrouille() && ep.responsable) {
+        <!-- Lot O2 : un patient oriente est verrouille, un seul medecin l attend. -->
+        <div class="bb-hop-verrou" data-role="verrou">
+          <p class="bb-hop-verrou__titre"><i class="pi pi-lock" aria-hidden="true"></i> {{ 'HOPITAL.ORIENTATION.VERROU' | translate: { nom: (ep.responsable | nomPraticien) } }}</p>
+          @if (droits()?.consultationCommencee) {
+            <p class="bb-hop-note" data-role="commencee"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'HOPITAL.ORIENTATION.COMMENCEE' | translate }}</p>
+          } @else if (droits()?.changer) {
+            <p class="bb-hop-hint">{{ 'HOPITAL.ORIENTATION.VERROU_AIDE' | translate }}</p>
+          } @else {
+            <p class="bb-hop-note" data-role="pas-le-droit"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'HOPITAL.ORIENTATION.PAS_LE_DROIT' | translate }}</p>
+          }
+        </div>
+        <div class="bb-hop-panel__footer">
+          <button matButton type="button" (click)="ouvrir('aucun')">{{ 'COMMON.CLOSE' | translate }}</button>
+          @if (droits()?.annuler) {
+            <button matButton="outlined" type="button" data-action="annuler-orientation" style="color:var(--bb-danger)" (click)="modifierOrientation('annuler')">
+              <i class="pi pi-times-circle" aria-hidden="true"></i> {{ 'HOPITAL.ORIENTATION.ANNULER' | translate }}
+            </button>
+          }
+          @if (droits()?.changer) {
+            <button matButton="filled" type="button" data-action="changer-medecin" (click)="modifierOrientation('changer')">
+              <i class="pi pi-arrow-right-arrow-left" aria-hidden="true"></i> {{ 'HOPITAL.ORIENTATION.CHANGER' | translate }}
+            </button>
+          }
+        </div>
+      } @else {
       <div class="bb-hop-panel__grid">
         <div class="form-field-wrap">
           <label class="form-label" for="or-medecin">{{ 'HOPITAL.DETAIL.ORIENT_MEDECIN' | translate }}</label>
@@ -98,6 +124,27 @@
           <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i> {{ 'HOPITAL.DETAIL.ORIENT_SUBMIT' | translate }}
         </button>
       </div>
+      }
+    </section>
+  }
+
+  <!-- ── Lot O2 : le chemin du medecin responsable ─────────────────── -->
+  @if (historique().length) {
+    <section class="bb-hop-card" data-role="orientations">
+      <h2 class="bb-hop-card__title"><i class="pi pi-history" aria-hidden="true"></i> {{ 'HOPITAL.ORIENTATION.HISTORIQUE' | translate }}</h2>
+      <ol class="bb-hop-chemin">
+        @for (o of historique(); track o.id) {
+          <li class="bb-hop-chemin__etape" [attr.data-type]="o.type">
+            <span class="bb-hop-chemin__quoi">{{ 'HOPITAL.ORIENTATION.TYPE.' + o.type | translate }}</span>
+            <span class="bb-hop-chemin__qui">
+              @if (o.precedent) { {{ o.precedent | nomPraticien }} <i class="pi pi-arrow-right" aria-hidden="true"></i> }
+              @if (o.medecin) { {{ o.medecin | nomPraticien }} } @else { {{ 'HOPITAL.ORIENTATION.PERSONNE' | translate }} }
+            </span>
+            @if (o.motif) { <span class="bb-hop-chemin__motif">{{ 'HOPITAL.ORIENTATION.MOTIF_LU' | translate: { motif: o.motif } }}</span> }
+            <span class="bb-hop-chemin__par">{{ 'HOPITAL.ORIENTATION.PAR' | translate: { nom: o.par.prenom + ' ' + o.par.nom, date: (o.le | date:'dd/MM/yyyy HH:mm') ?? '' } }}</span>
+          </li>
+        }
+      </ol>
     </section>
   }
 

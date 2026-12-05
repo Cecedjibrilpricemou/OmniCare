@@ -29,7 +29,7 @@ import type {
   CreerDemandeRendezVousDto,
   AccepterDemandeRendezVousDto,
 } from '@baobaoheath/shared-types';
-import { ROLES_PRATICIENS } from '../utils/praticien.util';
+import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 
 /**
  * Les structures ou l'on peut etre recu en consultation.
@@ -244,10 +244,16 @@ export async function orienterDemande(user: JwtPayload, idDemande: string, idMed
 
   const d = await prisma.demandeRendezVous.findFirst({
     where: { id: idDemande, idStructure },
-    include: { patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } } },
+    include: {
+      patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },
+      medecin: { select: { prenom: true, nom: true, role: true } },
+    },
   });
   if (!d) throw new NotFoundError('Demande introuvable');
   if (d.statut !== 'EN_ATTENTE') throw new ConflictError('Cette demande a deja ete traitee');
+  // Lot O2 (2026-12-05) : une demande deja orientee est dans la file de son
+  // medecin ; on ne la confie pas a un second.
+  if (d.medecin) throw new ConflictError(`Cette demande est deja orientee vers ${nomDuPraticien(d.medecin)}`);
 
   const medecin = await prisma.utilisateur.findFirst({
     where: {
@@ -258,11 +264,14 @@ export async function orienterDemande(user: JwtPayload, idDemande: string, idMed
   });
   if (!medecin) throw new ValidationError('Ce medecin n exerce pas dans votre etablissement');
 
-  const maj = await prisma.demandeRendezVous.update({
-    where: { id: idDemande },
+  // Le verrou : deux agents qui orientent la meme demande en meme temps
+  // donnent un gagnant et un perdant, jamais deux medecins.
+  const pose = await prisma.demandeRendezVous.updateMany({
+    where: { id: idDemande, statut: 'EN_ATTENTE', idMedecin: null },
     data: { idMedecin },
-    include: DEMANDE_INCLUDE,
   });
+  if (pose.count === 0) throw new ConflictError('Cette demande vient d etre orientee par quelqu un d autre');
+  const maj = await prisma.demandeRendezVous.findUniqueOrThrow({ where: { id: idDemande }, include: DEMANDE_INCLUDE });
 
   await notifierSansBloquer({
     idUtilisateur: idMedecin,
@@ -336,6 +345,8 @@ export async function accepterDemande(
         // l'acceptant, et il en est d'emblee responsable.
         idOuvertPar: userId,
         idResponsable: userId,
+        // Lot O2 : la fiche garde le chemin des la premiere ligne.
+        orientations: { create: { type: 'ORIENTEE', idMedecin: userId, idAuteur: userId } },
       },
     });
 
