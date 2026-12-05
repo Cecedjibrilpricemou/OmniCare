@@ -13,7 +13,6 @@ import type {
   EquipeSoins,
   EquipesSoinsDto,
   EquipesSoinsView,
-  GardeView,
   ReleveEquipeView,
   RelevesSejourView,
   ReleveView,
@@ -21,39 +20,17 @@ import type {
 import type { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { creneauxEntre, dansLePerimetre, nomsDe, soignantDe } from './plan-soins.service';
+import { gardeA, gardePrecedente, heuresDe, vueEquipes, vueGarde } from './gardes.service';
+
+// Reexportees : la releve et ses tests les lisent ici.
+export { gardeA, gardePrecedente } from './gardes.service';
+export type { Garde } from './gardes.service';
 
 const HEURE_MS = 3_600_000;
-const JOUR_MS = 24 * HEURE_MS;
-const PAR_DEFAUT = { debutJour: 7, debutNuit: 19 } as const;
 /** La releve se lit pendant que le patient est la. */
 const STATUTS_RELEVE = ['A_INSTALLER', 'EN_COURS', 'SORTIE_DECIDEE'] as const;
 /** Ce que montre l'historique d'un patient : les dernieres gardes. */
 const HISTORIQUE = 6;
-
-type Heures = { debutJour: number; debutNuit: number };
-export type Garde = { equipe: EquipeSoins; debut: Date; fin: Date };
-
-/** La garde a un instant donne : le jour de debutJour a debutNuit, la nuit ensuite jusqu'au matin. */
-export function gardeA(t: Date, h: Heures): Garde {
-  const minuit = Math.floor(t.getTime() / JOUR_MS) * JOUR_MS;
-  const jour = minuit + h.debutJour * HEURE_MS;
-  const nuit = minuit + h.debutNuit * HEURE_MS;
-  const x = t.getTime();
-  if (x >= jour && x < nuit) return { equipe: 'JOUR', debut: new Date(jour), fin: new Date(nuit) };
-  if (x >= nuit) return { equipe: 'NUIT', debut: new Date(nuit), fin: new Date(jour + JOUR_MS) };
-  return { equipe: 'NUIT', debut: new Date(nuit - JOUR_MS), fin: new Date(jour) };
-}
-
-export function gardePrecedente(g: Garde, h: Heures): Garde {
-  return gardeA(new Date(g.debut.getTime() - 1), h);
-}
-
-const vueGarde = (g: Garde): GardeView => ({ equipe: g.equipe, debut: g.debut.toISOString(), fin: g.fin.toISOString() });
-
-async function heuresDe(idStructure: string): Promise<Heures> {
-  const r = await prisma.equipesSoins.findUnique({ where: { idStructure }, select: { debutJour: true, debutNuit: true } });
-  return r ?? { ...PAR_DEFAUT };
-}
 
 async function structureDe(user: JwtPayload): Promise<string> {
   if (user.role === Role.ADMIN_STRUCTURE) {
@@ -62,11 +39,6 @@ async function structureDe(user: JwtPayload): Promise<string> {
     return u.idStructure;
   }
   return (await soignantDe(user)).idStructure;
-}
-
-function vueEquipes(h: Heures, maintenant: Date): EquipesSoinsView {
-  const actuelle = gardeA(maintenant, h);
-  return { ...h, actuelle: vueGarde(actuelle), precedente: vueGarde(gardePrecedente(actuelle, h)) };
 }
 
 // ── Les heures des equipes ──────────────────────────────────────────────

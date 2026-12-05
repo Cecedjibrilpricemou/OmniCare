@@ -18,12 +18,14 @@ import {
   definirHorairesOfficine,
   getPositionOfficine,
   definirPositionOfficine,
+  definirEquipeAgent,
 } from '../src/services/pharmacien.service';
 import { ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
 jest.mock('../src/config/prisma', () => ({
   prisma: {
-    utilisateur: { findUnique: jest.fn() },
+    utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
+    pharmacienProfile: { update: jest.fn() },
     patientProfile: { findUnique: jest.fn() },
     ordonnance: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     ligneOrdonnance: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
@@ -888,5 +890,30 @@ describe('position de l officine', () => {
       definirPositionOfficine('ph-u', { latitude: 9.545, longitude: null }),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(prisma.structureSante.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('l equipe d un agent (2026-12-05)', () => {
+  const TITULAIRE = { ...PHARMACIEN, pharmacienProfile: { idStructure: 'pharma-1', roleOfficine: 'TITULAIRE' } };
+  const m = prisma as unknown as { utilisateur: { findUnique: jest.Mock; findFirst: jest.Mock }; pharmacienProfile: { update: jest.Mock } };
+
+  it('le titulaire range un agent de son officine en jour, en nuit, ou dans les deux', async () => {
+    m.utilisateur.findUnique.mockResolvedValue(TITULAIRE);
+    m.utilisateur.findFirst.mockResolvedValue({ id: 'ag-1', pharmacienProfile: { roleOfficine: 'CAISSIER' } });
+    m.pharmacienProfile.update.mockResolvedValue({ equipe: 'NUIT' });
+    expect(await definirEquipeAgent('ph-u', 'ag-1', 'NUIT')).toEqual({ equipe: 'NUIT' });
+    expect(m.utilisateur.findFirst.mock.calls[0][0].where).toEqual({ id: 'ag-1', idStructure: 'pharma-1', role: 'PHARMACIEN' });
+    expect(m.pharmacienProfile.update).toHaveBeenCalledWith({ where: { idUtilisateur: 'ag-1' }, data: { equipe: 'NUIT' }, select: { equipe: true } });
+    await definirEquipeAgent('ph-u', 'ag-1', null);
+    expect(m.pharmacienProfile.update.mock.calls[1][0].data).toEqual({ equipe: null });
+  });
+
+  it('ni un autre agent, ni un agent d une autre officine', async () => {
+    m.utilisateur.findUnique.mockResolvedValue({ ...PHARMACIEN, pharmacienProfile: { idStructure: 'pharma-1', roleOfficine: 'ADJOINT' } });
+    await expect(definirEquipeAgent('ph-u', 'ag-1', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
+    m.utilisateur.findUnique.mockResolvedValue(TITULAIRE);
+    m.utilisateur.findFirst.mockResolvedValue(null);
+    await expect(definirEquipeAgent('ph-u', 'ag-x', 'JOUR')).rejects.toBeInstanceOf(NotFoundError);
+    expect(m.pharmacienProfile.update).not.toHaveBeenCalled();
   });
 });

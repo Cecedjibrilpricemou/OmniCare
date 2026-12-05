@@ -27,6 +27,8 @@ import type {
   EmplacementVisuel,
   DecrireVisuelDto,
   DossierAgrementView,
+  EquipesOfficineView,
+  EquipesSoinsDto,
   StructureAdminView,
   StructureConseilleeView,
   StructurePubliqueView,
@@ -162,6 +164,15 @@ export class AdminService {
 
   getDemandesPharmacie(): Observable<ApiResponse<DemandePharmacieView[]>> {
     return this.api.get<ApiResponse<DemandePharmacieView[]>>('/admin-structure/pharmacies/demandes');
+  }
+
+  /** Les heures des equipes d'une pharmacie de la clinique (2026-12-05). */
+  equipesPharmacie(idPharmacie: string): Observable<ApiResponse<EquipesOfficineView>> {
+    return this.api.get<ApiResponse<EquipesOfficineView>>(`/admin-structure/pharmacies/${idPharmacie}/equipes`);
+  }
+
+  enregistrerEquipesPharmacie(idPharmacie: string, dto: EquipesSoinsDto): Observable<ApiResponse<EquipesOfficineView>> {
+    return this.api.put<ApiResponse<EquipesOfficineView>>(`/admin-structure/pharmacies/${idPharmacie}/equipes`, dto);
   }
 
   deleteStructure(id: string): Observable<ApiResponse<void>> {

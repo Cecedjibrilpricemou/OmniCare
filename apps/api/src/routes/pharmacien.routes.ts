@@ -50,7 +50,10 @@ import {
   renommerRayonSchema,
   rangementStockSchema,
   palmaresQuerySchema,
+  equipesSoinsSchema,
+  equipeAgentSchema,
 } from '../validators/api.schemas';
+import * as equipes from '../services/equipes-officine.service';
 import * as rayons from '../services/rayons-officine.service';
 import * as recuVente from '../services/recu-vente.service';
 import { palmaresVentes } from '../services/palmares-ventes.service';
@@ -91,6 +94,18 @@ router.get('/horaires', requirePersonnelClinique, async (req: AuthRequest, res: 
 router.put('/horaires', requireTitulaire, validateBody(definirHorairesSchema), async (req: AuthRequest, res: Response) => {
   const data: HorairesOfficineView = await pharmacien.definirHorairesOfficine(req.user!.userId, req.body);
   res.json({ success: true, data, message: 'Horaires enregistres' });
+});
+
+// ── Equipes de jour et de nuit (2026-12-05) ──────────────────
+// Tout le personnel lit les heures ; le titulaire d'une officine
+// independante les fixe. Celles d'une pharmacie rattachee a une clinique sont
+// fixees par l'administrateur de la clinique (le service refuse ici).
+router.get('/equipes', requirePersonnelCaisse, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await equipes.lireEquipesOfficine(req.user!) });
+});
+
+router.put('/equipes', requireTitulaire, validateBody(equipesSoinsSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await equipes.enregistrerEquipesOfficine(req.user!, req.body) });
 });
 
 // ── Position sur la carte ────────────────────────────────────
@@ -277,5 +292,10 @@ router.patch('/agents/:id/statut', requireTitulaire, validateBody(etatAgentSchem
 router.put('/agents/:id/role-permanent', requireTitulaire, validateBody(roleAgentSchema), ctrl.changerRoleAgentController);
 router.put('/agents/:id/permission-temporaire', requireTitulaire, validateBody(permissionTemporaireAgentSchema), ctrl.definirPermissionTemporaireController);
 router.delete('/agents/:id/permission-temporaire', requireTitulaire, ctrl.revoquerPermissionTemporaireController);
+// L'equipe de l'agent : jour, nuit, ou les deux (2026-12-05).
+router.put('/agents/:id/equipe', requireTitulaire, validateBody(equipeAgentSchema), async (req: AuthRequest, res: Response) => {
+  const data = await pharmacien.definirEquipeAgent(req.user!.userId, req.params['id'] as string, req.body.equipe);
+  res.json({ success: true, data });
+});
 
 export default router;

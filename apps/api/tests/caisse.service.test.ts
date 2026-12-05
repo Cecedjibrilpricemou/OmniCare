@@ -7,6 +7,12 @@ import {
 import type { JwtPayload } from '../src/types/auth.types';
 import { ConflictError, ForbiddenError, ValidationError } from '../src/utils/app-error';
 
+// Le chiffre par equipe a ses propres tests (pharmacie-equipes.test.ts).
+jest.mock('../src/services/chiffre-equipes.service', () => ({
+  chiffreParEquipe: async () => [],
+  etatGardeSession: async () => ({ aCloturer: false, finGarde: '2026-12-05T19:00:00.000Z' }),
+}));
+
 jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },

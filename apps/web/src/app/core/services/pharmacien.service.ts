@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
 import type { RangementStockDto, RayonOfficineView, RembourserVenteDto } from '@baobaoheath/shared-types';
+import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
   DefinirPositionDto,
@@ -417,5 +418,19 @@ export class PharmacienService {
 
   createAgent(payload: Record<string, unknown>): Observable<ApiResponse<unknown>> {
     return this.api.post<ApiResponse<unknown>>('/pharmacien/agents', payload);
+  }
+
+  // ── Equipes de jour et de nuit (2026-12-05) ──────────────────
+  equipesOfficine(): Observable<ApiResponse<EquipesOfficineView>> {
+    return this.api.get<ApiResponse<EquipesOfficineView>>('/pharmacien/equipes');
+  }
+
+  enregistrerEquipesOfficine(dto: EquipesSoinsDto): Observable<ApiResponse<EquipesOfficineView>> {
+    return this.api.put<ApiResponse<EquipesOfficineView>>('/pharmacien/equipes', dto);
+  }
+
+  /** null : l'agent travaille dans les deux equipes. */
+  definirEquipeAgent(idAgent: string, equipe: EquipeSoins | null): Observable<ApiResponse<unknown>> {
+    return this.api.put<ApiResponse<unknown>>(`/pharmacien/agents/${idAgent}/equipe`, { equipe });
   }
 }

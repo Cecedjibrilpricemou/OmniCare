@@ -10,6 +10,7 @@ import { I18nService } from '../../../shared/services/i18n.service';
 import type { DemandePharmacieView, StatutDemandeAgrement, StructureAdminView } from '@baobaoheath/shared-types';
 import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
 import { GeographieService } from '../../../core/services/geographie.service';
+import { HeuresEquipesComponent, type SourceHeuresEquipes } from '../../../shared/components/heures-equipes/heures-equipes.component';
 
 /** La couleur de chaque etat, celle des badges du reste de l'application. */
 const BADGE: Record<StatutDemandeAgrement, string> = {
@@ -34,7 +35,7 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
 @Component({
   selector: 'app-admin-structure-pharmacies',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, SuggestionsLieuxComponent],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, SuggestionsLieuxComponent, HeuresEquipesComponent],
   styleUrl: './pharmacies.component.scss',
   template: `
     <header class="bb-page-head">
@@ -113,7 +114,13 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
             <div class="bb-agents__avatar" aria-hidden="true"><i class="pi pi-building"></i></div>
             <div class="bb-agents__info"><h2 class="bb-agents__name">{{ pharmacy.nom }}</h2><p class="bb-agents__contact">{{ pharmacy.prefecture }}@if (pharmacy.telephone) { · {{ pharmacy.telephone }} }</p></div>
             <span class="bb-badge bb-badge--info">{{ pharmacy.estActive ? ('ADMIN_STRUCTURE.PHARMACIES.ACTIVE' | translate) : ('ADMIN_STRUCTURE.PHARMACIES.INACTIVE' | translate) }}</span>
+            <button matButton="outlined" type="button" data-action="heures-equipes" [attr.aria-expanded]="heuresOuvertes() === pharmacy.id" (click)="basculerHeures(pharmacy.id)">
+              <i class="pi pi-clock" aria-hidden="true"></i> {{ 'EQUIPES_OFFICINE.TITRE' | translate }}
+            </button>
           </article>
+          @if (heuresOuvertes() === pharmacy.id) {
+            <app-heures-equipes [source]="sourceHeures(pharmacy.id)" [titre]="pharmacy.nom" />
+          }
         }
       </div>
     }
@@ -133,6 +140,26 @@ export class PharmaciesComponent implements OnInit {
   /** Le numero de la demande qui vient de partir. */
   envoyee = signal<string | null>(null);
   form = { ...FORMULAIRE_VIDE };
+  /** La pharmacie dont les heures des equipes sont ouvertes (2026-12-05). */
+  heuresOuvertes = signal<string | null>(null);
+  private readonly sources = new Map<string, SourceHeuresEquipes>();
+
+  basculerHeures(id: string): void {
+    this.heuresOuvertes.update((v) => (v === id ? null : id));
+  }
+
+  /** Une source stable par pharmacie : c'est l'administrateur de la clinique qui fixe ses heures. */
+  sourceHeures(id: string): SourceHeuresEquipes {
+    let s = this.sources.get(id);
+    if (!s) {
+      s = {
+        lire: () => this.admin.equipesPharmacie(id),
+        ecrire: (dto) => this.admin.enregistrerEquipesPharmacie(id, dto),
+      };
+      this.sources.set(id, s);
+    }
+    return s;
+  }
 
   ngOnInit(): void {
     this.admin.getPharmaciesHospitalieres().subscribe({

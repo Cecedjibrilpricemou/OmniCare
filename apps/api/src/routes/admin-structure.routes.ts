@@ -66,7 +66,9 @@ import {
   modifierLitSchema,
   creerMetierSchema,
   modifierMetierSchema,
+  equipesSoinsSchema,
 } from '../validators/api.schemas';
+import * as equipesOfficine from '../services/equipes-officine.service';
 
 const router = Router();
 
@@ -104,6 +106,16 @@ router.get('/pharmacies/demandes', requireRole('ADMIN_STRUCTURE'), async (req: A
 router.post('/pharmacies/demandes', requireRole('ADMIN_STRUCTURE'), validateBody(demandePharmacieHospitaliereSchema), async (req: AuthRequest, res: Response) => {
   const data: DepotDemandeView = await demandes.deposerPharmacieHospitaliere(req.user!, req.body);
   res.status(201).json({ success: true, data });
+});
+
+// Les heures des equipes de jour et de nuit d'une pharmacie de la clinique
+// (2026-12-05) : c'est l'administrateur de la clinique qui les fixe.
+router.get('/pharmacies/:id/equipes', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await equipesOfficine.lireEquipesPharmacieClinique(req.user!, req.params['id'] as string) });
+});
+
+router.put('/pharmacies/:id/equipes', requireRole('ADMIN_STRUCTURE'), validateBody(equipesSoinsSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await equipesOfficine.enregistrerEquipesPharmacieClinique(req.user!, req.params['id'] as string, req.body) });
 });
 
 /**

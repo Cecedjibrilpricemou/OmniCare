@@ -1085,6 +1085,7 @@ export async function getAgentsPharmacie(pharmacienId: string) {
           roleOfficine: true,
           roleOfficineTemporaire: true,
           roleOfficineExpireLe: true,
+          equipe: true,
         },
       },
     },
@@ -1231,6 +1232,20 @@ export async function changerRoleAgent(
       estResponsable: false,
     },
     select: { roleOfficine: true },
+  });
+}
+
+/** L'equipe de l'agent (2026-12-05) : jour, nuit, ou null pour les deux. */
+export async function definirEquipeAgent(
+  pharmacienId: string,
+  agentId: string,
+  equipe: 'JOUR' | 'NUIT' | null,
+) {
+  const { agent } = await trouverAgentDuTitulaire(pharmacienId, agentId);
+  return prisma.pharmacienProfile.update({
+    where: { idUtilisateur: agent.id },
+    data: { equipe },
+    select: { equipe: true },
   });
 }
 

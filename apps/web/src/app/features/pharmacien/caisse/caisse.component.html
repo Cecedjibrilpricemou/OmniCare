@@ -28,6 +28,14 @@
         {{ s.utilisateur.prenom }} {{ s.utilisateur.nom }} · {{ s.ouverteLe | date:'dd/MM/yyyy HH:mm' }}
         · {{ (s.statut === 'OUVERTE' ? 'PHARMACIEN.CAISSE.SESSION_ACTIVE' : 'PHARMACIEN.CAISSE.SESSION_FERMEE') | translate }}
       </p>
+      <!-- L'equipe a change depuis l'ouverture (2026-12-05) : on le rappelle,
+           sans rien bloquer. L'heure est celle de Conakry, qui est UTC. -->
+      @if (s.statut === 'OUVERTE' && s.aCloturer) {
+        <p class="bb-caisse__a-cloturer" role="status" data-role="a-cloturer">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          {{ 'EQUIPES_OFFICINE.A_CLOTURER' | translate: { heure: (s.finGarde | date:'HH:mm':'UTC') ?? '' } }}
+        </p>
+      }
       <div class="bb-caisse__session-chiffres">
         <span>{{ 'PHARMACIEN.CAISSE.FOND_OUVERTURE' | translate }} : <strong>{{ s.montantOuvertureGnf | number }} GNF</strong></span>
         <span>{{ 'PHARMACIEN.CAISSE.ESPECES_ENCAISSEES' | translate }} : <strong>{{ s.montantEspecesEncaisseGnf | number }} GNF</strong></span>

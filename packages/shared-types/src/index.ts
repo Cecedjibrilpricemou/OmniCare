@@ -3747,6 +3747,18 @@ export interface TableauDeBordOfficineView {
   ruptures: RuptureStockView[];
   /** Nombre de lots qui approchent de leur date, ou l'ont depassee. */
   lotsAPerimer: number;
+  /** Equipes jour et nuit (2026-12-05) : la garde en cours et la precedente. */
+  gardeEnCours?: ChiffreGardeView;
+  gardePrecedente?: ChiffreGardeView;
+}
+
+/** Ce qu'une garde a vendu, remboursements deduits (pharmacies, 2026-12-05). */
+export interface ChiffreGardeView {
+  equipe: EquipeSoins;
+  debut: HorodatageApi;
+  fin: HorodatageApi;
+  chiffreGnf: number;
+  nombreVentes: number;
 }
 
 export type StatutSessionCaisse = 'OUVERTE' | 'CLOTUREE';
@@ -3770,6 +3782,13 @@ export interface SessionCaisseView {
   ouverteLe: HorodatageApi;
   clotureeLe: HorodatageApi | null;
   utilisateur: { id: string; prenom: string; nom: string };
+  /**
+   * Session encore ouverte alors que l'equipe a change (2026-12-05) : a
+   * cloturer, pour que chaque equipe rende ses propres comptes. finGarde
+   * dit a quelle heure la garde de la session s'est terminee.
+   */
+  aCloturer?: boolean;
+  finGarde?: HorodatageApi | null;
 }
 
 export interface RapportCaisseView {
@@ -3788,6 +3807,8 @@ export interface RapportCaisseView {
     chiffreAffairesGnf: number;
     nombreVentesPayees: number;
   }[];
+  /** Le chiffre de l'equipe de jour et de celle de nuit, selon l'heure de chaque vente. */
+  parEquipe?: { equipe: EquipeSoins; chiffreAffairesGnf: number; nombreVentesPayees: number }[];
   sessions: SessionCaisseView[];
 }
 
@@ -6641,6 +6662,21 @@ export interface EquipesSoinsView {
 export interface EquipesSoinsDto {
   debutJour: number;
   debutNuit: number;
+}
+
+/**
+ * Les equipes d'une pharmacie (2026-12-05). Le titulaire d'une officine
+ * independante regle les heures ; celles d'une pharmacie rattachee a une
+ * clinique sont fixees par l'administrateur de la clinique.
+ */
+export interface EquipesOfficineView extends EquipesSoinsView {
+  modifiable: boolean;
+  regleesParLaClinique: boolean;
+}
+
+/** null : l'agent travaille dans les deux equipes. */
+export interface EquipeAgentDto {
+  equipe: EquipeSoins | null;
 }
 
 export interface ReleveView {

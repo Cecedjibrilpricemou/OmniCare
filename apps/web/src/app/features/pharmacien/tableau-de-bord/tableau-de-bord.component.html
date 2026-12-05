@@ -27,6 +27,25 @@
     </div>
   } @else {
 
+    <!-- ── Les gardes (2026-12-05) : l'equipe en cours, jusqu'a maintenant,
+         et celle qui l'a precedee. Heures de Conakry (UTC). -->
+    @if (tb()!.gardeEnCours || tb()!.gardePrecedente) {
+      <div class="bb-tdb__stats" data-role="gardes">
+        @for (g of [tb()!.gardeEnCours, tb()!.gardePrecedente]; track $index) {
+          @if (g) {
+            <article class="bb-tdb__stat" [class.bb-tdb__stat--primaire]="$index === 0" [attr.data-stat]="$index === 0 ? 'garde-en-cours' : 'garde-precedente'">
+              <span class="bb-tdb__stat-label">
+                {{ ($index === 0 ? 'EQUIPES_OFFICINE.GARDE_EN_COURS' : 'EQUIPES_OFFICINE.GARDE_PRECEDENTE') | translate: { equipe: equipe(g.equipe) } }}
+                · {{ g.debut | date:'HH:mm':'UTC' }}–{{ g.fin | date:'HH:mm':'UTC' }}
+              </span>
+              <span class="bb-tdb__stat-valeur">{{ g.chiffreGnf | number }}</span>
+              <span class="bb-tdb__stat-unite">GNF · {{ g.nombreVentes }} {{ 'PHARMACIEN.TDB.VENTES_COURT' | translate }}</span>
+            </article>
+          }
+        }
+      </div>
+    }
+
     <!-- ── Activité de l'officine ─────────────────────────────────────
          Une seule source pour les chiffres de vente : le rapport financier,
          sur la periode choisie. Le bandeau « du jour » repetait le rapport
@@ -83,6 +102,20 @@
                 <div class="bb-tdb__jauge-part" [style.width.%]="m.pourcent"></div>
               </div>
               <span class="bb-tdb__mode-montant">{{ m.montantGnf | number }} GNF</span>
+            </div>
+          }
+        }
+
+        @if (r.parEquipe?.length) {
+          <h3 class="bb-tdb__rapport-sous-titre">{{ 'EQUIPES_OFFICINE.PAR_EQUIPE' | translate }}</h3>
+          @for (e of r.parEquipe; track e.equipe) {
+            <div class="bb-tdb__mode" [attr.data-equipe]="e.equipe">
+              <span class="bb-tdb__mode-nom">{{ 'EQUIPES_OFFICINE.CHOIX_' + e.equipe | translate }}</span>
+              <span class="bb-tdb__mode-nombre">{{ e.nombreVentesPayees }} {{ 'PHARMACIEN.TDB.VENTES_COURT' | translate }}</span>
+              <div class="bb-tdb__jauge">
+                <div class="bb-tdb__jauge-part" [style.width.%]="r.chiffreAffairesGnf > 0 ? (e.chiffreAffairesGnf / r.chiffreAffairesGnf) * 100 : 0"></div>
+              </div>
+              <span class="bb-tdb__mode-montant">{{ e.chiffreAffairesGnf | number }} GNF</span>
             </div>
           }
         }
