@@ -51,6 +51,9 @@ const TAR_2026_12_02 = [
   // meme correctif (tar 8.x), meme echeance.
   'GHSA-xm6h-2993-3ch9',
   'GHSA-9hmx-4f52-v64x',
+  // Apparu le 2026-12-05 : decompression sans limite de memoire, corrige
+  // par tar 8.0.0 (meme correctif, meme echeance).
+  'GHSA-9239-v992-p74f',
 ];
 
 const EXCEPTIONS = [
@@ -180,6 +183,18 @@ const EXCEPTIONS = [
       "recent pour la regle du projet) et meme exposition : l outillage de " +
       "developpement seulement, pas l image de production sous Linux. A " +
       "reexaminer le 2026-12-13 avec lui.",
+  },
+  {
+    ghsa: 'GHSA-w3gc-668g-rf8f',
+    paquet: 'cross-spawn',
+    reexamen: '2026-12-13',
+    motif:
+      "Injection de commande sous Windows quand la commande lancee n est pas " +
+      "un simple nom de programme ou chemin. Apparu le 2026-12-05 ; corrige " +
+      "par cross-spawn 7.1.1, publie le 2026-11-28, trop recent pour la regle " +
+      "du projet. Meme exposition que GHSA-ghv9-86vm-4v8m : l outillage de " +
+      "developpement seulement, pas l image de production sous Linux. Le " +
+      "passage prevu a 7.1.2 le 2026-12-13 le corrige aussi.",
   },
   {
     ghsa: 'GHSA-7589-6fvf-x4pw',
