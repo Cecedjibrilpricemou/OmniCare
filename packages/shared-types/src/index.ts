@@ -1168,12 +1168,6 @@ export interface MedecinFilters {
   limit?: number;
 }
 
-export interface SendMessageDto {
-  idDestinataire: string;
-  contenu: string;
-  idConsultation?: string;
-}
-
 // ─── Pharmacien DTOs ──────────────────────────────────────────────────────────
 export interface DelivrancePayload {
   lignesDelivrees: {
@@ -1624,18 +1618,6 @@ export interface UtilisateurResumeView {
   nom: string;
   photoUrl?: string | null;
   role?: string;
-}
-
-/** GET /medecin/messages. */
-export interface MessageView {
-  id: string;
-  contenu: string;
-  envoyeLe: HorodatageApi;
-  lu: boolean;
-  idExpediteur: string;
-  idDestinataire: string;
-  expediteur: UtilisateurResumeView;
-  destinataire: UtilisateurResumeView;
 }
 
 // ─── Espace pharmacien ────────────────────────────────────────────────────────
@@ -5446,7 +5428,8 @@ export interface PermissionMetier {
   argent: boolean;
   /**
    * Lot M-b (2026-12-05) : une delegation de l'administrateur. Elle **ajoute**
-   * un droit, seulement aux metiers de base nommes ici (jamais un soignant), et
+   * un droit, seulement aux metiers de base nommes ici (jamais un soignant pour
+   * l'argent ou la gestion ; la publication des annonces, si), et
    * chaque usage va au journal. Vide pour une permission ordinaire.
    */
   delegation: readonly RoleBaseMetier[];
@@ -5476,6 +5459,9 @@ export const PERMISSIONS_METIER = [
   { code: 'GESTION_CHAMBRES', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
   // Lot 9a (2026-12-04) : le stock de la clinique - receptions, prix de vente.
   { code: 'GESTION_STOCK', domaine: 'GESTION', roles: [], argent: true, delegation: ['AGENT_ACCUEIL', 'CAISSIER'] },
+  // Messagerie, lot 2 (2026-12-05) : publier les annonces du fil « Toute
+  // l'equipe ». Ni argent ni dossier : elle peut aller a un soignant (le major).
+  { code: 'MESSAGERIE_PUBLIER', domaine: 'GESTION', roles: [], argent: false, delegation: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] },
 ] as const satisfies readonly PermissionMetier[];
 export type CodePermission = (typeof PERMISSIONS_METIER)[number]['code'];
 

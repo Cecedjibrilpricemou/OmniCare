@@ -64,11 +64,8 @@ export const MEDECIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./referencements/referencements.component').then(m => m.MedecinReferencementsComponent)
       },
-      {
-        path: 'messagerie',
-        loadComponent: () =>
-          import('./messagerie/messagerie.component').then(m => m.MessagerieComponent)
-      },
+      // Lot 2 (2026-12-05) : la messagerie commune au personnel de la structure.
+      { path: 'messagerie', loadComponent: () => import('../../shared/components/messagerie/messagerie.component').then(m => m.MessagerieComponent) },
       // Lot 7a (2026-12-04) : ses patients hospitalises ; il decide leur sortie.
       { path: 'hospitalisations', loadComponent: () => import('../../shared/components/hospitalisations/hospitalisations.component').then(m => m.HospitalisationsComponent) },
       // Lot 8a (2026-12-06) : le plan de soins d'un patient hospitalise.

@@ -2,15 +2,17 @@
 //
 // **Qui s'ecrit.** Les membres d'une meme structure, et ceux d'une structure
 // et de sa pharmacie rattachee (parent <-> enfant). Jamais un patient, un
-// livreur, ni l'administration de la plateforme. Les medecins entrent au
-// lot 2, avec la reprise de leur messagerie actuelle.
+// livreur, ni l'administration de la plateforme. Medecins et sages-femmes y sont
+// depuis le lot 2, avec leurs anciens messages (migration
+// 20261211090000_messagerie_medecins).
 //
 // **Deux sortes de conversations.**
 //   - A deux : une seule par paire (cle « D:<idA>:<idB> »). On y ecrit tant
 //     que l'autre est actif et reste dans la meme famille de structures ; on
 //     relit toujours ce qui a ete echange.
 //   - Le fil « Toute l'equipe » d'une structure (cle « E:<idStructure> ») :
-//     tout membre le lit, le responsable seul y publie (`estResponsable`).
+//     tout membre le lit ; le responsable y publie, et ceux a qui il l'a
+//     delegue (MESSAGERIE_PUBLIER).
 //
 // **Ce que personne d'autre ne lit.** Une conversation a deux ne s'ouvre qu'a
 // ses deux participants : l'administrateur ne lit pas celles de son equipe.
@@ -26,12 +28,31 @@ import type { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { estResponsable, membre, structureDuMembre } from './apparence.service';
 import { notifierSansBloquer } from './notification.service';
+import { aLaPermission } from './metiers.service';
+import { PERMISSIONS_METIER } from '@baobaoheath/shared-types';
 
-/** Les roles qui ont la messagerie (lot 1). */
+/** Les roles qui ont la messagerie. */
 export const ROLES_MESSAGERIE: readonly Role[] = [
   Role.ADMIN_STRUCTURE, Role.AGENT_ACCUEIL, Role.CAISSIER, Role.TECHNICIEN_LABO,
   Role.PHARMACIEN, Role.INFIRMIER, Role.ASC, Role.ASC_SUPERVISOR, Role.ASSUREUR,
+  // Lot 2 (2026-12-05).
+  Role.MEDECIN, Role.SAGE_FEMME,
 ];
+
+/** Les metiers a qui l'administrateur peut confier la publication des annonces. */
+const DELEGUES_POSSIBLES: readonly string[] =
+  PERMISSIONS_METIER.find((p) => p.code === 'MESSAGERIE_PUBLIER')?.delegation ?? [];
+
+/**
+ * Publier dans le fil de l'equipe : le responsable, ou un delegue. Verifie
+ * ici, et non par `aLaPermission` seule : elle laisse passer un role que la
+ * permission ne concerne pas (un technicien de laboratoire, un pharmacien).
+ */
+async function peutPublier(user: JwtPayload, responsable: boolean): Promise<boolean> {
+  if (responsable) return true;
+  if (!DELEGUES_POSSIBLES.includes(user.role)) return false;
+  return aLaPermission(user.userId, user.role, 'MESSAGERIE_PUBLIER');
+}
 
 /** Une page de messages : les plus recents, puis on remonte. */
 const PAGE_MESSAGES = 50;
@@ -69,7 +90,7 @@ async function moi(user: JwtPayload) {
   const m = await membre(user.userId);
   const idStructure = structureDuMembre(m);
   if (!idStructure) throw new ForbiddenError("Ce compte n'est rattache a aucune structure.");
-  return { id: user.userId, idStructure, responsable: estResponsable(m) };
+  return { id: user.userId, idStructure, responsable: estResponsable(m), publie: await peutPublier(user, estResponsable(m)) };
 }
 
 /**
@@ -110,6 +131,7 @@ async function membresDe(idsStructures: string[], sauf?: string): Promise<LigneC
       supprimeLe: null,
       OR: [
         { idStructure: dans },
+        { medecinProfile: { idStructure: dans } },
         { pharmacienProfile: { idStructure: dans } },
         { ascProfile: { idStructure: dans } },
       ],
@@ -217,7 +239,7 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
     const dernier = c.messages[0];
     const sAutre = autreLigne ? structureDe(autreLigne) : null;
     const peutEcrire = c.type === TypeConversation.EQUIPE
-      ? me.responsable
+      ? me.publie
       : !!autreLigne && estDeLaMessagerie(autreLigne) && !!sAutre && famille.includes(sAutre);
     return {
       id: c.id,
@@ -308,6 +330,8 @@ export function lienMessagerie(role: Role, typeStructure: string | null, idConve
     [Role.ASC]: '/asc',
     [Role.ASC_SUPERVISOR]: '/asc',
     [Role.ASSUREUR]: '/assureur',
+    [Role.MEDECIN]: '/medecin',
+    [Role.SAGE_FEMME]: '/medecin',
   };
   const racine = espaces[role];
   return racine ? `${racine}/messagerie?c=${encodeURIComponent(idConversation)}` : undefined;
@@ -322,7 +346,7 @@ export async function envoyer(user: JwtPayload, idConversation: string, contenu:
 
   let destinataires: string[];
   if (c.type === TypeConversation.EQUIPE) {
-    if (!me.responsable) throw new ForbiddenError("Seul le responsable de la structure publie dans le fil de l'equipe.");
+    if (!me.publie) throw new ForbiddenError("Seuls le responsable de la structure et ses delegues publient dans le fil de l'equipe.");
     destinataires = (await membresDe([c.idStructure], me.id)).map((u) => u.id);
   } else {
     const idAutre = c.participants.find((p) => p.idUtilisateur !== me.id)?.idUtilisateur;

@@ -1520,17 +1520,6 @@
       "SUCCESS_VALIDATE": "Consultation validée avec succès !",
       "ERR_VALIDATE": "Erreur lors de la validation."
     },
-    "MESSAGERIE": {
-      "TITLE": "Messagerie",
-      "EMPTY": "Aucune conversation",
-      "UNREAD_SUFFIX_ARIA": ", {{count}} message(s) non lu(s)",
-      "BACK_ARIA": "Retour aux conversations",
-      "MESSAGES_ARIA": "Messages de la conversation",
-      "INPUT_PLACEHOLDER": "Écrivez votre message... (Entrée pour envoyer)",
-      "INPUT_ARIA": "Écrivez votre message",
-      "SEND_ARIA": "Envoyer le message",
-      "SELECT_CONV": "Sélectionnez une conversation"
-    },
     "NAV_REFERENCEMENTS": "Référencements",
     "REFERENCEMENTS": {
       "TITLE": "Référencements reçus",
@@ -4024,7 +4013,8 @@
     "PERIMETRE_AIDE": "Sans case cochée, ce métier travaille dans toute la structure. Pour l’instant, le périmètre s’applique au plan des lits.",
     "PERIMETRE_LISTE": "Limité à : {{services}}",
     "PERM_HOSPI_INSTALLER": "Installer et transférer les patients hospitalisés",
-    "PERM_GESTION_STOCK": "Gérer le stock de la clinique"
+    "PERM_GESTION_STOCK": "Gérer le stock de la clinique",
+    "PERM_MESSAGERIE_PUBLIER": "Publier dans le fil de l’équipe"
   },
   "HOSPI": {
     "TITRE": "Hospitalisations",
@@ -4978,14 +4968,13 @@
       "CONDITIONS": "Taux de base {{taux}} % · plafond annuel {{plafond}} · franchise {{franchise}} GNF · grâce {{grace}} jour(s).",
       "TAUX_PROPRES": "Taux propres à la police",
       "AUCUN_TAUX_PROPRE": "Aucun taux propre : les règles générales de la compagnie s’appliquent.",
-      "REGLES_COMPAGNIE": "Règles de la compagnie",
+      "REGLES_COMPAGNIE": "Règles de couverture de la compagnie",
       "EXCLU": "exclu",
       "PLAFOND_LIGNE_COURT": "max {{montant}} GNF par ligne",
       "DEPUIS": "depuis le {{date}}",
       "AJOUTER_TAUX": "Ajouter un taux",
       "REGLE_TITRE": "Taux propre à la police {{police}}",
       "REGLE_AIDE": "Ce taux remplace celui de la compagnie pour cette catégorie, sur cette police seulement. Les ventes déjà faites gardent leur montant.",
-      "REGLES_COMPAGNIE": "Règles de couverture de la compagnie",
       "REGLES_COMPAGNIE_AIDE": "Ce que la compagnie rembourse par catégorie de produits, pour tous ses contrats. Une police qui a son propre taux pour une catégorie le garde. Les ventes déjà faites gardent leur montant.",
       "AUCUNE_REGLE_COMPAGNIE": "Aucune règle : le taux de base de chaque contrat s’applique à toutes les catégories.",
       "AJOUTER_REGLE_COMPAGNIE": "Ajouter une règle",

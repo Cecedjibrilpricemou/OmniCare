@@ -4,7 +4,9 @@
 //   - la messagerie n'est ouverte qu'au personnel des structures (lot 1) ;
 //   - on n'ecrit qu'a sa famille de structures (elle-meme, parent, enfants) ;
 //   - une conversation a deux ne se lit que par ses deux participants ;
-//   - le fil d'equipe : tout membre le lit, le responsable seul y publie ;
+//   - le fil d'equipe : tout membre le lit, le responsable y publie, et ceux
+//     a qui il a confie la delegation MESSAGERIE_PUBLIER (lot 2) ;
+//   - le medecin et la sage-femme ont la messagerie (lot 2) ;
 //   - la cloche dit qui a ecrit, jamais ce qu'il a ecrit.
 import {
   collegues,
@@ -31,6 +33,7 @@ jest.mock('../src/services/apparence.service', () => ({
   structureDuMembre: jest.fn(),
   estResponsable: jest.fn(),
 }));
+jest.mock('../src/services/metiers.service', () => ({ aLaPermission: jest.fn() }));
 jest.mock('../src/realtime/socket.server', () => ({ emitToUser: jest.fn() }));
 jest.mock('../src/services/notification.service', () => ({ notifierSansBloquer: jest.fn() }));
 
@@ -46,10 +49,12 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
 };
 const app = jest.requireMock('../src/services/apparence.service') as { membre: M; structureDuMembre: M; estResponsable: M };
 const { emitToUser } = jest.requireMock('../src/realtime/socket.server') as { emitToUser: M };
+const { aLaPermission } = jest.requireMock('../src/services/metiers.service') as { aLaPermission: M };
 const { notifierSansBloquer } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M };
 
 const accueil = { userId: 'u-moi', role: 'AGENT_ACCUEIL', sessionId: 's' } as JwtPayload;
 const directeur = { userId: 'u-moi', role: 'ADMIN_STRUCTURE', sessionId: 's' } as JwtPayload;
+const medecin = { userId: 'u-moi', role: 'MEDECIN', sessionId: 's' } as JwtPayload;
 
 /** La clinique st-1, sa pharmacie st-ph ; st-autre n'a rien a voir. */
 const FAMILLE = {
@@ -78,6 +83,7 @@ beforeEach(() => {
   app.membre.mockResolvedValue({});
   app.structureDuMembre.mockReturnValue('st-1');
   app.estResponsable.mockReturnValue(false);
+  aLaPermission.mockResolvedValue(false);
   prisma.structureSante.findUnique.mockResolvedValue(FAMILLE);
   prisma.conversation.upsert.mockResolvedValue({ id: 'c-1' });
   prisma.participantConversation.findMany.mockResolvedValue([]);
@@ -87,10 +93,19 @@ beforeEach(() => {
 });
 
 describe('qui a la messagerie', () => {
-  it('ni le patient, ni le livreur, ni l administration de la plateforme (ni le medecin avant le lot 2)', async () => {
-    for (const role of ['PATIENT', 'LIVREUR', 'SUPER_ADMIN', 'MEDECIN']) {
+  it('ni le patient, ni le livreur, ni l administration de la plateforme', async () => {
+    for (const role of ['PATIENT', 'LIVREUR', 'SUPER_ADMIN']) {
       await expect(collegues({ ...accueil, role } as JwtPayload)).rejects.toBeInstanceOf(ForbiddenError);
     }
+  });
+
+  it('le medecin et la sage-femme l ont (lot 2), et l annuaire les trouve par leur profil', async () => {
+    for (const role of ['MEDECIN', 'SAGE_FEMME']) {
+      await expect(collegues({ ...accueil, role } as JwtPayload)).resolves.toEqual([]);
+    }
+    const where = prisma.utilisateur.findMany.mock.calls[0][0].where;
+    expect(where.role.in).toEqual(expect.arrayContaining(['MEDECIN', 'SAGE_FEMME']));
+    expect(where.OR).toContainEqual({ medecinProfile: { idStructure: { in: ['st-1', 'st-ph'] } } });
   });
 
   it('un agent sans structure : refuse', async () => {
@@ -148,9 +163,26 @@ describe('lire une conversation', () => {
 });
 
 describe('ecrire', () => {
-  it('le fil d equipe : le responsable seul publie', async () => {
+  it('le fil d equipe : sans delegation, ni l accueil ni le medecin ne publient', async () => {
     prisma.conversation.findUnique.mockResolvedValue({ id: 'c-e', type: 'EQUIPE', idStructure: 'st-1', participants: [] });
     await expect(envoyer(accueil, 'c-e', 'Bonjour')).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(envoyer(medecin, 'c-e', 'Bonjour')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(prisma.messageInterne.create).not.toHaveBeenCalled();
+  });
+
+  it('le fil d equipe : le metier qui a recu MESSAGERIE_PUBLIER publie', async () => {
+    aLaPermission.mockResolvedValue(true);
+    prisma.conversation.findUnique.mockResolvedValue({ id: 'c-e', type: 'EQUIPE', idStructure: 'st-1', participants: [] });
+    await envoyer(medecin, 'c-e', 'Reunion a 14 h');
+    expect(aLaPermission).toHaveBeenCalledWith('u-moi', 'MEDECIN', 'MESSAGERIE_PUBLIER');
+    expect(prisma.messageInterne.create).toHaveBeenCalled();
+  });
+
+  it('le fil d equipe : un role hors de la delegation ne publie jamais', async () => {
+    aLaPermission.mockResolvedValue(true);
+    prisma.conversation.findUnique.mockResolvedValue({ id: 'c-e', type: 'EQUIPE', idStructure: 'st-1', participants: [] });
+    await expect(envoyer({ ...accueil, role: 'TECHNICIEN_LABO' } as JwtPayload, 'c-e', 'Bonjour')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(aLaPermission).not.toHaveBeenCalled();
     expect(prisma.messageInterne.create).not.toHaveBeenCalled();
   });
 
@@ -196,6 +228,8 @@ describe('le lien de la cloche', () => {
     expect(lienMessagerie('ADMIN_STRUCTURE' as never, 'LABORATOIRE', 'c')).toBe('/laboratoire/messagerie?c=c');
     expect(lienMessagerie('ADMIN_STRUCTURE' as never, 'CLINIQUE', 'c')).toBe('/hopital/messagerie?c=c');
     expect(lienMessagerie('PHARMACIEN' as never, 'PHARMACIE', 'c')).toBe('/pharmacien/messagerie?c=c');
+    expect(lienMessagerie('MEDECIN' as never, 'CLINIQUE', 'c')).toBe('/medecin/messagerie?c=c');
+    expect(lienMessagerie('SAGE_FEMME' as never, 'CLINIQUE', 'c')).toBe('/medecin/messagerie?c=c');
     expect(lienMessagerie('PATIENT' as never, null, 'c')).toBeUndefined();
   });
 });

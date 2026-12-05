@@ -5,7 +5,6 @@ import {
     ValiderConsultationDto,
     RepondreReferencementDto,
     MedecinFilters,
-    SendMessageDto,
 } from '../types/medecin.types';
 import { JwtPayload } from '../types/auth.types';
 import { assertCanAccessConsultation, buildConsultationWhereForUser } from './access-control.service';
@@ -443,79 +442,8 @@ export async function repondreReferencement(
     return referencementTraite;
 }
 
-// ─── Messagerie — envoyer un message ─────────────────────
-export async function sendMessage(userId: string, dto: SendMessageDto) {
-    const destinataire = await prisma.utilisateur.findUnique({
-        where: { id: dto.idDestinataire },
-    });
-
-    if (!destinataire) {
-        throw new NotFoundError('Destinataire non trouvé');
-    }
-
-    const message = await prisma.message.create({
-        data: {
-            idExpediteur: userId,
-            idDestinataire: dto.idDestinataire,
-            contenu: dto.contenu,
-            ...(dto.idConsultation && { idConsultation: dto.idConsultation }),
-        },
-        include: {
-            expediteur: {
-                select: { prenom: true, nom: true, photoUrl: true },
-            },
-            destinataire: {
-                select: { prenom: true, nom: true, photoUrl: true },
-            },
-        },
-    });
-
-    emitToUser(dto.idDestinataire, 'message:new', message);
-
-    // Le destinataire peut ne pas etre sur la page messagerie : la cloche
-    // prend le relais de l'evenement message:new.
-    await notifierSansBloquer({
-        idUtilisateur: dto.idDestinataire,
-        type: 'NOUVEAU_MESSAGE',
-        titre: `Nouveau message de ${message.expediteur.prenom} ${message.expediteur.nom}`,
-        contenu: dto.contenu.length > 120 ? `${dto.contenu.slice(0, 117)}...` : dto.contenu,
-        lienAction: estPraticien(destinataire.role) ? '/medecin/messagerie' : undefined,
-        metadonnees: { idMessage: message.id, idExpediteur: userId },
-    });
-
-    return message;
-}
-
-// ─── Messagerie — récupérer les messages ─────────────────
-export async function getMessages(userId: string) {
-    const messages = await prisma.message.findMany({
-        where: {
-            OR: [
-                { idExpediteur: userId },
-                { idDestinataire: userId },
-            ],
-        },
-        include: {
-            expediteur: {
-                select: { prenom: true, nom: true, photoUrl: true, role: true },
-            },
-            destinataire: {
-                select: { prenom: true, nom: true, photoUrl: true, role: true },
-            },
-        },
-        orderBy: { envoyeLe: 'desc' },
-    });
-
-    await prisma.message.updateMany({
-        where: {
-            idDestinataire: userId,
-            lu: false,
-        },
-        data: { lu: true, luLe: new Date() },
-    });
-
-    return messages;
-}
+// La messagerie du medecin est passee dans la messagerie interne des
+// structures (messagerie.service.ts, lot 2 du 2026-12-05).
 
 // ─── Dashboard médecin — statistiques globales ────────────
 export async function getDashboardStats(userId: string) {
