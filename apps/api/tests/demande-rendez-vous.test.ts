@@ -214,11 +214,16 @@ describe('l accueil oriente ce que personne ne vise', () => {
       id: 'dr-1', statut: 'EN_ATTENTE', patient: { utilisateur: { prenom: 'Maomou', nom: 'Conde' } },
     });
     prisma.utilisateur.findFirst.mockResolvedValue({ id: 'med-1' });
-    prisma.demandeRendezVous.update.mockResolvedValue({ ...demandeRow, medecin: { id: 'med-1', prenom: 'David', nom: 'Camara' } });
+    prisma.demandeRendezVous.updateMany.mockResolvedValue({ count: 1 });
+    prisma.demandeRendezVous.findUniqueOrThrow.mockResolvedValue({ ...demandeRow, medecin: { id: 'med-1', prenom: 'David', nom: 'Camara' } });
 
     await orienterDemande(agent, 'dr-1', 'med-1');
 
-    expect(prisma.demandeRendezVous.update.mock.calls[0][0].data).toEqual({ idMedecin: 'med-1' });
+    // Lot O2 : posee sous verrou, seulement si personne ne l a orientee entre-temps.
+    expect(prisma.demandeRendezVous.updateMany.mock.calls[0][0]).toEqual({
+      where: { id: 'dr-1', statut: 'EN_ATTENTE', idMedecin: null },
+      data: { idMedecin: 'med-1' },
+    });
     expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'med-1' }));
   });
 
@@ -228,13 +233,38 @@ describe('l accueil oriente ce que personne ne vise', () => {
       id: 'dr-1', statut: 'EN_ATTENTE', patient: { utilisateur: { prenom: 'Maomou', nom: 'Conde' } },
     });
     prisma.utilisateur.findFirst.mockResolvedValue({ id: 'med-1' });
-    prisma.demandeRendezVous.update.mockResolvedValue(demandeRow);
+    prisma.demandeRendezVous.updateMany.mockResolvedValue({ count: 1 });
+    prisma.demandeRendezVous.findUniqueOrThrow.mockResolvedValue(demandeRow);
 
     await orienterDemande(agent, 'dr-1', 'med-1');
 
-    expect(prisma.demandeRendezVous.update.mock.calls[0][0].data.statut).toBeUndefined();
+    expect(prisma.demandeRendezVous.updateMany.mock.calls[0][0].data.statut).toBeUndefined();
     expect(prisma.episodeSoins.create).not.toHaveBeenCalled();
     expect(prisma.rendezVous.create).not.toHaveBeenCalled();
+  });
+});
+
+// Lot O2 (2026-12-05) : une demande orientee est verrouillee.
+describe('une demande orientee ne l est pas deux fois', () => {
+  it('refuse une demande deja orientee vers un medecin, en le nommant', async () => {
+    prisma.demandeRendezVous.findFirst.mockResolvedValue({
+      id: 'dr-1', statut: 'EN_ATTENTE', patient: { utilisateur: { prenom: 'Maomou', nom: 'Conde' } },
+      medecin: { prenom: 'David', nom: 'Camara', role: 'MEDECIN' },
+    });
+
+    await expect(orienterDemande(agent, 'dr-1', 'med-2')).rejects.toThrow('Cette demande est deja orientee vers Dr David Camara');
+    expect(prisma.demandeRendezVous.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('deux agents en meme temps : le second perd, sans ecraser le premier', async () => {
+    prisma.demandeRendezVous.findFirst.mockResolvedValue({
+      id: 'dr-1', statut: 'EN_ATTENTE', patient: { utilisateur: { prenom: 'Maomou', nom: 'Conde' } }, medecin: null,
+    });
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'med-2' });
+    prisma.demandeRendezVous.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(orienterDemande(agent, 'dr-1', 'med-2')).rejects.toBeInstanceOf(ConflictError);
+    expect(notifierSansBloquer).not.toHaveBeenCalled();
   });
 });
 

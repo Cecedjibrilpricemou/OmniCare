@@ -4589,7 +4589,44 @@
       "ERR_DEMANDE": "La demande n'a pas pu être traitée."
     },
     "NAV_IDENTITES": "Identités",
-    "NAV_ANALYSES_RECUES": "Analyses reçues"
+    "NAV_ANALYSES_RECUES": "Analyses reçues",
+    "ORIENTATION": {
+      "VERROU": "Ce patient est orienté vers {{nom}}.",
+      "VERROU_AIDE": "Pour l’envoyer chez un autre médecin, changez de médecin avec un motif : l’ancien, le nouveau et le patient seront prévenus.",
+      "COMMENCEE": "La consultation a commencé : seul ce médecin peut passer la main à un confrère.",
+      "PAS_LE_DROIT": "Seuls la personne qui a orienté ce patient, le responsable de la structure et le médecin peuvent changer ou annuler cette orientation.",
+      "CHANGER": "Changer de médecin",
+      "ANNULER": "Annuler l’orientation",
+      "PASSER": "Passer la main",
+      "HISTORIQUE": "Historique de l’orientation",
+      "PERSONNE": "Personne",
+      "MOTIF_LU": "Motif : {{motif}}",
+      "PAR": "Par {{nom}}, le {{date}}",
+      "TYPE": {
+        "ORIENTEE": "Orientation",
+        "CHANGEE": "Changement de médecin",
+        "ANNULEE": "Orientation annulée",
+        "PRISE": "Pris en charge directement",
+        "PASSEE": "Main passée à un confrère"
+      },
+      "TITRE_CHANGER": "Changer de médecin — {{numero}}",
+      "TITRE_PASSER": "Passer la main — {{numero}}",
+      "TITRE_ANNULER": "Annuler l’orientation — {{numero}}",
+      "ACTUEL": "Actuellement : {{nom}}.",
+      "AIDE_CHANGER": "Le rendez-vous prévu avec lui est annulé. L’ancien médecin, le nouveau et le patient sont prévenus ; le patient ne voit pas le motif.",
+      "AIDE_PASSER": "Votre confrère reprend le patient, même si la consultation est ouverte. Il est prévenu, et le patient aussi ; le patient ne voit pas le motif.",
+      "AIDE_ANNULER": "Plus personne n’attend le patient : le médecin et le patient sont prévenus. L’accueil pourra l’orienter de nouveau.",
+      "NOUVEAU": "Nouveau médecin",
+      "AUCUN_MEDECIN": "Aucun autre médecin dans votre structure.",
+      "MOTIF": "Motif",
+      "MOTIF_EXEMPLE": "Ex. : médecin absent aujourd’hui",
+      "CONFIRMER_CHANGER": "Changer de médecin",
+      "CONFIRMER_PASSER": "Passer la main",
+      "CONFIRMER_ANNULER": "Annuler l’orientation",
+      "OK_CHANGER": "Médecin changé : l’ancien, le nouveau et le patient sont prévenus.",
+      "OK_ANNULER": "Orientation annulée : le médecin et le patient sont prévenus.",
+      "OK_PASSER": "Vous avez passé la main : votre confrère et le patient sont prévenus."
+    }
   },
   "LABO": {
     "ROLE": "Laboratoire",

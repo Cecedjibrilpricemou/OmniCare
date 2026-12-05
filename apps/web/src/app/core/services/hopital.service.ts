@@ -3,7 +3,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import type { ActeFacturableView, AjouterActeFactureDto, FactureVisiteView, SoinInfirmierView } from '@baobaoheath/shared-types';
+import type { ActeFacturableView, AjouterActeFactureDto, AnnulerOrientationDto, ChangerMedecinDto, FactureVisiteView, SoinInfirmierView } from '@baobaoheath/shared-types';
 import { ApiResponse } from '../models/api.model';
 import { environment } from '../../../environments/environment';
 import type {
@@ -128,6 +128,16 @@ export class HopitalService {
 
   orienter(id: string, dto: OrientationDto): Observable<ApiResponse<EpisodeSoinsView>> {
     return this.api.post<ApiResponse<EpisodeSoinsView>>(`/hopital/episodes/${id}/orientation`, dto);
+  }
+
+  /** Lot O2 : changer de medecin (ou passer la main), motif obligatoire. */
+  changerMedecin(id: string, dto: ChangerMedecinDto): Observable<ApiResponse<EpisodeSoinsView>> {
+    return this.api.post<ApiResponse<EpisodeSoinsView>>(`/hopital/episodes/${id}/orientation/changer`, dto);
+  }
+
+  /** Lot O2 : plus personne n attend le patient ; l accueil pourra le reorienter. */
+  annulerOrientation(id: string, dto: AnnulerOrientationDto): Observable<ApiResponse<EpisodeSoinsView>> {
+    return this.api.post<ApiResponse<EpisodeSoinsView>>(`/hopital/episodes/${id}/orientation/annuler`, dto);
   }
 
   /**

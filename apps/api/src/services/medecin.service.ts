@@ -251,6 +251,13 @@ export async function getOrientations(userId: string): Promise<OrientationMedeci
                 take: 1,
                 select: { id: true, prevuLe: true, statut: true, motif: true },
             },
+            // Lot O2 : le moment ou ce patient lui a ete confie.
+            orientations: {
+                where: { idMedecin: userId },
+                orderBy: { creeLe: 'desc' },
+                take: 1,
+                select: { creeLe: true },
+            },
         },
         // Ceux qui ont un rendez-vous proche d'abord, puis les plus recents.
         orderBy: { modifieLe: 'desc' },
@@ -264,9 +271,9 @@ export async function getOrientations(userId: string): Promise<OrientationMedeci
         motif: e.motif,
         service: e.service,
         ouvertLe: e.ouvertLe.toISOString(),
-        // `modifieLe` est le moment ou l'orientation a ete posee : c'est elle
-        // qui a touche l'episode en dernier.
-        orienteLe: e.modifieLe.toISOString(),
+        // Le chemin du lot O2 le dit ; une fiche plus ancienne n'a que
+        // `modifieLe`, que l'orientation a touche en dernier.
+        orienteLe: (e.orientations[0]?.creeLe ?? e.modifieLe).toISOString(),
         patient: {
             id: e.patient.id,
             prenom: e.patient.utilisateur.prenom,

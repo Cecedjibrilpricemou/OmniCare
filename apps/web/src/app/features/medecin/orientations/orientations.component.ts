@@ -9,12 +9,17 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import type { OrientationMedecinView } from '@baobaoheath/shared-types';
+import { MatDialog } from '@angular/material/dialog';
+import type { EpisodeSoinsView, OrientationMedecinView, Role } from '@baobaoheath/shared-types';
 
 import { MedecinService } from '../../../core/services/medecin.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { roleDeLEspace } from '../../../shared/utils/role-espace';
+import { AuthService } from '../../../core/services/auth.service';
+import {
+  OrientationDialogComponent, OrientationDialogData,
+} from '../../../shared/components/orientation-dialog/orientation-dialog.component';
 
 @Component({
   selector: 'app-medecin-orientations',
@@ -29,6 +34,8 @@ export class OrientationsComponent implements OnInit {
   private service = inject(MedecinService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
+  private dialog = inject(MatDialog);
+  private auth = inject(AuthService);
 
   orientations = signal<OrientationMedecinView[]>([]);
   isLoading = signal(true);
@@ -99,6 +106,27 @@ export class OrientationsComponent implements OnInit {
           this.i18n.t('COMMON.ERROR_TITLE')
         );
       },
+    });
+  }
+
+  /**
+   * Lot O2 (2026-12-05) : passer la main a un confrere, meme en pleine
+   * consultation. Le motif est obligatoire ; le confrere et le patient sont
+   * prevenus, et le patient quitte cette liste.
+   */
+  passerLaMain(o: OrientationMedecinView) {
+    const moi = this.auth.currentUser();
+    if (!moi) return;
+    this.dialog.open<OrientationDialogComponent, OrientationDialogData, EpisodeSoinsView | undefined>(OrientationDialogComponent, {
+      data: {
+        mode: 'passer', idEpisode: o.idEpisode, numero: o.numeroEpisode,
+        actuel: { id: moi.id, prenom: moi.prenom, nom: moi.nom, role: moi.role as Role },
+      },
+      autoFocus: false,
+    }).afterClosed().subscribe((maj) => {
+      if (!maj) return;
+      this.orientations.update((l) => l.filter((x) => x.idEpisode !== o.idEpisode));
+      this.toastr.success(this.i18n.t('HOPITAL.ORIENTATION.OK_PASSER'), this.i18n.t('COMMON.SUCCESS'));
     });
   }
 

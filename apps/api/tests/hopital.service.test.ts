@@ -20,7 +20,9 @@ jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
     patientProfile: { findMany: jest.fn(), findUnique: jest.fn() },
-    episodeSoins: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+    episodeSoins: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    orientationEpisode: { create: jest.fn() },
+    journalAudit: { create: jest.fn() },
     structureSante: { findFirst: jest.fn() },
     examen: { findMany: jest.fn() },
     demandeAnalyse: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
@@ -45,7 +47,9 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: {
     utilisateur: { findUnique: M; findFirst: M };
     patientProfile: { findMany: M; findUnique: M };
-    episodeSoins: { findFirst: M; create: M; update: M };
+    episodeSoins: { findFirst: M; create: M; update: M; updateMany: M };
+    orientationEpisode: { create: M };
+    journalAudit: { create: M };
     structureSante: { findFirst: M };
     examen: { findMany: M };
     demandeAnalyse: { create: M; findFirst: M; update: M };
@@ -66,7 +70,10 @@ const episodeRow = {
   patient: { id: 'pat-1', sexe: 'F', dateNaissance: new Date('1974-01-01'), utilisateur: { prenom: 'Awa', nom: 'Diallo', telephone: '620000000' } },
   structure: { id: 'struct-A', nom: 'Hopital de Kindia', type: 'HOPITAL_PREF', prefecture: 'Kindia' },
   ouvertPar: { id: 'agent-1', prenom: 'Kadiatou', nom: 'Toure', role: 'AGENT_ACCUEIL' },
-  responsable: null, demandesAnalyse: [], rendezVous: [], _count: { consultations: 0, demandesAnalyse: 0 },
+  idResponsable: null as string | null,
+  responsable: null as { id: string; prenom: string; nom: string; role: string } | null,
+  demandesAnalyse: [], rendezVous: [] as unknown[], _count: { consultations: 0, demandesAnalyse: 0 },
+  orientations: [] as unknown[], consultations: [] as unknown[],
 };
 
 beforeEach(() => {
@@ -74,6 +81,10 @@ beforeEach(() => {
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
   prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'struct-A', medecinProfile: null });
   prisma.$queryRaw.mockResolvedValue([{ valeur: 7 }]);
+  // Lot O2 : le verrou passe tant que personne n a touche l episode entre-temps.
+  prisma.episodeSoins.updateMany.mockResolvedValue({ count: 1 });
+  prisma.orientationEpisode.create.mockResolvedValue({});
+  prisma.journalAudit.create.mockResolvedValue({});
   notifierSansBloquer.mockResolvedValue(undefined);
   envoyerSmsSimule.mockResolvedValue(undefined);
   getIdentitePlateforme.mockResolvedValue({ nom: 'KÈNÈYA', nomCourt: 'KENEYA', copyright: '©', logoUrl: '', telephone: '', emailContact: '' });
@@ -153,43 +164,54 @@ describe('orienter (EF-03-05)', () => {
   it('passe l episode EN_COURS et designe le medecin, sans creer de rendez-vous', async () => {
     prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
     prisma.utilisateur.findFirst
-      .mockResolvedValueOnce({ id: 'med-1' })                                   // verification du medecin
+      .mockResolvedValueOnce({ id: 'med-1', prenom: 'Ibrahima', nom: 'Camara', role: 'MEDECIN' }) // verification du medecin
       .mockResolvedValueOnce({ id: 'pat-u', telephone: '620000000' });          // utilisateur du patient
     prisma.episodeSoins.update.mockResolvedValue(episodeRow);
     prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
 
     await orienter(agent, 'ep-1', { idMedecin: 'med-1', service: 'Medecine interne' });
 
-    expect(prisma.episodeSoins.update.mock.calls[0][0].data).toMatchObject({ statut: 'EN_COURS', idResponsable: 'med-1', service: 'Medecine interne' });
+    // Lot O2 : pose sous verrou, seulement si personne n a change le medecin entre-temps.
+    expect(prisma.episodeSoins.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { id: 'ep-1', idResponsable: null },
+      data: { statut: 'EN_COURS', idResponsable: 'med-1', service: 'Medecine interne' },
+    });
+    expect(prisma.orientationEpisode.create.mock.calls[0][0].data).toMatchObject({ type: 'ORIENTEE', idMedecin: 'med-1', idPrecedent: null, idAuteur: 'agent-1' });
+    // Le patient sait qui l attend, et ou.
+    const pourPatient = notifierSansBloquer.mock.calls.find((c: unknown[]) => (c[0] as { idUtilisateur: string }).idUtilisateur === 'pat-u');
+    expect(pourPatient![0].contenu).toContain('Dr Ibrahima Camara (Medecine interne) a Hopital de Kindia');
     expect(prisma.rendezVous.create).not.toHaveBeenCalled();
     // Aucune heure n'etant fixee, aucun SMS n'annonce de rendez-vous : le
     // patient ne doit pas se deplacer pour un creneau qui n'existe pas.
     expect(envoyerSmsSimule).not.toHaveBeenCalled();
   });
 
-  // Reorienter vers quelqu'un d'autre annule la convocation precedente : un
-  // patient ne peut pas etre attendu par deux medecins.
-  it('annule le rendez-vous planifie d un autre medecin', async () => {
-    prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
+  // Reorienter apres un medecin qui a termine annule ce qui restait planifie
+  // avec lui : un patient ne peut pas etre attendu par deux medecins.
+  it('apres un medecin qui a termine, annule ses rendez-vous encore planifies', async () => {
+    prisma.episodeSoins.findFirst.mockResolvedValue({
+      ...episodeRow, idResponsable: 'med-1', responsable: { id: 'med-1', prenom: 'I', nom: 'C', role: 'MEDECIN' },
+      consultations: [{ statut: 'TERMINEE', idMedecinValideur: 'med-1' }],
+    });
     prisma.utilisateur.findFirst
-      .mockResolvedValueOnce({ id: 'med-2' })
+      .mockResolvedValueOnce({ id: 'med-2', prenom: 'A', nom: 'B', role: 'MEDECIN' })
       .mockResolvedValueOnce({ id: 'pat-u', telephone: '620000000' });
-    prisma.episodeSoins.update.mockResolvedValue(episodeRow);
     prisma.rendezVous.updateMany.mockResolvedValue({ count: 1 });
 
     await orienter(agent, 'ep-1', { idMedecin: 'med-2' });
 
     expect(prisma.rendezVous.updateMany.mock.calls[0][0]).toMatchObject({
-      where: { idEpisode: 'ep-1', statut: 'PLANIFIE', idMedecin: { not: 'med-2' } },
+      where: { idEpisode: 'ep-1', statut: 'PLANIFIE', idMedecin: 'med-1' },
       data: { statut: 'ANNULE' },
     });
+    expect(prisma.orientationEpisode.create.mock.calls[0][0].data).toMatchObject({ idMedecin: 'med-2', idPrecedent: 'med-1' });
   });
 
   // Le medecin doit savoir qu'il lui revient de poser le creneau.
   it('demande au medecin de fixer le rendez-vous', async () => {
     prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
     prisma.utilisateur.findFirst
-      .mockResolvedValueOnce({ id: 'med-1' })
+      .mockResolvedValueOnce({ id: 'med-1', prenom: 'Ibrahima', nom: 'Camara', role: 'MEDECIN' })
       .mockResolvedValueOnce({ id: 'pat-u', telephone: '620000000' });
     prisma.episodeSoins.update.mockResolvedValue(episodeRow);
     prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
@@ -208,7 +230,7 @@ describe('orienter (EF-03-05)', () => {
   it('previent le medecin, avec le lien vers ses orientations', async () => {
     prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
     prisma.utilisateur.findFirst
-      .mockResolvedValueOnce({ id: 'med-1' })
+      .mockResolvedValueOnce({ id: 'med-1', prenom: 'Ibrahima', nom: 'Camara', role: 'MEDECIN' })
       .mockResolvedValueOnce({ id: 'pat-u', telephone: '620000000' });
     prisma.episodeSoins.update.mockResolvedValue(episodeRow);
     prisma.rendezVous.create.mockResolvedValue({});

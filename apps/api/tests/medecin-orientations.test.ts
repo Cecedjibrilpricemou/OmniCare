@@ -34,6 +34,7 @@ function episode(etat: Record<string, unknown> = {}) {
       utilisateur: { prenom: 'Maomou', nom: 'Conde', telephone: '620100010' },
     },
     rendezVous: [],
+    orientations: [],
     ...etat,
   };
 }

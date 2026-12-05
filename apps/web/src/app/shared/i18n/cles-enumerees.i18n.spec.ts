@@ -103,6 +103,11 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'METIERS.ROLE_', valeurs: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] },
   // Lot O1 : les filtres de la file du laboratoire.
   { prefixe: 'LABO.CONFIER.FILTRE_', valeurs: ['MOI', 'PERSONNE'] },
+  // Lot O2 : le chemin du medecin responsable, et le dialogue qui le change.
+  { prefixe: 'HOPITAL.ORIENTATION.TYPE.', valeurs: ['ORIENTEE', 'CHANGEE', 'ANNULEE', 'PRISE', 'PASSEE'] },
+  { prefixe: 'HOPITAL.ORIENTATION.TITRE_', valeurs: ['CHANGER', 'PASSER', 'ANNULER'] },
+  { prefixe: 'HOPITAL.ORIENTATION.AIDE_', valeurs: ['CHANGER', 'PASSER', 'ANNULER'] },
+  { prefixe: 'HOPITAL.ORIENTATION.CONFIRMER_', valeurs: ['CHANGER', 'PASSER', 'ANNULER'] },
   { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER', 'MESSAGERIE_PUBLIER', 'BOITE_STRUCTURE', 'ACCUEIL_LABO'] },
   // L'hospitalisation (lot 7a, 2026-12-04).
   { prefixe: 'HOSPI.MODE_', valeurs: ['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES'] },

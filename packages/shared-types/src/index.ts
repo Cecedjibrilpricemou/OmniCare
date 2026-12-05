@@ -3382,10 +3382,54 @@ export interface EpisodeSoinsView {
   demandesAnalyse: DemandeAnalyseView[];
   rendezVous: RendezVousEpisodeView[];
   nbConsultations: number;
+  /** Lot O2 : le chemin du medecin responsable, du plus ancien au plus recent. */
+  orientations?: OrientationEpisodeView[];
+  /** Lot O2 : ce que la personne connectee peut faire de l'orientation. */
+  droitsOrientation?: DroitsOrientationView;
+}
+
+/** Lot O2 (2026-12-05) : ce qui est arrive au medecin responsable d'une visite. */
+export type TypeOrientation = 'ORIENTEE' | 'CHANGEE' | 'ANNULEE' | 'PRISE' | 'PASSEE';
+
+export interface OrientationEpisodeView {
+  id: string;
+  type: TypeOrientation;
+  le: HorodatageApi;
+  /** Le medecin desormais responsable ; vide quand l'orientation est annulee. */
+  medecin: PersonneRefView | null;
+  precedent: PersonneRefView | null;
+  par: PersonneRefView;
+  motif: string | null;
+  service: string | null;
+}
+
+/**
+ * Lot O2 : un patient oriente est verrouille. Changer de medecin ou annuler
+ * revient a qui a oriente, au responsable de la structure, et au medecin
+ * lui-meme ; une fois la consultation commencee, a ce medecin seul.
+ */
+export interface DroitsOrientationView {
+  /** Orienter librement : personne n'attend le patient, ou son medecin a termine. */
+  orienter: boolean;
+  changer: boolean;
+  annuler: boolean;
+  consultationCommencee: boolean;
+}
+
+/** POST /hopital/episodes/:id/orientation/changer */
+export interface ChangerMedecinDto {
+  idMedecin: string;
+  motif: string;
+  service?: string;
+}
+
+/** POST /hopital/episodes/:id/orientation/annuler */
+export interface AnnulerOrientationDto {
+  motif: string;
 }
 
 /** Ligne de liste (sans les sous-collections). */
-export type EpisodeSoinsResumeView = Omit<EpisodeSoinsView, 'demandesAnalyse' | 'rendezVous'> & {
+export type EpisodeSoinsResumeView = Omit<EpisodeSoinsView, 'demandesAnalyse' | 'rendezVous' | 'orientations' | 'droitsOrientation'> & {
   nbDemandesAnalyse: number;
 };
 

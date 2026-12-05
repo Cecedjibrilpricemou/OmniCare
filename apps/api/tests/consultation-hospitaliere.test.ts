@@ -49,6 +49,9 @@ const EPISODE = {
   idStructure: 'hop1',
   motif: 'maux de tete depuis trois jours',
   statut: 'OUVERT',
+  // Lot O2 : le patient est oriente vers ce medecin, lui seul ouvre sa consultation.
+  idResponsable: 'u-med',
+  responsable: { id: 'u-med', prenom: 'Ibrahima', nom: 'Camara', role: 'MEDECIN' },
 };
 
 beforeEach(() => {
