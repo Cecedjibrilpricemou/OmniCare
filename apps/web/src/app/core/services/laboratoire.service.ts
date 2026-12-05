@@ -8,6 +8,9 @@ import { ApiResponse } from '../models/api.model';
 import { environment } from '../../../environments/environment';
 import type {
   ChoixLaboratoiresView,
+  ConfierDemandeDto,
+  FiltreConfiee,
+  LaborantinView,
   RedirigerDemandeDto,
   ScanLaboratoireView,
   AlerteCritiqueView,
@@ -58,10 +61,11 @@ export class LaboratoireService {
     return this.api.get<ApiResponse<TableauDeBordLaboView>>('/laboratoire/tableau-de-bord');
   }
 
-  fileDesDemandes(params: { statut?: string; q?: string; page?: number; limit?: number }): Observable<ApiResponse<PageDemandes>> {
+  fileDesDemandes(params: { statut?: string; q?: string; confiee?: FiltreConfiee; page?: number; limit?: number }): Observable<ApiResponse<PageDemandes>> {
     const query: Record<string, string> = {};
     if (params.statut) query['statut'] = params.statut;
     if (params.q) query['q'] = params.q;
+    if (params.confiee) query['confiee'] = params.confiee;
     if (params.page) query['page'] = String(params.page);
     if (params.limit) query['limit'] = String(params.limit);
     return this.api.get<ApiResponse<PageDemandes>>('/laboratoire/demandes', query);
@@ -80,6 +84,22 @@ export class LaboratoireService {
   /** Renvoyer la demande vers un autre laboratoire, avant le prelevement. */
   redirigerDemande(id: string, dto: RedirigerDemandeDto): Observable<ApiResponse<DemandeAnalyseView>> {
     return this.api.post<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}/redirection`, dto);
+  }
+
+  // ── Lot O1 (2026-12-05) : confier une demande a un laborantin ─────────
+  /** Les laborantins de la structure, avec ce qu'ils ont en cours. */
+  laborantins(): Observable<ApiResponse<LaborantinView[]>> {
+    return this.api.get<ApiResponse<LaborantinView[]>>('/laboratoire/laborantins');
+  }
+
+  /** Le responsable ou l'accueil confie ; le motif, si elle quitte un autre laborantin. */
+  confier(id: string, dto: ConfierDemandeDto): Observable<ApiResponse<DemandeAnalyseView>> {
+    return this.api.post<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}/confier`, dto);
+  }
+
+  /** Un laborantin prend une demande que personne n'a. */
+  prendre(id: string): Observable<ApiResponse<DemandeAnalyseView>> {
+    return this.api.post<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}/prendre`, {});
   }
 
   accuserReception(id: string): Observable<ApiResponse<DemandeAnalyseView>> {

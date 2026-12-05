@@ -42,6 +42,7 @@ import type {
 } from '@baobaoheath/shared-types';
 import { ROLES_PRATICIENS } from '../utils/praticien.util';
 import { filsDesVisites } from './fil-parcours.service';
+import { notifierArriveeDemande } from './arrivee-labo.service';
 
 // ── Selections partagees ─────────────────────────────────────────────
 // Partagees avec laboratoire.service (P2) : une seule forme de demande.
@@ -70,6 +71,16 @@ export const DEMANDE_INCLUDE = {
     include: {
       laboratoireDepart: { select: { id: true, nom: true } },
       laboratoireArrivee: { select: { id: true, nom: true } },
+      auteur: { select: PERSONNE_SELECT },
+    },
+    orderBy: { creeLe: 'asc' },
+  },
+  // Lot O1 (2026-12-05) : le laborantin a qui la demande est confiee, et le chemin.
+  laborantin: { select: PERSONNE_SELECT },
+  attributions: {
+    include: {
+      laborantin: { select: PERSONNE_SELECT },
+      precedent: { select: PERSONNE_SELECT },
       auteur: { select: PERSONNE_SELECT },
     },
     orderBy: { creeLe: 'asc' },
@@ -160,6 +171,15 @@ export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
       motif: r.motif,
       par: r.auteur,
     })),
+    laborantin: d.laborantin ?? null,
+    confieeLe: d.confieeLe ?? null,
+    attributions: (d.attributions ?? []).map((a) => ({
+      le: a.creeLe,
+      laborantin: a.laborantin,
+      precedent: a.precedent,
+      par: a.auteur,
+      motif: a.motif,
+    })),
   };
 }
 
@@ -168,7 +188,8 @@ export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
  * (validation du laboratoire, et accuse du prescripteur si critique — EF-04-09).
  */
 export function versDemandeViewPatient(d: DemandeRow): DemandeAnalyseView {
-  const vue = versDemandeView(d);
+  // Lot O1 : le choix du laborantin est interne au laboratoire, toujours.
+  const vue: DemandeAnalyseView = { ...versDemandeView(d), laborantin: null, confieeLe: null, attributions: [] };
   if (vue.diffuseePatientLe) return vue;
   return {
     ...vue, commentaireLaboratoire: null, commentaireMedecin: null, libereePar: null,
@@ -728,6 +749,15 @@ async function creerDemandes(
     // EF-11-02 : le SMS ne dit pas qu'il s'agit d'analyses. Le detail, les
     // consignes et le laboratoire se lisent dans l'espace du patient.
     await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
+  }
+
+  // Lot O1 (2026-12-05) : le laboratoire qui recoit le sait aussitot.
+  for (const [i, d] of demandes.entries()) {
+    await notifierArriveeDemande(prepares[i]!.labo.id, {
+      id: d.id, numero: d.numero, urgence: d.urgence, idEpisode,
+      patient: `${d.patient.utilisateur.prenom} ${d.patient.utilisateur.nom}`,
+      prescripteur: `${d.prescripteur.prenom} ${d.prescripteur.nom}`,
+    });
   }
 
   return demandes.map(versDemandeView);

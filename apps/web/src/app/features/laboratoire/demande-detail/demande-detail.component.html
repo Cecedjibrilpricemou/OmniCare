@@ -23,26 +23,30 @@
       @switch (d.statut) {
         @case ('TRANSMISE') {
           <button matButton="filled" type="button" (click)="accuserReception()" [disabled]="isSaving()"><i class="pi pi-inbox" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_RECEPTION' | translate }}</button>
+          @if (!estAccueil()) {
           <button matButton="outlined" type="button" (click)="ouvrir('planifier')"><i class="pi pi-calendar-plus" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PLANIFIER' | translate }}</button>
           <button matButton type="button" (click)="ouvrir('prelever')"><i class="pi pi-filter" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PRELEVER' | translate }}</button>
           <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button>
+          }
         }
         @case ('RECUE') {
+          @if (!estAccueil()) {
           <button matButton="filled" type="button" (click)="ouvrir('prelever')"><i class="pi pi-filter" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PRELEVER' | translate }}</button>
           <button matButton="outlined" type="button" (click)="ouvrir('planifier')"><i class="pi pi-calendar-plus" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PLANIFIER' | translate }}</button>
           <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button>
+          }
         }
         @case ('PRELEVEE') {
-          @if (peutSigner()) { <button matButton="outlined" type="button" (click)="compteRendu()"><i class="pi pi-print" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_CR_BROUILLON' | translate }}</button> }
+          @if (estLaborantin()) { <button matButton="outlined" type="button" (click)="compteRendu()"><i class="pi pi-print" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_CR_BROUILLON' | translate }}</button> }
         }
         @case ('EN_ANALYSE') {
           @if (peutSigner()) {
             <button matButton="filled" type="button" (click)="ouvrir('valider')" [disabled]="!toutSaisi()"><i class="pi pi-verified" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_VALIDER' | translate }}</button>
           }
-          @if (peutSigner()) { <button matButton="outlined" type="button" (click)="compteRendu()"><i class="pi pi-print" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_CR_BROUILLON' | translate }}</button> }
+          @if (estLaborantin()) { <button matButton="outlined" type="button" (click)="compteRendu()"><i class="pi pi-print" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_CR_BROUILLON' | translate }}</button> }
         }
         @case ('VALIDEE') {
-          @if (peutSigner()) { <button matButton="filled" type="button" (click)="compteRendu()"><i class="pi pi-print" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_CR' | translate }}</button> }
+          @if (estLaborantin()) { <button matButton="filled" type="button" (click)="compteRendu()"><i class="pi pi-print" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_CR' | translate }}</button> }
         }
       }
     </div>
@@ -60,6 +64,37 @@
         </li>
       }
     </ol>
+  }
+
+  <!-- ── Lot O1 : le laborantin a qui la demande est confiee ─────────── -->
+  @if (d.statut !== 'ANNULEE') {
+    <section class="labo-confie" data-role="laborantin">
+      <i class="pi pi-user labo-confie__icone" aria-hidden="true"></i>
+      <div class="labo-confie__texte">
+        <span class="labo-confie__label">{{ 'LABO.CONFIER.LABORANTIN' | translate }}</span>
+        @if (d.laborantin) {
+          <strong data-role="laborantin-nom">{{ d.laborantin.prenom }} {{ d.laborantin.nom }}</strong>
+          @if (d.confieeLe) { <span class="labo-confie__quand">{{ 'LABO.CONFIER.DEPUIS' | translate }} {{ d.confieeLe | date:'dd/MM/yyyy HH:mm' }}</span> }
+        } @else {
+          <strong class="labo-confie__personne" data-role="laborantin-nom">{{ 'LABO.CONFIER.PERSONNE' | translate }}</strong>
+        }
+      </div>
+      <div class="labo-confie__actions">
+        @if (peutConfier()) {
+          <button matButton="outlined" type="button" data-action="confier" (click)="ouvrirConfier()" [disabled]="isSaving()">
+            <i class="pi pi-user-plus" aria-hidden="true"></i> {{ (d.laborantin ? 'LABO.CONFIER.BOUTON_CHANGER' : 'LABO.CONFIER.BOUTON') | translate }}
+          </button>
+        }
+        @if (peutPrendre()) {
+          <button matButton="filled" type="button" data-action="prendre" (click)="prendre()" [disabled]="isSaving()">
+            <i class="pi pi-hand-pointer" aria-hidden="true"></i> {{ 'LABO.CONFIER.PRENDRE' | translate }}
+          </button>
+        }
+      </div>
+    </section>
+    @if (confieeAUnAutre()) {
+      <p class="labo-confie__note" role="status" data-role="confiee-autre">{{ 'LABO.CONFIER.A_UN_AUTRE' | translate: { nom: d.laborantin!.prenom + ' ' + d.laborantin!.nom } }}</p>
+    }
   }
 
   @if (d.statut === 'VALIDEE' && d.alerteCritiqueEnAttente) {
@@ -92,6 +127,29 @@
                 {{ 'LABO.REDIRECTION.LIGNE' | translate: { depuis: r.depuis.nom, vers: r.vers.nom } }}
                 <span class="labo-chemin__quand">{{ r.le | date:'dd/MM/yyyy HH:mm' }}@if (r.par) { · {{ r.par.prenom }} {{ r.par.nom }} }</span>
                 @if (r.motif) { <span class="labo-chemin__motif">{{ r.motif }}</span> }
+              </span>
+            </li>
+          }
+        </ol>
+      </div>
+    }
+    @if (d.attributions?.length) {
+      <div class="labo-chemin" data-role="attributions">
+        <div class="bb-hop-info__label">{{ 'LABO.CONFIER.HISTORIQUE' | translate }}</div>
+        <ol class="labo-chemin__liste">
+          @for (a of d.attributions; track $index) {
+            <li class="labo-chemin__etape">
+              <i class="pi pi-user" aria-hidden="true"></i>
+              <span>
+                @if (a.par.id === a.laborantin.id) {
+                  {{ 'LABO.CONFIER.LIGNE_PRISE' | translate: { nom: a.laborantin.prenom + ' ' + a.laborantin.nom } }}
+                } @else if (a.precedent) {
+                  {{ 'LABO.CONFIER.LIGNE_CHANGEE' | translate: { depuis: a.precedent.prenom + ' ' + a.precedent.nom, vers: a.laborantin.prenom + ' ' + a.laborantin.nom } }}
+                } @else {
+                  {{ 'LABO.CONFIER.LIGNE_CONFIEE' | translate: { nom: a.laborantin.prenom + ' ' + a.laborantin.nom } }}
+                }
+                <span class="labo-chemin__quand">{{ a.le | date:'dd/MM/yyyy HH:mm' }} · {{ a.par.prenom }} {{ a.par.nom }}</span>
+                @if (a.motif) { <span class="labo-chemin__motif">{{ a.motif }}</span> }
               </span>
             </li>
           }

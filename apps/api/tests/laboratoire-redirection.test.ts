@@ -15,6 +15,10 @@ import { redirigerDemandeSchema } from '../src/validators/api.schemas';
 import { JwtPayload } from '../src/types/auth.types';
 import { ConflictError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
+jest.mock('../src/services/arrivee-labo.service', () => ({
+  notifierArriveeDemande: jest.fn().mockResolvedValue(undefined),
+  mentionUrgence: jest.fn().mockReturnValue(''),
+}));
 jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
@@ -136,7 +140,10 @@ describe('rediriger une demande : ce qui se passe', () => {
     await redirigerDemande(laborantin, 'da-1', DTO);
     const appel = prisma.demandeAnalyse.updateMany.mock.calls[0][0];
     expect(appel.where).toEqual({ id: 'da-1', idLaboratoire: 'labo-A', statut: { in: ['TRANSMISE', 'RECUE'] } });
-    expect(appel.data).toEqual({ idLaboratoire: 'labo-B', statut: 'TRANSMISE', recueLe: null, lieuPrelevement: null, creneauPrelevement: null });
+    // Lot O1 : elle quitte aussi son laborantin ; l'autre laboratoire la confiera.
+    expect(appel.data).toEqual({ idLaboratoire: 'labo-B', statut: 'TRANSMISE', recueLe: null, lieuPrelevement: null, creneauPrelevement: null, idLaborantin: null, confieeLe: null });
+    const { notifierArriveeDemande } = jest.requireMock('../src/services/arrivee-labo.service') as { notifierArriveeDemande: jest.Mock };
+    expect(notifierArriveeDemande).toHaveBeenCalledWith('labo-B', expect.objectContaining({ id: 'da-1' }), expect.any(String));
   });
 
   it('le chemin est garde : de, vers, qui, pourquoi', async () => {

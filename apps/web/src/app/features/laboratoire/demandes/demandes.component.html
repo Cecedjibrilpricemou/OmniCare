@@ -50,6 +50,14 @@
   </section>
 }
 
+<!-- Lot O1 : toutes, les miennes, ou celles a confier. -->
+<div class="bb-pills" role="tablist" style="margin:0 0 10px" data-role="filtre-confiee">
+  <button type="button" role="tab" class="bb-pill" [class.bb-pill--active]="confiee() === null" [attr.aria-selected]="confiee() === null" (click)="setConfiee(null)">{{ 'LABO.CONFIER.FILTRE_TOUTES' | translate }}</button>
+  @for (c of filtresConfiee(); track c) {
+    <button type="button" role="tab" class="bb-pill" [class.bb-pill--active]="confiee() === c" [attr.aria-selected]="confiee() === c" [attr.data-confiee]="c" (click)="setConfiee(c)">{{ 'LABO.CONFIER.FILTRE_' + c | translate }}</button>
+  }
+</div>
+
 <div class="bb-hop-toolbar">
   <div class="bb-pills" role="tablist" style="margin:0">
     @for (f of filtres; track f) {
@@ -83,6 +91,11 @@
             <span class="bb-hop-item__num">{{ d.numero }}</span>
             <span><i class="pi pi-clock"></i>{{ 'LABO.FILE.TRANSMISE_LE' | translate }} {{ d.transmiseLe | date:'dd/MM/yyyy HH:mm' }}</span>
             <span><i class="pi pi-user"></i>{{ d.prescripteur.prenom }} {{ d.prescripteur.nom }}</span>
+            @if (d.laborantin) {
+              <span data-role="laborantin"><i class="pi pi-user-edit"></i>{{ 'LABO.CONFIER.CONFIEE_A' | translate: { nom: d.laborantin.prenom + ' ' + d.laborantin.nom } }}</span>
+            } @else if (aConfier(d)) {
+              <span class="bb-badge bb-badge--warning" data-role="a-confier">{{ 'LABO.CONFIER.A_CONFIER' | translate }}</span>
+            }
             @if (d.creneauPrelevement && (d.statut === 'TRANSMISE' || d.statut === 'RECUE')) { <span><i class="pi pi-calendar"></i>{{ d.creneauPrelevement | date:'dd/MM HH:mm' }} · {{ 'LABO.LIEU.' + d.lieuPrelevement | translate }}</span> }
           </p>
         </div>

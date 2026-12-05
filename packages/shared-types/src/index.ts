@@ -3302,7 +3302,46 @@ export interface DemandeAnalyseView {
    * l'auteur.
    */
   redirections?: RedirectionDemandeView[];
+  /**
+   * Lot O1 (2026-12-05) : le laborantin a qui la demande est confiee. Lui seul
+   * saisit et valide. Absent pour le patient : pour lui, rien ne change.
+   */
+  laborantin?: PersonneRefView | null;
+  confieeLe?: HorodatageApi | null;
+  /** Le chemin de la demande entre laborantins, du plus ancien au plus recent. */
+  attributions?: AttributionDemandeView[];
 }
+
+/** Lot O1 : une demande confiee, prise, ou passee a un autre laborantin. */
+export interface AttributionDemandeView {
+  le: HorodatageApi;
+  laborantin: PersonneRefView;
+  precedent: PersonneRefView | null;
+  par: PersonneRefView;
+  motif: string | null;
+}
+
+/** Lot O1 : un laborantin de la structure, a qui confier une demande. */
+export interface LaborantinView {
+  id: string;
+  prenom: string;
+  nom: string;
+  photoUrl: string | null;
+  /** Les demandes qu'il a en cours : on voit qui est deja charge. */
+  enCours: number;
+}
+
+/**
+ * POST /laboratoire/demandes/:id/confier. Le motif est obligatoire quand la
+ * demande quitte un laborantin pour un autre.
+ */
+export interface ConfierDemandeDto {
+  idLaborantin: string;
+  motif?: string;
+}
+
+/** Lot O1 : filtrer la file par laborantin. */
+export type FiltreConfiee = 'MOI' | 'PERSONNE';
 
 /** Un renvoi de la demande d'un laboratoire a un autre. */
 export interface RedirectionDemandeView {
@@ -3463,6 +3502,10 @@ export interface TableauDeBordLaboView {
   urgentes: number;               // URGENT / URGENCE_VITALE non validees
   critiquesNonAccusees: number;
   valideesDuJour: number;
+  /** Lot O1 : les demandes en cours que personne n'a encore. */
+  aConfier?: number;
+  /** Lot O1 : celles du laborantin connecte. */
+  miennes?: number;
   prochainsPrelevements: DemandeAnalyseView[];
   fileUrgente: DemandeAnalyseView[];
 }
@@ -5444,6 +5487,8 @@ export interface PermissionMetier {
 export const PERMISSIONS_METIER = [
   { code: 'ACCUEIL_ADMISSION', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false, delegation: [] },
   { code: 'ACCUEIL_RENDEZ_VOUS', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false, delegation: [] },
+  // Lot O1 (2026-12-05) : voir les demandes d'analyses recues et les confier a un laborantin.
+  { code: 'ACCUEIL_LABO', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: false, delegation: [] },
   { code: 'ACCUEIL_FACTURE', domaine: 'ACCUEIL', roles: ['AGENT_ACCUEIL'], argent: true, delegation: [] },
   { code: 'CAISSE_ENCAISSER', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true, delegation: [] },
   { code: 'CAISSE_REMISE', domaine: 'CAISSE', roles: ['AGENT_ACCUEIL', 'CAISSIER'], argent: true, delegation: [] },

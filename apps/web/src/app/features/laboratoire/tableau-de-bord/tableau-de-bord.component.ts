@@ -1,6 +1,6 @@
 // features/laboratoire/tableau-de-bord — activite du laboratoire : file par
 // etape, urgences, critiques a accuser, prochains prelevements.
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,6 +11,7 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { statutDemandeClasse, urgenceClasse } from '../../../shared/utils/hopital.utils';
 import { RACINE_LABO } from '../../../core/navigation/racines';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-labo-tableau-de-bord',
@@ -26,6 +27,9 @@ export class LaboTableauDeBordComponent implements OnInit {
   private labo   = inject(LaboratoireService);
   private toastr = inject(ToastrService);
   private i18n   = inject(I18nService);
+  private auth   = inject(AuthService);
+  /** Lot O1 : le laborantin voit aussi ses demandes. */
+  readonly estLaborantin = computed(() => this.auth.currentUser()?.role === 'TECHNICIEN_LABO');
 
   isLoading = signal(true);
   data      = signal<TableauDeBordLaboView | null>(null);

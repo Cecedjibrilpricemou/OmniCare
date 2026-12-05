@@ -4015,7 +4015,8 @@
     "PERM_HOSPI_INSTALLER": "Settle and transfer inpatients",
     "PERM_GESTION_STOCK": "Manage the clinic stock",
     "PERM_MESSAGERIE_PUBLIER": "Post in the team thread",
-    "PERM_BOITE_STRUCTURE": "Read and answer messages from the public (facility inbox)"
+    "PERM_BOITE_STRUCTURE": "Read and answer messages from the public (facility inbox)",
+    "PERM_ACCUEIL_LABO": "Test requests received (see them, assign them)"
   },
   "HOSPI": {
     "TITRE": "Inpatients",
@@ -4587,7 +4588,8 @@
       "DEMANDE_REFUSEE_MSG": "Request declined. The patient has been notified.",
       "ERR_DEMANDE": "The request could not be processed."
     },
-    "NAV_IDENTITES": "Identities"
+    "NAV_IDENTITES": "Identities",
+    "NAV_ANALYSES_RECUES": "Tests received"
   },
   "LABO": {
     "ROLE": "Laboratory",
@@ -4773,6 +4775,39 @@
       "PRIX_REF": "national tariff: {{prix}} GNF",
       "ENREGISTRE": "Test menu saved.",
       "AUCUN": "No test matches this search."
+    },
+    "CONFIER": {
+      "TITRE": "Assign request {{numero}}",
+      "TITRE_CHANGER": "Change lab technician — {{numero}}",
+      "AIDE": "Choose the lab technician who will handle it. Only they will enter and validate the results.",
+      "ACTUEL": "It is assigned to {{nom}}. Choose who takes it over and say why: {{nom}} will be notified.",
+      "AUCUN": "No other active lab technician in this laboratory.",
+      "LISTE": "Lab technicians",
+      "EN_COURS": "{{n}} in progress",
+      "MOTIF": "Why it changes lab technician",
+      "MOTIF_EXEMPLE": "E.g. absent today, wrong choice…",
+      "CONFIRMER": "Assign to {{nom}}",
+      "OK": "Request assigned to {{nom}}.",
+      "PRISE_OK": "The request is yours.",
+      "LABORANTIN": "Lab technician",
+      "DEPUIS": "since",
+      "PERSONNE": "Nobody yet",
+      "BOUTON": "Assign",
+      "BOUTON_CHANGER": "Change lab technician",
+      "PRENDRE": "I'll take it",
+      "A_UN_AUTRE": "This request is assigned to {{nom}}: only they enter and validate. Ask the manager to change it.",
+      "HISTORIQUE": "Successive lab technicians",
+      "LIGNE_CONFIEE": "Assigned to {{nom}}",
+      "LIGNE_CHANGEE": "Moved from {{depuis}} to {{vers}}",
+      "LIGNE_PRISE": "Taken by {{nom}}",
+      "FILTRE_TOUTES": "All",
+      "FILTRE_MOI": "My requests",
+      "FILTRE_PERSONNE": "To assign",
+      "CONFIEE_A": "Assigned to {{nom}}",
+      "A_CONFIER": "To assign",
+      "GROUPE": "Lab technicians",
+      "STAT_A_CONFIER": "To assign",
+      "STAT_MIENNES": "My requests"
     }
   },
   "CATALOGUE": {

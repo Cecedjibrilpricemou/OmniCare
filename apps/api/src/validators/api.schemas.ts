@@ -788,6 +788,13 @@ export const redirigerDemandeSchema = z.object({
   motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(500),
 }).strict();
 
+// Lot O1 (2026-12-05) : confier une demande a un laborantin ; le motif est
+// exige par le service quand elle quitte un autre laborantin.
+export const confierDemandeSchema = z.object({
+  idLaborantin: id,
+  motif: z.string().trim().max(500).optional(),
+}).strict();
+
 export const choixRedirectionQuerySchema = z.object({
   toutLePays: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
 }).strict();
@@ -1367,6 +1374,8 @@ const lieuPrelevement = z.enum(['SUR_PLACE', 'DOMICILE']);
 export const fileLaboQuerySchema = paginationQuerySchema.extend({
   statut: z.enum(['TRANSMISE', 'RECUE', 'PRELEVEE', 'EN_ANALYSE', 'VALIDEE', 'ANNULEE']).optional(),
   q: z.string().trim().max(100).optional(),
+  // Lot O1 : les miennes, ou celles que personne n a.
+  confiee: z.enum(['MOI', 'PERSONNE']).optional(),
 });
 
 export const planifierPrelevementSchema = z.object({

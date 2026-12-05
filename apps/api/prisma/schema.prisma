@@ -465,6 +465,11 @@ model Utilisateur {
   redirectionsAnalyse       RedirectionDemandeAnalyse[] @relation("RedirectionAuteur")
   demandesValidees          DemandeAnalyse[]         @relation("Valideur")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
+  /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
+  demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
+  attributionsRecues        AttributionDemandeAnalyse[] @relation("AttributionLaborantin")
+  attributionsQuittees      AttributionDemandeAnalyse[] @relation("AttributionPrecedent")
+  attributionsFaites        AttributionDemandeAnalyse[] @relation("AttributionAuteur")
   echantillonsPreleves      Echantillon[]            @relation("Preleveur")
   resultatsSaisis           ResultatAnalyse[]        @relation("SaisiPar")
   alertesCritiques          AlerteResultatCritique[] @relation("DestinataireAlerte")
@@ -3016,6 +3021,13 @@ model DemandeAnalyse {
   idLiberePar String?
   liberePar   Utilisateur? @relation("LibereParMedecin", fields: [idLiberePar], references: [id])
 
+  /// Lot O1 (2026-12-05) : le laborantin a qui la demande est confiee. Un seul
+  /// a la fois : lui seul saisit et valide. Le changer demande un motif.
+  idLaborantin String?
+  laborantin   Utilisateur? @relation("LaborantinDemande", fields: [idLaborantin], references: [id], onDelete: Restrict)
+  confieeLe    DateTime?
+  attributions AttributionDemandeAnalyse[]
+
   echantillons     Echantillon[]
   alertesCritiques AlerteResultatCritique[]
 
@@ -3037,6 +3049,7 @@ model DemandeAnalyse {
   redirections RedirectionDemandeAnalyse[]
 
   @@index([idLaboratoire, statut, urgence, creeLe])
+  @@index([idLaborantin, statut])
   @@index([idPatient, creeLe(sort: Desc)])
   @@index([idEpisode])
   /// File Â« a liberer Â» du medecin : ses demandes validees que le patient ne
@@ -3072,6 +3085,32 @@ model RedirectionDemandeAnalyse {
 
   @@index([idDemande, creeLe])
   @@map("redirections_demande_analyse")
+}
+
+/// Lot O1 (2026-12-05) : chaque fois qu une demande est confiee, prise ou
+/// passee a un autre laborantin. La ligne reste : la fiche garde le chemin.
+model AttributionDemandeAnalyse {
+  id     String   @id @default(cuid())
+  /// Obligatoire quand la demande quitte un laborantin pour un autre.
+  motif  String?
+  creeLe DateTime @default(now())
+
+  idDemande String
+  demande   DemandeAnalyse @relation(fields: [idDemande], references: [id], onDelete: Cascade)
+
+  idLaborantin String
+  laborantin   Utilisateur @relation("AttributionLaborantin", fields: [idLaborantin], references: [id], onDelete: Restrict)
+
+  /// Le laborantin qui l avait avant, s il y en avait un.
+  idPrecedent String?
+  precedent   Utilisateur? @relation("AttributionPrecedent", fields: [idPrecedent], references: [id], onDelete: Restrict)
+
+  /// Qui a confie : le responsable, l accueil, ou le laborantin qui l a prise.
+  idAuteur String
+  auteur   Utilisateur @relation("AttributionAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  @@index([idDemande, creeLe])
+  @@map("attributions_demande_analyse")
 }
 
 model LigneDemandeAnalyse {

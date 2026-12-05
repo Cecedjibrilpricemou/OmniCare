@@ -12,6 +12,10 @@ import {
 import { JwtPayload } from '../src/types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
+jest.mock('../src/services/arrivee-labo.service', () => ({
+  notifierArriveeDemande: jest.fn().mockResolvedValue(undefined),
+  mentionUrgence: jest.fn().mockReturnValue(''),
+}));
 jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
@@ -417,6 +421,15 @@ describe('creerDemandesReparties : une prescription, plusieurs laboratoires', ()
     expect(prive.consignesPatient).not.toMatch(/a jeun/i);
     // Tout dans une seule transaction
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('chaque laboratoire est prevenu de la demande qui lui arrive (lot O1)', async () => {
+    const { notifierArriveeDemande } = jest.requireMock('../src/services/arrivee-labo.service') as { notifierArriveeDemande: jest.Mock };
+    const r = await creerDemandesReparties(docteur, 'ep-1', DTO);
+    expect(notifierArriveeDemande.mock.calls.map((c) => c[1].numero)).toEqual(r.map((d) => d.numero));
+    // Le laboratoire prevenu est celui de chaque demande creee.
+    const crees = prisma.demandeAnalyse.create.mock.calls.map((c) => c[0].data.idLaboratoire);
+    expect(notifierArriveeDemande.mock.calls.map((c) => c[0])).toEqual(crees);
   });
 
   it('le patient apprend ou aller pour chaque laboratoire, et recoit un seul SMS', async () => {

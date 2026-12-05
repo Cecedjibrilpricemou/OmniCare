@@ -4015,7 +4015,8 @@
     "PERM_HOSPI_INSTALLER": "Installer et transférer les patients hospitalisés",
     "PERM_GESTION_STOCK": "Gérer le stock de la clinique",
     "PERM_MESSAGERIE_PUBLIER": "Publier dans le fil de l’équipe",
-    "PERM_BOITE_STRUCTURE": "Lire et répondre aux messages du public (boîte de la structure)"
+    "PERM_BOITE_STRUCTURE": "Lire et répondre aux messages du public (boîte de la structure)",
+    "PERM_ACCUEIL_LABO": "Les demandes d'analyses reçues (les voir, les confier)"
   },
   "HOSPI": {
     "TITRE": "Hospitalisations",
@@ -4587,7 +4588,8 @@
       "DEMANDE_REFUSEE_MSG": "Demande refusée. Le patient est prévenu.",
       "ERR_DEMANDE": "La demande n'a pas pu être traitée."
     },
-    "NAV_IDENTITES": "Identités"
+    "NAV_IDENTITES": "Identités",
+    "NAV_ANALYSES_RECUES": "Analyses reçues"
   },
   "LABO": {
     "ROLE": "Laboratoire",
@@ -4773,6 +4775,39 @@
       "PRIX_REF": "tarif national : {{prix}} GNF",
       "ENREGISTRE": "Plateau technique enregistré.",
       "AUCUN": "Aucun examen ne correspond à cette recherche."
+    },
+    "CONFIER": {
+      "TITRE": "Confier la demande {{numero}}",
+      "TITRE_CHANGER": "Changer de laborantin — {{numero}}",
+      "AIDE": "Choisissez le laborantin qui s'en occupera. Lui seul saisira et validera les résultats.",
+      "ACTUEL": "Elle est confiée à {{nom}}. Choisissez qui la reprend, et dites pourquoi : {{nom}} sera prévenu.",
+      "AUCUN": "Aucun autre laborantin actif dans ce laboratoire.",
+      "LISTE": "Laborantins",
+      "EN_COURS": "{{n}} en cours",
+      "MOTIF": "Pourquoi elle change de laborantin",
+      "MOTIF_EXEMPLE": "Ex. : absent aujourd'hui, erreur de choix…",
+      "CONFIRMER": "Confier à {{nom}}",
+      "OK": "Demande confiée à {{nom}}.",
+      "PRISE_OK": "La demande est à vous.",
+      "LABORANTIN": "Laborantin",
+      "DEPUIS": "depuis le",
+      "PERSONNE": "Personne pour l'instant",
+      "BOUTON": "Confier",
+      "BOUTON_CHANGER": "Changer de laborantin",
+      "PRENDRE": "Je la prends",
+      "A_UN_AUTRE": "Cette demande est confiée à {{nom}} : lui seul saisit et valide. Voyez le responsable pour la changer.",
+      "HISTORIQUE": "Laborantins successifs",
+      "LIGNE_CONFIEE": "Confiée à {{nom}}",
+      "LIGNE_CHANGEE": "Passée de {{depuis}} à {{vers}}",
+      "LIGNE_PRISE": "Prise par {{nom}}",
+      "FILTRE_TOUTES": "Toutes",
+      "FILTRE_MOI": "Mes demandes",
+      "FILTRE_PERSONNE": "À confier",
+      "CONFIEE_A": "Confiée à {{nom}}",
+      "A_CONFIER": "À confier",
+      "GROUPE": "Laborantins",
+      "STAT_A_CONFIER": "À confier",
+      "STAT_MIENNES": "Mes demandes"
     }
   },
   "CATALOGUE": {
