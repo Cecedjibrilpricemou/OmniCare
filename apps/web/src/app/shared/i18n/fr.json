@@ -6024,6 +6024,14 @@
     "PRO_CONNEXION": "Professionnel ? Se connecter",
     "NOTE": "Cette page ne montre aucune donnée personnelle."
   },
+  "ACTIVITE_PHARMACIE": {
+    "TITRE": "Activité",
+    "NOTE": "Des totaux en lecture seule : aucune vente détaillée, aucune ordonnance, aucun client.",
+    "REMBOURSE": "Remboursé aux clients",
+    "PERSONNEL": "Personnel",
+    "AUCUN_PERSONNEL": "Aucun compte dans cette pharmacie.",
+    "ERREUR": "L'activité de cette pharmacie n'a pas pu être chargée."
+  },
   "EQUIPES_OFFICINE": {
     "TITRE": "Heures des équipes",
     "EN_COURS": "Équipe de {{equipe}} en cours : de {{debut}} h à {{fin}} h (heure de Conakry).",

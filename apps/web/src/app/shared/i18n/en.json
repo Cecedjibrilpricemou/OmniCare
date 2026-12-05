@@ -6024,6 +6024,14 @@
     "PRO_CONNEXION": "Professional? Sign in",
     "NOTE": "This page shows no personal data."
   },
+  "ACTIVITE_PHARMACIE": {
+    "TITRE": "Activity",
+    "NOTE": "Read-only totals: no sale details, no prescriptions, no customers.",
+    "REMBOURSE": "Refunded to customers",
+    "PERSONNEL": "Staff",
+    "AUCUN_PERSONNEL": "No account in this pharmacy.",
+    "ERREUR": "This pharmacy's activity could not be loaded."
+  },
   "EQUIPES_OFFICINE": {
     "TITRE": "Shift hours",
     "EN_COURS": "Current {{equipe}} shift: from {{debut}}:00 to {{fin}}:00 (Conakry time).",

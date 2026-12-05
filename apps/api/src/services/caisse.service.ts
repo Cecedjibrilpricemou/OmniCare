@@ -26,8 +26,8 @@ function jour(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-function bornes(periode: 'JOUR' | 'MOIS' | 'ANNEE', date: string | undefined) {
-  const reference = date ? new Date(`${date}T00:00:00`) : new Date();
+export function bornes(periode: 'JOUR' | 'MOIS' | 'ANNEE', date: string | undefined, maintenant = new Date()) {
+  const reference = date ? new Date(`${date}T00:00:00`) : new Date(maintenant);
   if (Number.isNaN(reference.getTime())) throw new ValidationError('Date de rapport invalide');
   const debut = periode === 'ANNEE'
     ? new Date(reference.getFullYear(), 0, 1)

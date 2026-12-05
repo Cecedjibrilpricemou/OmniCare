@@ -1,0 +1,73 @@
+// L'activite d'une pharmacie de la clinique (2026-12-05) : les memes cartes et
+// jauges que le tableau de bord de la pharmacie, en plus compact.
+:host { display: block; }
+
+.bb-act {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.1rem;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+
+  &__tete { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+  &__titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); }
+  &__periodes { display: flex; gap: 0.25rem; }
+  &__periode--active { background: var(--bb-primary-bg, var(--bb-surface-1)); color: var(--bb-primary); }
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+  &__sous-titre { margin: 0.4rem 0 0; font-size: 0.95rem; font-weight: 700; color: var(--bb-text-primary); }
+
+  &__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+  &__stat {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.7rem;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius);
+  }
+  &__stat--primaire { border-left: 4px solid var(--bb-primary); }
+  &__stat--alerte { border-left: 4px solid var(--bb-warning); }
+  &__stat-label { font-size: 0.8rem; color: var(--bb-text-secondary); }
+  &__stat-valeur { font-size: 1.25rem; color: var(--bb-text-primary); }
+  &__stat-unite { font-size: 0.75rem; color: var(--bb-text-muted); }
+
+  &__ligne {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) auto minmax(5rem, 2fr) auto;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  &__nom { color: var(--bb-text-primary); font-weight: 600; }
+  &__nombre { color: var(--bb-text-secondary); white-space: nowrap; }
+  &__montant { color: var(--bb-text-primary); font-weight: 700; white-space: nowrap; text-align: right; }
+  &__jauge { height: 8px; border-radius: 4px; background: var(--bb-surface-1); overflow: hidden; }
+  &__jauge-part { height: 100%; border-radius: 4px; background: var(--bb-primary); }
+
+  &__personnel {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(8rem, 2fr) minmax(6rem, 1.5fr) minmax(4rem, 1fr) auto;
+      gap: 0.6rem;
+      align-items: center;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--bb-border-light);
+      border-radius: var(--bb-radius);
+      color: var(--bb-text-secondary);
+      strong { color: var(--bb-text-primary); }
+    }
+  }
+  &__inactif { opacity: 0.7; }
+
+  @media (max-width: 640px) {
+    &__ligne { grid-template-columns: 1fr auto; }
+    &__jauge { grid-column: 1 / -1; }
+    &__personnel li { grid-template-columns: 1fr auto; }
+  }
+}

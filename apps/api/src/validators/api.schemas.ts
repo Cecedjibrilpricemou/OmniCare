@@ -258,6 +258,11 @@ export const rapportCaisseQuerySchema = z.object({
   date: z.string().date().optional(),
 }).strict();
 
+/** L'activite d'une pharmacie de la clinique (2026-12-05) : la periode seule. */
+export const activitePharmacieQuerySchema = z.object({
+  periode: z.enum(['JOUR', 'MOIS', 'ANNEE']).default('JOUR'),
+}).strict();
+
 export const annulerVenteSchema = z.object({
   motif: z.string().trim().min(5).max(500),
   autorisationTitulaire: z.object({
