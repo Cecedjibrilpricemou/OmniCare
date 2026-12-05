@@ -144,6 +144,8 @@ export class HopitalLayoutComponent {
       { labelKey: 'HOPITAL.NAV_PRESENCES', icon: 'pi-user-edit', route: '/hopital/presences' },
       { labelKey: 'HOPITAL.NAV_DEMANDES',  icon: 'pi-directions', route: '/hopital/demandes' },
       { labelKey: 'HOPITAL.NAV_IDENTITES', icon: 'pi-id-card',   route: '/hopital/identites' },
+      // Lot O1 (2026-12-05) : les demandes d'analyses recues, a confier a un laborantin.
+      { labelKey: 'HOPITAL.NAV_ANALYSES_RECUES', icon: 'pi-microchip', route: '/hopital/laboratoire/demandes' },
       // L'accueil peut tenir la caisse, si la clinique la lui confie.
       { labelKey: 'HOPITAL.NAV_CAISSE',    icon: 'pi-wallet',    route: '/hopital/caisse' },
     ];
@@ -156,6 +158,7 @@ export class HopitalLayoutComponent {
       '/hopital/presences': 'ACCUEIL_RENDEZ_VOUS',
       '/hopital/caisse': 'CAISSE_ENCAISSER',
       '/hopital/plan-lits': 'LITS_VOIR',
+      '/hopital/laboratoire/demandes': 'ACCUEIL_LABO',
     };
     // La messagerie interne (2026-12-05).
     items.push({ labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/hopital/messagerie' });

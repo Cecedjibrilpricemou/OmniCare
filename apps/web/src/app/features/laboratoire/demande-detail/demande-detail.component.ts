@@ -24,6 +24,7 @@ import { ETAPES_DEMANDE, apercuInterpretation, indexEtape, interpretationClasse,
 import { RACINE_LABO } from '../../../core/navigation/racines';
 import { OfflineQueueService } from '../../../core/services/offline-queue.service';
 import { RedirectionDialogComponent, RedirectionDialogData, RedirectionFaite } from './redirection-dialog.component';
+import { ConfierDialogComponent, ConfierDialogData } from './confier-dialog.component';
 
 type Panneau = 'aucun' | 'planifier' | 'prelever' | 'valider';
 type Saisie = { valeur: string; commentaire: string; idEchantillon: string };
@@ -62,7 +63,33 @@ export class LaboDemandeDetailComponent implements OnInit {
   panneau   = signal<Panneau>('aucun');
 
   /** Qui peut valider : le laborantin, depuis la suppression du role biologiste. */
-  readonly peutSigner = computed(() => this.auth.currentUser()?.role === 'TECHNICIEN_LABO');
+  readonly estLaborantin = computed(() => this.auth.currentUser()?.role === 'TECHNICIEN_LABO');
+  /**
+   * Lot O1 (2026-12-05) : seul le laborantin designe saisit et valide. Une
+   * demande que personne n'a devient la sienne au premier resultat saisi.
+   */
+  readonly peutSigner = computed(() => {
+    const d = this.demande();
+    return this.estLaborantin() && (!d?.laborantin || d.laborantin.id === this.auth.currentUser()?.id);
+  });
+  /** La demande est confiee a un autre laborantin que moi. */
+  readonly confieeAUnAutre = computed(() => {
+    const d = this.demande();
+    return this.estLaborantin() && !!d?.laborantin && d.laborantin.id !== this.auth.currentUser()?.id;
+  });
+  /** L'accueil ne preleve pas, ne renvoie pas : il recoit et confie. */
+  readonly estAccueil = computed(() => this.auth.currentUser()?.role === 'AGENT_ACCUEIL');
+  /** Confier : le responsable et l'accueil, tant que la demande est en cours. */
+  readonly peutConfier = computed(() => {
+    const role = this.auth.currentUser()?.role;
+    const s = this.demande()?.statut;
+    return (role === 'ADMIN_STRUCTURE' || role === 'AGENT_ACCUEIL') && !!s && s !== 'VALIDEE' && s !== 'ANNULEE';
+  });
+  /** Prendre : un laborantin, une demande en cours que personne n'a. */
+  readonly peutPrendre = computed(() => {
+    const d = this.demande();
+    return this.estLaborantin() && !!d && !d.laborantin && d.statut !== 'VALIDEE' && d.statut !== 'ANNULEE';
+  });
   readonly etapeCourante = computed(() => { const d = this.demande(); return d ? indexEtape(d.statut) : -1; });
   /**
    * Saisir les resultats et imprimer le compte rendu : au laborantin. L'ecran
@@ -133,6 +160,28 @@ export class LaboDemandeDetailComponent implements OnInit {
     this.isSaving.set(true);
     this.labo.accuserReception(d.id).subscribe({
       next: (r) => { this.isSaving.set(false); this.appliquer(r.data ?? d); this.succes('LABO.DETAIL.RECEPTION_OK'); },
+      error: (err) => { this.isSaving.set(false); this.erreur(err); },
+    });
+  }
+
+  // ── Lot O1 : confier, prendre ─────────────────────────────────────────
+  ouvrirConfier() {
+    const d = this.demande(); if (!d || this.isSaving()) return;
+    const data: ConfierDialogData = { idDemande: d.id, numero: d.numero, actuel: d.laborantin ?? null };
+    this.dialog.open<ConfierDialogComponent, ConfierDialogData, DemandeAnalyseView | undefined>(
+      ConfierDialogComponent, { data, width: '520px', maxWidth: '96vw', autoFocus: false },
+    ).afterClosed().subscribe((maj) => {
+      if (!maj) return;
+      this.appliquer(maj);
+      this.succes('LABO.CONFIER.OK', { nom: maj.laborantin ? `${maj.laborantin.prenom} ${maj.laborantin.nom}` : '' });
+    });
+  }
+
+  prendre() {
+    const d = this.demande(); if (!d || this.isSaving()) return;
+    this.isSaving.set(true);
+    this.labo.prendre(d.id).subscribe({
+      next: (r) => { this.isSaving.set(false); this.appliquer(r.data ?? d); this.succes('LABO.CONFIER.PRISE_OK'); },
       error: (err) => { this.isSaving.set(false); this.erreur(err); },
     });
   }

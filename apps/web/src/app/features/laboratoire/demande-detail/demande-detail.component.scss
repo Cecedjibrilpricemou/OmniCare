@@ -142,3 +142,24 @@
   &__quand { display: block; font-size: 12px; color: var(--bb-text-muted); }
   &__motif { display: block; font-size: 13px; color: var(--bb-text-secondary); font-style: italic; }
 }
+
+// Lot O1 (2026-12-05) : le laborantin a qui la demande est confiee.
+.labo-confie {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 1rem; padding: 12px 14px;
+  border: 1px solid var(--bb-border-light); border-radius: 16px;
+  background: var(--bb-surface-card);
+}
+.labo-confie__icone {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto;
+  border-radius: 50%; background: var(--bb-surface-1); color: var(--bb-primary);
+}
+.labo-confie__texte { display: grid; gap: 1px; flex: 1; min-width: 180px; }
+.labo-confie__label { font-size: 12px; color: var(--bb-text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.labo-confie__personne { color: var(--bb-warning, #b77900); }
+.labo-confie__quand { font-size: 12.5px; color: var(--bb-text-secondary); }
+.labo-confie__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.labo-confie__note {
+  margin: -0.5rem 0 1rem; padding: 10px 12px; border-radius: 12px;
+  background: var(--bb-surface-1); color: var(--bb-text-secondary); font-size: 13px;
+}

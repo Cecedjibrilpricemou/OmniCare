@@ -23,6 +23,9 @@ jest.mock('../src/config/prisma', () => {
     resultatAnalyse: { upsert: jest.fn() },
     alerteResultatCritique: { create: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     $queryRaw: jest.fn(),
+    // Lot O1 : le laborantin designe, et le journal.
+    attributionDemandeAnalyse: { create: jest.fn() },
+    journalAudit: { create: jest.fn() },
   };
   prisma['$transaction'] = jest.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
   return { prisma };
@@ -47,6 +50,8 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     alerteResultatCritique: { create: M; findFirst: M; findMany: M; update: M; updateMany: M };
     $queryRaw: M;
     $transaction: M;
+    attributionDemandeAnalyse: { create: M };
+    journalAudit: { create: M };
   };
 };
 const { notifierSansBloquer, envoyerSmsSimule } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M; envoyerSmsSimule: M };
@@ -92,6 +97,10 @@ beforeEach(() => {
   notifierSansBloquer.mockResolvedValue(undefined);
   envoyerSmsSimule.mockResolvedValue(undefined);
   getIdentitePlateforme.mockResolvedValue({ nom: 'KÈNÈYA', nomCourt: 'KENEYA' });
+  // Lot O1 : une demande que personne n'a devient celle du laborantin qui saisit.
+  prisma.demandeAnalyse.updateMany.mockResolvedValue({ count: 1 });
+  prisma.attributionDemandeAnalyse.create.mockResolvedValue({});
+  prisma.journalAudit.create.mockResolvedValue({});
 });
 
 describe('interpreter — lecture d apres references et seuils critiques (EF-04-04, EF-04-07)', () => {

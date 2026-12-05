@@ -1,6 +1,6 @@
 // features/laboratoire/demandes — file des demandes du laboratoire, triee
 // par urgence puis anciennete (EF-04-01), filtrable par etape.
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ToastrService } from 'ngx-toastr';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import type { DemandeAnalyseView, ScanLaboratoireView, StatutDemandeAnalyse } from '@baobaoheath/shared-types';
+import type { DemandeAnalyseView, FiltreConfiee, ScanLaboratoireView, StatutDemandeAnalyse } from '@baobaoheath/shared-types';
 import { LaboratoireService } from '../../../core/services/laboratoire.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -18,6 +18,7 @@ import { statutDemandeClasse, urgenceClasse } from '../../../shared/utils/hopita
 import { nbResultatsSaisis } from '../../../shared/utils/laboratoire.utils';
 import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
 import { RACINE_LABO } from '../../../core/navigation/racines';
+import { AuthService } from '../../../core/services/auth.service';
 
 type Filtre = 'TOUS' | StatutDemandeAnalyse;
 
@@ -35,6 +36,7 @@ export class LaboDemandesComponent implements OnInit {
   private route  = inject(ActivatedRoute);
   private toastr = inject(ToastrService);
   private i18n   = inject(I18nService);
+  private auth   = inject(AuthService);
 
   readonly filtres: Filtre[] = ['TOUS', 'TRANSMISE', 'RECUE', 'PRELEVEE', 'EN_ANALYSE', 'VALIDEE', 'ANNULEE'];
   readonly demandeClasse = statutDemandeClasse;
@@ -42,6 +44,13 @@ export class LaboDemandesComponent implements OnInit {
   readonly nbSaisis = nbResultatsSaisis;
 
   filtre    = signal<Filtre>('TOUS');
+  /**
+   * Lot O1 (2026-12-05) : toutes, « mes demandes » (le laborantin), ou « a
+   * confier » (celles que personne n'a encore).
+   */
+  confiee   = signal<FiltreConfiee | null>(null);
+  readonly filtresConfiee = computed<FiltreConfiee[]>(() =>
+    this.auth.currentUser()?.role === 'TECHNICIEN_LABO' ? ['MOI', 'PERSONNE'] : ['PERSONNE']);
   recherche = '';
   page      = signal(1);
   limit     = 20;
@@ -106,19 +115,26 @@ export class LaboDemandesComponent implements OnInit {
     const qr = this.route.snapshot.queryParamMap.get('qr');
     if (qr) this.onQrDetecte(qr);
     if (statut && this.filtres.includes(statut)) this.filtre.set(statut);
+    const confiee = this.route.snapshot.queryParamMap.get('confiee') as FiltreConfiee | null;
+    if (confiee && this.filtresConfiee().includes(confiee)) this.confiee.set(confiee);
     this.terme$.pipe(debounceTime(300), distinctUntilChanged()).subscribe(() => { this.page.set(1); this.charger(); });
     this.charger();
   }
 
   charger() {
     this.isLoading.set(true);
-    this.labo.fileDesDemandes({ statut: this.filtre() === 'TOUS' ? undefined : this.filtre(), q: this.recherche.trim() || undefined, page: this.page(), limit: this.limit }).subscribe({
+    this.labo.fileDesDemandes({ statut: this.filtre() === 'TOUS' ? undefined : this.filtre(), q: this.recherche.trim() || undefined, confiee: this.confiee() ?? undefined, page: this.page(), limit: this.limit }).subscribe({
       next: (r) => { this.items.set(r.data?.items ?? []); this.total.set(r.data?.total ?? 0); this.isLoading.set(false); },
       error: (err) => { this.isLoading.set(false); this.toastr.error(err?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'), this.i18n.t('COMMON.ERROR_TITLE')); },
     });
   }
 
   setFiltre(f: Filtre) { this.filtre.set(f); this.page.set(1); this.charger(); }
+  setConfiee(c: FiltreConfiee | null) { this.confiee.set(c); this.page.set(1); this.charger(); }
+  /** Une demande en cours sans laborantin : elle attend qu'on la confie. */
+  aConfier(d: DemandeAnalyseView): boolean {
+    return !d.laborantin && d.statut !== 'VALIDEE' && d.statut !== 'ANNULEE';
+  }
   onRecherche(v: string) { this.recherche = v; this.terme$.next(v); }
   pageSuivante() { if (this.page() * this.limit < this.total()) { this.page.update((p) => p + 1); this.charger(); } }
   pagePrecedente() { if (this.page() > 1) { this.page.update((p) => p - 1); this.charger(); } }

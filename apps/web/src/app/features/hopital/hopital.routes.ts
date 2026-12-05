@@ -51,15 +51,18 @@ export const HOPITAL_ROUTES: Routes = [
       ...PAGES_DIRECTEUR_ETABLISSEMENT,
       // Le laboratoire de l'etablissement, suivi par son directeur sans
       // changer d'espace. L'API lui retire toute valeur d'analyse.
+      // Lot O1 (2026-12-05) : l'accueil y voit aussi les demandes recues, pour
+      // les confier a un laborantin. Il n'en lit pas les valeurs non plus.
       {
         path: 'laboratoire',
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN_STRUCTURE'] },
+        data: { roles: ['ADMIN_STRUCTURE', 'AGENT_ACCUEIL'] },
         providers: [{ provide: RACINE_LABO, useValue: '/hopital/laboratoire' }],
         children: [
           { path: '', redirectTo: 'tableau-de-bord', pathMatch: 'full' },
           { path: 'tableau-de-bord', loadComponent: () => import('../laboratoire/tableau-de-bord/tableau-de-bord.component').then(m => m.LaboTableauDeBordComponent) },
-          { path: 'plateau-technique', loadComponent: () => import('../laboratoire/plateau/plateau.component').then(m => m.LaboPlateauComponent) },
+          // Le plateau technique se declare par le directeur, pas par l'accueil.
+          { path: 'plateau-technique', canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE'] }, loadComponent: () => import('../laboratoire/plateau/plateau.component').then(m => m.LaboPlateauComponent) },
           { path: 'demandes', loadComponent: () => import('../laboratoire/demandes/demandes.component').then(m => m.LaboDemandesComponent) },
           { path: 'demandes/:id', loadComponent: () => import('../laboratoire/demande-detail/demande-detail.component').then(m => m.LaboDemandeDetailComponent) },
         ],

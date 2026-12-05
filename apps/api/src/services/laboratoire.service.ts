@@ -5,6 +5,7 @@
 // patient et courbes d'evolution.
 import { InterpretationResultat, Prisma, StatutDemandeAnalyse } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
+import { logger } from '../config/logger';
 import {
   formaterQuand,
   langueDe,
@@ -29,9 +30,13 @@ import { prochainNumero } from './numero.service';
 import { envoyerSmsSimule, notifierSansBloquer } from './notification.service';
 import { getIdentitePlateforme } from './parametres.service';
 import { TYPES_RECEVEURS, laboratoiresPour } from './plateau-technique.service';
+import { mentionUrgence, notifierArriveeDemande } from './arrivee-labo.service';
 import type {
   AlerteCritiqueView,
   ChoixLaboratoiresView,
+  ConfierDemandeDto,
+  FiltreConfiee,
+  LaborantinView,
   RedirigerDemandeDto,
   DemandeAnalyseView,
   EnregistrerPrelevementDto,
@@ -61,6 +66,9 @@ const ESCALADE_LIBERATION_APRES_MIN = Number(process.env.LABO_ESCALADE_LIBERATIO
 // Tri de la file : urgence d'abord (ordre de declaration de l'enum en base :
 // ROUTINE < URGENT < URGENCE_VITALE), puis la plus ancienne (EF-04-01).
 const ORDRE_FILE: Prisma.DemandeAnalyseOrderByWithRelationInput[] = [{ urgence: 'desc' }, { transmiseLe: 'asc' }];
+
+/** Les demandes encore a faire : on peut les confier, et elles chargent un laborantin. */
+const EN_COURS: StatutDemandeAnalyse[] = ['TRANSMISE', 'RECUE', 'PRELEVEE', 'EN_ANALYSE'];
 
 const ALERTE_INCLUDE = {
   demande: { select: { id: true, numero: true, idEpisode: true, patient: { select: { id: true, utilisateur: { select: { prenom: true, nom: true } } } }, laboratoire: { select: STRUCTURE_SELECT } } },
@@ -113,12 +121,18 @@ async function patientDeLaDemande(idPatient: string) {
 // ── EF-04-01 : file des demandes ───────────────────────────────────────
 export async function fileDesDemandes(
   user: JwtPayload,
-  opts: { statut?: string; q?: string; page: number; limit: number },
+  opts: { statut?: string; q?: string; confiee?: FiltreConfiee; page: number; limit: number },
 ): Promise<{ items: DemandeAnalyseView[]; total: number; page: number; limit: number }> {
   const idLaboratoire = await laboratoireDe(user);
+  // Lot O1 : « les miennes », ou « a confier » (en cours, sans laborantin).
+  const parLaborantin: Prisma.DemandeAnalyseWhereInput = opts.confiee === 'MOI'
+    ? { idLaborantin: user.userId }
+    // `NOT` plutot que `statut` : le filtre d'etape choisi a l'ecran reste.
+    : opts.confiee === 'PERSONNE' ? { idLaborantin: null, NOT: { statut: { in: ['VALIDEE', 'ANNULEE'] } } } : {};
   const where: Prisma.DemandeAnalyseWhereInput = {
     idLaboratoire,
     ...(opts.statut ? { statut: opts.statut as StatutDemandeAnalyse } : { statut: { notIn: ['ANNULEE'] } }),
+    ...parLaborantin,
     ...(opts.q
       ? { OR: [{ numero: { contains: opts.q, mode: 'insensitive' } }, { patient: { utilisateur: { OR: [{ nom: { contains: opts.q, mode: 'insensitive' } }, { prenom: { contains: opts.q, mode: 'insensitive' } }] } } }] }
       : {}),
@@ -252,7 +266,7 @@ export async function redirigerDemande(user: JwtPayload, idDemande: string, dto:
       where: { id: d.id, idLaboratoire: d.idLaboratoire, statut: { in: ['TRANSMISE', 'RECUE'] } },
       // Le nouveau laboratoire recoit la demande comme neuve : a lui d'en
       // accuser reception et de fixer son propre creneau.
-      data: { idLaboratoire: cible.id, statut: 'TRANSMISE', recueLe: null, lieuPrelevement: null, creneauPrelevement: null },
+      data: { idLaboratoire: cible.id, statut: 'TRANSMISE', recueLe: null, lieuPrelevement: null, creneauPrelevement: null, idLaborantin: null, confieeLe: null },
     });
     if (deplacees.count === 0) throw new ConflictError(`La demande ${d.numero} ne peut plus etre redirigee`);
     await tx.redirectionDemandeAnalyse.create({
@@ -263,6 +277,21 @@ export async function redirigerDemande(user: JwtPayload, idDemande: string, dto:
 
   // Le prescripteur sait ou est partie sa demande, et pourquoi.
   const patient = `${d.patient.utilisateur.prenom} ${d.patient.utilisateur.nom}`;
+  // Lot O1 : le laborantin qui l'avait n'a plus a s'en occuper ; le nouveau
+  // laboratoire sait qu'elle arrive.
+  if (d.idLaborantin && d.idLaborantin !== user.userId) {
+    await notifierSansBloquer({
+      idUtilisateur: d.idLaborantin,
+      type: 'DEMANDE_ANALYSE',
+      titre: "Demande d'analyses partie",
+      contenu: `La demande ${d.numero} (${patient}) est renvoyee vers ${cible.nom}. Vous n'avez plus rien a faire pour elle.`,
+      metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
+    });
+  }
+  await notifierArriveeDemande(cible.id, {
+    id: d.id, numero: d.numero, urgence: d.urgence, patient, idEpisode: d.idEpisode,
+    prescripteur: `${d.prescripteur.prenom} ${d.prescripteur.nom}`,
+  }, d.laboratoire.nom);
   await notifierSansBloquer({
     idUtilisateur: d.idPrescripteur,
     type: 'DEMANDE_ANALYSE',
@@ -389,6 +418,7 @@ export function interpreter(
 export async function saisirResultats(user: JwtPayload, idDemande: string, dto: SaisirResultatsDto): Promise<DemandeAnalyseView> {
   const d = await demandeDuLabo(user, idDemande);
   exigerStatut(d, ['PRELEVEE', 'EN_ANALYSE'], 'saisir les resultats de');
+  await exigerLaborantinDesigne(d, user);
 
   const echantillonsValides = new Set(d.echantillons.map((e) => e.id));
   const saisies = dto.resultats.map((r) => {
@@ -430,6 +460,7 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
   if (user.role !== 'TECHNICIEN_LABO') throw new ForbiddenError('Seul un laborantin peut valider des resultats');
   const d = await demandeDuLabo(user, idDemande);
   exigerStatut(d, ['EN_ANALYSE'], 'valider');
+  await exigerLaborantinDesigne(d, user);
   const manquantes = d.lignes.filter((l) => !l.resultat);
   if (manquantes.length) throw new ValidationError(`Resultat manquant : ${manquantes.map((l) => l.examen.libelle).join(', ')}`);
 
@@ -704,13 +735,150 @@ async function escaladerLiberations(maintenant: Date): Promise<number> {
   return enAttente.length;
 }
 
+// ── Lot O1 (2026-12-05) : confier une demande a un laborantin ─────────
+//
+// Les regles, validees le 2026-12-05 :
+//   - le responsable ou l'accueil de la structure confie la demande a un
+//     laborantin de cette structure ; la nuit, un laborantin peut prendre
+//     lui-meme une demande que personne n'a ;
+//   - un seul laborantin a la fois : lui seul saisit et valide. Les autres
+//     voient la demande et le nom de celui qui s'en occupe ;
+//   - la passer a un autre demande un motif ; l'ancien est prevenu ;
+//   - le patient n'en sait rien : pour lui, rien ne change.
+
+/** Les laborantins de la structure, avec ce qu'ils ont deja en cours. */
+export async function laborantins(user: JwtPayload): Promise<LaborantinView[]> {
+  const idLaboratoire = await laboratoireDe(user);
+  const [comptes, charges] = await Promise.all([
+    prisma.utilisateur.findMany({
+      where: { idStructure: idLaboratoire, role: 'TECHNICIEN_LABO', estActif: true, supprimeLe: null },
+      select: { id: true, prenom: true, nom: true, photoUrl: true },
+      orderBy: [{ prenom: 'asc' }, { nom: 'asc' }],
+    }),
+    prisma.demandeAnalyse.groupBy({
+      by: ['idLaborantin'],
+      where: { idLaboratoire, statut: { in: EN_COURS }, idLaborantin: { not: null } },
+      _count: { _all: true },
+    }),
+  ]);
+  const enCours = new Map(charges.map((c) => [c.idLaborantin, c._count._all]));
+  return comptes.map((c) => ({ ...c, enCours: enCours.get(c.id) ?? 0 }));
+}
+
+function nomDe(p: { prenom: string; nom: string }): string {
+  return `${p.prenom} ${p.nom}`;
+}
+
+/**
+ * Poser le laborantin, en une ecriture qui verifie que personne n'a change la
+ * demande entre-temps : deux personnes qui confient en meme temps donnent un
+ * gagnant et un perdant, jamais deux laborantins.
+ */
+async function poserLaborantin(
+  d: { id: string; idLaborantin: string | null },
+  idLaborantin: string,
+  idAuteur: string,
+  motif: string | null,
+): Promise<DemandeRow> {
+  return prisma.$transaction(async (tx) => {
+    const pose = await tx.demandeAnalyse.updateMany({
+      where: { id: d.id, idLaborantin: d.idLaborantin, statut: { in: EN_COURS } },
+      data: { idLaborantin, confieeLe: new Date() },
+    });
+    if (pose.count === 0) throw new ConflictError("La demande vient d'etre modifiee par un collegue : rechargez la page");
+    await tx.attributionDemandeAnalyse.create({
+      data: { idDemande: d.id, idLaborantin, idPrecedent: d.idLaborantin, idAuteur, motif },
+    });
+    return tx.demandeAnalyse.findUniqueOrThrow({ where: { id: d.id }, include: DEMANDE_INCLUDE });
+  });
+}
+
+function journaliser(action: string, idUtilisateur: string, idDemande: string, metadonnees: Record<string, string | null>): void {
+  prisma.journalAudit.create({
+    data: { action, ressource: 'demandes_analyse', idRessource: idDemande, idUtilisateur, metadonnees },
+  }).catch((e) => logger.error('[LABO] journal d attribution', { erreur: (e as Error).message }));
+}
+
+/** Le responsable ou l'accueil confie la demande (ou la passe a un autre). */
+export async function confierDemande(user: JwtPayload, idDemande: string, dto: ConfierDemandeDto): Promise<DemandeAnalyseView> {
+  if (user.role !== 'ADMIN_STRUCTURE' && user.role !== 'AGENT_ACCUEIL') {
+    throw new ForbiddenError("Seuls le responsable et l'accueil confient une demande");
+  }
+  const d = await demandeDuLabo(user, idDemande);
+  exigerStatut(d, EN_COURS, 'confier');
+  if (d.idLaborantin === dto.idLaborantin) throw new ConflictError('La demande est deja confiee a ce laborantin');
+  const motif = (dto.motif ?? '').replace(/\s+/g, ' ').trim();
+  if (d.idLaborantin && motif.length < 3) {
+    throw new ValidationError('Indiquez pourquoi la demande change de laborantin');
+  }
+
+  const cible = await prisma.utilisateur.findFirst({
+    where: { id: dto.idLaborantin, idStructure: d.idLaboratoire, role: 'TECHNICIEN_LABO', estActif: true, supprimeLe: null },
+    select: { id: true, prenom: true, nom: true },
+  });
+  if (!cible) throw new ValidationError('Ce laborantin ne travaille pas dans ce laboratoire');
+  const auteur = await prisma.utilisateur.findUnique({ where: { id: user.userId }, select: { prenom: true, nom: true } });
+
+  const maj = await poserLaborantin(d, cible.id, user.userId, motif || null);
+  journaliser('DEMANDE_ANALYSE_CONFIEE', user.userId, d.id, { idLaborantin: cible.id, idPrecedent: d.idLaborantin, motif: motif || null });
+
+  const patient = nomDe(d.patient.utilisateur);
+  await notifierSansBloquer({
+    idUtilisateur: cible.id,
+    type: 'DEMANDE_ANALYSE',
+    titre: "Demande d'analyses confiee",
+    contenu: `${d.numero} — ${patient}${mentionUrgence(d.urgence)}. Confiee par ${auteur ? nomDe(auteur) : 'le laboratoire'}. Elle est dans « Mes demandes ».`,
+    lienAction: `/laboratoire/demandes/${d.id}`,
+    metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
+  });
+  if (d.idLaborantin) {
+    await notifierSansBloquer({
+      idUtilisateur: d.idLaborantin,
+      type: 'DEMANDE_ANALYSE',
+      titre: "Demande d'analyses retiree",
+      contenu: `La demande ${d.numero} (${patient}) ne vous est plus confiee : elle passe a ${nomDe(cible)}. Motif : ${motif}. Vous n'avez plus rien a faire pour elle.`,
+      metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
+    });
+  }
+  return versDemandeView(maj);
+}
+
+/** Un laborantin prend une demande que personne n'a (la nuit, sans accueil). */
+export async function prendreDemande(user: JwtPayload, idDemande: string): Promise<DemandeAnalyseView> {
+  if (user.role !== 'TECHNICIEN_LABO') throw new ForbiddenError('Seul un laborantin prend une demande');
+  const d = await demandeDuLabo(user, idDemande);
+  exigerStatut(d, EN_COURS, 'prendre');
+  if (d.idLaborantin === user.userId) throw new ConflictError('Cette demande est deja la votre');
+  if (d.laborantin) {
+    throw new ConflictError(`Cette demande est deja confiee a ${nomDe(d.laborantin)}. Voyez le responsable pour la changer.`);
+  }
+  const maj = await poserLaborantin(d, user.userId, user.userId, null);
+  journaliser('DEMANDE_ANALYSE_PRISE', user.userId, d.id, { idLaborantin: user.userId });
+  return versDemandeView(maj);
+}
+
+/**
+ * Saisir et valider : au laborantin designe. Une demande que personne n'a
+ * encore devient la sienne au premier resultat saisi : c'est ce qui se
+ * passait avant ce lot, et une demande en cours le jour du deploiement ne
+ * doit pas se bloquer.
+ */
+async function exigerLaborantinDesigne(d: DemandeRow, user: JwtPayload): Promise<void> {
+  if (d.idLaborantin === user.userId) return;
+  if (d.laborantin) {
+    throw new ForbiddenError(`Cette demande est confiee a ${nomDe(d.laborantin)} : lui seul saisit et valide. Voyez le responsable pour la changer.`);
+  }
+  await poserLaborantin(d, user.userId, user.userId, null);
+  journaliser('DEMANDE_ANALYSE_PRISE', user.userId, d.id, { idLaborantin: user.userId });
+}
+
 // ── Tableau de bord du laboratoire ─────────────────────────────────────
 export async function tableauDeBord(user: JwtPayload): Promise<TableauDeBordLaboView> {
   const idLaboratoire = await laboratoireDe(user);
   const debutJour = new Date(); debutJour.setHours(0, 0, 0, 0);
   const nonValidees: StatutDemandeAnalyse[] = ['TRANSMISE', 'RECUE', 'PRELEVEE', 'EN_ANALYSE'];
 
-  const [aRecevoir, aPrelever, enAnalyse, aValider, urgentes, critiquesNonAccusees, valideesDuJour, prochains, urgentesListe] = await Promise.all([
+  const [aRecevoir, aPrelever, enAnalyse, aValider, urgentes, critiquesNonAccusees, valideesDuJour, prochains, urgentesListe, aConfier, miennes] = await Promise.all([
     prisma.demandeAnalyse.count({ where: { idLaboratoire, statut: 'TRANSMISE' } }),
     prisma.demandeAnalyse.count({ where: { idLaboratoire, statut: 'RECUE' } }),
     prisma.demandeAnalyse.count({ where: { idLaboratoire, statut: { in: ['PRELEVEE', 'EN_ANALYSE'] } } }),
@@ -720,10 +888,13 @@ export async function tableauDeBord(user: JwtPayload): Promise<TableauDeBordLabo
     prisma.demandeAnalyse.count({ where: { idLaboratoire, statut: 'VALIDEE', valideeLe: { gte: debutJour } } }),
     prisma.demandeAnalyse.findMany({ where: { idLaboratoire, statut: { in: ['TRANSMISE', 'RECUE'] }, creneauPrelevement: { gte: debutJour } }, include: DEMANDE_INCLUDE, orderBy: { creneauPrelevement: 'asc' }, take: 6 }),
     prisma.demandeAnalyse.findMany({ where: { idLaboratoire, statut: { in: nonValidees } }, include: DEMANDE_INCLUDE, orderBy: ORDRE_FILE, take: 8 }),
+    // Lot O1 : ce qui attend un laborantin, et ce qui est au laborantin connecte.
+    prisma.demandeAnalyse.count({ where: { idLaboratoire, statut: { in: nonValidees }, idLaborantin: null } }),
+    prisma.demandeAnalyse.count({ where: { idLaboratoire, statut: { in: nonValidees }, idLaborantin: user.userId } }),
   ]);
 
   return {
-    aRecevoir, aPrelever, enAnalyse, aValider, urgentes, critiquesNonAccusees, valideesDuJour,
+    aRecevoir, aPrelever, enAnalyse, aValider, urgentes, critiquesNonAccusees, valideesDuJour, aConfier, miennes,
     prochainsPrelevements: prochains.map(versDemandeView),
     fileUrgente: urgentesListe.map(versDemandeView),
   };

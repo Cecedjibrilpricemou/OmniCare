@@ -6,6 +6,7 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { sansValeursDAnalysePour } from '../middlewares/secret-medical.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
+import { exigerPermission } from '../services/metiers.service';
 import * as plateau from '../services/plateau-technique.service';
 import * as labo from '../services/laboratoire.service';
 import {
@@ -17,17 +18,25 @@ import {
   validerResultatsSchema,
   redirigerDemandeSchema,
   choixRedirectionQuerySchema,
+  confierDemandeSchema,
 } from '../validators/api.schemas';
-import type { ChoixLaboratoiresView, DemandeAnalyseView, PlateauTechniqueView, ScanLaboratoireView, TableauDeBordLaboView } from '@baobaoheath/shared-types';
+import type { ChoixLaboratoiresView, DemandeAnalyseView, FiltreConfiee, LaborantinView, PlateauTechniqueView, ScanLaboratoireView, TableauDeBordLaboView } from '@baobaoheath/shared-types';
 
 const router = Router();
 
 router.use(authenticate);
-router.use(requireRole('TECHNICIEN_LABO', 'ADMIN_STRUCTURE'));
+// Lot O1 (2026-12-05) : l'accueil de la structure voit aussi les demandes
+// recues, pour les confier a un laborantin et accuser leur reception - si son
+// metier le lui laisse. Il ne preleve pas, ne renvoie pas, ne saisit rien.
+router.use(requireRole('TECHNICIEN_LABO', 'ADMIN_STRUCTURE', 'AGENT_ACCUEIL'));
+router.use(exigerPermission('ACCUEIL_LABO'));
 // L'administration voit l'activite du laboratoire (plateau, file, delais),
 // jamais les valeurs : elles sont au laborantin qui les produit et au medecin
-// qui les lit.
-router.use(sansValeursDAnalysePour('ADMIN_STRUCTURE'));
+// qui les lit. L'accueil non plus.
+router.use(sansValeursDAnalysePour('ADMIN_STRUCTURE', 'AGENT_ACCUEIL'));
+
+/** Le geste du laboratoire lui-meme : pas l'accueil. */
+const PERSONNEL_LABO = requireRole('TECHNICIEN_LABO', 'ADMIN_STRUCTURE');
 
 // ── Scan du QR patient au comptoir ───────────────────────────────────
 // Même geste que côté pharmacie, fenêtre différente : le laborantin voit ce
@@ -51,7 +60,7 @@ router.get('/plateau-technique', async (req: AuthRequest, res: Response) => {
  * declaration partielle laisserait des lignes dont personne ne saurait si
  * elles valent encore.
  */
-router.put('/plateau-technique', validateBody(declarerPlateauSchema), async (req: AuthRequest, res: Response) => {
+router.put('/plateau-technique', PERSONNEL_LABO, validateBody(declarerPlateauSchema), async (req: AuthRequest, res: Response) => {
   const data: PlateauTechniqueView = await plateau.declarerPlateau(req.user!, req.body);
   res.json({ success: true, data });
 });
@@ -68,8 +77,8 @@ router.get('/tableau-de-bord', async (req: AuthRequest, res: Response) => {
 
 // ── File des demandes (EF-04-01) ──────────────────────────────────────
 router.get('/demandes', validateQuery(fileLaboQuerySchema), async (req: AuthRequest, res: Response) => {
-  const { statut, q, page, limit } = req.query as { statut?: string; q?: string; page?: number; limit?: number };
-  const data = await labo.fileDesDemandes(req.user!, { statut, q, page: page ?? 1, limit: limit ?? 20 });
+  const { statut, q, confiee, page, limit } = req.query as { statut?: string; q?: string; confiee?: FiltreConfiee; page?: number; limit?: number };
+  const data = await labo.fileDesDemandes(req.user!, { statut, q, confiee, page: page ?? 1, limit: limit ?? 20 });
   res.json({ success: true, data });
 });
 
@@ -83,26 +92,44 @@ router.post('/demandes/:id/reception', async (req: AuthRequest, res: Response) =
   res.json({ success: true, data });
 });
 
+// ── Lot O1 (2026-12-05) : confier une demande a un laborantin ─────────
+// Un seul laborantin a la fois ; le changer demande un motif.
+router.get('/laborantins', requireRole('ADMIN_STRUCTURE', 'AGENT_ACCUEIL'), async (req: AuthRequest, res: Response) => {
+  const data: LaborantinView[] = await labo.laborantins(req.user!);
+  res.json({ success: true, data });
+});
+
+router.post('/demandes/:id/confier', requireRole('ADMIN_STRUCTURE', 'AGENT_ACCUEIL'), validateBody(confierDemandeSchema), async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView = await labo.confierDemande(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Demande confiee' });
+});
+
+// La nuit, sans accueil : le laborantin prend une demande que personne n'a.
+router.post('/demandes/:id/prendre', requireRole('TECHNICIEN_LABO'), async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView = await labo.prendreDemande(req.user!, req.params['id'] as string);
+  res.json({ success: true, data, message: 'Demande prise' });
+});
+
 // ── Renvoyer vers un autre laboratoire (2026-11-28) ───────────────────
 // Avant le prelevement, avec un motif, vers la plateforme seulement.
-router.get('/demandes/:id/laboratoires', validateQuery(choixRedirectionQuerySchema), async (req: AuthRequest, res: Response) => {
+router.get('/demandes/:id/laboratoires', PERSONNEL_LABO, validateQuery(choixRedirectionQuerySchema), async (req: AuthRequest, res: Response) => {
   const { toutLePays } = req.query as unknown as { toutLePays: boolean };
   const data: ChoixLaboratoiresView = await labo.laboratoiresPourRedirection(req.user!, req.params['id'] as string, toutLePays);
   res.json({ success: true, data });
 });
 
-router.post('/demandes/:id/redirection', validateBody(redirigerDemandeSchema), async (req: AuthRequest, res: Response) => {
+router.post('/demandes/:id/redirection', PERSONNEL_LABO, validateBody(redirigerDemandeSchema), async (req: AuthRequest, res: Response) => {
   const data: DemandeAnalyseView = await labo.redirigerDemande(req.user!, req.params['id'] as string, req.body);
   res.json({ success: true, data, message: 'Demande redirigee' });
 });
 
 // ── Prelevement (EF-04-02, EF-04-03) ──────────────────────────────────
-router.post('/demandes/:id/prelevement/planifier', validateBody(planifierPrelevementSchema), async (req: AuthRequest, res: Response) => {
+router.post('/demandes/:id/prelevement/planifier', PERSONNEL_LABO, validateBody(planifierPrelevementSchema), async (req: AuthRequest, res: Response) => {
   const data = await labo.planifierPrelevement(req.user!, req.params['id'] as string, req.body);
   res.json({ success: true, data });
 });
 
-router.post('/demandes/:id/prelevement', validateBody(enregistrerPrelevementSchema), async (req: AuthRequest, res: Response) => {
+router.post('/demandes/:id/prelevement', PERSONNEL_LABO, validateBody(enregistrerPrelevementSchema), async (req: AuthRequest, res: Response) => {
   const data = await labo.enregistrerPrelevement(req.user!, req.params['id'] as string, req.body);
   res.status(201).json({ success: true, data });
 });

@@ -61,6 +61,23 @@
         </div>
       </div>
     </section>
+
+    <!-- Lot O1 (2026-12-05) : qui s'occupe de quoi. -->
+    <section class="bb-labo-groupe" aria-labelledby="labo-groupe-laborantins" data-role="groupe-laborantins">
+      <h2 id="labo-groupe-laborantins" class="bb-labo-groupe__titre">{{ 'LABO.CONFIER.GROUPE' | translate }}</h2>
+      <div class="bb-stats bb-labo-stats--2">
+        <a class="bb-stat bb-stat--warning bb-stat--link" [routerLink]="racine + '/demandes'" [queryParams]="{ confiee: 'PERSONNE' }" data-role="stat-a-confier">
+          <span class="bb-stat__icon"><i class="pi pi-user-plus"></i></span>
+          <div><div class="bb-stat__value">{{ d.aConfier ?? 0 }}</div><div class="bb-stat__label">{{ 'LABO.CONFIER.STAT_A_CONFIER' | translate }}</div></div>
+        </a>
+        @if (estLaborantin()) {
+          <a class="bb-stat bb-stat--primary bb-stat--link" [routerLink]="racine + '/demandes'" [queryParams]="{ confiee: 'MOI' }" data-role="stat-miennes">
+            <span class="bb-stat__icon"><i class="pi pi-user"></i></span>
+            <div><div class="bb-stat__value">{{ d.miennes ?? 0 }}</div><div class="bb-stat__label">{{ 'LABO.CONFIER.STAT_MIENNES' | translate }}</div></div>
+          </a>
+        }
+      </div>
+    </section>
   </div>
 
   <div class="bb-hop-sections">
