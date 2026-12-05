@@ -47,14 +47,39 @@ sous-domaine :
 | `boite.omnicare` | MX | 10 | `inbound1.sendinblue.com.` |
 | `boite.omnicare` | MX | 20 | `inbound2.sendinblue.com.` |
 
-La prise en compte peut prendre plusieurs heures. Le domaine doit aussi être
-vérifié chez Brevo (rubrique des domaines).
+La prise en compte peut prendre plusieurs heures.
+
+Le sous-domaine doit ensuite être **ajouté et authentifié dans Brevo lui-même**.
+Que `pariso.tech` soit déjà authentifié ne suffit pas : sans cela, Brevo
+répond `Domain is not found or is inactive` à l'étape 4.
+
+1. Brevo, Paramètres, « Expéditeurs, domaines et IP dédiées », onglet
+   « Domaines », « Ajouter un nouveau domaine » : `boite.omnicare.pariso.tech`.
+2. Sous-domaine personnalisé : laisser vide (facultatif, inutile ici).
+3. Méthode : **« Enregistrements DNS individuels »**, en manuel. Ne pas prendre
+   « Configuration gérée par Brevo » : elle confie tout le sous-domaine à Brevo
+   par une ligne NS, et les lignes MX posées chez Hostinger ne seraient plus
+   lues.
+4. Poser chez Hostinger les lignes données par Brevo : un TXT `brevo-code` sur
+   `boite.omnicare`, deux CNAME `brevo1._domainkey.boite.omnicare` et
+   `brevo2._domainkey.boite.omnicare`. La ligne DMARC est déjà couverte par
+   celle de `pariso.tech`.
+5. Dans le champ « Name » de Hostinger, ne jamais écrire `.pariso.tech` : il
+   est ajouté tout seul.
+6. « Vérifier les enregistrements », puis « Authentifier le domaine ».
+   « Sans marque » reste affiché : sans importance, rien n'est envoyé depuis ce
+   sous-domaine.
 
 ### 2. Le secret
 
 Fabriquez une suite d'au moins 32 caractères au hasard, par exemple avec un
-gestionnaire de mots de passe. **Ne l'envoyez à personne, ni dans une
-conversation.**
+gestionnaire de mots de passe, ou dans un terminal où Node est installé :
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+**Ne l'envoyez à personne, ni dans une conversation.**
 
 ### 3. Dokploy
 
@@ -69,8 +94,34 @@ Puis redéployez l'API.
 
 ### 4. Brevo : créer la réception
 
-La création se fait par l'API de Brevo, avec votre clé d'API Brevo. Depuis
-un terminal, en remplaçant les deux valeurs entre chevrons :
+La création se fait seulement par l'API de Brevo, pas depuis ses écrans, avec
+une clé d'API Brevo.
+
+Créez une clé à part (Brevo, « SMTP et API », onglet « Clés API ») en accès
+restreint, avec **Webhooks sur « Read/write »** et tout le reste sur « None ».
+Une clé restreinte sans ce droit donne
+`api key is not authorized for resource "webhooks"`.
+
+Sous Windows, dans PowerShell (la commande `curl` de PowerShell n'est pas le
+vrai curl). La clé et le secret sont demandés au clavier, pour ne pas rester
+dans l'historique :
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$cle = Read-Host "Cle API Brevo"
+$secret = Read-Host "Secret de la boite"
+$corps = @{
+  type        = "inbound"
+  events      = @("inboundEmailProcessed")
+  domain      = "boite.omnicare.pariso.tech"
+  url         = "https://omnicare.pariso.tech/api/v1/boite-structure/entrant"
+  description = "Boites des structures"
+  headers     = @(@{ key = "X-Boite-Secret"; value = $secret })
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Method Post -Uri "https://api.brevo.com/v3/webhooks" -Headers @{ "api-key" = $cle } -ContentType "application/json" -Body $corps
+```
+
+Sous Linux ou macOS, en remplaçant les deux valeurs entre chevrons :
 
 ```
 curl -X POST https://api.brevo.com/v3/webhooks \
