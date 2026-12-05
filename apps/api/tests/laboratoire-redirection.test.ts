@@ -199,4 +199,10 @@ describe('la fiche garde le chemin', () => {
     expect(vue.redirections?.[0]).toEqual(expect.objectContaining({ motif: null, par: null }));
     expect(vue.redirections?.[0].vers.nom).toBe('Labo Conakry');
   });
+
+  it('meme une fois les resultats diffuses, ni le motif ni l auteur', () => {
+    const vue = versDemandeViewPatient({ ...avecChemin, diffuseePatientLe: new Date() } as never);
+    expect(vue.redirections?.[0]).toEqual(expect.objectContaining({ motif: null, par: null }));
+    expect(vue.redirections?.[0].vers.nom).toBe('Labo Conakry');
+  });
 });
