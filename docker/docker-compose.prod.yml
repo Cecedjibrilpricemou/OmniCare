@@ -112,6 +112,10 @@ services:
       # Brevo refuse d'expedier depuis une adresse qu'il ne connait pas.
       EMAIL_EXPEDITEUR: ${EMAIL_EXPEDITEUR:?EMAIL_EXPEDITEUR obligatoire}
       EMAIL_REPONSE: ${EMAIL_REPONSE:-}
+      # Boite e-mail des structures (messagerie, lot 4, docs/BOITE-EMAIL-BREVO.md).
+      # Vides : aucune adresse n'est donnee, et l'API refuse tout envoi de Brevo.
+      BOITE_DOMAINE: ${BOITE_DOMAINE:-}
+      BREVO_ENTRANT_SECRET: ${BREVO_ENTRANT_SECRET:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}
       SMTP_USER: ${SMTP_USER:-}
