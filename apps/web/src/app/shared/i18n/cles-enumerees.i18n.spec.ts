@@ -101,7 +101,7 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'ADMIN_STRUCTURE.CHAMBRES.ETAT_', valeurs: ['LIBRE', 'A_NETTOYER', 'HORS_SERVICE'] },
   // Les metiers de l'etablissement (2026-12-04).
   { prefixe: 'METIERS.ROLE_', valeurs: ['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN'] },
-  { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER', 'MESSAGERIE_PUBLIER'] },
+  { prefixe: 'METIERS.PERM_', valeurs: ['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER', 'MESSAGERIE_PUBLIER', 'BOITE_STRUCTURE'] },
   // L'hospitalisation (lot 7a, 2026-12-04).
   { prefixe: 'HOSPI.MODE_', valeurs: ['NORMALE', 'TRANSFERT_EXTERNE', 'CONTRE_AVIS_MEDICAL', 'DECES'] },
   // Le stock de la clinique (lot 9a, 2026-12-04).
@@ -114,9 +114,10 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'PROFIL_STRUCTURE.TYPE_', valeurs: ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'LABORATOIRE', 'PHARMACIE', 'ASSURANCE'] },
   { prefixe: 'PROFIL_STRUCTURE.CHAMP_', valeurs: ['telephone', 'telephone2', 'email', 'adresse', 'quartier', 'commune'] },
   // La page ouverte par un QR code (2026-12-04).
-  { prefixe: 'VERIF_QR.VALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },
-  { prefixe: 'VERIF_QR.INVALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },
-  { prefixe: 'VERIF_QR.AIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },
+  { prefixe: 'VERIF_QR.VALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR', 'STRUCTURE'] },
+  { prefixe: 'VERIF_QR.INVALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR', 'STRUCTURE'] },
+  { prefixe: 'VERIF_QR.AIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR', 'STRUCTURE'] },
+  { prefixe: 'BOITE_STRUCTURE.FILTRE_', valeurs: ['NON_LUS', 'TOUS', 'ARCHIVES'] },
   { prefixe: 'VERIF_QR.STATUT_', valeurs: ['ACTIF', 'SUSPENDU', 'RESILIE', 'EXPIRE'] },
   // Le plan de soins (lot 8a, 2026-12-06).
   { prefixe: 'PLAN_SOINS.VOIE_', valeurs: ['ORALE', 'INTRAVEINEUSE', 'INTRAMUSCULAIRE', 'SOUS_CUTANEE', 'PERFUSION', 'CUTANEE', 'RECTALE', 'INHALEE', 'AUTRE'] },

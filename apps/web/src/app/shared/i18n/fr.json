@@ -4014,7 +4014,8 @@
     "PERIMETRE_LISTE": "Limité à : {{services}}",
     "PERM_HOSPI_INSTALLER": "Installer et transférer les patients hospitalisés",
     "PERM_GESTION_STOCK": "Gérer le stock de la clinique",
-    "PERM_MESSAGERIE_PUBLIER": "Publier dans le fil de l’équipe"
+    "PERM_MESSAGERIE_PUBLIER": "Publier dans le fil de l’équipe",
+    "PERM_BOITE_STRUCTURE": "Lire et répondre aux messages du public (boîte de la structure)"
   },
   "HOSPI": {
     "TITRE": "Hospitalisations",
@@ -6090,7 +6091,11 @@
     "AIDE_LIVREUR": "Ce livreur travaille avec KÈNÈYA. Ne lui remettez un colis que s'il est attendu.",
     "CONTINUER": "Ouvrir dans mon espace",
     "PRO_CONNEXION": "Professionnel ? Se connecter",
-    "NOTE": "Cette page ne montre aucune donnée personnelle."
+    "NOTE": "Cette page ne montre aucune donnée personnelle.",
+    "VALIDE_STRUCTURE": "Structure de santé active sur KÈNÈYA",
+    "INVALIDE_STRUCTURE": "Structure connue de KÈNÈYA, mais elle n’est plus active",
+    "AIDE_STRUCTURE": "Vous pouvez lui écrire : votre message arrive dans sa boîte, et la réponse vous parvient par e-mail.",
+    "ECRIRE_STRUCTURE": "Écrire à la structure"
   },
   "ACTIVITE_PHARMACIE": {
     "TITRE": "Activité",
@@ -6177,5 +6182,57 @@
     "EN_STOCK_COURT": "{{n}} en stock",
     "REGULARISER": "Sortir du stock",
     "REGULARISE": "Sortie régularisée."
+  },
+  "ECRIRE_STRUCTURE": {
+    "TAG": "Écrire à la structure",
+    "AIDE": "Votre message arrive dans la boîte de la structure. Elle vous répond par e-mail, à l’adresse que vous donnez ici.",
+    "NOM": "Votre nom",
+    "EMAIL": "Votre adresse e-mail",
+    "SUJET": "Sujet (facultatif)",
+    "MESSAGE": "Votre message",
+    "MESSAGE_PLACEHOLDER": "Écrivez votre question ou votre demande.",
+    "SITE": "Ne remplissez pas ce champ",
+    "NOTE": "En cas d’urgence, appelez directement la structure ou les secours : un message peut attendre plusieurs heures.",
+    "ENVOYER": "Envoyer le message",
+    "ENVOI": "Envoi…",
+    "ENVOYE": "Votre message est envoyé. La structure vous répondra par e-mail.",
+    "AUTRE": "Écrire un autre message",
+    "ERREUR": "Le message n’est pas parti. Vérifiez la connexion et réessayez.",
+    "INTROUVABLE_TITRE": "Structure introuvable",
+    "INTROUVABLE": "Cette structure n’existe pas, ou elle n’est plus active sur la plateforme.",
+    "VOIR_CARTE": "Voir la carte des soins"
+  },
+  "BOITE_STRUCTURE": {
+    "NAV": "Boîte de la structure",
+    "TITLE": "Boîte de la structure",
+    "SUBTITLE": "Ce que le public vous écrit depuis la carte des soins ou votre QR code. La réponse part par e-mail.",
+    "QR_TITRE": "Votre QR code « Écrivez-nous »",
+    "QR_AIDE": "Affichez-le à l’accueil ou imprimez-le : un téléphone qui le scanne ouvre le formulaire pour vous écrire.",
+    "QR_ALT": "QR code menant au formulaire pour écrire à la structure",
+    "QR_TELECHARGER": "Télécharger le QR code",
+    "SANS_EMAIL": "Votre structure n’a pas d’e-mail de contact : le visiteur ne pourra pas répondre directement à vos réponses. Ajoutez-le dans le profil de la structure.",
+    "FILTRE_NON_LUS": "Non lus",
+    "FILTRE_TOUS": "À traiter",
+    "FILTRE_ARCHIVES": "Archivés",
+    "VIDE": "Aucun message ici.",
+    "CHOISIR": "Choisissez un message pour le lire.",
+    "SANS_SUJET": "(sans sujet)",
+    "REPONDU": "Répondu",
+    "REPONSE_DE": "Réponse de {{auteur}}",
+    "REPONDRE": "Votre réponse",
+    "REPONSE_PLACEHOLDER": "Écrivez la réponse au visiteur.",
+    "REPONSE_NOTE": "Elle part par e-mail à {{email}}, au nom de la structure, et reste ici sous le message.",
+    "ENVOYER": "Envoyer la réponse",
+    "ENVOI": "Envoi…",
+    "REPONSE_OK": "Réponse envoyée",
+    "NON_LU": "Marquer non lu",
+    "ARCHIVER": "Archiver",
+    "DESARCHIVER": "Sortir des archives",
+    "ARCHIVE_OK": "Message archivé",
+    "DESARCHIVE_OK": "Message sorti des archives",
+    "PRECEDENT": "Précédent",
+    "SUIVANT": "Suivant",
+    "PAGE": "Page {{page}} sur {{total}}",
+    "ERR": "La boîte ne répond pas. Réessayez."
   }
 }

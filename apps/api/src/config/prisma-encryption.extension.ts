@@ -37,6 +37,10 @@ export const ENCRYPTED_FIELDS: Record<string, FieldMap> = {
   Message: { scalar: ['contenu'], array: [] },
   // La messagerie interne d une structure (2026-12-05) : meme protection.
   MessageInterne: { scalar: ['contenu'], array: [] },
+  // La boite de la structure (lot 3) : ce que le public lui ecrit, et la
+  // reponse de l'equipe. Un patient y parle souvent de sa sante.
+  MessageStructure: { scalar: ['message'], array: [] },
+  ReponseMessageStructure: { scalar: ['contenu'], array: [] },
   PersonneAssuree: { scalar: ['lieuNaissance', 'nationalite', 'adresse'], array: [] },
 };
 

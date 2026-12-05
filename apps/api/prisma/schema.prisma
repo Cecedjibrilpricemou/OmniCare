@@ -453,6 +453,8 @@ model Utilisateur {
   /// Messagerie interne (2026-12-05).
   participationsConversation ParticipantConversation[]
   messagesInternes           MessageInterne[]
+  /// Boite de la structure (2026-12-05) : les reponses qu il a envoyees.
+  reponsesBoiteStructure     ReponseMessageStructure[]
   consultationsSigne        Consultation[]           @relation("MedecinValideur")
   ordonnancesSigne          Ordonnance[]             @relation("MedecinSignataire")
   vaccinsAdministres        Vaccination[]
@@ -987,6 +989,8 @@ model StructureSante {
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
   /// Messagerie interne (2026-12-05) : les conversations de son equipe.
   conversations Conversation[]
+  /// Boite de la structure (2026-12-05) : ce que le public lui ecrit.
+  messagesBoite MessageStructure[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -2131,6 +2135,43 @@ model MessageInterne {
   @@index([idConversation, envoyeLe])
   @@index([idExpediteur])
   @@map("messages_internes")
+}
+
+/// Boite de la structure (messagerie, lot 3, 2026-12-05) : un visiteur sans
+/// compte ecrit a la structure depuis la carte ou son QR code.
+model MessageStructure {
+  id          String                    @id @default(cuid())
+  idStructure String
+  structure   StructureSante            @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  nom         String
+  email       String
+  sujet       String?
+  /// Chiffre au repos.
+  message     String
+  luLe        DateTime?
+  archiveLe   DateTime?
+  creeLe      DateTime                  @default(now())
+  reponses    ReponseMessageStructure[]
+
+  @@index([idStructure, archiveLe, creeLe])
+  @@index([idStructure, luLe])
+  @@map("messages_structure")
+}
+
+/// La reponse partie par courriel au visiteur, gardee pour l equipe.
+model ReponseMessageStructure {
+  id        String           @id @default(cuid())
+  idMessage String
+  message   MessageStructure @relation(fields: [idMessage], references: [id], onDelete: Cascade)
+  idAuteur  String
+  auteur    Utilisateur      @relation(fields: [idAuteur], references: [id], onDelete: Restrict)
+  /// Chiffre au repos.
+  contenu   String
+  envoyeLe  DateTime         @default(now())
+
+  @@index([idMessage, envoyeLe])
+  @@index([idAuteur])
+  @@map("reponses_message_structure")
 }
 
 model Message {

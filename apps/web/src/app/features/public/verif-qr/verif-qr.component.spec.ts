@@ -59,6 +59,14 @@ describe('la page d un QR code', () => {
     expect(monter('patient', 'erreur').c.etat()).toBe('erreur');
   });
 
+  it('le QR d une structure : active ou non, et jamais de suite vers un espace', () => {
+    const { c, api } = monter('structure', vue({ type: 'structure' }), 'PHARMACIEN');
+    expect(api.get).toHaveBeenCalledWith('/qr/structure/cmabc123def');
+    expect(c.etat()).toBe('valide');
+    expect(c.suite()).toBeNull();
+    expect(monter('structure', vue({ type: 'structure', valide: false })).c.etat()).toBe('invalide');
+  });
+
   it('un professionnel connecte poursuit dans le bon ecran ; les autres non', () => {
     expect(monter('patient', vue({}), 'PHARMACIEN').c.suite()).toBe('/pharmacien/ordonnances');
     expect(monter('carte', vue({ type: 'carte' }), 'CAISSIER').c.suite()).toBe('/hopital/caisse');

@@ -5,6 +5,8 @@ import { codeDepuisQr, lienQr } from './lien-qr';
 describe('les liens des QR codes', () => {
   it('fabrique un lien vers la page de verification', () => {
     expect(lienQr('carte', 'ab_C-12/x')).toBe(`${window.location.origin}/q/carte/ab_C-12%2Fx`);
+    // Le QR d'une structure, affiche dans l'espace pro, mene au site public.
+    expect(lienQr('structure', 'cmst1', 'https://omnicare.example')).toBe('https://omnicare.example/q/structure/cmst1');
   });
 
   it('relit le code d un lien, quel que soit le domaine', () => {

@@ -15,6 +15,8 @@ export const routes: Routes = [
 
   // La page ouverte par un QR code, pour n'importe quel telephone (2026-12-04).
   { path: 'q/:type/:code', loadComponent: () => import('./features/public/verif-qr/verif-qr.component').then((m) => m.VerifQrComponent) },
+  // « Ecrire a la structure » (messagerie, lot 3) : depuis la carte ou le QR de la structure.
+  { path: 'structures/:id/ecrire', loadComponent: () => import('./features/public/ecrire-structure/ecrire-structure.component').then((m) => m.EcrireStructureComponent) },
 
   // ── Recherche publique de produits (A1) ─────────────────────────────
   {

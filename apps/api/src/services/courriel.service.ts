@@ -47,6 +47,13 @@ export type Courriel = {
    * propre demande (dossier, candidature). Un courriel sensible l'est aussi.
    */
   obligatoire?: boolean;
+  /**
+   * La boite de la structure (lot 3) : la reponse part au nom de la
+   * structure (« Clinique X via la plateforme »), et le visiteur qui repond
+   * ecrit a l'adresse de contact de la structure, pas a la plateforme.
+   */
+  nomExpediteur?: string;
+  repondreA?: string;
 };
 
 export type Expediteur = { nom: string; adresse: string };
@@ -292,8 +299,8 @@ export async function expedierCourriel(c: Courriel): Promise<void> {
     );
   }
 
-  const de: Expediteur = { nom: identite.nom, adresse };
-  const repondreA = config.EMAIL_REPONSE;
+  const de: Expediteur = { nom: c.nomExpediteur?.trim() || identite.nom, adresse };
+  const repondreA = c.repondreA?.trim() || config.EMAIL_REPONSE;
 
   if (transport === 'brevo') {
     return envoyerParBrevo(config.BREVO_API_KEY!.trim(), de, c, repondreA);

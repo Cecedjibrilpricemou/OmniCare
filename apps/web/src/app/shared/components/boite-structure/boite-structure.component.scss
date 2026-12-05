@@ -1,0 +1,227 @@
+// La boite de la structure (messagerie, lot 3) : le meme vocabulaire visuel
+// que la boite des messages de contact de la plateforme.
+:host {
+  display: block;
+  --msg-accent: var(--bb-primary);
+}
+
+:host-context([data-theme="dark"]) {
+  --msg-accent: var(--bb-bright);
+}
+
+.msg-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.msg-filtre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--bb-radius-sm);
+  border: 1px solid var(--bb-border-light);
+  background: var(--bb-surface-1);
+  color: var(--bb-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &--actif { color: var(--bb-text-primary); border-color: var(--msg-accent); box-shadow: inset 0 0 0 1px var(--msg-accent); }
+
+  &__nombre {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--msg-accent);
+    color: #fff;
+  }
+}
+
+.msg-erreur {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.8125rem;
+  border-radius: var(--bb-radius-sm);
+  background: color-mix(in srgb, var(--bb-danger) 10%, transparent);
+  color: var(--bb-danger);
+
+  .pi { font-size: 18px; flex-shrink: 0; }
+}
+
+.msg-grille {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) 3fr;
+  gap: 1rem;
+  align-items: start;
+
+  @media (max-width: 860px) { grid-template-columns: 1fr; }
+}
+
+.msg-liste {
+  padding: 0.4rem 0;
+  overflow: hidden;
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li + li { border-top: 1px solid var(--bb-border-light); }
+}
+
+.msg-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: var(--bb-text-secondary);
+  cursor: pointer;
+
+  &:hover { background: var(--bb-surface-1); }
+  &--ouvert { background: var(--bb-surface-1); border-left-color: var(--msg-accent); }
+
+  &__tete { display: flex; justify-content: space-between; gap: 0.6rem; }
+  &__nom { font-size: 13px; color: var(--bb-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__date { font-size: 11.5px; color: var(--bb-text-muted); white-space: nowrap; }
+  &__sujet { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__extrait { font-size: 12px; color: var(--bb-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  // Un message non lu se voit sans etre cherche.
+  &--non-lu &__nom, &--non-lu &__sujet { font-weight: 700; color: var(--bb-text-primary); }
+  &--non-lu &__nom::before {
+    content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px;
+    border-radius: 50%; background: var(--msg-accent); vertical-align: middle;
+  }
+}
+
+.msg-detail {
+  padding: 1.1rem 1.25rem 1.25rem;
+
+  &__tete {
+    padding-bottom: 0.8rem;
+    margin-bottom: 0.9rem;
+    border-bottom: 1px solid var(--bb-border-light);
+
+    h2 {
+      margin: 0 0 0.35rem; font-size: 1.05rem;
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--bb-font-display); font-weight: 800; letter-spacing: -.2px;
+      overflow-wrap: anywhere;
+      &::before { content: ''; width: 4px; height: 18px; border-radius: 4px; background: var(--msg-accent); flex-shrink: 0; }
+    }
+  }
+
+  &__de { margin: 0; font-size: 13px; color: var(--bb-text-secondary); overflow-wrap: anywhere; a { color: var(--msg-accent); } }
+  &__date { margin: 2px 0 0; font-size: 12px; color: var(--bb-text-muted); }
+
+  &__corps {
+    margin: 0 0 1.1rem;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--bb-text-primary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+}
+
+.msg-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--bb-text-secondary);
+}
+
+.bb-empty {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  color: var(--bb-text-muted);
+
+  .pi { font-size: 18px; flex-shrink: 0; }
+  p { font-size: 0.8125rem; margin: 0; }
+}
+
+.bb-empty .pi { font-size: 26px; opacity: 0.45; }
+
+.bx-carte {
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+}
+
+.bx-qr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin: 0 0 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+
+  img { border-radius: var(--bb-radius-sm); background: #fff; }
+
+  &__texte {
+    display: grid;
+    gap: 0.35rem;
+    flex: 1 1 18rem;
+    h2 { margin: 0; font-size: 1rem; font-weight: 800; }
+    p { margin: 0; font-size: 0.85rem; color: var(--bb-text-secondary); }
+    .bx-bouton { justify-self: start; }
+  }
+
+  &__lien a { color: var(--msg-accent); overflow-wrap: anywhere; }
+  &__alerte { color: var(--bb-warning) !important; font-weight: 600; }
+}
+
+.bx-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--bb-radius-sm);
+  border: 1px solid var(--bb-border-light);
+  background: var(--bb-surface-1);
+  color: var(--bb-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  &--plein { background: var(--msg-accent); border-color: var(--msg-accent); color: #fff; font-weight: 600; }
+}
+
+.bx-reponse {
+  margin: 0 0 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--msg-accent);
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-surface-1);
+
+  &__tete { margin: 0 0 0.3rem; font-size: 12px; color: var(--bb-text-muted); }
+  &__corps { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+.bx-label { display: block; margin: 0.4rem 0; font-weight: 600; font-size: 0.875rem; }
+.bx-note { margin: 0.4rem 0 0.9rem; font-size: 12px; color: var(--bb-text-muted); }
+.msg-item__sujet .pi { font-size: 11px; margin-left: 4px; color: var(--msg-accent); }

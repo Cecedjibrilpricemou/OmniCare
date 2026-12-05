@@ -1,0 +1,72 @@
+<!-- « Ecrire a la structure » (messagerie, lot 3) : un visiteur sans compte. -->
+<app-public-shell>
+  <section class="ecs" [attr.data-etat]="etat()">
+    @switch (etat()) {
+      @case ('chargement') {
+        <p class="ecs__muet">{{ 'COMMON.LOADING' | translate }}</p>
+      }
+      @case ('introuvable') {
+        <div class="ecs__carte" data-role="introuvable">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <h1>{{ 'ECRIRE_STRUCTURE.INTROUVABLE_TITRE' | translate }}</h1>
+          <p>{{ 'ECRIRE_STRUCTURE.INTROUVABLE' | translate }}</p>
+          <a class="pub-btn pub-btn--ghost" routerLink="/cliniques-laboratoires">{{ 'ECRIRE_STRUCTURE.VOIR_CARTE' | translate }}</a>
+        </div>
+      }
+      @default {
+        <div class="ecs__carte">
+          <span class="ecs__tag"><i class="pi pi-envelope" aria-hidden="true"></i> {{ 'ECRIRE_STRUCTURE.TAG' | translate }}</span>
+          <h1 data-role="structure">{{ structure()?.nom }}</h1>
+          @if (structure()?.commune) {
+            <p class="ecs__muet">{{ structure()!.commune }}</p>
+          }
+
+          @if (envoye()) {
+            <div class="ecs__retour ecs__retour--ok" role="status" data-role="envoye">
+              <i class="pi pi-check-circle" aria-hidden="true"></i>
+              <p>{{ 'ECRIRE_STRUCTURE.ENVOYE' | translate }}</p>
+            </div>
+            <button type="button" class="pub-btn pub-btn--ghost" (click)="envoye.set(false)">{{ 'ECRIRE_STRUCTURE.AUTRE' | translate }}</button>
+          } @else {
+            <p class="ecs__aide">{{ 'ECRIRE_STRUCTURE.AIDE' | translate }}</p>
+            <form class="ecs__form" (submit)="$event.preventDefault(); envoyer()">
+              <label for="ecs-nom">{{ 'ECRIRE_STRUCTURE.NOM' | translate }}</label>
+              <input id="ecs-nom" class="bb-input" type="text" name="nom" maxlength="120" autocomplete="name"
+                     [value]="formulaire().nom" (input)="saisir('nom', $any($event.target).value)">
+
+              <label for="ecs-email">{{ 'ECRIRE_STRUCTURE.EMAIL' | translate }}</label>
+              <input id="ecs-email" class="bb-input" type="email" name="email" maxlength="160" autocomplete="email"
+                     [value]="formulaire().email" (input)="saisir('email', $any($event.target).value)">
+
+              <label for="ecs-sujet">{{ 'ECRIRE_STRUCTURE.SUJET' | translate }}</label>
+              <input id="ecs-sujet" class="bb-input" type="text" name="sujet" maxlength="150"
+                     [value]="formulaire().sujet" (input)="saisir('sujet', $any($event.target).value)">
+
+              <label for="ecs-message">{{ 'ECRIRE_STRUCTURE.MESSAGE' | translate }}</label>
+              <textarea id="ecs-message" class="bb-input bb-textarea" name="message" rows="6" [attr.maxlength]="max"
+                        [placeholder]="'ECRIRE_STRUCTURE.MESSAGE_PLACEHOLDER' | translate"
+                        [value]="formulaire().message" (input)="saisir('message', $any($event.target).value)"></textarea>
+
+              <!-- Champ piege : hors de l'ecran et hors du parcours au clavier. Un
+                   humain ne le voit pas ; un robot qui remplit tout s'y prend. -->
+              <div class="ecs__piege" aria-hidden="true">
+                <label for="ecs-site">{{ 'ECRIRE_STRUCTURE.SITE' | translate }}</label>
+                <input id="ecs-site" type="text" name="site" tabindex="-1" autocomplete="off"
+                       [value]="formulaire().site" (input)="saisir('site', $any($event.target).value)">
+              </div>
+
+              <p class="ecs__note">{{ 'ECRIRE_STRUCTURE.NOTE' | translate }}</p>
+              <button type="submit" class="pub-btn pub-btn--primary" [disabled]="!peutEnvoyer()" data-action="envoyer">
+                <i class="pi pi-send" aria-hidden="true"></i>
+                {{ (enCours() ? 'ECRIRE_STRUCTURE.ENVOI' : 'ECRIRE_STRUCTURE.ENVOYER') | translate }}
+              </button>
+              @if (erreur() !== null) {
+                <p class="ecs__retour ecs__retour--erreur" role="alert">{{ erreur() || ('ECRIRE_STRUCTURE.ERREUR' | translate) }}</p>
+              }
+            </form>
+          }
+        </div>
+      }
+    }
+  </section>
+</app-public-shell>

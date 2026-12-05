@@ -119,6 +119,8 @@ export class PharmacienLayoutComponent {
     { labelKey: 'PHARMACIEN.NAV_DOSSIER', icon: 'pi-folder', route: '/pharmacien/dossier', roles: ['TITULAIRE'] },
     // La messagerie interne (2026-12-05) : toute l'equipe de l'officine.
     { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/pharmacien/messagerie', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
+    // La boite de l'officine (messagerie, lot 3) : ce que le public lui ecrit ; le titulaire.
+    { labelKey: 'BOITE_STRUCTURE.NAV', icon: 'pi-inbox', route: '/pharmacien/boite', roles: ['TITULAIRE'] },
     // Le profil de l'officine (2026-12-05) : nom, logo, coordonnees, mot de passe.
     { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: '/pharmacien/profil', roles: ['TITULAIRE'] },
     // Les couleurs de l'officine, pour toute l'equipe : le titulaire choisit.

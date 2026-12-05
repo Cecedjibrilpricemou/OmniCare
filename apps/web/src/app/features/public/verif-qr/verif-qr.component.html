@@ -35,7 +35,13 @@
     }
 
     @if (etat() === 'valide' || etat() === 'invalide') {
-      @if (suite(); as s) {
+      @if (type() === 'structure') {
+        @if (etat() === 'valide') {
+          <a class="pub-btn pub-btn--primary" [routerLink]="['/structures', code(), 'ecrire']" data-action="ecrire">
+            <i class="pi pi-envelope" aria-hidden="true"></i> {{ 'VERIF_QR.ECRIRE_STRUCTURE' | translate }}
+          </a>
+        }
+      } @else if (suite(); as s) {
         <a class="pub-btn pub-btn--primary" [routerLink]="s" [queryParams]="{ qr: code() }" data-action="continuer">{{ 'VERIF_QR.CONTINUER' | translate }}</a>
       } @else if (!connecte()) {
         <a class="pub-btn pub-btn--ghost" routerLink="/auth/login" [queryParams]="{ returnUrl: retourConnexion() }" data-action="connexion">{{ 'VERIF_QR.PRO_CONNEXION' | translate }}</a>

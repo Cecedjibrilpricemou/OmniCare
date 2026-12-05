@@ -6,8 +6,12 @@
 // imprimees restent valables.
 import type { TypeQrPublic } from '@baobaoheath/shared-types';
 
-export function lienQr(type: TypeQrPublic, code: string): string {
-  return `${window.location.origin}/q/${type}/${encodeURIComponent(code)}`;
+/**
+ * `origine` : le site ou la page s'ouvre. Le QR d'une structure s'affiche
+ * dans l'espace professionnel mais mene au site public (messagerie, lot 3).
+ */
+export function lienQr(type: TypeQrPublic, code: string, origine = window.location.origin): string {
+  return `${origine}/q/${type}/${encodeURIComponent(code)}`;
 }
 
 /** Le code porte par un QR : le dernier morceau d'un lien `/q/...`, ou le texte tel quel. */

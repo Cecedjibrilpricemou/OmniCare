@@ -41,7 +41,7 @@ type Couche = {
  * le trou que ce test est censé fermer.
  */
 const FICHIERS = [
-  'admin-structure', 'analytics', 'apparence', 'asc', 'assistant', 'assurance', 'auth', 'bris-de-glace',
+  'admin-structure', 'analytics', 'apparence', 'asc', 'assistant', 'assurance', 'auth', 'boite-structure', 'bris-de-glace',
   'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
   'fhir', 'geographie', 'hopital', 'hospitalisation',
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
@@ -90,7 +90,11 @@ const PUBLIQUES: Record<string, string> = {
   // de compte.
   'contact POST /': "formulaire de contact de la page d'accueil ; cinq par heure et par adresse, champs bornes, champ piege anti-robot, aucun compte cree",
   // La page ouverte par un QR code (2026-12-04) : n'importe quel telephone la lit.
-  'qr GET /:type/:code': "dit seulement si un code patient, carte ou livreur est authentique et valide ; aucun nom ni donnee medicale ; vingt par minute et par adresse",
+  'qr GET /:type/:code': "dit seulement si un code patient, carte, livreur ou structure est authentique et valide ; aucun nom ni donnee medicale ; vingt par minute et par adresse",
+  // La boite de la structure (messagerie, lot 3) : le visiteur qui ecrit a
+  // une structure depuis la carte ou son QR code n'a pas de compte.
+  'boite-structure GET /public/:id': "nom, type et commune d'une structure active, deja affiches sur la carte publique ; rien d'autre",
+  'boite-structure POST /public/:id': "formulaire « Ecrire a la structure » ; cinq par heure et par adresse, trente par structure et par jour, champs bornes, champ piege anti-robot, aucun compte cree",
   'parametres GET /publics': "nom et logo de la plateforme, affichés sur l'écran de connexion",
   'stats GET /public': 'compteurs agrégés, aucune donnée nominative',
   'admin-structure GET /structures/publiques':

@@ -90,6 +90,8 @@ export const PHARMACIEN_ROUTES: Routes = [
         path: 'messagerie',
         loadComponent: () => import('../../shared/components/messagerie/messagerie.component').then(m => m.MessagerieComponent),
       },
+      // La boite de la structure (messagerie, lot 3) ; le responsable seul (l'API refuse les autres).
+      { path: 'boite', loadComponent: () => import('../../shared/components/boite-structure/boite-structure.component').then(m => m.BoiteStructureComponent) },
       {
         // Le profil de la structure (2026-12-05) ; le responsable seul (l'API refuse les autres).
         path: 'profil',

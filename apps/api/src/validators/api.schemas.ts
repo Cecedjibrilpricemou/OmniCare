@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MESSAGE_INTERNE_LONGUEUR_MAX, PALETTES_STRUCTURE, PARTIES_DOSSIER, SPECIALITES_MEDICALES } from '@baobaoheath/shared-types';
+import { MESSAGE_INTERNE_LONGUEUR_MAX, MESSAGE_STRUCTURE_LONGUEUR_MAX, PALETTES_STRUCTURE, PARTIES_DOSSIER, SPECIALITES_MEDICALES } from '@baobaoheath/shared-types';
 import {
   CategorieProduit, ConsentScope, MotifBrisDeGlace, NiveauIdentite, Role, StatutDemandeRgpd, TypeDemandeRgpd, TypePieceIdentite,
 } from '../config/generated/client/client';
@@ -578,6 +578,17 @@ export const modifierProfilStructureSchema = z.object({
 export const ouvrirConversationSchema = z.object({ idCollegue: id }).strict();
 export const envoyerMessageInterneSchema = z.object({
   contenu: z.string().trim().min(1).max(MESSAGE_INTERNE_LONGUEUR_MAX),
+}).strict();
+/** Boite de la structure (lot 3) : le formulaire public, borne comme celui de contact. */
+export const ecrireStructureSchema = z.object({
+  nom: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(160),
+  sujet: z.string().trim().max(150).optional(),
+  message: z.string().trim().min(10).max(MESSAGE_STRUCTURE_LONGUEUR_MAX),
+  site: z.string().max(200).optional(),
+}).strict();
+export const repondreMessageStructureSchema = z.object({
+  contenu: z.string().trim().min(1).max(MESSAGE_STRUCTURE_LONGUEUR_MAX),
 }).strict();
 export const messagesConversationQuerySchema = z.object({
   avant: z.string().datetime().optional(),
@@ -2058,7 +2069,7 @@ export const modifierLitSchema = z.object({
 }).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
 
 // Les metiers de l'etablissement (2026-12-04).
-const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER', 'MESSAGERIE_PUBLIER']);
+const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER', 'MESSAGERIE_PUBLIER', 'BOITE_STRUCTURE']);
 const perimetre = z.array(z.string().min(1).max(40)).max(50);
 export const creerMetierSchema = z.object({
   nom: z.string().trim().min(2).max(60),

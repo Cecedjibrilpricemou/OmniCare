@@ -125,6 +125,7 @@ export class HopitalLayoutComponent {
       { labelKey: 'ADMIN_STRUCTURE.NAV_TARIFS', icon: 'pi-wallet', route: '/hopital/tarifs', code: 'GESTION_TARIFS' as CodePermission },
       { labelKey: 'ADMIN_STRUCTURE.NAV_CHAMBRES', icon: 'pi-th-large', route: '/hopital/chambres', code: 'GESTION_CHAMBRES' as CodePermission },
       { labelKey: 'ADMIN_STRUCTURE.NAV_STOCK', icon: 'pi-box', route: '/hopital/stock', code: 'GESTION_STOCK' as CodePermission },
+      { labelKey: 'BOITE_STRUCTURE.NAV', icon: 'pi-inbox', route: '/hopital/boite', code: 'BOITE_STRUCTURE' as CodePermission },
     ].filter((d) => this.permissions.aLaDelegation(d.code)).map(({ code: _code, ...item }) => item);
     // Le caissier : sa caisse, et rien d'autre (2026-12-02) - plus ce qui lui est delegue.
     if (this.currentUser()?.role === 'CAISSIER') {
