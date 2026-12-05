@@ -35,6 +35,8 @@ export const ENCRYPTED_FIELDS: Record<string, FieldMap> = {
   // se chiffrent pas ici.
   SoinInfirmier: { scalar: ['note'], array: [] },
   Message: { scalar: ['contenu'], array: [] },
+  // La messagerie interne d une structure (2026-12-05) : meme protection.
+  MessageInterne: { scalar: ['contenu'], array: [] },
   PersonneAssuree: { scalar: ['lieuNaissance', 'nationalite', 'adresse'], array: [] },
 };
 

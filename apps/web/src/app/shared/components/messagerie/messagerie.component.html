@@ -1,0 +1,137 @@
+<div class="bb-msg" [class.bb-msg--fil-ouvert]="idActive() || annuaireOuvert()">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-comments" aria-hidden="true"></i> {{ 'MESSAGERIE.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'MESSAGERIE.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'MESSAGERIE.SUB' | translate }}</p>
+    </div>
+  </header>
+
+  <div class="bb-msg__cadre">
+    <!-- Ses conversations : le fil de l'equipe en tete. -->
+    <aside class="bb-msg__liste" [attr.aria-label]="'MESSAGERIE.CONVERSATIONS' | translate">
+      <div class="bb-msg__liste-tete">
+        <button matButton="filled" type="button" data-role="nouveau" (click)="ouvrirAnnuaire()">
+          <i class="pi pi-pencil" aria-hidden="true"></i> {{ 'MESSAGERIE.NOUVEAU' | translate }}
+        </button>
+      </div>
+      @if (chargement()) {
+        <p class="bb-msg__discret">{{ 'COMMON.LOADING' | translate }}</p>
+      } @else {
+        <ul class="bb-msg__convs">
+          @for (c of conversations(); track c.id) {
+            <li>
+              <button type="button" class="bb-msg__conv" [class.bb-msg__conv--active]="c.id === idActive()"
+                      [attr.data-conversation]="c.id" [attr.aria-current]="c.id === idActive() ? 'true' : null" (click)="choisir(c.id)">
+                @if (c.type === 'EQUIPE') {
+                  <span class="bb-msg__equipe-icone" aria-hidden="true"><i class="pi pi-megaphone"></i></span>
+                } @else {
+                  <app-avatar class="bb-msg__avatar" [photoUrl]="c.autre?.photoUrl" [initiales]="initiales(c.autre?.prenom ?? '', c.autre?.nom ?? '')" />
+                }
+                <span class="bb-msg__conv-texte">
+                  <span class="bb-msg__conv-nom">{{ titre(c) }}</span>
+                  <span class="bb-msg__conv-apercu">
+                    @if (c.dernierMessage; as d) {
+                      @if (d.deMoi) { {{ 'MESSAGERIE.VOUS' | translate }} : }{{ d.contenu }}
+                    } @else if (c.type === 'EQUIPE') {
+                      {{ c.nomStructure }}
+                    } @else {
+                      {{ 'MESSAGERIE.AUCUN_MESSAGE' | translate }}
+                    }
+                  </span>
+                </span>
+                @if (c.nonLus > 0) {
+                  <span class="bb-msg__non-lus" [attr.aria-label]="'MESSAGERIE.NON_LUS' | translate: { n: c.nonLus }">{{ c.nonLus }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+
+    <section class="bb-msg__zone">
+      @if (annuaireOuvert()) {
+        <!-- L'annuaire : son equipe, et la structure rattachee. -->
+        <div class="bb-msg__tete">
+          <button matButton type="button" class="bb-msg__retour" (click)="annuaireOuvert.set(false)" [attr.aria-label]="'COMMON.BACK' | translate">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+          </button>
+          <h2 class="bb-msg__titre">{{ 'MESSAGERIE.ANNUAIRE' | translate }}</h2>
+        </div>
+        <input class="bb-msg__recherche" type="search" data-role="recherche" [value]="recherche()" (input)="recherche.set($any($event.target).value)"
+               [placeholder]="'MESSAGERIE.RECHERCHE' | translate" [attr.aria-label]="'MESSAGERIE.RECHERCHE' | translate" />
+        <ul class="bb-msg__annuaire">
+          @for (c of colleguesFiltres(); track c.id) {
+            <li>
+              <button type="button" class="bb-msg__collegue" [attr.data-collegue]="c.id" (click)="ecrireA(c)">
+                <app-avatar class="bb-msg__avatar" [photoUrl]="c.photoUrl" [initiales]="initiales(c.prenom, c.nom)" />
+                <span class="bb-msg__conv-texte">
+                  <span class="bb-msg__conv-nom">{{ c.prenom }} {{ c.nom }}</span>
+                  <span class="bb-msg__conv-apercu">{{ 'ROLE.' + c.role | translate }} · {{ c.structure }}</span>
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="bb-msg__discret">{{ 'MESSAGERIE.ANNUAIRE_VIDE' | translate }}</li>
+          }
+        </ul>
+      } @else if (active(); as c) {
+        <div class="bb-msg__tete">
+          <button matButton type="button" class="bb-msg__retour" (click)="fermer()" [attr.aria-label]="'COMMON.BACK' | translate">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+          </button>
+          <div>
+            <h2 class="bb-msg__titre">{{ titre(c) }}</h2>
+            <p class="bb-msg__sous-titre">
+              @if (c.type === 'EQUIPE') { {{ 'MESSAGERIE.FIL_EQUIPE_AIDE' | translate: { structure: c.nomStructure } }} }
+              @else if (c.autre) { {{ 'ROLE.' + c.autre.role | translate }} · {{ c.autre.structure }} }
+            </p>
+          </div>
+        </div>
+
+        <ol class="bb-msg__fil" aria-live="polite">
+          @if (plusAnciens()) {
+            <li class="bb-msg__plus"><button matButton type="button" (click)="remonter()">{{ 'MESSAGERIE.PLUS_ANCIENS' | translate }}</button></li>
+          }
+          @if (chargementFil()) {
+            <li class="bb-msg__discret">{{ 'COMMON.LOADING' | translate }}</li>
+          }
+          @for (m of fil(); track m.id) {
+            <li class="bb-msg__bulle" [class.bb-msg__bulle--moi]="m.deMoi" [attr.data-message]="m.id">
+              @if (!m.deMoi && c.type === 'EQUIPE') {
+                <span class="bb-msg__auteur">{{ m.expediteur.prenom }} {{ m.expediteur.nom }}</span>
+              }
+              <span class="bb-msg__texte">{{ m.contenu }}</span>
+              <time class="bb-msg__heure" [attr.datetime]="m.envoyeLe">{{ m.envoyeLe | date: 'dd/MM HH:mm' }}</time>
+            </li>
+          } @empty {
+            @if (!chargementFil()) {
+              <li class="bb-msg__discret">{{ 'MESSAGERIE.FIL_VIDE' | translate }}</li>
+            }
+          }
+        </ol>
+
+        @if (c.peutEcrire) {
+          <form class="bb-msg__saisie" (submit)="$event.preventDefault(); envoyer()">
+            <textarea rows="2" data-role="saisie" [maxLength]="max" [value]="brouillon()" (input)="brouillon.set($any($event.target).value)"
+                      (keydown)="touche($event)" [placeholder]="'MESSAGERIE.ECRIRE' | translate" [attr.aria-label]="'MESSAGERIE.ECRIRE' | translate"></textarea>
+            <button matButton="filled" type="submit" data-role="envoyer" [disabled]="!brouillon().trim() || envoi()">
+              <i [class]="envoi() ? 'pi pi-spinner pi-spin' : 'pi pi-send'" aria-hidden="true"></i> {{ 'MESSAGERIE.ENVOYER' | translate }}
+            </button>
+          </form>
+        } @else {
+          <p class="bb-msg__lecture-seule" data-etat="lecture-seule">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            {{ (c.type === 'EQUIPE' ? 'MESSAGERIE.EQUIPE_LECTURE' : 'MESSAGERIE.COLLEGUE_PARTI') | translate }}
+          </p>
+        }
+      } @else {
+        <p class="bb-msg__vide">
+          <i class="pi pi-comments" aria-hidden="true"></i>
+          {{ 'MESSAGERIE.CHOISIR' | translate }}
+        </p>
+      }
+    </section>
+  </div>
+</div>

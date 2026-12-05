@@ -70,6 +70,10 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     { titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_PILOTAGE', direct: true, items: [
       { labelKey: 'ADMIN_STRUCTURE.NAV_DASHBOARD', icon: 'pi-home', route: `${R}/pilotage` },
     ] },
+    // La messagerie interne (2026-12-05) : un lien direct, sous le tableau de bord.
+    { titreKey: 'MESSAGERIE.NAV', direct: true, items: [
+      { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: `${R}/messagerie` },
+    ] },
   ];
 
   // L'argent de l'etablissement : ses comptes (lot 4), ses prix, ses assureurs.

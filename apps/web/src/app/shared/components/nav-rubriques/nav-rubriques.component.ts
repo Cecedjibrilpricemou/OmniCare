@@ -34,10 +34,12 @@ export function routeCouvre(route: string, url: string): boolean {
   return chemin === route || chemin.startsWith(`${route}/`);
 }
 
+import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-messagerie.component';
+
 @Component({
   selector: 'app-nav-rubriques',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, MatListModule, MatIconModule, TranslatePipe],
+  imports: [PastilleMessagerieComponent, NgTemplateOutlet, RouterLink, RouterLinkActive, MatListModule, MatIconModule, TranslatePipe],
   templateUrl: './nav-rubriques.component.html',
 })
 export class NavRubriquesComponent {

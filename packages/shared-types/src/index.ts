@@ -6851,3 +6851,54 @@ export interface ARegulariserView {
   /** Ce qu'il y a en stock maintenant. */
   enStock: number;
 }
+
+// ── Messagerie interne d une structure (2026-12-05) ───────────────────────
+
+export type TypeConversation = 'DIRECTE' | 'EQUIPE';
+
+/** Un membre de son equipe (ou de la structure rattachee) a qui ecrire. */
+export interface CollegueView {
+  id: string;
+  prenom: string;
+  nom: string;
+  photoUrl: string | null;
+  role: Role;
+  /** Le nom de sa structure : utile entre une clinique et sa pharmacie. */
+  structure: string;
+}
+
+export interface ConversationView {
+  id: string;
+  type: TypeConversation;
+  /** A deux : l autre personne. Fil d equipe : null. */
+  autre: CollegueView | null;
+  /** Fil d equipe : le nom de la structure. */
+  nomStructure: string;
+  dernierMessage: { contenu: string; envoyeLe: HorodatageApi; deMoi: boolean } | null;
+  dernierMessageLe: HorodatageApi;
+  nonLus: number;
+  /** Fil d equipe : le responsable seul. A deux : tant que l autre est la. */
+  peutEcrire: boolean;
+}
+
+export interface MessageInterneView {
+  id: string;
+  idConversation: string;
+  contenu: string;
+  envoyeLe: HorodatageApi;
+  expediteur: { id: string; prenom: string; nom: string; photoUrl: string | null };
+  deMoi: boolean;
+}
+
+/** POST /messagerie/conversations : ouvrir (ou retrouver) la conversation avec un collegue. */
+export interface OuvrirConversationDto {
+  idCollegue: string;
+}
+
+/** POST /messagerie/conversations/:id/messages */
+export interface EnvoyerMessageInterneDto {
+  contenu: string;
+}
+
+/** Longueur maximale d un message. */
+export const MESSAGE_INTERNE_LONGUEUR_MAX = 4000;

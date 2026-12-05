@@ -1,0 +1,123 @@
+// shared/components/messagerie — deux colonnes sur grand ecran ; sur
+// telephone, la liste ou la conversation.
+
+:host { display: block; }
+
+.bb-msg {
+  max-width: 1180px;
+  margin: 0 auto;
+
+  &__cadre {
+    display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    height: calc(100vh - 230px); min-height: 420px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    overflow: hidden;
+  }
+
+  &__liste {
+    display: flex; flex-direction: column; min-height: 0;
+    border-right: 1px solid var(--bb-border-light);
+  }
+
+  &__liste-tete { padding: 12px; border-bottom: 1px solid var(--bb-border-light); }
+
+  &__convs, &__annuaire, &__fil { list-style: none; margin: 0; padding: 0; }
+
+  &__convs, &__annuaire { overflow-y: auto; flex: 1; }
+
+  &__conv, &__collegue {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 10px 12px; border: 0; background: none; text-align: left; cursor: pointer;
+    color: var(--bb-text-primary); font: inherit;
+    border-bottom: 1px solid var(--bb-border-light);
+    &:hover { background: var(--bb-surface-1); }
+    &:focus-visible { outline: 2px solid var(--bb-primary); outline-offset: -2px; }
+  }
+
+  &__conv--active { background: var(--bb-surface-1); box-shadow: inset 3px 0 0 var(--bb-primary); }
+
+  &__avatar { width: 38px; height: 38px; flex: 0 0 auto; }
+
+  &__equipe-icone {
+    display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto;
+    border-radius: 50%; background: var(--bb-bright); color: var(--bb-deep);
+  }
+
+  &__conv-texte { display: grid; min-width: 0; flex: 1; }
+  &__conv-nom { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__conv-apercu { font-size: 12.5px; color: var(--bb-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  &__non-lus {
+    display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+    border-radius: 999px; background: var(--bb-danger); color: #fff; font-size: 11px; font-weight: 700;
+  }
+
+  &__zone { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+
+  &__tete {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--bb-border-light);
+  }
+
+  &__retour { display: none; }
+
+  &__titre { margin: 0; font-family: var(--bb-font-display); font-size: 16px; font-weight: 800; color: var(--bb-text-primary); }
+  &__sous-titre { margin: 2px 0 0; font-size: 12.5px; color: var(--bb-text-secondary); }
+
+  &__recherche {
+    margin: 12px 14px; padding: 9px 12px; font: inherit;
+    border: 1px solid var(--bb-border-light); border-radius: var(--bb-radius-md, 8px);
+    background: var(--bb-surface-1); color: var(--bb-text-primary);
+  }
+
+  &__fil { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+
+  &__plus { align-self: center; }
+
+  &__bulle {
+    align-self: flex-start; max-width: min(78%, 560px);
+    display: grid; gap: 2px; padding: 8px 12px;
+    border-radius: 14px 14px 14px 4px;
+    background: var(--bb-surface-1); color: var(--bb-text-primary);
+    border: 1px solid var(--bb-border-light);
+  }
+
+  &__bulle--moi {
+    align-self: flex-end; border-radius: 14px 14px 4px 14px;
+    background: var(--bb-bright); color: var(--bb-deep); border-color: transparent;
+  }
+
+  &__auteur { font-size: 12px; font-weight: 700; color: var(--bb-text-secondary); }
+  &__texte { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
+  &__heure { justify-self: end; font-size: 11px; opacity: .75; }
+
+  &__saisie {
+    display: flex; gap: 10px; align-items: flex-end;
+    padding: 10px 14px; border-top: 1px solid var(--bb-border-light);
+    textarea {
+      flex: 1; resize: vertical; min-height: 44px; max-height: 180px; padding: 9px 12px; font: inherit;
+      border: 1px solid var(--bb-border-light); border-radius: var(--bb-radius-md, 8px);
+      background: var(--bb-surface-1); color: var(--bb-text-primary);
+    }
+  }
+
+  &__lecture-seule {
+    margin: 0; padding: 12px 14px; border-top: 1px solid var(--bb-border-light);
+    font-size: 13px; color: var(--bb-text-secondary);
+  }
+
+  &__vide, &__discret { margin: auto; padding: 16px; color: var(--bb-text-muted); font-size: 13.5px; text-align: center; }
+  &__vide i { display: block; font-size: 28px; margin-bottom: 8px; }
+
+  // Telephone : la liste, ou la conversation (avec un bouton retour).
+  @media (max-width: 760px) {
+    &__cadre { grid-template-columns: 1fr; height: calc(100vh - 200px); }
+    &__liste { border-right: 0; }
+    &__zone { display: none; }
+    &__retour { display: inline-flex; }
+    &--fil-ouvert &__liste { display: none; }
+    &--fil-ouvert &__zone { display: flex; }
+  }
+}

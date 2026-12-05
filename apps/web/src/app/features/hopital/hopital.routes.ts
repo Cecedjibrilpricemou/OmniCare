@@ -42,6 +42,11 @@ export const HOPITAL_ROUTES: Routes = [
         path: 'plan-lits', canActivate: [roleGuard], data: { roles: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE'] },
         loadComponent: () => import('../../shared/components/plan-lits/plan-lits.component').then(m => m.PlanLitsComponent),
       },
+      // La messagerie interne de la structure (2026-12-05).
+      {
+        path: 'messagerie', canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'CAISSIER'] },
+        loadComponent: () => import('../../shared/components/messagerie/messagerie.component').then(m => m.MessagerieComponent),
+      },
       // ── Le directeur : ses menus de gestion, dans cet espace ──────────
       ...PAGES_DIRECTEUR_ETABLISSEMENT,
       // Le laboratoire de l'etablissement, suivi par son directeur sans

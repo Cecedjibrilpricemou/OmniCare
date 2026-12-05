@@ -129,7 +129,7 @@ export class HopitalLayoutComponent {
     // Le caissier : sa caisse, et rien d'autre (2026-12-02) - plus ce qui lui est delegue.
     if (this.currentUser()?.role === 'CAISSIER') {
       // Lot 7b : il valide aussi les sorties d'hospitalisation.
-      return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }, { labelKey: 'HOPITAL.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/hopital/hospitalisations' }, ...delegations];
+      return [{ labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/hopital/caisse' }, { labelKey: 'HOPITAL.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/hopital/hospitalisations' }, { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/hopital/messagerie' }, ...delegations];
     }
     // Les metiers de l'etablissement (2026-12-04) : on cache ce que le metier retire.
     const p = this.permissions;
@@ -156,6 +156,8 @@ export class HopitalLayoutComponent {
       '/hopital/caisse': 'CAISSE_ENCAISSER',
       '/hopital/plan-lits': 'LITS_VOIR',
     };
+    // La messagerie interne (2026-12-05).
+    items.push({ labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/hopital/messagerie' });
     return [...items.filter((i) => !exige[i.route] || p.peut(exige[i.route]!)), ...delegations];
   });
 }

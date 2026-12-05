@@ -31,10 +31,12 @@ const ROUTE_LABELS: Record<string, string> = {
   '/asc/sync':            'Synchronisation',
 };
 
+import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-messagerie.component';
+
 @Component({
   selector: 'app-asc-layout',
   standalone: true,
-  imports: [BrandComponent, 
+  imports: [PastilleMessagerieComponent, BrandComponent, 
     CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -137,6 +139,7 @@ export class AscLayoutComponent {
     { labelKey: 'ASC.NAV_TRIAGE',        icon: 'pi-bolt',      route: '/asc/triage'        },
     { labelKey: 'ASC.NAV_STOCKS',        icon: 'pi-box',       route: '/asc/stocks'        },
     { labelKey: 'ASC.NAV_PLANNING',      icon: 'pi-calendar',  route: '/asc/planning'      },
-    { labelKey: 'ASC.NAV_SYNC',          icon: 'pi-sync',      route: '/asc/sync'          }
+    { labelKey: 'ASC.NAV_SYNC',          icon: 'pi-sync',      route: '/asc/sync'          },
+    { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/asc/messagerie' },
   ];
 }

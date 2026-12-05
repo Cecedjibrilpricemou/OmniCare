@@ -14,6 +14,9 @@ const SENSITIVE_KEYS = new Set([
   'token',
   'twoFaSecret',
   'autorisationTitulaire',
+  // Le texte d un message (messagerie, 2026-12-05) : chiffre en base, il ne
+  // se recopie pas en clair dans le journal. Qui a ecrit a qui, et quand, y reste.
+  'contenu',
 ]);
 
 function sanitize(value: unknown): unknown {

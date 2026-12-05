@@ -3939,7 +3939,8 @@
     "ADMIN_STRUCTURE": "Administrateur de structure",
     "ADMIN_REGIONAL": "Administrateur régional",
     "ADMIN_NATIONAL": "Administrateur national",
-    "SUPER_ADMIN": "Super administrateur"
+    "SUPER_ADMIN": "Super administrateur",
+    "ASSUREUR": "Assureur"
   },
   "NOTIFICATIONS": {
     "TITLE": "Notifications",
@@ -5891,6 +5892,29 @@
     "DEFAUT_BASE": "Commune",
     "DEFAUT_ELARGISSEMENT": "Préfecture",
     "DEFAUT_LIEU": "Lieu"
+  },
+  "MESSAGERIE": {
+    "NAV": "Messagerie",
+    "TAG": "Messagerie",
+    "TITLE": "Messagerie",
+    "SUB": "Écrivez à votre équipe. Seuls vous et votre interlocuteur lisez une conversation.",
+    "CONVERSATIONS": "Mes conversations",
+    "NOUVEAU": "Nouveau message",
+    "VOUS": "Vous",
+    "AUCUN_MESSAGE": "Aucun message pour le moment",
+    "NON_LUS": "{{n}} message(s) non lu(s)",
+    "ANNUAIRE": "Écrire à un collègue",
+    "RECHERCHE": "Chercher un nom",
+    "ANNUAIRE_VIDE": "Aucun collègue trouvé.",
+    "FIL_EQUIPE": "Toute l'équipe",
+    "FIL_EQUIPE_AIDE": "Les annonces du responsable de {{structure}}, lues par toute l'équipe.",
+    "PLUS_ANCIENS": "Voir les messages plus anciens",
+    "FIL_VIDE": "Pas encore de message ici.",
+    "ECRIRE": "Votre message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)",
+    "ENVOYER": "Envoyer",
+    "EQUIPE_LECTURE": "Seul le responsable de la structure publie dans ce fil.",
+    "COLLEGUE_PARTI": "Ce collègue ne fait plus partie de l'équipe : la conversation se relit, mais on n'y écrit plus.",
+    "CHOISIR": "Choisissez une conversation, ou écrivez à un collègue."
   },
   "PROFIL_STRUCTURE": {
     "NAV": "Profil de la structure",
