@@ -35,6 +35,30 @@
     button { margin-top: 0.75rem; justify-self: start; }
   }
 
+  // Les champs : le style des champs de la plateforme, qui ne passe pas d'un
+  // composant a l'autre.
+  .bb-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border-radius: var(--bb-radius-md, 10px);
+    border: 1px solid var(--bb-border-light);
+    background: var(--bb-surface-ground);
+    color: var(--bb-text-primary);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.55;
+    outline: none;
+    transition: border-color var(--bb-transition), box-shadow var(--bb-transition), background var(--bb-transition);
+
+    &::placeholder { color: var(--bb-text-muted); }
+    &:hover { border-color: var(--bb-border-strong); }
+    &:focus { border-color: var(--bb-primary); box-shadow: var(--bb-focus-ring); background: var(--bb-surface-card); }
+  }
+
+  .bb-textarea { resize: vertical; min-height: 150px; max-height: 420px; }
+
   &__note { margin-top: 0.5rem !important; font-size: 0.85rem; color: var(--bb-text-secondary); }
 
   &__piege { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

@@ -119,6 +119,15 @@ describe('la boite de la structure', () => {
     expect(toastr.success).toHaveBeenCalledWith('BOITE_STRUCTURE.REPONSE_OK');
   });
 
+  it('le champ de reponse a le style de la plateforme, et compte les caracteres', () => {
+    const { c, el, fixture } = monter();
+    c.ouvrir(c.messages()[0]!);
+    c.reponse.set('Venez demain');
+    fixture.detectChanges();
+    expect(el.querySelector('textarea#bx-reponse')?.classList.contains('bb-input')).toBe(true);
+    expect(el.querySelector('[data-role="compteur"]')?.textContent?.trim()).toBe(`12 / ${c.max}`);
+  });
+
   it('un envoi refuse : l erreur du serveur s affiche, et la reponse reste a l ecran', () => {
     const { c, toastr } = monter({ repondre: 'erreur' });
     c.ouvrir(c.messages()[0]!);
