@@ -139,7 +139,10 @@
         <textarea id="bx-reponse" class="bb-input bb-textarea" rows="5" [attr.maxlength]="max"
                   [placeholder]="'BOITE_STRUCTURE.REPONSE_PLACEHOLDER' | translate"
                   [value]="reponse()" (input)="reponse.set($any($event.target).value)"></textarea>
-        <p class="bx-note">{{ 'BOITE_STRUCTURE.REPONSE_NOTE' | translate:{ email: m.email } }}</p>
+        <div class="bx-champ-pied">
+          <p class="bx-note">{{ 'BOITE_STRUCTURE.REPONSE_NOTE' | translate:{ email: m.email } }}</p>
+          <p class="bx-compteur" data-role="compteur">{{ reponse().length }} / {{ max }}</p>
+        </div>
 
         <div class="msg-detail__actions">
           <button type="button" class="bx-bouton bx-bouton--plein" (click)="repondre()" [disabled]="!peutRepondre()" data-action="repondre">

@@ -222,6 +222,41 @@
   &__corps { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 
+// Les champs : le style des champs de la plateforme (meme dessin que le
+// formulaire de contact), car celui-ci ne passe pas d'un composant a l'autre.
+.bb-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border-radius: var(--bb-radius-md, 10px);
+  border: 1px solid var(--bb-border-light);
+  background: var(--bb-surface-ground);
+  color: var(--bb-text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color var(--bb-transition), box-shadow var(--bb-transition), background var(--bb-transition);
+
+  &::placeholder { color: var(--bb-text-muted); }
+  &:hover { border-color: var(--bb-border-strong); }
+  &:focus { border-color: var(--msg-accent); box-shadow: var(--bb-focus-ring); background: var(--bb-surface-card); }
+}
+
+.bb-textarea { resize: vertical; min-height: 140px; max-height: 420px; }
+
+.bx-champ-pied {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+
+  .bx-note { flex: 1; }
+}
+
+.bx-compteur { margin: 0.4rem 0 0; font-size: 12px; color: var(--bb-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 .bx-label { display: block; margin: 0.4rem 0; font-weight: 600; font-size: 0.875rem; }
 .bx-note { margin: 0.4rem 0 0.9rem; font-size: 12px; color: var(--bb-text-muted); }
 .msg-item__sujet .pi { font-size: 11px; margin-left: 4px; color: var(--msg-accent); }
