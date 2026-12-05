@@ -1113,11 +1113,6 @@ export const repondreReferencementSchema = z.object({
   motifRefus: z.string().trim().max(1000).optional(),
 }).strict();
 
-export const sendMessageSchema = z.object({
-  contenu: z.string().trim().min(1).max(2000),
-  idDestinataire: id,
-}).strict();
-
 // ─── Parametres systeme (super-admin) ────────────────────────────────────────
 // Bornes alignees sur les curseurs de la page Parametres du web.
 const texteCourt = z.string().trim().max(120);
@@ -2063,7 +2058,7 @@ export const modifierLitSchema = z.object({
 }).strict().refine((d) => d.etat !== undefined || d.actif !== undefined, 'Au moins un champ doit etre modifie');
 
 // Les metiers de l'etablissement (2026-12-04).
-const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER']);
+const codePermission = z.enum(['ACCUEIL_ADMISSION', 'ACCUEIL_RENDEZ_VOUS', 'ACCUEIL_FACTURE', 'CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'LITS_VOIR', 'LITS_MENAGE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'HOSPI_INSTALLER', 'MESSAGERIE_PUBLIER']);
 const perimetre = z.array(z.string().min(1).max(40)).max(50);
 export const creerMetierSchema = z.object({
   nom: z.string().trim().min(2).max(60),

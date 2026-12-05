@@ -15,6 +15,7 @@ import { ApiResponse } from '../../core/models/api.model';
 export const ROLES_MESSAGERIE = [
   'ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'CAISSIER', 'TECHNICIEN_LABO',
   'PHARMACIEN', 'INFIRMIER', 'ASC', 'ASC_SUPERVISOR', 'ASSUREUR',
+  'MEDECIN', 'SAGE_FEMME',
 ] as const;
 
 /** Un lien de menu vers la messagerie : c'est lui qui porte la pastille. */

@@ -11,7 +11,6 @@ import type {
   ResultatALibererView,
   ConsultationAValiderView,
   MedecinDashboardView,
-  MessageView,
   ReferencementATraiterView,
 } from '@baobaoheath/shared-types';
 
@@ -137,23 +136,3 @@ export async function repondreReferencementController(
     res.status(200).json({ success: true, data: referencement });
 }
 
-// ─── Envoyer un message ───────────────────────────────────
-export async function sendMessageController(
-  req: AuthRequest,
-  res: Response
-): Promise<void> {
-  const message = await medecinService.sendMessage(
-      req.user!.userId,
-      req.body
-    );
-    res.status(201).json({ success: true, data: message });
-}
-
-// ─── Récupérer les messages ───────────────────────────────
-export async function getMessagesController(
-  req: AuthRequest,
-  res: Response
-): Promise<void> {
-  const messages: MessageView[] = await medecinService.getMessages(req.user!.userId);
-    res.status(200).json({ success: true, data: messages });
-}

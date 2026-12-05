@@ -15,8 +15,6 @@ import {
   libererResultatsController,
   getReferencementsController,
   repondreReferencementController,
-  sendMessageController,
-  getMessagesController,
 } from '../controllers/medecin.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
@@ -29,7 +27,6 @@ import {
   libererResultatsSchema,
   statutRendezVousSchema,
   repondreReferencementSchema,
-  sendMessageSchema,
 } from '../validators/api.schemas';
 
 const router = Router();
@@ -85,9 +82,7 @@ router.get('/orientations', getOrientationsController);
 router.get('/referencements', getReferencementsController);
 router.put('/referencements/:id/repondre', validateBody(repondreReferencementSchema), repondreReferencementController);
 
-// ─── Messagerie ───────────────────────────────────────────
-router.get('/messages', getMessagesController);
-router.post('/messages', validateBody(sendMessageSchema), sendMessageController);
+// La messagerie : /messagerie, commune a tout le personnel (lot 2, 2026-12-05).
 
 // ── L'historique du patient, sur son accord ──────────────────────────
 // Ou en est l'acces, relancer une demande restee sans reponse, et lire

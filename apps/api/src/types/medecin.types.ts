@@ -1,1 +1,1 @@
-export type { SignerOrdonnanceDto, ValiderConsultationDto, RepondreReferencementDto, MedecinFilters, SendMessageDto } from '@baobaoheath/shared-types';
+export type { SignerOrdonnanceDto, ValiderConsultationDto, RepondreReferencementDto, MedecinFilters } from '@baobaoheath/shared-types';

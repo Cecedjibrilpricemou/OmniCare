@@ -66,11 +66,14 @@ describe('les metiers de l etablissement', () => {
     const { c } = monter();
     c.nouveau();
     c.changerRoleBase('INFIRMIER');
-    const codes = c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code));
-    expect(codes).toEqual(['LITS_VOIR', 'LITS_MENAGE', 'HOSPI_INSTALLER']);
+    const proposees = c.permissionsProposees().flatMap((d) => d.permissions);
+    // Lot 2 de la messagerie : un soignant peut recevoir les annonces de l'equipe, jamais l'argent.
+    expect(proposees.map((p) => p.code)).toEqual(['LITS_VOIR', 'LITS_MENAGE', 'HOSPI_INSTALLER', 'MESSAGERIE_PUBLIER']);
+    expect(proposees.some((p) => p.argent)).toBe(false);
+    expect([...c.cochees()]).not.toContain('MESSAGERIE_PUBLIER');
     c.changerRoleBase('CAISSIER');
     // La caisse peut recevoir les delegations ; elles ne sont pas cochees d'office.
-    expect(c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code))).toEqual(['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK']);
+    expect(c.permissionsProposees().flatMap((d) => d.permissions.map((p) => p.code))).toEqual(['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE', 'GESTION_FINANCES', 'GESTION_TARIFS', 'GESTION_CHAMBRES', 'GESTION_STOCK', 'MESSAGERIE_PUBLIER']);
     expect([...c.cochees()]).toEqual(['CAISSE_ENCAISSER', 'CAISSE_REMISE', 'CAISSE_ASSURANCE']);
   });
 

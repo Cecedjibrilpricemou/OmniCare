@@ -1520,17 +1520,6 @@
       "SUCCESS_VALIDATE": "Consultation validated successfully!",
       "ERR_VALIDATE": "Error while validating."
     },
-    "MESSAGERIE": {
-      "TITLE": "Messaging",
-      "EMPTY": "No conversation",
-      "UNREAD_SUFFIX_ARIA": ", {{count}} unread message(s)",
-      "BACK_ARIA": "Back to conversations",
-      "MESSAGES_ARIA": "Conversation messages",
-      "INPUT_PLACEHOLDER": "Write your message... (Enter to send)",
-      "INPUT_ARIA": "Write your message",
-      "SEND_ARIA": "Send message",
-      "SELECT_CONV": "Select a conversation"
-    },
     "NAV_REFERENCEMENTS": "Referrals",
     "REFERENCEMENTS": {
       "TITLE": "Incoming referrals",
@@ -4024,7 +4013,8 @@
     "PERIMETRE_AIDE": "With no box ticked, this job role works across the whole facility. For now, the scope applies to the bed board.",
     "PERIMETRE_LISTE": "Limited to: {{services}}",
     "PERM_HOSPI_INSTALLER": "Settle and transfer inpatients",
-    "PERM_GESTION_STOCK": "Manage the clinic stock"
+    "PERM_GESTION_STOCK": "Manage the clinic stock",
+    "PERM_MESSAGERIE_PUBLIER": "Post in the team thread"
   },
   "HOSPI": {
     "TITRE": "Inpatients",
@@ -4978,14 +4968,13 @@
       "CONDITIONS": "Base rate {{taux}}% · annual limit {{plafond}} · deductible {{franchise}} GNF · grace {{grace}} day(s).",
       "TAUX_PROPRES": "Policy-specific rates",
       "AUCUN_TAUX_PROPRE": "No specific rate: the company’s general rules apply.",
-      "REGLES_COMPAGNIE": "Company rules",
+      "REGLES_COMPAGNIE": "Company coverage rules",
       "EXCLU": "excluded",
       "PLAFOND_LIGNE_COURT": "max {{montant}} GNF per line",
       "DEPUIS": "since {{date}}",
       "AJOUTER_TAUX": "Add a rate",
       "REGLE_TITRE": "Specific rate for policy {{police}}",
       "REGLE_AIDE": "This rate replaces the company rate for this category, on this policy only. Past sales keep their amount.",
-      "REGLES_COMPAGNIE": "Company coverage rules",
       "REGLES_COMPAGNIE_AIDE": "What the company reimburses per product category, for all its contracts. A policy with its own rate for a category keeps it. Past sales keep their amount.",
       "AUCUNE_REGLE_COMPAGNIE": "No rule: each contract's base rate applies to all categories.",
       "AJOUTER_REGLE_COMPAGNIE": "Add a rule",

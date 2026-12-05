@@ -130,12 +130,4 @@ export class MedecinService {
   getConsultationsRecentes(): Observable<ApiResponse<Consultation[]>> {
     return this.api.get<ApiResponse<Consultation[]>>('/medecin/consultations', { limit: '5' });
   }
-
-  getMessages(): Observable<ApiResponse<unknown[]>> {
-    return this.api.get<ApiResponse<unknown[]>>('/medecin/messages');
-  }
-
-  sendMessage(payload: { idDestinataire: string; contenu: string }): Observable<ApiResponse<unknown>> {
-    return this.api.post<ApiResponse<unknown>>('/medecin/messages', payload);
-  }
 }

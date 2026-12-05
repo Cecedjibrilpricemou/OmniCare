@@ -257,15 +257,6 @@ export const swaggerDocument = {
           motifRefus: { type: 'string', example: 'Capacité insuffisante — redirectionner vers CHU' },
         },
       },
-      SendMessageDto: {
-        type: 'object',
-        required: ['idDestinataire', 'contenu'],
-        properties: {
-          idDestinataire: { type: 'string', example: 'clxxx123' },
-          contenu: { type: 'string', example: 'Bonjour, veuillez surveiller la tension artérielle du patient.' },
-          idConsultation: { type: 'string', description: 'Optionnel — lier le message à une consultation' },
-        },
-      },
       DashboardStats: {
         type: 'object',
         properties: {
@@ -900,10 +891,6 @@ export const swaggerDocument = {
     },
     '/api/v1/medecin/referencements/{id}/repondre': {
       put: { tags: ['Médecin'], summary: 'Répondre à un référencement', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/RepondreReferencementDto' } } } }, responses: { 200: { description: 'Réponse enregistrée' }, 400: { description: 'Référencement déjà traité ou motif manquant' } } },
-    },
-    '/api/v1/medecin/messages': {
-      get: { tags: ['Médecin'], summary: 'Récupérer les messages', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Messages récupérés' }, 401: { description: 'Non authentifié' } } },
-      post: { tags: ['Médecin'], summary: 'Envoyer un message', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/SendMessageDto' } } } }, responses: { 201: { description: 'Message envoyé' }, 400: { description: 'Destinataire non trouvé' } } },
     },
     // ─── PAIEMENTS ────────────────────────────────────────
     '/api/v1/paiements': {
