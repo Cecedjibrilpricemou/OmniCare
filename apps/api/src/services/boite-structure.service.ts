@@ -38,7 +38,7 @@ import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import type { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
-import { adresseComplete, adresseDeLaStructure, domaineBoite } from './boite-email.service';
+import { adresseComplete, adresseDeLaStructure, domaineBoite, estAdresseDeBoite } from './boite-email.service';
 import { estResponsable, membre, structureDuMembre } from './apparence.service';
 import { envoyerAlerteBoiteStructure, envoyerReponseBoiteStructure } from './email.service';
 import { aLaPermission } from './metiers.service';
@@ -209,7 +209,11 @@ export async function deposer(s: StructureOuverte, d: Depot, maintenant = new Da
 
   if (nonLusAvant > 0) return true;
   const responsables = teneurs.filter((t) => !DELEGUES_POSSIBLES.includes(t.role));
-  const destinataires = s.email ? [s.email] : [...new Set(responsables.map((t) => t.email).filter((e): e is string => !!e))];
+  // Si l'e-mail de contact est l'adresse de la boite elle-meme, l'alerte y
+  // reviendrait comme un nouveau message et personne ne serait prevenu :
+  // elle va alors aux responsables.
+  const contact = s.email && !estAdresseDeBoite(s.email) ? s.email : null;
+  const destinataires = contact ? [contact] : [...new Set(responsables.map((t) => t.email).filter((e): e is string => !!e))];
   const lienBoite = `${(env.PRO_URL || env.FRONTEND_URL).replace(/\/+$/, '')}${cheminBoite(s.type)}`;
   for (const destinataire of destinataires) {
     await envoyerAlerteBoiteStructure({ destinataire, nomStructure: s.nom, lienBoite }).catch((e) =>
