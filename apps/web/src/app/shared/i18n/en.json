@@ -6233,6 +6233,14 @@
     "PRECEDENT": "Previous",
     "SUIVANT": "Next",
     "PAGE": "Page {{page}} of {{total}}",
-    "ERR": "The inbox is not responding. Try again."
+    "ERR": "The inbox is not responding. Try again.",
+    "ADRESSE_TITRE": "Your facility’s e-mail address",
+    "ADRESSE_AIDE": "An e-mail sent to this address arrives here, in the inbox. Your answers point visitors back to it too.",
+    "ADRESSE_CHANGER": "Choose another address",
+    "ADRESSE_UNE_FOIS": "Letters without accents, digits and hyphens. You can change it only once.",
+    "ADRESSE_ENREGISTRER": "Save this address",
+    "ADRESSE_OK": "Address saved",
+    "RECU_EMAIL": "Received by e-mail",
+    "PIECES_JOINTES": "{{n}} attachment(s) not kept: ask the sender to give them to you another way."
   }
 }

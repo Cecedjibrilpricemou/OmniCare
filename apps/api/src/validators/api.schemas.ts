@@ -590,6 +590,33 @@ export const ecrireStructureSchema = z.object({
 export const repondreMessageStructureSchema = z.object({
   contenu: z.string().trim().min(1).max(MESSAGE_STRUCTURE_LONGUEUR_MAX),
 }).strict();
+/** Lot 4 : la partie avant l'arobase ; le service en verifie la forme. */
+export const changerAdresseBoiteSchema = z.object({
+  adresse: z.string().trim().min(2).max(40),
+}).strict();
+/**
+ * Lot 4 : ce que Brevo transmet (« Inbound parsing »). Un format venu d'un
+ * tiers : on borne ce qu'on lit et on laisse passer le reste, sans le garder.
+ */
+const boiteCourriel = z.object({ Address: z.string().max(320).nullish(), Name: z.string().max(300).nullish() }).passthrough();
+export const courrielsEntrantsSchema = z.object({
+  items: z.array(z.object({
+    MessageId: z.string().max(2000).nullish(),
+    From: boiteCourriel.nullish(),
+    ReplyTo: boiteCourriel.nullish(),
+    To: z.array(boiteCourriel).max(200).nullish(),
+    Cc: z.array(boiteCourriel).max(200).nullish(),
+    Recipients: z.array(z.union([z.string().max(320), boiteCourriel])).max(200).nullish(),
+    Subject: z.string().max(5000).nullish(),
+    RawTextBody: z.string().nullish(),
+    RawHtmlBody: z.string().nullish(),
+    ExtractedMarkdownMessage: z.string().nullish(),
+    SpamScore: z.number().nullish(),
+    Spam: z.object({ Score: z.number().nullish() }).passthrough().nullish(),
+    Attachments: z.array(z.unknown()).max(500).nullish(),
+    Headers: z.record(z.string(), z.union([z.string(), z.array(z.string())])).nullish(),
+  }).passthrough()).max(100),
+}).passthrough();
 export const messagesConversationQuerySchema = z.object({
   avant: z.string().datetime().optional(),
 }).strict();

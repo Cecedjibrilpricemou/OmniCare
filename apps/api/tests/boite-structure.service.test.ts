@@ -173,7 +173,8 @@ describe('qui tient la boite', () => {
   it('le responsable lit sa boite, et elle seule', async () => {
     app.estResponsable.mockReturnValue(true);
     const page = await lister(directeur, 'NON_LUS');
-    expect(page.structure).toEqual(STRUCTURE);
+    // Sans BOITE_DOMAINE (lot 4), pas d'adresse de courriel.
+    expect(page.structure).toEqual({ id: 'st-1', nom: 'Clinique du Fleuve', email: 'contact@fleuve.gn', adresseBoite: null, adresseModifiable: false });
     expect(prisma.messageStructure.findMany.mock.calls[0][0].where).toEqual({ idStructure: 'st-1', luLe: null, archiveLe: null });
     expect(prisma.journalAudit.create).not.toHaveBeenCalled();
   });

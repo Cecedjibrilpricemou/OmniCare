@@ -6233,6 +6233,14 @@
     "PRECEDENT": "Précédent",
     "SUIVANT": "Suivant",
     "PAGE": "Page {{page}} sur {{total}}",
-    "ERR": "La boîte ne répond pas. Réessayez."
+    "ERR": "La boîte ne répond pas. Réessayez.",
+    "ADRESSE_TITRE": "L’adresse e-mail de votre structure",
+    "ADRESSE_AIDE": "Un e-mail envoyé à cette adresse arrive ici, dans la boîte. Vos réponses y renvoient aussi le visiteur.",
+    "ADRESSE_CHANGER": "Choisir une autre adresse",
+    "ADRESSE_UNE_FOIS": "Lettres sans accent, chiffres et tirets. Vous ne pourrez la changer qu’une seule fois.",
+    "ADRESSE_ENREGISTRER": "Enregistrer cette adresse",
+    "ADRESSE_OK": "Adresse enregistrée",
+    "RECU_EMAIL": "Reçu par e-mail",
+    "PIECES_JOINTES": "{{n}} pièce(s) jointe(s) non reprise(s) : demandez à l’expéditeur de vous les remettre autrement."
   }
 }

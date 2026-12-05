@@ -85,6 +85,12 @@ export const envSchema = z.object({
   // boite aux lettres : sans cette adresse, un patient qui repond a son code
   // ecrit dans le vide, et personne ne l'apprend.
   EMAIL_REPONSE: videCommeAbsent(z.string().email().optional()),
+  // La boite de la structure par courriel (messagerie, lot 4) : le
+  // sous-domaine dont Brevo recoit les courriels (ses MX menent a Brevo), et
+  // le secret que Brevo joint a chaque envoi vers l'API. L'un ou l'autre
+  // vide : aucune structure n'a d'adresse, et l'API refuse tout envoi.
+  BOITE_DOMAINE: videCommeAbsent(z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i).optional()),
+  BREVO_ENTRANT_SECRET: videCommeAbsent(z.string().optional()),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: videCommeAbsent(z.coerce.number().int().positive().optional()),
   SMTP_USER: z.string().optional(),

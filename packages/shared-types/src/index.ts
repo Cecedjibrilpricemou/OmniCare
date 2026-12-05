@@ -6926,12 +6926,18 @@ export interface ReponseMessageStructureView {
   auteur: string;
 }
 
+/** Lot 4 : par le formulaire public, ou par un courriel a l'adresse de la structure. */
+export type OrigineMessageStructure = 'FORMULAIRE' | 'EMAIL';
+
 export interface MessageStructureView {
   id: string;
   nom: string;
   email: string;
   sujet: string | null;
   message: string;
+  origine: OrigineMessageStructure;
+  /** Courriel : les pieces jointes, non reprises par la plateforme. */
+  piecesJointes: number;
   luLe: HorodatageApi | null;
   archiveLe: HorodatageApi | null;
   creeLe: HorodatageApi;
@@ -6939,8 +6945,12 @@ export interface MessageStructureView {
 }
 
 export interface PageBoiteStructureView {
-  /** La structure : son QR code, et l'adresse ou le visiteur peut repondre. */
-  structure: { id: string; nom: string; email: string | null };
+  /**
+   * La structure : son QR code, et l'adresse ou le visiteur peut repondre.
+   * `adresseBoite` (lot 4) : son adresse de courriel sur la plateforme, si
+   * la plateforme en distribue ; le responsable peut la changer une fois.
+   */
+  structure: { id: string; nom: string; email: string | null; adresseBoite: string | null; adresseModifiable: boolean };
   messages: MessageStructureView[];
   meta: PaginationMeta;
   /** Les non lus hors archives, quel que soit le filtre. */
@@ -6950,4 +6960,9 @@ export interface PageBoiteStructureView {
 /** POST /boite-structure/messages/:id/reponses */
 export interface RepondreMessageStructureDto {
   contenu: string;
+}
+
+/** PUT /boite-structure/adresse : la partie avant l'arobase (lot 4). */
+export interface ChangerAdresseBoiteDto {
+  adresse: string;
 }

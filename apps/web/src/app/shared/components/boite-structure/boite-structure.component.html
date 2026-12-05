@@ -22,11 +22,35 @@
             <i class="pi pi-download" aria-hidden="true"></i> {{ 'BOITE_STRUCTURE.QR_TELECHARGER' | translate }}
           </a>
         }
-        @if (!s.email) {
+        @if (!s.email && !s.adresseBoite) {
           <p class="bx-qr__alerte" data-role="sans-email">{{ 'BOITE_STRUCTURE.SANS_EMAIL' | translate }}</p>
         }
       </div>
     </section>
+
+    @if (s.adresseBoite) {
+      <section class="bx-qr bx-adresse" data-role="adresse">
+        <div class="bx-qr__texte">
+          <h2><i class="pi pi-at" aria-hidden="true"></i> {{ 'BOITE_STRUCTURE.ADRESSE_TITRE' | translate }}</h2>
+          <p class="bx-adresse__valeur" data-role="adresse-valeur">{{ s.adresseBoite }}</p>
+          <p>{{ 'BOITE_STRUCTURE.ADRESSE_AIDE' | translate }}</p>
+          @if (s.adresseModifiable) {
+            <form class="bx-adresse__form" (submit)="$event.preventDefault(); changerAdresse()" data-role="adresse-form">
+              <label for="bx-adresse">{{ 'BOITE_STRUCTURE.ADRESSE_CHANGER' | translate }}</label>
+              <span class="bx-adresse__saisie">
+                <input id="bx-adresse" class="bb-input" type="text" maxlength="40" autocomplete="off"
+                       [value]="nouvelleAdresse()" (input)="nouvelleAdresse.set($any($event.target).value)">
+                <span>&#64;{{ domaine() }}</span>
+              </span>
+              <p class="bx-note">{{ 'BOITE_STRUCTURE.ADRESSE_UNE_FOIS' | translate }}</p>
+              <button type="submit" class="bx-bouton" [disabled]="!adresseValide() || changementAdresse()" data-action="changer-adresse">
+                {{ 'BOITE_STRUCTURE.ADRESSE_ENREGISTRER' | translate }}
+              </button>
+            </form>
+          }
+        </div>
+      </section>
+    }
   }
 
   <div class="msg-filtres" role="tablist">
@@ -68,6 +92,7 @@
                   <span class="msg-item__date">{{ m.creeLe | date:'short' }}</span>
                 </span>
                 <span class="msg-item__sujet">
+                  @if (m.origine === 'EMAIL') { <i class="pi pi-at" [attr.aria-label]="'BOITE_STRUCTURE.RECU_EMAIL' | translate"></i> }
                   {{ m.sujet ?? ('BOITE_STRUCTURE.SANS_SUJET' | translate) }}
                   @if (m.reponses.length > 0) { <i class="pi pi-reply" [attr.aria-label]="'BOITE_STRUCTURE.REPONDU' | translate"></i> }
                 </span>
@@ -92,6 +117,14 @@
           <h2>{{ m.sujet ?? ('BOITE_STRUCTURE.SANS_SUJET' | translate) }}</h2>
           <p class="msg-detail__de"><strong>{{ m.nom }}</strong> · {{ m.email }}</p>
           <p class="msg-detail__date">{{ m.creeLe | date:'medium' }}</p>
+          @if (m.origine === 'EMAIL') {
+            <p class="bx-origine" data-role="origine-email"><i class="pi pi-at" aria-hidden="true"></i> {{ 'BOITE_STRUCTURE.RECU_EMAIL' | translate }}</p>
+          }
+          @if (m.piecesJointes > 0) {
+            <p class="bx-origine bx-origine--pj" data-role="pieces-jointes">
+              <i class="pi pi-paperclip" aria-hidden="true"></i> {{ 'BOITE_STRUCTURE.PIECES_JOINTES' | translate:{ n: m.piecesJointes } }}
+            </p>
+          }
         </div>
         <p class="msg-detail__corps" data-role="message">{{ m.message }}</p>
 

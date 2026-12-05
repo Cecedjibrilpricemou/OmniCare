@@ -5,6 +5,10 @@
 // limite a cinq par heure et par adresse (index.ts). La lecture et la reponse
 // sont au responsable de la structure et aux metiers qui ont recu la
 // delegation BOITE_STRUCTURE : le service le verifie.
+//
+// Lot 4 : Brevo transmet ici les courriels recus aux adresses des
+// structures (POST /entrant). Ni compte ni session : la route vaut par
+// l'en-tete secret X-Boite-Secret, compare en temps constant.
 import { Router, type Request, type Response } from 'express';
 import type {
   EcrireStructureDto,
@@ -19,7 +23,11 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import * as boite from '../services/boite-structure.service';
+import * as boiteEmail from '../services/boite-email.service';
+import type { CourrielEntrant } from '../services/boite-email.service';
 import {
+  changerAdresseBoiteSchema,
+  courrielsEntrantsSchema,
   ecrireStructureSchema,
   filtreMessagesContactSchema,
   modifierMessageContactSchema,
@@ -37,6 +45,22 @@ router.get('/public/:id', async (req: Request, res: Response) => {
 router.post('/public/:id', validateBody(ecrireStructureSchema), async (req: Request, res: Response) => {
   await boite.ecrire(String(req.params['id']), req.body as EcrireStructureDto);
   res.status(201).json({ success: true, message: 'Message envoyé' });
+});
+
+/** Les courriels recus par Brevo. Toujours 200 une fois le secret reconnu : un courriel ecarte n'est pas une erreur a rejouer. */
+router.post('/entrant', async (req: Request, res: Response) => {
+  const secret = req.get('x-boite-secret') ?? req.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (!boiteEmail.secretValide(secret)) {
+    res.status(401).json({ success: false, error: 'Non autorise' });
+    return;
+  }
+  const lu = courrielsEntrantsSchema.safeParse(req.body);
+  if (!lu.success) {
+    res.status(400).json({ success: false, error: 'Format inattendu' });
+    return;
+  }
+  const recus = await boiteEmail.recevoirCourriels(lu.data.items as CourrielEntrant[]);
+  res.json({ success: true, data: { recus } });
 });
 
 router.use(authenticate);
@@ -57,6 +81,12 @@ router.get('/messages/:id', async (req: AuthRequest, res: Response) => {
 router.patch('/messages/:id', validateBody(modifierMessageContactSchema), async (req: AuthRequest, res: Response) => {
   const data: MessageStructureView = await boite.modifier(req.user!, req.params['id'] as string, req.body as ModifierMessageContactDto);
   res.json({ success: true, data });
+});
+
+/** Lot 4 : le responsable choisit l'adresse de sa structure, une seule fois. */
+router.put('/adresse', validateBody(changerAdresseBoiteSchema), async (req: AuthRequest, res: Response) => {
+  const adresse = await boiteEmail.changerAdresse(req.user!, req.body.adresse as string);
+  res.json({ success: true, data: { adresse }, message: 'Adresse enregistree' });
 });
 
 router.post('/messages/:id/reponses', validateBody(repondreMessageStructureSchema), async (req: AuthRequest, res: Response) => {

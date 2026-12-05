@@ -225,3 +225,17 @@
 .bx-label { display: block; margin: 0.4rem 0; font-weight: 600; font-size: 0.875rem; }
 .bx-note { margin: 0.4rem 0 0.9rem; font-size: 12px; color: var(--bb-text-muted); }
 .msg-item__sujet .pi { font-size: 11px; margin-left: 4px; color: var(--msg-accent); }
+
+.bx-adresse {
+  h2 { display: flex; align-items: center; gap: 0.4rem; }
+  &__valeur { font-family: var(--bb-font-mono, monospace); font-size: 0.95rem !important; color: var(--bb-text-primary) !important; font-weight: 700; overflow-wrap: anywhere; }
+  &__form { display: grid; gap: 0.35rem; margin-top: 0.4rem; label { font-weight: 600; font-size: 0.85rem; } .bx-bouton { justify-self: start; } }
+  &__saisie { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; input { max-width: 16rem; } span { color: var(--bb-text-secondary); font-size: 0.85rem; } }
+}
+
+.bx-origine {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  margin: 0.4rem 0.5rem 0 0; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; background: var(--bb-surface-1); color: var(--bb-text-secondary);
+  &--pj { color: var(--bb-warning); }
+}
