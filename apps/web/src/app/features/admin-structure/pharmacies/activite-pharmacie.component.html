@@ -1,0 +1,94 @@
+<!-- L'activite d'une pharmacie de la clinique (2026-12-05) : des totaux, en lecture seule. -->
+<section class="bb-act" data-role="activite-pharmacie">
+  <div class="bb-act__tete">
+    <h2 class="bb-act__titre">{{ 'ACTIVITE_PHARMACIE.TITRE' | translate }}@if (vue(); as v) { — {{ v.pharmacie.nom }} }</h2>
+    <div class="bb-act__periodes" role="group" [attr.aria-label]="'PHARMACIEN.TDB.PERIODE_ARIA' | translate">
+      @for (p of periodes; track p) {
+        <button matButton type="button" [attr.aria-pressed]="periode() === p" [class.bb-act__periode--active]="periode() === p" (click)="choisir(p)">
+          {{ ('PHARMACIEN.TDB.PERIODE_' + p) | translate }}
+        </button>
+      }
+    </div>
+  </div>
+  <p class="bb-act__muet">{{ 'ACTIVITE_PHARMACIE.NOTE' | translate }}</p>
+
+  @if (chargement()) {
+    <p class="bb-act__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreur() || !vue()) {
+    <p class="bb-act__muet" role="alert">{{ 'ACTIVITE_PHARMACIE.ERREUR' | translate }}</p>
+  } @else {
+    @let v = vue()!;
+    <p class="bb-act__muet">{{ v.dateDebut | date:'dd/MM/yyyy' }} – {{ v.dateFin | date:'dd/MM/yyyy' }}</p>
+
+    <div class="bb-act__stats">
+      <article class="bb-act__stat bb-act__stat--primaire" data-stat="chiffre">
+        <span class="bb-act__stat-label">{{ 'PHARMACIEN.TDB.CHIFFRE_AFFAIRES' | translate }}</span>
+        <strong class="bb-act__stat-valeur">{{ v.chiffreAffairesGnf | number }}</strong>
+        <span class="bb-act__stat-unite">GNF</span>
+      </article>
+      <article class="bb-act__stat" data-stat="ventes">
+        <span class="bb-act__stat-label">{{ 'PHARMACIEN.TDB.VENTES' | translate }}</span>
+        <strong class="bb-act__stat-valeur">{{ v.nombreVentesPayees }}</strong>
+      </article>
+      <article class="bb-act__stat" data-stat="annulees">
+        <span class="bb-act__stat-label">{{ 'PHARMACIEN.TDB.ANNULEES' | translate }}</span>
+        <strong class="bb-act__stat-valeur">{{ v.nombreVentesAnnulees }}</strong>
+      </article>
+      <article class="bb-act__stat" data-stat="rembourse">
+        <span class="bb-act__stat-label">{{ 'ACTIVITE_PHARMACIE.REMBOURSE' | translate }}</span>
+        <strong class="bb-act__stat-valeur">{{ v.montantRembourseGnf | number }}</strong>
+        <span class="bb-act__stat-unite">GNF</span>
+      </article>
+      <article class="bb-act__stat" data-stat="ruptures" [class.bb-act__stat--alerte]="v.nombreRuptures > 0">
+        <span class="bb-act__stat-label">{{ 'PHARMACIEN.TDB.RUPTURES' | translate }}</span>
+        <strong class="bb-act__stat-valeur">{{ v.nombreRuptures }}</strong>
+      </article>
+      <article class="bb-act__stat" data-stat="peremptions" [class.bb-act__stat--alerte]="v.lotsAPerimer > 0">
+        <span class="bb-act__stat-label">{{ 'PHARMACIEN.TDB.PEREMPTIONS' | translate }}</span>
+        <strong class="bb-act__stat-valeur">{{ v.lotsAPerimer }}</strong>
+      </article>
+    </div>
+
+    <h3 class="bb-act__sous-titre">{{ 'PHARMACIEN.TDB.ENCAISSEMENTS' | translate }}</h3>
+    @if (parts().length === 0) {
+      <p class="bb-act__muet">{{ 'PHARMACIEN.TDB.AUCUN_ENCAISSEMENT_PERIODE' | translate }}</p>
+    } @else {
+      @for (m of parts(); track m.modePaiement) {
+        <div class="bb-act__ligne" [attr.data-mode]="m.modePaiement">
+          <span class="bb-act__nom">{{ 'PAIEMENT.MODE.' + m.modePaiement | translate }}</span>
+          <span class="bb-act__nombre">{{ m.nombre }} {{ 'PHARMACIEN.TDB.VENTES_COURT' | translate }}</span>
+          <div class="bb-act__jauge"><div class="bb-act__jauge-part" [style.width.%]="m.pourcent"></div></div>
+          <span class="bb-act__montant">{{ m.montantGnf | number }} GNF</span>
+        </div>
+      }
+    }
+
+    <h3 class="bb-act__sous-titre">{{ 'EQUIPES_OFFICINE.PAR_EQUIPE' | translate }}</h3>
+    @for (e of v.parEquipe; track e.equipe) {
+      <div class="bb-act__ligne" [attr.data-equipe]="e.equipe">
+        <span class="bb-act__nom">{{ 'EQUIPES_OFFICINE.CHOIX_' + e.equipe | translate }}</span>
+        <span class="bb-act__nombre">{{ e.nombreVentesPayees }} {{ 'PHARMACIEN.TDB.VENTES_COURT' | translate }}</span>
+        <div class="bb-act__jauge"><div class="bb-act__jauge-part" [style.width.%]="partEquipe(e.chiffreAffairesGnf)"></div></div>
+        <span class="bb-act__montant">{{ e.chiffreAffairesGnf | number }} GNF</span>
+      </div>
+    }
+
+    <h3 class="bb-act__sous-titre">{{ 'ACTIVITE_PHARMACIE.PERSONNEL' | translate }}</h3>
+    @if (v.personnel.length === 0) {
+      <p class="bb-act__muet">{{ 'ACTIVITE_PHARMACIE.AUCUN_PERSONNEL' | translate }}</p>
+    } @else {
+      <ul class="bb-act__personnel">
+        @for (p of v.personnel; track p.id) {
+          <li [attr.data-agent]="p.id" [class.bb-act__inactif]="!p.estActif">
+            <strong>{{ p.prenom }} {{ p.nom }}</strong>
+            <span>{{ poste(p.roleOfficine) }}</span>
+            <span>{{ equipe(p.equipe) }}</span>
+            <span class="bb-badge" [class.bb-badge--success]="p.estActif" [class.bb-badge--neutral]="!p.estActif">
+              {{ (p.estActif ? 'PHARMACIEN.AGENTS.ACTIVE' : 'PHARMACIEN.AGENTS.SUSPENDED') | translate }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

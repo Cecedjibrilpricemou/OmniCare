@@ -11,6 +11,7 @@ import type { DemandePharmacieView, StatutDemandeAgrement, StructureAdminView } 
 import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
 import { GeographieService } from '../../../core/services/geographie.service';
 import { HeuresEquipesComponent, type SourceHeuresEquipes } from '../../../shared/components/heures-equipes/heures-equipes.component';
+import { ActivitePharmacieComponent } from './activite-pharmacie.component';
 
 /** La couleur de chaque etat, celle des badges du reste de l'application. */
 const BADGE: Record<StatutDemandeAgrement, string> = {
@@ -35,7 +36,7 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
 @Component({
   selector: 'app-admin-structure-pharmacies',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, SuggestionsLieuxComponent, HeuresEquipesComponent],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, SuggestionsLieuxComponent, HeuresEquipesComponent, ActivitePharmacieComponent],
   styleUrl: './pharmacies.component.scss',
   template: `
     <header class="bb-page-head">
@@ -114,10 +115,16 @@ const FORMULAIRE_VIDE = { nom: '', prefecture: '', adresse: '', telephone: '', p
             <div class="bb-agents__avatar" aria-hidden="true"><i class="pi pi-building"></i></div>
             <div class="bb-agents__info"><h2 class="bb-agents__name">{{ pharmacy.nom }}</h2><p class="bb-agents__contact">{{ pharmacy.prefecture }}@if (pharmacy.telephone) { · {{ pharmacy.telephone }} }</p></div>
             <span class="bb-badge bb-badge--info">{{ pharmacy.estActive ? ('ADMIN_STRUCTURE.PHARMACIES.ACTIVE' | translate) : ('ADMIN_STRUCTURE.PHARMACIES.INACTIVE' | translate) }}</span>
+            <button matButton="outlined" type="button" data-action="activite" [attr.aria-expanded]="activiteOuverte() === pharmacy.id" (click)="basculerActivite(pharmacy.id)">
+              <i class="pi pi-chart-bar" aria-hidden="true"></i> {{ 'ACTIVITE_PHARMACIE.TITRE' | translate }}
+            </button>
             <button matButton="outlined" type="button" data-action="heures-equipes" [attr.aria-expanded]="heuresOuvertes() === pharmacy.id" (click)="basculerHeures(pharmacy.id)">
               <i class="pi pi-clock" aria-hidden="true"></i> {{ 'EQUIPES_OFFICINE.TITRE' | translate }}
             </button>
           </article>
+          @if (activiteOuverte() === pharmacy.id) {
+            <app-activite-pharmacie [idPharmacie]="pharmacy.id" />
+          }
           @if (heuresOuvertes() === pharmacy.id) {
             <app-heures-equipes [source]="sourceHeures(pharmacy.id)" [titre]="pharmacy.nom" />
           }
@@ -143,6 +150,13 @@ export class PharmaciesComponent implements OnInit {
   /** La pharmacie dont les heures des equipes sont ouvertes (2026-12-05). */
   heuresOuvertes = signal<string | null>(null);
   private readonly sources = new Map<string, SourceHeuresEquipes>();
+
+  /** La pharmacie dont l'activite est ouverte (2026-12-05). */
+  activiteOuverte = signal<string | null>(null);
+
+  basculerActivite(id: string): void {
+    this.activiteOuverte.update((v) => (v === id ? null : id));
+  }
 
   basculerHeures(id: string): void {
     this.heuresOuvertes.update((v) => (v === id ? null : id));

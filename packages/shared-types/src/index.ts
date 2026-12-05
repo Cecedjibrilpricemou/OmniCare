@@ -6679,6 +6679,39 @@ export interface EquipeAgentDto {
   equipe: EquipeSoins | null;
 }
 
+/**
+ * L'activite d'une pharmacie rattachee, vue par l'administrateur de sa
+ * clinique (2026-12-05). Des totaux seulement : jamais le detail d'une vente,
+ * ni les ordonnances, ni les clients ; du personnel, le nom, le poste et
+ * l'etat du compte, sans telephone ni adresse.
+ */
+export interface ActivitePharmacieView {
+  pharmacie: { id: string; nom: string };
+  periode: 'JOUR' | 'MOIS' | 'ANNEE';
+  dateDebut: HorodatageApi;
+  dateFin: HorodatageApi;
+  /** Net des annulations et des remboursements. */
+  chiffreAffairesGnf: number;
+  montantRembourseGnf: number;
+  nombreVentesPayees: number;
+  nombreVentesAnnulees: number;
+  encaissementsParMode: { modePaiement: ModePaiement; montantGnf: number; nombre: number }[];
+  parEquipe: { equipe: EquipeSoins; chiffreAffairesGnf: number; nombreVentesPayees: number }[];
+  personnel: {
+    id: string;
+    prenom: string;
+    nom: string;
+    roleOfficine: RoleOfficine | null;
+    /** null : les deux equipes. */
+    equipe: EquipeSoins | null;
+    estActif: boolean;
+  }[];
+  /** Produits au seuil d'alerte ou en dessous. */
+  nombreRuptures: number;
+  /** Lots en stock qui perimeront bientot. */
+  lotsAPerimer: number;
+}
+
 export interface ReleveView {
   id: string;
   equipe: EquipeSoins;

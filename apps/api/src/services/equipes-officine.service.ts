@@ -53,7 +53,8 @@ export async function enregistrerEquipesOfficine(user: JwtPayload, dto: EquipesS
 
 // ── Cote clinique : ses pharmacies rattachees ───────────────────────────
 
-async function pharmacieDeLaClinique(user: JwtPayload, idPharmacie: string): Promise<string> {
+/** La pharmacie, si elle est rattachee a l'etablissement de cet administrateur ; sinon introuvable. */
+export async function pharmacieDeLaClinique(user: JwtPayload, idPharmacie: string): Promise<string> {
   if (user.role !== Role.ADMIN_STRUCTURE) throw new ForbiddenError("Reserve a l'administrateur de l'etablissement");
   const admin = await prisma.utilisateur.findUnique({ where: { id: user.userId }, select: { idStructure: true } });
   if (!admin?.idStructure) throw new ForbiddenError('Aucun etablissement rattache a votre compte');

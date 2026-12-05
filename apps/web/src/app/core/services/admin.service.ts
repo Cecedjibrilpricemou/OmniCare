@@ -12,6 +12,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { UtilisateurAdmin, DashboardStatsGlobal } from '../models/admin.model';
 import type {
+  ActivitePharmacieView,
   AssureurView,
   CatalogueAssureursView,
   CreerAssuranceDto,
@@ -173,6 +174,11 @@ export class AdminService {
 
   enregistrerEquipesPharmacie(idPharmacie: string, dto: EquipesSoinsDto): Observable<ApiResponse<EquipesOfficineView>> {
     return this.api.put<ApiResponse<EquipesOfficineView>>(`/admin-structure/pharmacies/${idPharmacie}/equipes`, dto);
+  }
+
+  /** L'activite d'une pharmacie de la clinique : des totaux, en lecture seule (2026-12-05). */
+  activitePharmacie(idPharmacie: string, periode: 'JOUR' | 'MOIS' | 'ANNEE'): Observable<ApiResponse<ActivitePharmacieView>> {
+    return this.api.get<ApiResponse<ActivitePharmacieView>>(`/admin-structure/pharmacies/${idPharmacie}/activite`, { periode });
   }
 
   deleteStructure(id: string): Observable<ApiResponse<void>> {

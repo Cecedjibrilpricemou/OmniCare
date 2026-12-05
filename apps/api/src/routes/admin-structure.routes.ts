@@ -67,8 +67,10 @@ import {
   creerMetierSchema,
   modifierMetierSchema,
   equipesSoinsSchema,
+  activitePharmacieQuerySchema,
 } from '../validators/api.schemas';
 import * as equipesOfficine from '../services/equipes-officine.service';
+import { activitePharmacieClinique } from '../services/activite-pharmacies.service';
 
 const router = Router();
 
@@ -116,6 +118,13 @@ router.get('/pharmacies/:id/equipes', requireRole('ADMIN_STRUCTURE'), async (req
 
 router.put('/pharmacies/:id/equipes', requireRole('ADMIN_STRUCTURE'), validateBody(equipesSoinsSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await equipesOfficine.enregistrerEquipesPharmacieClinique(req.user!, req.params['id'] as string, req.body) });
+});
+
+// L'activite d'une pharmacie de la clinique (2026-12-05) : des totaux en
+// lecture seule, jamais le detail d'une vente. L'administrateur seul.
+router.get('/pharmacies/:id/activite', requireRole('ADMIN_STRUCTURE'), validateQuery(activitePharmacieQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { periode } = req.query as { periode: 'JOUR' | 'MOIS' | 'ANNEE' };
+  res.json({ success: true, data: await activitePharmacieClinique(req.user!, req.params['id'] as string, periode) });
 });
 
 /**
