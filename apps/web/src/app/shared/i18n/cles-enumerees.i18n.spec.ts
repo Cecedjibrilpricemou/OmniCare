@@ -109,6 +109,7 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'STOCK_CLINIQUE.PEREMPTION_', valeurs: ['PERIME', 'BIENTOT'] },
   // La releve des equipes de soins (lot 8b, 2026-12-04).
   { prefixe: 'RELEVE.EQUIPE_', valeurs: ['JOUR', 'NUIT'] },
+  { prefixe: 'EQUIPES_OFFICINE.CHOIX_', valeurs: ['JOUR', 'NUIT'] },
   // La page ouverte par un QR code (2026-12-04).
   { prefixe: 'VERIF_QR.VALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },
   { prefixe: 'VERIF_QR.INVALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR'] },

@@ -32,6 +32,15 @@
     color: var(--bb-text-secondary); font-size: 13.5px;
   }
 
+  // Le rappel de cloture au changement d'equipe (2026-12-05).
+  &__a-cloturer {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 12px; padding: 8px 12px;
+    border: 1px solid var(--bb-warning-border); border-radius: var(--bb-radius);
+    background: var(--bb-warning-bg); color: var(--bb-text-primary); font-size: 13.5px;
+    i { color: var(--bb-warning); }
+  }
+
   // Le scan a la douchette (2026-11-28), au-dessus des lignes du panier.
   &__scan {
     display: grid; gap: 4px; max-width: 420px; margin: 0 0 14px;

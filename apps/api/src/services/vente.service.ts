@@ -25,6 +25,7 @@ import { prochainNumero } from './numero.service';
 import { motifDeRefus, renouvellementsRestants } from './ordonnance.service';
 import { enregistrerMouvementStock } from './mouvement-stock.service';
 import { getValeursParametres } from './parametres.service';
+import { chiffresDesGardes } from './chiffre-equipes.service';
 import { verifyPassword } from '../utils/password.utils';
 import type {
   AnnulerVenteDto,
@@ -811,6 +812,8 @@ export async function tableauDeBord(user: JwtPayload, maintenant = new Date()): 
     }),
   ]);
 
+  // Equipes jour et nuit (2026-12-05) : la garde en cours et la precedente.
+  const gardes = await chiffresDesGardes(idStructure, maintenant, titulaire ? undefined : user.userId);
   const chiffreDuJourGnf = (agregatJour._sum.montantNetGnf ?? 0) - renduDuJour();
   const nombreVentesDuJour = agregatJour._count;
 
@@ -854,6 +857,7 @@ export async function tableauDeBord(user: JwtPayload, maintenant = new Date()): 
     produitsLesPlusVendus,
     ruptures: vuesRuptures,
     lotsAPerimer,
+    ...gardes,
   };
 }
 

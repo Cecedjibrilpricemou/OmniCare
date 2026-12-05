@@ -1,0 +1,23 @@
+<!-- Les equipes de jour et de nuit d'une pharmacie (2026-12-05). -->
+<section class="bb-rl" data-role="heures-equipes">
+  <h2 class="bb-rl__titre">{{ titre() ?? ('EQUIPES_OFFICINE.TITRE' | translate) }}</h2>
+  @if (vue(); as v) {
+    <p class="bb-rl__muet" data-role="equipe-en-cours">
+      {{ 'EQUIPES_OFFICINE.EN_COURS' | translate: { equipe: libelle(v.actuelle.equipe), debut: heure(v.actuelle.debut), fin: heure(v.actuelle.fin) } }}
+    </p>
+    @if (v.modifiable) {
+      <p class="bb-rl__muet">{{ 'RELEVE.HEURES_AIDE' | translate }}</p>
+      <div class="bb-rl__heures">
+        <label><span>{{ 'RELEVE.DEBUT_JOUR' | translate }}</span>
+          <input class="bb-rl__champ" type="number" min="0" max="23" [ngModel]="debutJour()" (ngModelChange)="debutJour.set($event)" data-role="debut-jour" /></label>
+        <label><span>{{ 'RELEVE.DEBUT_NUIT' | translate }}</span>
+          <input class="bb-rl__champ" type="number" min="0" max="23" [ngModel]="debutNuit()" (ngModelChange)="debutNuit.set($event)" data-role="debut-nuit" /></label>
+        <button matButton="filled" type="button" data-action="enregistrer-heures" (click)="enregistrer()" [disabled]="!valide() || enCours()">{{ 'RELEVE.ENREGISTRER' | translate }}</button>
+      </div>
+    } @else {
+      <p class="bb-rl__muet" data-role="heures-lecture">
+        {{ (v.regleesParLaClinique ? 'EQUIPES_OFFICINE.FIXEES_CLINIQUE' : 'EQUIPES_OFFICINE.FIXEES_TITULAIRE') | translate: { jour: v.debutJour, nuit: v.debutNuit } }}
+      </p>
+    }
+  }
+</section>

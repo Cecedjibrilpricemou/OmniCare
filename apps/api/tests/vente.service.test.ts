@@ -43,6 +43,8 @@ jest.mock('../src/config/prisma', () => {
   return { prisma };
 });
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
+// Le chiffre par garde a ses propres tests (pharmacie-equipes.test.ts).
+jest.mock('../src/services/chiffre-equipes.service', () => ({ chiffresDesGardes: async () => ({}) }));
 jest.mock('../src/services/numero.service', () => ({ prochainNumero: jest.fn() }));
 jest.mock('../src/services/parametres.service', () => ({ getValeursParametres: jest.fn() }));
 // Le chiffrage de l'assurance est teste pour lui-meme dans

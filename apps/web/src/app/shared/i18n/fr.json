@@ -6024,6 +6024,23 @@
     "PRO_CONNEXION": "Professionnel ? Se connecter",
     "NOTE": "Cette page ne montre aucune donnée personnelle."
   },
+  "EQUIPES_OFFICINE": {
+    "TITRE": "Heures des équipes",
+    "EN_COURS": "Équipe de {{equipe}} en cours : de {{debut}} h à {{fin}} h (heure de Conakry).",
+    "FIXEES_CLINIQUE": "Les heures sont fixées par l'administrateur de la clinique : le jour commence à {{jour}} h, la nuit à {{nuit}} h.",
+    "FIXEES_TITULAIRE": "Les heures sont fixées par le titulaire : le jour commence à {{jour}} h, la nuit à {{nuit}} h.",
+    "ENREGISTREES": "Heures des équipes enregistrées.",
+    "EQUIPE_AGENT": "Équipe",
+    "CHOIX_JOUR": "Jour",
+    "CHOIX_NUIT": "Nuit",
+    "LES_DEUX": "Les deux",
+    "ENREGISTRER_EQUIPE": "Enregistrer l'équipe",
+    "EQUIPE_ENREGISTREE": "Équipe de l'agent enregistrée.",
+    "A_CLOTURER": "L'équipe a changé à {{heure}} : clôturez votre session de caisse pour que l'équipe suivante ouvre la sienne.",
+    "PAR_EQUIPE": "Par équipe",
+    "GARDE_EN_COURS": "Garde de {{equipe}} en cours",
+    "GARDE_PRECEDENTE": "Garde de {{equipe}} précédente"
+  },
   "RELEVE": {
     "TITRE": "Relève",
     "ECRIRE": "Relève de l'équipe de {{equipe}} (jusqu'à {{fin}})",

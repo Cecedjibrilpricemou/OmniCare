@@ -2080,6 +2080,11 @@ export const equipesSoinsSchema = z.object({
   debutNuit: z.number().int().min(0).max(23),
 }).strict().refine((d) => d.debutJour < d.debutNuit, { message: 'L equipe de jour commence avant celle de nuit', path: ['debutNuit'] });
 
+/** L'equipe d'un agent de pharmacie (2026-12-05) : null = les deux. */
+export const equipeAgentSchema = z.object({
+  equipe: z.enum(['JOUR', 'NUIT']).nullable(),
+}).strict();
+
 export const administrerSoinSchema = z.object({
   prevueLe: z.string().datetime().optional(),
   statut: z.enum(['FAIT', 'NON_FAIT']),

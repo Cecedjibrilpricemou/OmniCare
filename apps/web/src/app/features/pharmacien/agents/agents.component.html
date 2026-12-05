@@ -7,6 +7,8 @@
     </div>
   </header>
 
+  <app-heures-equipes [source]="sourceHeures" />
+
   @if (motDePasseTemporaire()) {
     <aside class="bb-agents__password" role="status">
       <strong>{{ 'PHARMACIEN.AGENTS.TEMP_PASSWORD' | translate }}</strong>
@@ -88,6 +90,20 @@
             </label>
             <button type="button" class="bb-agents__secondary" (click)="changerRole(agent)">
               {{ 'PHARMACIEN.AGENTS.SAVE_ROLE' | translate }}
+            </button>
+          </div>
+
+          <div class="bb-agents__temporary">
+            <label>
+              <span>{{ 'EQUIPES_OFFICINE.EQUIPE_AGENT' | translate }}</span>
+              <select [name]="'equipe-' + agent.id" [(ngModel)]="equipes[agent.id]" [attr.data-role]="'equipe-' + agent.id">
+                @for (choix of choixEquipes; track choix) {
+                  <option [value]="choix">{{ equipeLabel(choix) }}</option>
+                }
+              </select>
+            </label>
+            <button type="button" class="bb-agents__secondary" data-action="enregistrer-equipe" (click)="changerEquipe(agent)">
+              {{ 'EQUIPES_OFFICINE.ENREGISTRER_EQUIPE' | translate }}
             </button>
           </div>
 

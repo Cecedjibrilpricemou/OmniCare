@@ -13,6 +13,7 @@ import type {
 import { ConflictError, ForbiddenError, ValidationError } from '../utils/app-error';
 import type { JwtPayload } from '../types/auth.types';
 import { estTitulaire, officineDe } from './vente.service';
+import { chiffreParEquipe, etatGardeSession } from './chiffre-equipes.service';
 
 const SESSION_INCLUDE = {
   utilisateur: { select: { id: true, prenom: true, nom: true } },
@@ -133,7 +134,13 @@ export async function sessionCourante(user: JwtPayload): Promise<SessionCaisseVi
     orderBy: { ouverteLe: 'desc' },
     take: 1,
   });
-  return (await versVuesSessions(sessions))[0] ?? null;
+  const vue = (await versVuesSessions(sessions))[0] ?? null;
+  // Equipes jour et nuit (2026-12-05) : une session ouverte pendant une garde
+  // terminee est a cloturer, pour que chaque equipe rende ses comptes.
+  if (vue && sessions[0]!.statut === StatutSessionCaisse.OUVERTE) {
+    return { ...vue, ...(await etatGardeSession(idStructure, sessions[0]!.ouverteLe, maintenant)) };
+  }
+  return vue;
 }
 
 export async function ouvrirSession(
@@ -261,7 +268,7 @@ export async function rapportCaisse(
     creeLe: { gte: debut, lt: fin },
     ...(!titulaire ? { idVendeur: user.userId } : {}),
   };
-  const [ventesParStatutMode, ventesParUtilisateur, sessions, remboursements] = await Promise.all([
+  const [ventesParStatutMode, ventesParUtilisateur, sessions, remboursements, parEquipe] = await Promise.all([
     prisma.venteComptoir.groupBy({
       by: ['statut', 'modePaiement'],
       where: filtreVentes,
@@ -291,6 +298,8 @@ export async function rapportCaisse(
       where: { idStructure, creeLe: { gte: debut, lt: fin }, ...(!titulaire ? { idAuteur: user.userId } : {}) },
       _sum: { montantGnf: true },
     }),
+    // Le chiffre de l'equipe de jour et de celle de nuit (2026-12-05).
+    chiffreParEquipe(idStructure, debut, fin, titulaire ? undefined : user.userId),
   ]);
   const rendu = (mode?: string) => remboursements
     .filter((g) => !mode || g.modePaiement === mode)
@@ -335,6 +344,7 @@ export async function rapportCaisse(
       utilisateur,
       ...montantParUtilisateur.get(utilisateur.id)!,
     })),
+    parEquipe,
     sessions: await versVuesSessions(sessions),
   };
 }

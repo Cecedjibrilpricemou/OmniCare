@@ -8,7 +8,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import type { RapportCaisseView, RuptureStockView, TableauDeBordOfficineView } from '@baobaoheath/shared-types';
+import type { EquipeSoins, RapportCaisseView, RuptureStockView, TableauDeBordOfficineView } from '@baobaoheath/shared-types';
 
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
@@ -114,6 +114,11 @@ export class TableauDeBordComponent implements OnInit {
         );
       },
     });
+  }
+
+  /** Le nom d'une equipe (2026-12-05). */
+  equipe(e: EquipeSoins): string {
+    return this.i18n.t(`RELEVE.EQUIPE_${e}`);
   }
 
   /** Largeur de barre, en pourcentage de la meilleure vente. */

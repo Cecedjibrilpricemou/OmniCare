@@ -6024,6 +6024,23 @@
     "PRO_CONNEXION": "Professional? Sign in",
     "NOTE": "This page shows no personal data."
   },
+  "EQUIPES_OFFICINE": {
+    "TITRE": "Shift hours",
+    "EN_COURS": "Current {{equipe}} shift: from {{debut}}:00 to {{fin}}:00 (Conakry time).",
+    "FIXEES_CLINIQUE": "Hours are set by the clinic administrator: day starts at {{jour}}:00, night at {{nuit}}:00.",
+    "FIXEES_TITULAIRE": "Hours are set by the head pharmacist: day starts at {{jour}}:00, night at {{nuit}}:00.",
+    "ENREGISTREES": "Shift hours saved.",
+    "EQUIPE_AGENT": "Shift",
+    "CHOIX_JOUR": "Day",
+    "CHOIX_NUIT": "Night",
+    "LES_DEUX": "Both",
+    "ENREGISTRER_EQUIPE": "Save shift",
+    "EQUIPE_ENREGISTREE": "Staff member's shift saved.",
+    "A_CLOTURER": "The shift changed at {{heure}}: close your cash session so the next shift can open its own.",
+    "PAR_EQUIPE": "By shift",
+    "GARDE_EN_COURS": "Current {{equipe}} shift",
+    "GARDE_PRECEDENTE": "Previous {{equipe}} shift"
+  },
   "RELEVE": {
     "TITRE": "Handover",
     "ECRIRE": "{{equipe}} shift handover (until {{fin}})",

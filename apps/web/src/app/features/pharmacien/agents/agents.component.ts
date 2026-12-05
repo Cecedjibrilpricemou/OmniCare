@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { ApiResponse, RoleOfficine } from '@baobaoheath/shared-types';
+import type { ApiResponse, EquipeSoins, RoleOfficine } from '@baobaoheath/shared-types';
 import { ApiService } from '../../../core/services/api.service';
+import { PharmacienService } from '../../../core/services/pharmacien.service';
+import { HeuresEquipesComponent, type SourceHeuresEquipes } from '../../../shared/components/heures-equipes/heures-equipes.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ToastrService } from 'ngx-toastr';
@@ -20,15 +22,20 @@ type AgentOfficine = {
     roleOfficine: RoleOfficine;
     roleOfficineTemporaire: RoleOfficine | null;
     roleOfficineExpireLe: string | null;
+    /** null : les deux equipes (2026-12-05). */
+    equipe?: EquipeSoins | null;
   } | null;
 };
 
 type AgentCree = { agent: AgentOfficine; motDePasseTemporaire?: string };
 
+/** '' : l'agent travaille dans les deux equipes. */
+type ChoixEquipe = EquipeSoins | '';
+
 @Component({
   selector: 'app-pharmacien-agents',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, HeuresEquipesComponent],
   templateUrl: './agents.component.html',
   styleUrl: './agents.component.scss',
 })
@@ -36,6 +43,15 @@ export class AgentsComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
+  private readonly pharmacien = inject(PharmacienService);
+
+  /** Les heures des equipes de l'officine (2026-12-05). */
+  readonly sourceHeures: SourceHeuresEquipes = {
+    lire: () => this.pharmacien.equipesOfficine(),
+    ecrire: (dto) => this.pharmacien.enregistrerEquipesOfficine(dto),
+  };
+  readonly choixEquipes: ChoixEquipe[] = ['', 'JOUR', 'NUIT'];
+  equipes: Record<string, ChoixEquipe> = {};
 
   readonly agents = signal<AgentOfficine[]>([]);
   readonly isLoading = signal(true);
@@ -72,6 +88,7 @@ export class AgentsComponent implements OnInit {
             this.rolesPermanents[agent.id] =
               (agent.pharmacienProfile?.roleOfficine as RoleOperateur | undefined) ?? 'ADJOINT';
             this.expirations[agent.id] = '';
+            this.equipes[agent.id] = agent.pharmacienProfile?.equipe ?? '';
           }
         } else {
           this.error.set(true);
@@ -165,6 +182,21 @@ export class AgentsComponent implements OnInit {
       },
       error: () => this.toastr.error(this.i18n.t('PHARMACIEN.AGENTS.PERMISSION_ERROR')),
     });
+  }
+
+  changerEquipe(agent: AgentOfficine): void {
+    const choix = this.equipes[agent.id] ?? '';
+    this.pharmacien.definirEquipeAgent(agent.id, choix === '' ? null : choix).subscribe({
+      next: () => {
+        this.toastr.success(this.i18n.t('EQUIPES_OFFICINE.EQUIPE_ENREGISTREE'));
+        this.charger();
+      },
+      error: () => this.toastr.error(this.i18n.t('PHARMACIEN.AGENTS.UPDATE_ERROR')),
+    });
+  }
+
+  equipeLabel(choix: ChoixEquipe): string {
+    return choix === '' ? this.i18n.t('EQUIPES_OFFICINE.LES_DEUX') : this.i18n.t(`EQUIPES_OFFICINE.CHOIX_${choix}`);
   }
 
   roleLabel(role: string): string {

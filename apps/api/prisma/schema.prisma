@@ -1519,6 +1519,8 @@ model PharmacienProfile {
   roleOfficine           RoleOfficine  @default(ADJOINT)
   roleOfficineTemporaire RoleOfficine?
   roleOfficineExpireLe   DateTime?
+  /// L'equipe de l'agent (pharmacies, 2026-12-05) : jour ou nuit ; vide = les deux.
+  equipe                 EquipeSoins?
   creeLe                 DateTime      @default(now())
 
   idUtilisateur String      @unique
@@ -4866,6 +4868,8 @@ enum EquipeSoins {
 
 /// Les heures des equipes d'un etablissement (heure de Conakry, UTC). Sans
 /// ligne, le jour commence a 7 h et la nuit a 19 h.
+/// Les heures des deux equipes d'une structure : soins d'une clinique (lot 8b),
+/// et depuis le 2026-12-05 jour et nuit d'une pharmacie.
 model EquipesSoins {
   idStructure  String         @id
   structure    StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
