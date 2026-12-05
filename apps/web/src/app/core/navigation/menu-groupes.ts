@@ -42,6 +42,7 @@ export const PLAN_PHARMACIE: readonly PlanRubrique[] = [
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_VENTES', icon: 'pi-shopping-cart', routes: ['/pharmacien/commandes', '/pharmacien/ordonnances', '/pharmacien/palmares'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_STOCK', icon: 'pi-box', routes: ['/pharmacien/stocks', '/pharmacien/approvisionnements', '/pharmacien/peremptions', '/pharmacien/demandes-produits'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', routes: ['/pharmacien/agents', '/pharmacien/connexions'] },
+  { titreKey: 'MESSAGERIE.NAV', routes: ['/pharmacien/messagerie'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_OFFICINE', icon: 'pi-cog', routes: ['/pharmacien/profil', '/pharmacien/assurances', '/pharmacien/horaires', '/pharmacien/position', '/pharmacien/dossier', '/pharmacien/apparence'] },
 ];
 

@@ -8,6 +8,11 @@ export const INFIRMIER_ROUTES: Routes = [
       import('../../shared/components/infirmier-layout/infirmier-layout.component').then(m => m.InfirmierLayoutComponent),
     children: [
       { path: '', redirectTo: 'patients', pathMatch: 'full' },
+      // La messagerie interne de la structure (2026-12-05).
+      {
+        path: 'messagerie',
+        loadComponent: () => import('../../shared/components/messagerie/messagerie.component').then(m => m.MessagerieComponent),
+      },
       { path: 'patients', loadComponent: () => import('./patients/patients.component').then(m => m.InfirmierPatientsComponent) },
       // Lot 7a (2026-12-04) : les patients hospitalises ; l'infirmier les installe.
       { path: 'hospitalisations', loadComponent: () => import('../../shared/components/hospitalisations/hospitalisations.component').then(m => m.HospitalisationsComponent) },

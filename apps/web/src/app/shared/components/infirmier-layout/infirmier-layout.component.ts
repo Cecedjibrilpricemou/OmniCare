@@ -25,10 +25,12 @@ import { TopbarCrumbComponent } from '../topbar-crumb/topbar-crumb.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
 import { BrandComponent } from '../brand/brand.component';
 
+import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-messagerie.component';
+
 @Component({
   selector: 'app-infirmier-layout',
   standalone: true,
-  imports: [
+  imports: [PastilleMessagerieComponent, 
     BrandComponent, CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -94,6 +96,7 @@ export class InfirmierLayoutComponent {
     { labelKey: 'INFIRMIER.NAV_LITS', icon: 'pi-table', route: '/infirmier/lits' },
     { labelKey: 'INFIRMIER.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/infirmier/hospitalisations' },
     { labelKey: 'INFIRMIER.NAV_SOINS', icon: 'pi-check-square', route: '/infirmier/soins' },
+    { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/infirmier/messagerie' },
   ];
   readonly navItemsVisibles = computed(() => this.tousLesItems.filter((i) => i.route !== '/infirmier/lits' || this.permissions.peut('LITS_VOIR')));
   get navItems() { return this.navItemsVisibles(); }

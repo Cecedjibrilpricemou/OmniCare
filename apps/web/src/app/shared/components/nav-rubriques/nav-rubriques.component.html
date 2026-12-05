@@ -8,7 +8,7 @@
     (click)="navigue.emit()"
   >
     <mat-icon matListItemIcon fontSet="pi" [fontIcon]="item.icon" aria-hidden="true"></mat-icon>
-    <span matListItemTitle>{{ item.labelKey | translate }}</span>
+    <span matListItemTitle>{{ item.labelKey | translate }}<app-pastille-messagerie [route]="item.route" /></span>
   </a>
 </ng-template>
 

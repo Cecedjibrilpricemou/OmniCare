@@ -3939,7 +3939,8 @@
     "ADMIN_STRUCTURE": "Facility administrator",
     "ADMIN_REGIONAL": "Regional administrator",
     "ADMIN_NATIONAL": "National administrator",
-    "SUPER_ADMIN": "Super administrator"
+    "SUPER_ADMIN": "Super administrator",
+    "ASSUREUR": "Insurer"
   },
   "NOTIFICATIONS": {
     "TITLE": "Notifications",
@@ -5891,6 +5892,29 @@
     "DEFAUT_BASE": "Commune",
     "DEFAUT_ELARGISSEMENT": "Prefecture",
     "DEFAUT_LIEU": "Place"
+  },
+  "MESSAGERIE": {
+    "NAV": "Messages",
+    "TAG": "Messages",
+    "TITLE": "Messages",
+    "SUB": "Write to your team. Only you and the other person can read a conversation.",
+    "CONVERSATIONS": "My conversations",
+    "NOUVEAU": "New message",
+    "VOUS": "You",
+    "AUCUN_MESSAGE": "No messages yet",
+    "NON_LUS": "{{n}} unread message(s)",
+    "ANNUAIRE": "Write to a colleague",
+    "RECHERCHE": "Search a name",
+    "ANNUAIRE_VIDE": "No colleague found.",
+    "FIL_EQUIPE": "Whole team",
+    "FIL_EQUIPE_AIDE": "Announcements from {{structure}}'s manager, read by the whole team.",
+    "PLUS_ANCIENS": "See older messages",
+    "FIL_VIDE": "No messages here yet.",
+    "ECRIRE": "Your message (Enter to send, Shift+Enter for a new line)",
+    "ENVOYER": "Send",
+    "EQUIPE_LECTURE": "Only the facility manager posts in this thread.",
+    "COLLEGUE_PARTI": "This colleague is no longer in the team: the conversation can be read, but no longer written to.",
+    "CHOISIR": "Choose a conversation, or write to a colleague."
   },
   "PROFIL_STRUCTURE": {
     "NAV": "Facility profile",

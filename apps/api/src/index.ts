@@ -36,6 +36,7 @@ import uploadRoutes from './routes/upload.routes';
 import parametresRoutes from './routes/parametres.routes';
 import apparenceRoutes from './routes/apparence.routes';
 import profilStructureRoutes from './routes/profil-structure.routes';
+import messagerieRoutes from './routes/messagerie.routes';
 import hopitalRoutes from './routes/hopital.routes';
 import caisseCliniqueRoutes from './routes/caisse-clinique.routes';
 import litsRoutes from './routes/lits.routes';
@@ -381,6 +382,8 @@ app.use('/api/v1/parametres', parametresRoutes);
 app.use('/api/v1/apparence', apparenceRoutes);
 // Le profil de la structure (2026-12-05), par son responsable.
 app.use('/api/v1/profil-structure', profilStructureRoutes);
+// La messagerie interne d'une structure (2026-12-05).
+app.use('/api/v1/messagerie', messagerieRoutes);
 // A1 : sans authentification, comme /parametres/publics.
 app.use('/api/v1/recherche', rechercheRoutes);
 app.use('/api/v1/hopital', hopitalRoutes);

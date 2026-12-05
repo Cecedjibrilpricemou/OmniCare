@@ -85,6 +85,11 @@ export const PHARMACIEN_ROUTES: Routes = [
         loadComponent: () =>
           import('./dossier/dossier.component').then(m => m.PharmacienDossierComponent)
       },
+      // La messagerie interne de la structure (2026-12-05).
+      {
+        path: 'messagerie',
+        loadComponent: () => import('../../shared/components/messagerie/messagerie.component').then(m => m.MessagerieComponent),
+      },
       {
         // Le profil de la structure (2026-12-05) ; le responsable seul (l'API refuse les autres).
         path: 'profil',

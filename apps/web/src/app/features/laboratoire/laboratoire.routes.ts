@@ -13,6 +13,11 @@ export const LABORATOIRE_ROUTES: Routes = [
       { path: 'plateau-technique', loadComponent: () => import('./plateau/plateau.component').then(m => m.LaboPlateauComponent) },
       { path: 'demandes', loadComponent: () => import('./demandes/demandes.component').then(m => m.LaboDemandesComponent) },
       { path: 'demandes/:id', loadComponent: () => import('./demande-detail/demande-detail.component').then(m => m.LaboDemandeDetailComponent) },
+      // La messagerie interne de la structure (2026-12-05).
+      {
+        path: 'messagerie',
+        loadComponent: () => import('../../shared/components/messagerie/messagerie.component').then(m => m.MessagerieComponent),
+      },
       // ── Le directeur du laboratoire : ses menus de gestion, ici ───────
       ...PAGES_DIRECTEUR,
     ]

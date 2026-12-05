@@ -9,6 +9,11 @@ export const ASC_ROUTES: Routes = [
         .then(m => m.AscLayoutComponent),
     children: [
       { path: '', redirectTo: 'consultations', pathMatch: 'full' },
+      // La messagerie interne de la structure (2026-12-05).
+      {
+        path: 'messagerie',
+        loadComponent: () => import('../../shared/components/messagerie/messagerie.component').then(m => m.MessagerieComponent),
+      },
       {
         path: 'consultations',
         loadComponent: () =>

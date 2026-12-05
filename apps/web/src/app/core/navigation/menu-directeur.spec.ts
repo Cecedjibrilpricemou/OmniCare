@@ -27,7 +27,7 @@ describe('l espace du directeur', () => {
 
 describe('le menu du directeur', () => {
   it('un CHU : toutes les rubriques, dans /hopital', () => {
-    expect(titres('CHU', true)).toEqual(['PILOTAGE', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'PHARMACIE', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('CHU', true)).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'PHARMACIE', 'EQUIPE', 'ETABLISSEMENT']);
     const r = routes('CHU', true);
     for (const attendu of [
       '/hopital/pilotage', '/hopital/admission', '/hopital/episodes', '/hopital/presences',
@@ -39,17 +39,17 @@ describe('le menu du directeur', () => {
 
   it('une clinique et un centre ont aussi accueil et laboratoire ; un centre sans pharmacies', () => {
     expect(titres('CLINIQUE', true)).toContain('LABO');
-    expect(titres('CENTRE')).toEqual(['PILOTAGE', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('CENTRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'EQUIPE', 'ETABLISSEMENT']);
     expect(routes('CENTRE')).not.toContain('/hopital/pharmacies');
   });
 
   it('un poste de sante : l accueil, pas de laboratoire ni de services', () => {
-    expect(titres('POSTE')).toEqual(['PILOTAGE', 'ARGENT', 'ACCUEIL', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('POSTE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'ARGENT', 'ACCUEIL', 'EQUIPE', 'ETABLISSEMENT']);
     expect(routes('POSTE')).not.toContain('/hopital/services');
   });
 
   it('un laboratoire : ses ecrans, dans /laboratoire, sans accueil, ni identites, ni conseilles', () => {
-    expect(titres('LABORATOIRE')).toEqual(['PILOTAGE', 'LABO', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('LABORATOIRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'LABO', 'EQUIPE', 'ETABLISSEMENT']);
     const r = routes('LABORATOIRE');
     for (const attendu of ['/laboratoire/pilotage', '/laboratoire/demandes', '/laboratoire/agents', '/laboratoire/acces-urgence', '/laboratoire/dossier', '/laboratoire/apparence']) {
       expect(r).toContain(attendu);
@@ -60,7 +60,7 @@ describe('le menu du directeur', () => {
   });
 
   it('tant que la structure n est pas connue : l essentiel', () => {
-    expect(titres(null)).toEqual(['PILOTAGE', 'ACCUEIL', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres(null)).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'ACCUEIL', 'EQUIPE', 'ETABLISSEMENT']);
   });
 
   // Tout, sauf le soin.
@@ -126,7 +126,7 @@ describe('les anciennes adresses de l administration', () => {
     expect(routes('CLINIQUE')).toContain('/hopital/finances');
     expect(routes('POSTE')).toContain('/hopital/finances');
     expect(routes('LABORATOIRE').some((r) => r.endsWith('/finances'))).toBe(false);
-    expect(rubriquesDirecteur('CLINIQUE', false)[1]!.items.map((i) => i.route)).toEqual(['/hopital/finances', '/hopital/tarifs']);
+    expect(rubriquesDirecteur('CLINIQUE', false).find((r) => r.titreKey.endsWith('_ARGENT'))!.items.map((i) => i.route)).toEqual(['/hopital/finances', '/hopital/tarifs']);
   });
 });
 
@@ -139,6 +139,7 @@ describe('les rubriques depliantes du directeur', () => {
   it('une clinique hospitaliere : le regroupement valide', () => {
     expect(contenu('CLINIQUE', true)).toEqual({
       PILOTAGE: ['pilotage'],
+      'MESSAGERIE.NAV': ['messagerie'],
       ARGENT: ['finances', 'tarifs', 'assurances'],
       ACCUEIL: ['tableau-de-bord', 'admission', 'demandes', 'presences', 'episodes', 'identites'],
       HOSPITALISATION: ['plan-lits', 'hospitalisations', 'chambres'],
@@ -149,11 +150,13 @@ describe('les rubriques depliantes du directeur', () => {
     });
   });
 
-  it('le tableau de bord est un lien direct ; chaque autre rubrique a son icone', () => {
+  it('le tableau de bord et la messagerie sont des liens directs ; chaque autre rubrique a son icone', () => {
     for (const type of ['POSTE', 'CENTRE', 'CHU', 'CLINIQUE', 'LABORATOIRE'] as TypeStructure[]) {
-      const [pilotage, ...autres] = rubriquesDirecteur(type, true);
+      const [pilotage, messagerie, ...autres] = rubriquesDirecteur(type, true);
       expect(pilotage!.direct).toBe(true);
       expect(pilotage!.items).toHaveLength(1);
+      expect(messagerie!.direct).toBe(true);
+      expect(messagerie!.items.map((i) => i.route)).toEqual([`${espaceDuDirecteur(type)}/messagerie`]);
       for (const r of autres) {
         expect(r.icon, r.titreKey).toMatch(/^pi-/);
         expect(r.direct).toBeFalsy();

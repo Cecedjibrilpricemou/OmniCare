@@ -29,10 +29,12 @@ import { TopbarCrumbComponent } from '../topbar-crumb/topbar-crumb.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
 import { BrandComponent } from '../brand/brand.component';
 
+import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-messagerie.component';
+
 @Component({
   selector: 'app-assureur-layout',
   standalone: true,
-  imports: [BrandComponent, 
+  imports: [PastilleMessagerieComponent, BrandComponent, 
     CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -96,6 +98,7 @@ export class AssureurLayoutComponent {
     { labelKey: 'ASSUREUR.NAV_ASSURES',     icon: 'pi-users',      route: '/assureur/assures' },
     { labelKey: 'ASSUREUR.NAV_CONTRATS',    icon: 'pi-briefcase',  route: '/assureur/contrats' },
     { labelKey: 'ASSUREUR.NAV_PHARMACIES',  icon: 'pi-building',   route: '/assureur/pharmacies' },
+    { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/assureur/messagerie' },
     { labelKey: 'PROFIL_STRUCTURE.NAV',     icon: 'pi-id-card',    route: '/assureur/profil' },
     { labelKey: 'APPARENCE.NAV',            icon: 'pi-palette',    route: '/assureur/apparence' },
   ];

@@ -450,6 +450,9 @@ model Utilisateur {
   auditLogs                 JournalAudit[]
   messagesEnvoyes           Message[]                @relation("Expediteur")
   messagesRecus             Message[]                @relation("Destinataire")
+  /// Messagerie interne (2026-12-05).
+  participationsConversation ParticipantConversation[]
+  messagesInternes           MessageInterne[]
   consultationsSigne        Consultation[]           @relation("MedecinValideur")
   ordonnancesSigne          Ordonnance[]             @relation("MedecinSignataire")
   vaccinsAdministres        Vaccination[]
@@ -982,6 +985,8 @@ model StructureSante {
   /// Lot 7 (2026-12-04) : les hospitalisations de l etablissement.
   sejours           Sejour[]
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
+  /// Messagerie interne (2026-12-05) : les conversations de son equipe.
+  conversations Conversation[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -2056,6 +2061,76 @@ model Referencement {
   @@index([idStructureCible, statut])
   @@index([creeLe])
   @@map("referencements")
+}
+
+// ─── Messagerie interne d'une structure (2026-12-05) ──────────────────
+//
+// Les membres d'une structure s'ecrivent entre eux : conversations a deux, et
+// un fil « Toute l'equipe » ou seul le responsable publie. Une pharmacie
+// rattachee et son etablissement s'ecrivent aussi. Ni patient, ni livreur,
+// ni administration de la plateforme.
+//
+// Le texte est chiffre au repos (`MessageInterne.contenu`, voir
+// prisma-encryption.extension.ts). Un message ne se modifie ni ne s'efface.
+
+enum TypeConversation {
+  /// Deux personnes.
+  DIRECTE
+  /// Toute l'equipe d'une structure : le responsable publie, tous lisent.
+  EQUIPE
+}
+
+model Conversation {
+  id   String           @id @default(cuid())
+  type TypeConversation
+  /// Unique : « D:<idA>:<idB> » (ids tries) pour une conversation a deux,
+  /// « E:<idStructure> » pour le fil de l'equipe. Une seule par paire.
+  cle  String           @unique
+
+  /// La structure du fil d'equipe ; pour une conversation a deux, celle qui
+  /// l'a ouverte (repere de l'equipe, pas une regle d'acces).
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  dernierMessageLe DateTime @default(now())
+  creeLe           DateTime @default(now())
+
+  participants ParticipantConversation[]
+  messages     MessageInterne[]
+
+  @@index([idStructure, type])
+  @@map("conversations")
+}
+
+/// Un participant, et jusqu'ou il a lu. Pour le fil d'equipe, la ligne
+/// nait a la premiere lecture : l'appartenance s'y lit dans la structure.
+model ParticipantConversation {
+  idConversation String
+  conversation   Conversation @relation(fields: [idConversation], references: [id], onDelete: Cascade)
+  idUtilisateur  String
+  utilisateur    Utilisateur  @relation(fields: [idUtilisateur], references: [id], onDelete: Restrict)
+  /// Tout message envoye apres cette date et par un autre est non lu.
+  luJusquA       DateTime?
+  ajouteLe       DateTime     @default(now())
+
+  @@id([idConversation, idUtilisateur])
+  @@index([idUtilisateur])
+  @@map("participants_conversation")
+}
+
+model MessageInterne {
+  id             String       @id @default(cuid())
+  idConversation String
+  conversation   Conversation @relation(fields: [idConversation], references: [id], onDelete: Cascade)
+  idExpediteur   String
+  expediteur     Utilisateur  @relation(fields: [idExpediteur], references: [id], onDelete: Restrict)
+  /// Chiffre au repos.
+  contenu        String
+  envoyeLe       DateTime     @default(now())
+
+  @@index([idConversation, envoyeLe])
+  @@index([idExpediteur])
+  @@map("messages_internes")
 }
 
 model Message {

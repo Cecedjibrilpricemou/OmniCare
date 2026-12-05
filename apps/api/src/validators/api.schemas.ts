@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PALETTES_STRUCTURE, PARTIES_DOSSIER, SPECIALITES_MEDICALES } from '@baobaoheath/shared-types';
+import { MESSAGE_INTERNE_LONGUEUR_MAX, PALETTES_STRUCTURE, PARTIES_DOSSIER, SPECIALITES_MEDICALES } from '@baobaoheath/shared-types';
 import {
   CategorieProduit, ConsentScope, MotifBrisDeGlace, NiveauIdentite, Role, StatutDemandeRgpd, TypeDemandeRgpd, TypePieceIdentite,
 } from '../config/generated/client/client';
@@ -572,6 +572,18 @@ export const modifierProfilStructureSchema = z.object({
   adresse: videEnNul(z.string().trim().max(200)),
   quartier: videEnNul(z.string().trim().max(80)),
   commune: videEnNul(z.string().trim().max(80)),
+}).strict();
+
+/** Messagerie interne (2026-12-05). */
+export const ouvrirConversationSchema = z.object({ idCollegue: id }).strict();
+export const envoyerMessageInterneSchema = z.object({
+  contenu: z.string().trim().min(1).max(MESSAGE_INTERNE_LONGUEUR_MAX),
+}).strict();
+export const messagesConversationQuerySchema = z.object({
+  avant: z.string().datetime().optional(),
+}).strict();
+export const rechercheColleguesQuerySchema = z.object({
+  q: z.string().trim().max(80).optional(),
 }).strict();
 
 export const updateStructureSchema = structureBase

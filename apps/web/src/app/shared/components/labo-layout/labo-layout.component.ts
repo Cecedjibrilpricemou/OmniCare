@@ -122,5 +122,6 @@ export class LaboLayoutComponent {
     { labelKey: 'LABO.NAV_DASHBOARD', icon: 'pi-th-large', route: '/laboratoire/tableau-de-bord' },
     { labelKey: 'LABO.NAV_DEMANDES',  icon: 'pi-list',     route: '/laboratoire/demandes' },
     { labelKey: 'LABO.NAV_PLATEAU',   icon: 'pi-sliders-h', route: '/laboratoire/plateau-technique' },
+    { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/laboratoire/messagerie' },
   ];
 }
