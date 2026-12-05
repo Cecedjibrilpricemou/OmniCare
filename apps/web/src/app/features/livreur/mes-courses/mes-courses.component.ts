@@ -3,6 +3,7 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import QRCode from 'qrcode';
 import { lienQr } from '../../../shared/utils/lien-qr';
+import { adresseDeLEspace } from '../../../core/espace/adresses-espaces';
 import type { AdresseLivraisonView, CourseLivreurView, MotifEchecLivraison } from '@baobaoheath/shared-types';
 import { CourseService } from '../../../core/services/course.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -176,7 +177,9 @@ export class LivreurMesCoursesComponent implements OnInit, OnDestroy {
   private async genererQr(code: string): Promise<void> {
     this.qrError.set(false);
     try {
-      this.qrImage.set(await QRCode.toDataURL(lienQr('livreur', code), {
+      // Le livreur est dans l'espace pro ; la page du QR est sur le site public,
+      // la seule que le telephone d'un client sait ouvrir.
+      this.qrImage.set(await QRCode.toDataURL(lienQr('livreur', code, adresseDeLEspace('front', window.location)), {
         width: 280,
         margin: 2,
         errorCorrectionLevel: 'H',
