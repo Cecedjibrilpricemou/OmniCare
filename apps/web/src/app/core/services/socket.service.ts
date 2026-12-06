@@ -53,6 +53,15 @@ export class SocketService implements OnDestroy {
     if (this.socket.connected) this.socket.emit(event, payload);
   }
 
+  /**
+   * Lot M7 : envoyer et attendre l'accuse du serveur (appels). Hors ligne, ou
+   * sans reponse a temps, la promesse echoue.
+   */
+  emitAvecAccuse<T>(event: string, payload: unknown, delaiMs = 10_000): Promise<T> {
+    if (!this.socket.connected) return Promise.reject(new Error('hors ligne'));
+    return this.socket.timeout(delaiMs).emitWithAck(event, payload) as Promise<T>;
+  }
+
   ngOnDestroy(): void {
     this.socket.disconnect();
   }

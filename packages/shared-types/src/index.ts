@@ -6959,7 +6959,7 @@ export interface ConversationView {
   /** Fil d equipe : le nom de la structure. */
   nomStructure: string;
   /** Lot M6a : `fichier`, le genre du fichier joint, pour ecrire « Photo » quand il n y a pas de texte. */
-  dernierMessage: { contenu: string; envoyeLe: HorodatageApi; deMoi: boolean; supprime: boolean; fichier?: GenreFichier | null } | null;
+  dernierMessage: { contenu: string; envoyeLe: HorodatageApi; deMoi: boolean; supprime: boolean; fichier?: GenreFichier | null; appel?: AppelMessageView | null } | null;
   dernierMessageLe: HorodatageApi;
   nonLus: number;
   /** Fil d equipe : le responsable seul. A deux : tant que l autre est la. */
@@ -6987,6 +6987,84 @@ export interface MessageInterneView {
   mentions: { id: string; prenom: string; nom: string }[];
   /** Lot M6a : le fichier joint, s il y en a un (jamais apres suppression). */
   fichier?: FichierMessageView | null;
+  /** Lot M7 : la trace d un appel, s il s agit d un appel. */
+  appel?: AppelMessageView | null;
+}
+
+// ── Lot M7 (2026-12-06) : les appels audio et video ─────────────────────
+// A deux, de navigateur a navigateur (WebRTC). Le serveur ne fait que
+// passer les messages de mise en relation ; il ne voit ni le son ni
+// l image, et rien n est enregistre. Il ne reste dans la conversation que
+// « Appel video - 3 min » ou « Appel manque ».
+
+/** Comment un appel s est fini, pour la conversation. */
+export type IssueAppel = 'TERMINE' | 'MANQUE';
+
+/** La trace d un appel dans la conversation. */
+export interface AppelMessageView {
+  video: boolean;
+  issue: IssueAppel;
+  /** En secondes, pour un appel decroche. */
+  duree: number | null;
+}
+
+/** Les evenements du socket pour les appels. */
+export const EVENEMENTS_APPEL = {
+  /** navigateur -> serveur, avec accuse : AppelLanceReponse. */
+  lancer: 'appel:lancer',
+  /** serveur -> appele (tous ses onglets). */
+  entrant: 'appel:entrant',
+  /** navigateur -> serveur : l appele decroche. */
+  repondre: 'appel:repondre',
+  /** serveur -> appelant : l autre a decroche, il peut faire son offre. */
+  accepte: 'appel:accepte',
+  /** navigateur -> serveur : l appele refuse. */
+  refuser: 'appel:refuser',
+  /** navigateur -> serveur : l un ou l autre raccroche (ou l appelant renonce). */
+  raccrocher: 'appel:raccrocher',
+  /** dans les deux sens : offre, reponse et chemins reseau, passes tels quels a l autre. */
+  signal: 'appel:signal',
+  /** serveur -> les deux : l appel est fini. */
+  fin: 'appel:fin',
+} as const;
+
+/** Un appel sonne chez l appele 45 secondes au plus. */
+export const SONNERIE_APPEL_MS = 45_000;
+
+export interface AppelEntrantEvent {
+  idAppel: string;
+  idConversation: string;
+  video: boolean;
+  appelant: { id: string; prenom: string; nom: string; photoUrl: string | null };
+}
+
+/** Pourquoi un appel s arrete. */
+export type RaisonFinAppel =
+  | 'raccroche' | 'refuse' | 'sans_reponse' | 'absent' | 'occupe' | 'ailleurs' | 'coupe';
+
+export interface AppelFinEvent {
+  idAppel: string;
+  raison: RaisonFinAppel;
+}
+
+/** Ce qui passe d un navigateur a l autre pour se trouver. */
+export type DonneesSignalAppel =
+  | { type: 'offre' | 'reponse'; sdp: string }
+  | { type: 'ice'; candidat: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null; usernameFragment?: string | null } };
+
+export interface SignalAppelEvent {
+  idAppel: string;
+  donnees: DonneesSignalAppel;
+}
+
+/** L accuse de « appel:lancer ». */
+export type AppelLanceReponse =
+  | { ok: true; idAppel: string }
+  | { ok: false; raison: 'absent' | 'occupe' | 'interdit'; message: string };
+
+/** Les serveurs qui aident deux navigateurs a se joindre (STUN, relais TURN). */
+export interface ServeursAppelView {
+  iceServers: { urls: string[]; username?: string; credential?: string }[];
 }
 
 /** Lot M6a (2026-12-06) : ce qu un fichier joint est, pour l afficher. */

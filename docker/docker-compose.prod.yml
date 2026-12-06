@@ -93,6 +93,10 @@ services:
       # Lot M6a : les fichiers de la messagerie, chiffres avec leur propre cle.
       # Vide : la messagerie marche, mais refuse les fichiers.
       MESSAGERIE_FICHIERS_KEY: ${MESSAGERIE_FICHIERS_KEY:-}
+      # Lot M7 : le relais des appels (service Dokploy a part, docker/turn/).
+      # Vides : les appels essaient sans relais. Voir docs/APPELS-RELAIS-TURN.md.
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS obligatoire (https://...)}
       FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL obligatoire (https://...)}
       PRO_URL: ${PRO_URL:-}

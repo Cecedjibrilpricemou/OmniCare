@@ -49,6 +49,22 @@ export const envSchema = z.object({
     z.string().regex(/^[0-9a-fA-F]{64}$/, 'MESSAGERIE_FICHIERS_KEY doit etre une chaine hexadecimale de 64 caracteres (32 octets)').optional(),
   ),
 
+  // ─── Lot M7 : le relais des appels (TURN) ─────────────
+  // Les adresses STUN/TURN du relais, separees par des virgules, par exemple
+  // « stun:turn.exemple.org:3478,turn:turn.exemple.org:3478?transport=udp ».
+  // Vide : les appels essaient sans relais (ils passent mal derriere
+  // certains reseaux de telephone).
+  TURN_URLS: z.preprocess(
+    (val) => (typeof val === 'string' ? val.split(',').map((s) => s.trim()).filter(Boolean) : []),
+    z.array(z.string().regex(/^(stun|turn|turns):[^s]+$/, 'TURN_URLS : chaque adresse commence par stun:, turn: ou turns:')),
+  ),
+  // Le secret partage avec le relais (static-auth-secret de coturn) : il sert
+  // a fabriquer des mots de passe qui expirent. 32 caracteres au moins.
+  TURN_SECRET: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() ? val.trim() : undefined),
+    z.string().min(32, 'TURN_SECRET doit faire au moins 32 caracteres').optional(),
+  ),
+
   // ─── Serveur ─────────────────────────────────────────
   PORT: z
     .string()

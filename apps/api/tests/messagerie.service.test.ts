@@ -14,6 +14,8 @@ import {
   envoyer,
   envoyerFichier,
   envoyerVocal,
+  preparerAppel,
+  tracerAppel,
   lienMessagerie,
   lireFichier,
   marquerLu,
@@ -467,6 +469,48 @@ describe('lot M6b : les messages vocaux', () => {
     aDeux();
     await expect(envoyerVocal(accueil, 'c-1', recu, duree)).rejects.toThrow(erreur);
     expect(disque.ecrireFichier).not.toHaveBeenCalled();
+  });
+});
+
+describe('lot M7 : les appels dans la conversation', () => {
+  function aDeux() {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-1'));
+    prisma.utilisateur.findMany.mockResolvedValue([{ id: 'u-b', role: 'CAISSIER', structure: { type: 'CLINIQUE' } }]);
+    prisma.messageInterne.create.mockImplementation(async ({ data }: { data: { appel: { create: object } } }) => ({
+      ...MESSAGE, contenu: '', appel: data.appel.create,
+    }));
+  }
+
+  it('on appelle un collegue de l equipe, pas le fil d equipe ni un collegue parti', async () => {
+    aDeux();
+    await expect(preparerAppel(accueil, 'c-1')).resolves.toEqual(expect.objectContaining({ idConversation: 'c-1', idAppele: 'u-b' }));
+    prisma.conversation.findUnique.mockResolvedValue(EQUIPE);
+    await expect(preparerAppel(accueil, 'c-e')).rejects.toBeInstanceOf(ForbiddenError);
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-autre'));
+    await expect(preparerAppel(accueil, 'c-1')).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('un appel decroche : sa duree, rien de non lu chez l autre, pas de cloche', async () => {
+    aDeux();
+    const vue = await tracerAppel(accueil, 'c-1', { video: true, issue: 'TERMINE', duree: 185 });
+    expect(prisma.messageInterne.create.mock.calls[0][0].data.appel.create).toEqual({ video: true, issue: 'TERMINE', duree: 185 });
+    expect(vue.appel).toEqual({ video: true, issue: 'TERMINE', duree: 185 });
+    expect(prisma.participantConversation.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { idConversation_idUtilisateur: { idConversation: 'c-1', idUtilisateur: 'u-b' } },
+      update: { luJusquA: MESSAGE.envoyeLe, recuJusquA: MESSAGE.envoyeLe },
+    }));
+    expect(notifierSansBloquer).not.toHaveBeenCalled();
+  });
+
+  it('un appel manque : la cloche le dit, sans duree', async () => {
+    aDeux();
+    await tracerAppel(accueil, 'c-1', { video: false, issue: 'MANQUE', duree: 12 });
+    expect(prisma.messageInterne.create.mock.calls[0][0].data.appel.create).toEqual({ video: false, issue: 'MANQUE', duree: null });
+    expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({
+      idUtilisateur: 'u-b', titre: expect.stringMatching(/^Appel audio manque de /), contenu: 'Rappelez depuis la messagerie.',
+    }));
   });
 });
 

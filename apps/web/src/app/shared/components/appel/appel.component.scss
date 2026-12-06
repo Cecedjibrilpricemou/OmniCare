@@ -1,0 +1,58 @@
+// La fenetre d'appel : par-dessus tout, sombre comme un ecran de telephone.
+.bb-appel {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 30%, #2b3a4a, #10171f);
+  color: #fff;
+}
+
+.bb-appel__son { display: none; }
+
+.bb-appel__distante {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000;
+}
+
+.bb-appel__personne {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+}
+.bb-appel__avatar {
+  display: block; width: 132px; height: 132px; font-size: 44px;
+  border-radius: 50%; box-shadow: 0 0 0 8px rgba(255, 255, 255, .08), 0 0 0 16px rgba(255, 255, 255, .04);
+}
+
+.bb-appel__haut { position: relative; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.bb-appel__nom { margin: 0; font-family: var(--bb-font-display); font-size: 24px; font-weight: 800; }
+.bb-appel__etat { margin: 6px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; opacity: .85; }
+
+.bb-appel__locale {
+  position: absolute; right: 16px; top: max(16px, env(safe-area-inset-top));
+  width: min(28vw, 160px); aspect-ratio: 3 / 4; object-fit: cover;
+  border-radius: 14px; border: 2px solid rgba(255, 255, 255, .6); background: #000;
+  transform: scaleX(-1);
+  &--coupee { opacity: .25; }
+}
+// Avant que l'image de l'autre arrive, la sienne reste en petit en bas a droite.
+.bb-appel:not(.bb-appel--video) .bb-appel__locale { top: auto; bottom: 140px; }
+
+.bb-appel__boutons { position: relative; display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }
+.bb-appel__bouton {
+  display: grid; justify-items: center; gap: 6px; min-width: 76px;
+  border: 0; background: none; color: #fff; font: inherit; font-size: 12.5px; cursor: pointer;
+  i {
+    display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+    background: rgba(255, 255, 255, .16); font-size: 22px;
+  }
+  &:hover i { background: rgba(255, 255, 255, .26); }
+  &:focus-visible { outline: none; i { outline: 3px solid #fff; outline-offset: 3px; } }
+  &[aria-pressed='true'] i { background: #fff; color: #10171f; }
+  &--rouge i, &--rouge:hover i { background: var(--bb-danger, #d93025); color: #fff; }
+  &--vert i, &--vert:hover i { background: var(--bb-success, #22a559); color: #fff; }
+}
+// Le combine raccroche : penche vers le bas.
+.bb-appel__raccroche::before { display: inline-block; transform: rotate(135deg); }
+// Micro ou camera coupes : barres.
+.bb-appel__barre { position: relative; }
+.bb-appel__barre::after {
+  content: ''; position: absolute; width: 30px; height: 2px; background: currentColor; transform: rotate(-45deg);
+}

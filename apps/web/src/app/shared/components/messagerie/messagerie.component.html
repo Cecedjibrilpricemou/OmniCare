@@ -45,6 +45,7 @@
                     } @else if (c.dernierMessage; as d) {
                       @if (d.deMoi) { {{ 'MESSAGERIE.VOUS' | translate }} : }
                       @if (d.supprime) { <em>{{ 'MESSAGERIE.SUPPRIME_APERCU' | translate }}</em> }
+                      @else if (d.appel; as ap) { <span data-role="apercu-appel"><i [class]="ap.video ? 'pi pi-video' : 'pi pi-phone'" aria-hidden="true"></i> {{ libelleAppel(ap, d.deMoi) }}</span> }
                       @else if (d.fichier && !d.contenu) { <span data-role="apercu-fichier"><i [class]="'pi ' + icone(d.fichier)" aria-hidden="true"></i> {{ 'MESSAGERIE.FICHIER.GENRE.' + d.fichier | translate }}</span> }
                       @else { {{ d.contenu }} }
                     } @else if (c.type === 'EQUIPE') {
@@ -117,6 +118,19 @@
               }
             </p>
           </div>
+          @if (c.type === 'DIRECTE' && c.peutEcrire && appels.possible) {
+            <!-- Lot M7 : appeler ce collegue. -->
+            <div class="bb-msg__appeler">
+              <button type="button" class="bb-msg__joindre" data-action="appel-audio" (click)="appeler(false)" [disabled]="!!appels.appel()"
+                      [attr.aria-label]="'MESSAGERIE.APPEL.APPELER_AUDIO' | translate" [attr.title]="'MESSAGERIE.APPEL.APPELER_AUDIO' | translate">
+                <i class="pi pi-phone" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="bb-msg__joindre" data-action="appel-video" (click)="appeler(true)" [disabled]="!!appels.appel()"
+                      [attr.aria-label]="'MESSAGERIE.APPEL.APPELER_VIDEO' | translate" [attr.title]="'MESSAGERIE.APPEL.APPELER_VIDEO' | translate">
+                <i class="pi pi-video" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
         </div>
 
         <ol class="bb-msg__fil" aria-live="polite" #zoneFil>
@@ -152,6 +166,18 @@
                       <i class="pi pi-ban" aria-hidden="true"></i> {{ 'MESSAGERIE.SUPPRIME' | translate }}
                     </span>
                   } @else {
+                    @if (l.m.appel; as ap) {
+                      <!-- Lot M7 : la trace d'un appel. -->
+                      <div class="bb-msg__appel" [class.bb-msg__appel--manque]="ap.issue === 'MANQUE' && !l.m.deMoi" [attr.data-appel]="ap.issue">
+                        <i [class]="ap.video ? 'pi pi-video' : 'pi pi-phone'" aria-hidden="true"></i>
+                        <span>{{ libelleAppel(ap, l.m.deMoi) }}</span>
+                        @if (c.peutEcrire && c.type === 'DIRECTE' && appels.possible && !appels.appel()) {
+                          <button type="button" class="bb-msg__rappeler" data-action="rappeler" (click)="$event.stopPropagation(); appeler(ap.video)">
+                            {{ 'MESSAGERIE.APPEL.RAPPELER' | translate }}
+                          </button>
+                        }
+                      </div>
+                    }
                     @if (l.m.fichier; as f) {
                       <!-- Lot M6a : le fichier joint. Les boutons ne choisissent pas la bulle. -->
                       <div class="bb-msg__fichier" [attr.data-fichier]="f.genre">
