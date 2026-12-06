@@ -19,14 +19,20 @@
 //     dans le fil d'equipe) ;
 //   - citer un membre par @ dans le fil d'equipe ; le son a l'arrivee.
 //
+// Lot M6a (2026-12-06) : photos, videos, sons, documents (25 Mo). Le fichier
+// est lu par une route gardee puis montre depuis la memoire du navigateur :
+// une petite photo s'affiche seule, le reste attend qu'on le demande (les
+// forfaits sont chers). Un document se telecharge.
+//
 // Tous les champs sont des signaux : l'application est zoneless.
-import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import { DELAI_SUPPRESSION_MESSAGE_MS, MESSAGE_INTERNE_LONGUEUR_MAX, etatMessageInterne } from '@baobaoheath/shared-types';
+import { DELAI_SUPPRESSION_MESSAGE_MS, MESSAGE_INTERNE_LONGUEUR_MAX, TAILLE_MAX_FICHIER_MESSAGE, etatMessageInterne } from '@baobaoheath/shared-types';
+import type { FichierMessageView } from '@baobaoheath/shared-types';
 import type {
   CollegueView,
   ConversationView,
@@ -74,6 +80,9 @@ export function segments(m: MessageInterneView, idMoi: string | null): Segment[]
     return { texte, mention: !!id, moi: !!id && id === idMoi };
   });
 }
+
+/** Lot M6a : une photo jusqu'a cette taille s'affiche sans qu'on la demande. */
+export const PHOTO_AUTO_OCTETS = 1.5 * 1024 * 1024;
 
 type Ligne =
   | { type: 'jour'; cle: string; libelle: string }
@@ -144,6 +153,27 @@ export class MessagerieComponent implements OnInit {
 
   readonly idMoi = computed(() => this.auth.currentUser()?.id ?? null);
 
+  // ── Lot M6a : les fichiers ─────────────────────────────────────────
+  /** Ce que le selecteur propose ; le serveur tranche sur les octets. */
+  readonly accepte = 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.txt,.csv';
+  private readonly selecteur = viewChild<ElementRef<HTMLInputElement>>('selecteur');
+  /** Le fichier choisi, pas encore envoye ; sa vignette si c'est une photo. */
+  readonly piece = signal<File | null>(null);
+  readonly apercuPiece = signal<string | null>(null);
+  /** Les fichiers deja lus : leur adresse en memoire. */
+  readonly urls = signal<Record<string, string>>({});
+  readonly chargements = signal<Record<string, 'encours' | 'erreur'>>({});
+  /** La photo agrandie. */
+  readonly agrandie = signal<string | null>(null);
+
+  /** Une photo jusqu'a 1,5 Mo s'affiche seule ; au-dela, on la demande. */
+  private readonly autoPhoto = effect(() => {
+    for (const m of this.fil()) {
+      const f = m.fichier;
+      if (f && f.genre === 'IMAGE' && f.taille <= PHOTO_AUTO_OCTETS) untracked(() => this.chargerFichier(f));
+    }
+  });
+
   /** Les lignes du fil : separateurs de jour, series, coches. */
   readonly lignes = computed<Ligne[]>(() => {
     const c = this.active();
@@ -181,11 +211,81 @@ export class MessagerieComponent implements OnInit {
     this.service.ecritures().pipe(takeUntilDestroyed(this.detruit)).subscribe((e) => this.ecrit(e));
     this.service.suppressions().pipe(takeUntilDestroyed(this.detruit)).subscribe((s) => {
       if (s.idConversation === this.idActive()) {
-        this.fil.update((f) => f.map((m) => (m.id === s.idMessage ? { ...m, supprime: true, contenu: '', mentions: [] } : m)));
+        this.fil.update((f) => f.map((m) => (m.id === s.idMessage ? { ...m, supprime: true, contenu: '', mentions: [], fichier: null } : m)));
       }
       this.charger();
     });
-    this.detruit.onDestroy(() => this.service.conversationOuverte.set(null));
+    this.detruit.onDestroy(() => {
+      this.service.conversationOuverte.set(null);
+      // Ce que le navigateur garde en memoire pour les fichiers est rendu.
+      for (const u of Object.values(this.urls())) URL.revokeObjectURL(u);
+      const a = this.apercuPiece();
+      if (a) URL.revokeObjectURL(a);
+    });
+  }
+
+  /** L icone d un genre de fichier, pour l apercu de la liste. */
+  icone(genre: string): string {
+    return ({ IMAGE: 'pi-image', VIDEO: 'pi-video', AUDIO: 'pi-volume-up' } as Record<string, string>)[genre] ?? 'pi-file';
+  }
+
+  /** « 350 Ko », « 4,2 Mo ». */
+  taille(octets: number): string {
+    if (octets < 1024 * 1024) return this.i18n.t('MESSAGERIE.FICHIER.KO', { n: String(Math.max(1, Math.round(octets / 1024))) });
+    return this.i18n.t('MESSAGERIE.FICHIER.MO', { n: (octets / (1024 * 1024)).toLocaleString(this.i18n.lang(), { maximumFractionDigits: 1 }) });
+  }
+
+  /** Choisir un fichier : trop gros, il est refuse tout de suite, sans l'envoyer. */
+  choisirFichier(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const fichier = input.files?.[0] ?? null;
+    input.value = '';
+    if (!fichier) return;
+    if (fichier.size > TAILLE_MAX_FICHIER_MESSAGE) {
+      this.toastr.error(this.i18n.t('MESSAGERIE.FICHIER.TROP_GROS'), this.i18n.t('COMMON.ERROR_TITLE'));
+      return;
+    }
+    this.retirerPiece();
+    this.piece.set(fichier);
+    if (fichier.type.startsWith('image/')) this.apercuPiece.set(URL.createObjectURL(fichier));
+  }
+
+  ouvrirSelecteur() { this.selecteur()?.nativeElement.click(); }
+
+  retirerPiece() {
+    const a = this.apercuPiece();
+    if (a) URL.revokeObjectURL(a);
+    this.apercuPiece.set(null);
+    this.piece.set(null);
+  }
+
+  /** Lire un fichier joint, une seule fois : la suite vient de la memoire. */
+  chargerFichier(f: FichierMessageView) {
+    if (this.urls()[f.id] || this.chargements()[f.id] === 'encours') return;
+    this.chargements.update((c) => ({ ...c, [f.id]: 'encours' }));
+    this.service.fichier(f.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(new Blob([blob], { type: f.type }));
+        this.urls.update((u) => ({ ...u, [f.id]: url }));
+        this.chargements.update(({ [f.id]: _fini, ...reste }) => reste);
+      },
+      error: () => this.chargements.update((c) => ({ ...c, [f.id]: 'erreur' })),
+    });
+  }
+
+  /** Un document se telecharge sous son nom. */
+  telecharger(f: FichierMessageView) {
+    this.service.fichier(f.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(new Blob([blob], { type: f.type }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = f.nom;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      },
+      error: (err) => this.erreur(err),
+    });
   }
 
   /** Le nom affiche d'une conversation. */
@@ -329,7 +429,9 @@ export class MessagerieComponent implements OnInit {
   envoyer() {
     const id = this.idActive();
     const texte = this.brouillon().trim();
-    if (!id || !texte || this.envoi() || !this.active()?.peutEcrire) return;
+    const piece = this.piece();
+    if (!id || (!texte && !piece) || this.envoi() || !this.active()?.peutEcrire) return;
+    if (piece) { this.envoyerPiece(id, piece, texte); return; }
     // Une mention effacee du texte n'est plus une mention.
     const mentions = [...this.mentionsChoisies].filter(([, libelle]) => texte.includes(libelle)).map(([idMembre]) => idMembre);
     this.envoi.set(true);
@@ -339,6 +441,23 @@ export class MessagerieComponent implements OnInit {
         this.brouillon.set('');
         this.mentionsChoisies.clear();
         this.suggestions.set([]);
+        if (r.data) this.fil.update((f) => [...f, r.data!]);
+        this.enBas();
+        this.charger(id);
+      },
+      error: (err) => { this.envoi.set(false); this.erreur(err); },
+    });
+  }
+
+  /** Lot M6a : le fichier part avec le texte saisi comme legende. */
+  private envoyerPiece(id: string, piece: File, legende: string) {
+    this.envoi.set(true);
+    this.service.envoyerFichier(id, piece, legende).subscribe({
+      next: (r) => {
+        this.envoi.set(false);
+        this.brouillon.set('');
+        this.mentionsChoisies.clear();
+        this.retirerPiece();
         if (r.data) this.fil.update((f) => [...f, r.data!]);
         this.enBas();
         this.charger(id);

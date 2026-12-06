@@ -39,13 +39,14 @@ import type {
   EcritureEvent,
   EtatConversationEvent,
   MessageInterneEvent,
+  FichierMessageView,
   MessageInterneView,
   MessageSupprimeEvent,
   PresenceEvent,
   RepereLectureView,
   Role as RoleVue,
 } from '@baobaoheath/shared-types';
-import { DELAI_SUPPRESSION_MESSAGE_MS, PERMISSIONS_METIER } from '@baobaoheath/shared-types';
+import { DELAI_SUPPRESSION_MESSAGE_MS, MESSAGE_INTERNE_LONGUEUR_MAX, PERMISSIONS_METIER } from '@baobaoheath/shared-types';
 import { Role, TypeConversation } from '../config/generated/client/client';
 import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
@@ -55,6 +56,11 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-err
 import { estResponsable, membre, structureDuMembre } from './apparence.service';
 import { notifierSansBloquer } from './notification.service';
 import { aLaPermission } from './metiers.service';
+import {
+  TAILLE_MAX_FICHIER_MESSAGE, effacerFichier, ecrireFichier, fichiersActives, lireFichierDisque,
+  nomSur, preparerImage, reconnaitreFichier,
+} from './fichier-message.service';
+import { randomBytes } from 'crypto';
 
 /** Les roles qui ont la messagerie. */
 export const ROLES_MESSAGERIE: readonly Role[] = [
@@ -255,7 +261,7 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
           id: true, type: true, idStructure: true, dernierMessageLe: true,
           structure: { select: { nom: true } },
           participants: { where: { idUtilisateur: { not: me.id } }, select: { utilisateur: { select: SELECTION_COLLEGUE } } },
-          messages: { orderBy: { envoyeLe: 'desc' }, take: 1, select: { contenu: true, envoyeLe: true, idExpediteur: true, supprimeLe: true } },
+          messages: { orderBy: { envoyeLe: 'desc' }, take: 1, select: { contenu: true, envoyeLe: true, idExpediteur: true, supprimeLe: true, fichier: { select: { genre: true } } } },
         },
       },
     },
@@ -286,7 +292,10 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
       autre: autreLigne ? vueCollegue(autreLigne, noms) : null,
       nomStructure: c.structure.nom,
       dernierMessage: dernier
-        ? { contenu: dernier.supprimeLe ? '' : dernier.contenu, envoyeLe: dernier.envoyeLe, deMoi: dernier.idExpediteur === me.id, supprime: !!dernier.supprimeLe }
+        ? {
+          contenu: dernier.supprimeLe ? '' : dernier.contenu, envoyeLe: dernier.envoyeLe, deMoi: dernier.idExpediteur === me.id,
+          supprime: !!dernier.supprimeLe, fichier: dernier.supprimeLe ? null : dernier.fichier?.genre ?? null,
+        }
         : null,
       dernierMessageLe: c.dernierMessageLe,
       nonLus,
@@ -324,11 +333,14 @@ type ConversationLisible = Awaited<ReturnType<typeof conversationLisible>>;
 const SELECTION_MESSAGE = {
   id: true, idConversation: true, contenu: true, envoyeLe: true, mentions: true, supprimeLe: true,
   expediteur: { select: { id: true, prenom: true, nom: true, photoUrl: true, role: true } },
+  // Lot M6a : le fichier joint, sans son contenu (il se lit par sa route gardee).
+  fichier: { select: { id: true, nom: true, type: true, genre: true, taille: true } },
 } as const;
 
 type LigneMessage = {
   id: string; idConversation: string; contenu: string; envoyeLe: Date; mentions: string[]; supprimeLe: Date | null;
   expediteur: { id: string; prenom: string; nom: string; photoUrl: string | null; role: Role };
+  fichier?: FichierMessageView | null;
 };
 
 type Noms = Map<string, { prenom: string; nom: string }>;
@@ -356,6 +368,7 @@ function vueMessage(m: LigneMessage, idMoi: string, noms: Noms): MessageInterneV
       const n = noms.get(id);
       return n ? [{ id, prenom: n.prenom, nom: n.nom }] : [];
     }),
+    fichier: supprime ? null : m.fichier ?? null,
   };
 }
 
@@ -450,39 +463,39 @@ export function lienMessagerie(role: Role, typeStructure: string | null, idConve
 }
 
 /**
- * Envoyer un message. Le texte part tel quel aux destinataires, jamais dans la
- * cloche. `mentions` : dans le fil d'equipe, les membres cites par @ ; un id
- * hors de la structure est ignore.
+ * Qui recoit un message, et qui y est cite : les regles d'ecriture, les memes
+ * pour un texte et pour un fichier. `mentions` : dans le fil d'equipe, les
+ * membres cites par @ ; un id hors de la structure est ignore.
  */
-export async function envoyer(user: JwtPayload, idConversation: string, contenu: string, mentions: string[] = []): Promise<MessageInterneView> {
-  const me = await moi(user);
-  const c = await conversationLisible(idConversation, me);
-  const texte = contenu.trim();
-  if (!texte) throw new ValidationError('Message vide.');
-
-  let destinataires: string[];
-  let cites: string[] = [];
+async function destinatairesDe(
+  me: Awaited<ReturnType<typeof moi>>, c: ConversationLisible, mentions: string[],
+): Promise<{ destinataires: string[]; cites: string[] }> {
   if (c.type === TypeConversation.EQUIPE) {
     if (!me.publie) throw new ForbiddenError("Seuls le responsable de la structure et ses delegues publient dans le fil de l'equipe.");
-    destinataires = (await membresDe([c.idStructure], me.id)).map((u) => u.id);
-    cites = [...new Set(mentions)].filter((id) => destinataires.includes(id)).slice(0, MENTIONS_MAX);
-  } else {
-    const idAutre = c.participants.find((p) => p.idUtilisateur !== me.id)?.idUtilisateur;
-    const autre = idAutre
-      ? ((await prisma.utilisateur.findUnique({ where: { id: idAutre }, select: SELECTION_COLLEGUE })) as LigneCollegue | null)
-      : null;
-    const { ids } = await familleDe(me.idStructure);
-    const s = autre ? structureDe(autre) : null;
-    if (!autre || !estDeLaMessagerie(autre) || !s || !ids.includes(s)) {
-      throw new ForbiddenError("Ce collegue ne fait plus partie de votre equipe : la conversation reste lisible, mais on n'y ecrit plus.");
-    }
-    destinataires = [autre.id];
+    const destinataires = (await membresDe([c.idStructure], me.id)).map((u) => u.id);
+    return { destinataires, cites: [...new Set(mentions)].filter((id) => destinataires.includes(id)).slice(0, MENTIONS_MAX) };
   }
+  const idAutre = c.participants.find((p) => p.idUtilisateur !== me.id)?.idUtilisateur;
+  const autre = idAutre
+    ? ((await prisma.utilisateur.findUnique({ where: { id: idAutre }, select: SELECTION_COLLEGUE })) as LigneCollegue | null)
+    : null;
+  const { ids } = await familleDe(me.idStructure);
+  const s = autre ? structureDe(autre) : null;
+  if (!autre || !estDeLaMessagerie(autre) || !s || !ids.includes(s)) {
+    throw new ForbiddenError("Ce collegue ne fait plus partie de votre equipe : la conversation reste lisible, mais on n'y ecrit plus.");
+  }
+  return { destinataires: [autre.id], cites: [] };
+}
 
-  const m = (await prisma.messageInterne.create({
-    data: { idConversation, idExpediteur: me.id, contenu: texte, mentions: cites },
-    select: SELECTION_MESSAGE,
-  })) as LigneMessage;
+/**
+ * Un message vient d'etre ecrit : son auteur l'a lu, il part en direct aux
+ * destinataires, et la cloche les previent - jamais avec le texte, ni le nom
+ * d'un fichier : la table des notifications n'est pas chiffree.
+ */
+async function diffuser(
+  me: Awaited<ReturnType<typeof moi>>, c: ConversationLisible, m: LigneMessage, destinataires: string[],
+): Promise<MessageInterneView> {
+  const idConversation = c.id;
   await prisma.conversation.update({ where: { id: idConversation }, data: { dernierMessageLe: m.envoyeLe } });
   // Ce que j'envoie, je l'ai lu.
   await prisma.participantConversation.upsert({
@@ -518,6 +531,83 @@ export async function envoyer(user: JwtPayload, idConversation: string, contenu:
     });
   }
   return vueMessage(m, me.id, noms);
+}
+
+/** Envoyer un message. Le texte part tel quel aux destinataires, jamais dans la cloche. */
+export async function envoyer(user: JwtPayload, idConversation: string, contenu: string, mentions: string[] = []): Promise<MessageInterneView> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  const texte = contenu.trim();
+  if (!texte) throw new ValidationError('Message vide.');
+  const { destinataires, cites } = await destinatairesDe(me, c, mentions);
+
+  const m = (await prisma.messageInterne.create({
+    data: { idConversation, idExpediteur: me.id, contenu: texte, mentions: cites },
+    select: SELECTION_MESSAGE,
+  })) as LigneMessage;
+  return diffuser(me, c, m, destinataires);
+}
+
+/** Ce que la route recoit de multer. */
+export interface FichierRecu {
+  contenu: Buffer;
+  nom: string;
+  /** Annonce par le navigateur : ne sert qu'a reconnaitre un son dans un conteneur video. */
+  type: string;
+}
+
+/**
+ * Lot M6a (2026-12-06) : envoyer un fichier, avec une legende facultative.
+ *
+ * Le fichier est ecrit chiffre avant le message ; si le message ne s'ecrit
+ * pas, le fichier est efface : il ne reste jamais un fichier sans message.
+ */
+export async function envoyerFichier(user: JwtPayload, idConversation: string, recu: FichierRecu, legende = ''): Promise<MessageInterneView> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  const { destinataires } = await destinatairesDe(me, c, []);
+  if (!fichiersActives()) throw new ValidationError("L'envoi de fichiers n'est pas encore active sur ce serveur.");
+  if (recu.contenu.length === 0) throw new ValidationError('Fichier vide.');
+  if (recu.contenu.length > TAILLE_MAX_FICHIER_MESSAGE) throw new ValidationError('Fichier trop volumineux (25 Mo maximum).');
+
+  const nom = nomSur(recu.nom);
+  const reconnu = reconnaitreFichier(recu.contenu, nom, recu.type);
+  if (!reconnu) {
+    throw new ValidationError('Ce type de fichier n est pas accepte : photos, videos, sons, PDF, documents Word, Excel, PowerPoint ou textes.');
+  }
+  const contenu = reconnu.genre === 'IMAGE' ? await preparerImage(recu.contenu, reconnu.type) : recu.contenu;
+
+  const idFichier = randomBytes(12).toString('hex');
+  await ecrireFichier(idFichier, contenu);
+  let m: LigneMessage;
+  try {
+    m = (await prisma.messageInterne.create({
+      data: {
+        idConversation, idExpediteur: me.id, contenu: legende.trim().slice(0, MESSAGE_INTERNE_LONGUEUR_MAX), mentions: [],
+        fichier: { create: { id: idFichier, nom, type: reconnu.type, genre: reconnu.genre, taille: contenu.length } },
+      },
+      select: SELECTION_MESSAGE,
+    })) as LigneMessage;
+  } catch (e) {
+    await effacerFichier(idFichier);
+    throw e;
+  }
+  return diffuser(me, c, m, destinataires);
+}
+
+/**
+ * Lot M6a : lire un fichier joint. Seuls ceux qui lisent la conversation le
+ * lisent ; supprime ou inconnu, la reponse est la meme.
+ */
+export async function lireFichier(user: JwtPayload, idFichier: string): Promise<{ contenu: Buffer; nom: string; type: string; genre: string }> {
+  const f = await prisma.fichierMessage.findUnique({
+    where: { id: idFichier },
+    select: { id: true, nom: true, type: true, genre: true, message: { select: { idConversation: true, supprimeLe: true } } },
+  });
+  if (!f || f.message.supprimeLe) throw new NotFoundError('Fichier introuvable');
+  const me = await moi(user);
+  await conversationLisible(f.message.idConversation, me);
+  return { contenu: await lireFichierDisque(f.id), nom: f.nom, type: f.type, genre: f.genre };
 }
 
 /**
@@ -569,10 +659,16 @@ export async function supprimer(user: JwtPayload, idConversation: string, idMess
     where: { id: m.id },
     data: { contenu: '', mentions: [], supprimeLe: maintenant, supprimePar: me.id },
   });
+  // Lot M6a : le fichier joint disparait avec le message, en base et sur le disque.
+  const fichier = await prisma.fichierMessage.findUnique({ where: { idMessage: m.id }, select: { id: true } });
+  if (fichier) {
+    await prisma.fichierMessage.delete({ where: { id: fichier.id } });
+    await effacerFichier(fichier.id);
+  }
   await prisma.journalAudit.create({
     data: {
       action: 'MESSAGE_INTERNE_SUPPRIME', ressource: 'messages_internes', idRessource: m.id,
-      idUtilisateur: me.id, metadonnees: { idConversation, deSonAuteur },
+      idUtilisateur: me.id, metadonnees: { idConversation, deSonAuteur, avecFichier: !!fichier },
     },
   }).catch((e) => logger.error('[MESSAGERIE] journal de suppression', { erreur: (e as Error).message }));
 

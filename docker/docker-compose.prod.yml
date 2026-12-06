@@ -90,6 +90,9 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY obligatoire}
+      # Lot M6a : les fichiers de la messagerie, chiffres avec leur propre cle.
+      # Vide : la messagerie marche, mais refuse les fichiers.
+      MESSAGERIE_FICHIERS_KEY: ${MESSAGERIE_FICHIERS_KEY:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS obligatoire (https://...)}
       FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL obligatoire (https://...)}
       PRO_URL: ${PRO_URL:-}

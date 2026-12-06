@@ -5999,7 +5999,27 @@
     "SON_COUPER": "Turn message sound off",
     "AVIS_MESSAGE": "New message from {{nom}}",
     "AVIS_MENTION": "{{nom}} mentioned you",
-    "AVIS_OUVRIR": "Tap to open the conversation."
+    "AVIS_OUVRIR": "Tap to open the conversation.",
+    "FICHIER": {
+      "KO": "{{n}} KB",
+      "MO": "{{n}} MB",
+      "TROP_GROS": "File too large: 25 MB maximum.",
+      "GENRE": {
+        "IMAGE": "Photo",
+        "VIDEO": "Video",
+        "AUDIO": "Audio",
+        "DOCUMENT": "Document"
+      },
+      "AGRANDIR": "Enlarge photo",
+      "VOIR_PHOTO": "View photo ({{taille}})",
+      "VOIR_VIDEO": "Play video ({{taille}})",
+      "ECOUTER": "Listen ({{taille}})",
+      "ERREUR": "Unreadable file — tap to retry",
+      "TELECHARGER": "Download {{nom}}",
+      "RETIRER": "Remove file",
+      "JOINDRE": "Attach a photo, video, audio or document",
+      "LEGENDE": "Add a caption (optional)"
+    }
   },
   "PROFIL_STRUCTURE": {
     "NAV": "Facility profile",

@@ -239,6 +239,52 @@
   &__vide, &__discret { margin: auto; padding: 16px; color: var(--bb-text-muted); font-size: 13.5px; text-align: center; }
   &__vide i { display: block; font-size: 28px; margin-bottom: 8px; }
 
+  // ── Lot M6a : les fichiers joints ──────────────────────────────────
+  &__saisie { flex-wrap: wrap; }
+
+  &__joindre {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--bb-border-light);
+    background: var(--bb-surface-card); color: var(--bb-text-secondary); cursor: pointer;
+    &:hover:not(:disabled) { color: var(--bb-primary); }
+    &:focus-visible { outline: 2px solid var(--bb-primary); outline-offset: 2px; }
+  }
+
+  // Le fichier choisi, au-dessus de la saisie, avant l envoi.
+  &__piece {
+    flex-basis: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+    border: 1px solid var(--bb-border-light); border-radius: 12px; background: var(--bb-surface-1);
+    img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+    > .pi-file { font-size: 22px; color: var(--bb-primary); padding: 0 6px; }
+  }
+  &__piece-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  &__piece-taille { font-size: 12px; color: var(--bb-text-muted); }
+  &__piece-retirer {
+    border: 0; background: none; color: var(--bb-text-secondary); cursor: pointer; padding: 6px;
+    &:hover { color: var(--bb-danger); }
+  }
+
+  // Dans la bulle.
+  &__fichier { display: grid; margin: 2px 0 4px; }
+  &__vignette {
+    display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden;
+    img { display: block; max-width: min(320px, 100%); max-height: 320px; object-fit: cover; }
+  }
+  &__video { max-width: min(360px, 100%); max-height: 320px; border-radius: 10px; background: #000; }
+  &__audio { width: min(300px, 100%); }
+  &__charger, &__document {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px;
+    border-radius: 10px; border: 1px solid var(--bb-border-light);
+    background: var(--bb-surface-card); color: var(--bb-text-primary);
+    font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+    &:hover { border-color: var(--bb-primary); }
+    &:focus-visible { outline: 2px solid var(--bb-primary); outline-offset: 2px; }
+  }
+  &__document { min-width: min(260px, 100%); .pi-file { font-size: 22px; color: var(--bb-primary); } }
+  &__document-texte { display: grid; flex: 1; min-width: 0; }
+  &__document-nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__document-taille { font-size: 12px; color: var(--bb-text-muted); }
+
   // Telephone : la liste, ou la conversation (avec un bouton retour).
   @media (max-width: 760px) {
     &__cadre { grid-template-columns: 1fr; height: calc(100vh - 200px); }
@@ -248,4 +294,15 @@
     &--fil-ouvert &__liste { display: none; }
     &--fil-ouvert &__zone { display: flex; }
   }
+}
+
+// Lot M6a : la photo agrandie, par-dessus tout.
+.bb-msg-visionneuse {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px;
+  background: rgba(0, 0, 0, .85); cursor: zoom-out;
+  img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+}
+.bb-msg-visionneuse__fermer {
+  position: absolute; top: 14px; right: 14px; width: 42px; height: 42px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer; font-size: 18px;
 }

@@ -7,6 +7,8 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import * as messagerie from '../services/messagerie.service';
+import { recevoirFichierMessage } from '../middlewares/upload.middleware';
+import { ValidationError } from '../utils/app-error';
 import {
   envoyerMessageInterneSchema,
   messagesConversationQuerySchema,
@@ -37,6 +39,36 @@ router.get('/conversations/:id/messages', validateQuery(messagesConversationQuer
 
 router.post('/conversations/:id/messages', validateBody(envoyerMessageInterneSchema), async (req: AuthRequest, res: Response) => {
   res.status(201).json({ success: true, data: await messagerie.envoyer(req.user!, String(req.params.id), req.body.contenu, req.body.mentions) });
+});
+
+/**
+ * Lot M6a (2026-12-06) : envoyer un fichier (champ `fichier`), avec une
+ * legende facultative (champ `legende`). Le type se lit dans les octets.
+ */
+router.post('/conversations/:id/fichiers', recevoirFichierMessage, async (req: AuthRequest, res: Response) => {
+  const f = req.file;
+  if (!f) throw new ValidationError('Aucun fichier recu.');
+  const legende = typeof req.body?.legende === 'string' ? req.body.legende : '';
+  const data = await messagerie.envoyerFichier(req.user!, String(req.params.id), { contenu: f.buffer, nom: f.originalname, type: f.mimetype ?? '' }, legende);
+  res.status(201).json({ success: true, data });
+});
+
+/**
+ * Lot M6a : lire un fichier joint. Dechiffre a la volee, jamais mis en cache.
+ * Le type est celui reconnu a l envoi ; `nosniff` et le bac a sable
+ * empechent un navigateur d en faire autre chose. Un document se telecharge ;
+ * une photo, une video, un son s affichent.
+ */
+router.get('/fichiers/:id', async (req: AuthRequest, res: Response) => {
+  const f = await messagerie.lireFichier(req.user!, String(req.params.id));
+  const dispo = f.genre === 'DOCUMENT' ? 'attachment' : 'inline';
+  res.setHeader('Content-Type', f.type);
+  res.setHeader('Content-Length', String(f.contenu.length));
+  res.setHeader('Content-Disposition', `${dispo}; filename*=UTF-8''${encodeURIComponent(f.nom)}`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.end(f.contenu);
 });
 
 // Lot 5 : supprimer un message (le sien dans l'heure ; le responsable dans le fil d'equipe).

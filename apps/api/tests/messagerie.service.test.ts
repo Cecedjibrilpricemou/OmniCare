@@ -12,7 +12,9 @@ import {
   collegues,
   connexion,
   envoyer,
+  envoyerFichier,
   lienMessagerie,
+  lireFichier,
   marquerLu,
   messages,
   ouvrirConversation,
@@ -31,8 +33,21 @@ jest.mock('../src/config/prisma', () => ({
     participantConversation: { upsert: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
     messageInterne: { create: jest.fn(), count: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     journalAudit: { create: jest.fn() },
+    fichierMessage: { findUnique: jest.fn(), delete: jest.fn() },
   },
 }));
+// Lot M6a : le disque et la cle sont simules ; la reconnaissance du type reste la vraie.
+jest.mock('../src/services/fichier-message.service', () => {
+  const vrai = jest.requireActual('../src/services/fichier-message.service');
+  return {
+    ...vrai,
+    fichiersActives: jest.fn(),
+    ecrireFichier: jest.fn(),
+    lireFichierDisque: jest.fn(),
+    effacerFichier: jest.fn(),
+    preparerImage: jest.fn(),
+  };
+});
 jest.mock('../src/services/apparence.service', () => ({
   membre: jest.fn(),
   structureDuMembre: jest.fn(),
@@ -51,7 +66,11 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     participantConversation: { upsert: M; findMany: M; updateMany: M };
     messageInterne: { create: M; count: M; findMany: M; findFirst: M; update: M };
     journalAudit: { create: M };
+    fichierMessage: { findUnique: M; delete: M };
   };
+};
+const disque = jest.requireMock('../src/services/fichier-message.service') as {
+  fichiersActives: M; ecrireFichier: M; lireFichierDisque: M; effacerFichier: M; preparerImage: M;
 };
 const app = jest.requireMock('../src/services/apparence.service') as { membre: M; structureDuMembre: M; estResponsable: M };
 const { emitToUser, estConnecte } = jest.requireMock('../src/realtime/socket.server') as { emitToUser: M; estConnecte: M };
@@ -279,7 +298,7 @@ describe('lot 5 : supprimer un message', () => {
       data: expect.objectContaining({ contenu: '', mentions: [], supprimePar: 'u-moi', supprimeLe: expect.any(Date) }),
     });
     const audit = prisma.journalAudit.create.mock.calls[0][0].data;
-    expect(audit).toEqual(expect.objectContaining({ action: 'MESSAGE_INTERNE_SUPPRIME', idRessource: 'm-1', metadonnees: { idConversation: 'c-1', deSonAuteur: true } }));
+    expect(audit).toEqual(expect.objectContaining({ action: 'MESSAGE_INTERNE_SUPPRIME', idRessource: 'm-1', metadonnees: { idConversation: 'c-1', deSonAuteur: true, avecFichier: false } }));
     expect(emitToUser.mock.calls.filter(([, ev]) => ev === 'messagerie:supprime').map(([id]) => id).sort()).toEqual(['u-b', 'u-moi']);
   });
 
@@ -303,7 +322,7 @@ describe('lot 5 : supprimer un message', () => {
     prisma.messageInterne.findFirst.mockResolvedValue({ ...recent(), idExpediteur: 'u-delegue', envoyeLe: new Date('2026-01-01T00:00:00Z') });
     await supprimer(directeur, 'c-e', 'm-1');
     expect(prisma.messageInterne.update).toHaveBeenCalled();
-    expect(prisma.journalAudit.create.mock.calls[0][0].data.metadonnees).toEqual({ idConversation: 'c-e', deSonAuteur: false });
+    expect(prisma.journalAudit.create.mock.calls[0][0].data.metadonnees).toEqual({ idConversation: 'c-e', deSonAuteur: false, avecFichier: false });
   });
 
   it('un message supprime se relit vide', async () => {
@@ -311,6 +330,100 @@ describe('lot 5 : supprimer un message', () => {
     prisma.messageInterne.findMany.mockResolvedValue([{ ...MESSAGE, contenu: 'reste chiffre', supprimeLe: new Date() }]);
     const [m] = await messages(accueil, 'c-1');
     expect(m).toEqual(expect.objectContaining({ supprime: true, contenu: '', mentions: [] }));
+  });
+});
+
+// ── Lot M6a (2026-12-06) : les fichiers joints ─────────────────────────
+
+describe('lot M6a : les fichiers', () => {
+  const PDF = { contenu: Buffer.from('%PDF-1.7 compte rendu'), nom: 'Résultats Diallo.pdf', type: 'application/pdf' };
+  const FICHIER = { id: 'f1', nom: 'Résultats Diallo.pdf', type: 'application/pdf', genre: 'DOCUMENT', taille: 22 };
+  function aDeux() {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-1'));
+    prisma.utilisateur.findMany.mockResolvedValue([{ id: 'u-b', role: 'CAISSIER', structure: { type: 'CLINIQUE' } }]);
+    disque.fichiersActives.mockReturnValue(true);
+    prisma.messageInterne.create.mockImplementation(async ({ data }: { data: { contenu: string; fichier: { create: typeof FICHIER } } }) => ({
+      ...MESSAGE, contenu: data.contenu, fichier: data.fichier.create,
+    }));
+  }
+
+  it('ecrit le fichier chiffre puis le message ; la cloche ne dit ni le nom ni le texte', async () => {
+    aDeux();
+    const vue = await envoyerFichier(accueil, 'c-1', PDF, '  Voici les resultats  ');
+
+    const id = disque.ecrireFichier.mock.calls[0][0] as string;
+    expect(id).toMatch(/^[0-9a-f]{24}$/);
+    expect((disque.ecrireFichier.mock.calls[0][1] as Buffer).equals(PDF.contenu)).toBe(true);
+    const data = prisma.messageInterne.create.mock.calls[0][0].data;
+    expect(data.contenu).toBe('Voici les resultats');
+    expect(data.fichier.create).toEqual({ id, nom: 'Résultats Diallo.pdf', type: 'application/pdf', genre: 'DOCUMENT', taille: PDF.contenu.length });
+    expect(vue.fichier).toEqual(expect.objectContaining({ id, genre: 'DOCUMENT' }));
+    const n = notifierSansBloquer.mock.calls[0][0];
+    expect(JSON.stringify(n)).not.toContain('Diallo');
+    expect(JSON.stringify(n)).not.toContain('resultats');
+  });
+
+  it('une photo passe par la reduction', async () => {
+    aDeux();
+    disque.preparerImage.mockResolvedValue(Buffer.from([0xff, 0xd8, 0xff, 1]));
+    await envoyerFichier(accueil, 'c-1', { contenu: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 9, 9]), nom: 'IMG_0042.jpg', type: 'image/jpeg' });
+    expect(disque.preparerImage).toHaveBeenCalledWith(expect.any(Buffer), 'image/jpeg');
+    expect(prisma.messageInterne.create.mock.calls[0][0].data.fichier.create).toEqual(expect.objectContaining({ genre: 'IMAGE', taille: 4 }));
+  });
+
+  it('un type non accepte, ou un fichier sans cle sur le serveur : refuse, rien n est ecrit', async () => {
+    aDeux();
+    await expect(envoyerFichier(accueil, 'c-1', { contenu: Buffer.from('<html><script></script></html>'), nom: 'page.html', type: 'text/html' }))
+      .rejects.toThrow(/pas accepte/);
+    disque.fichiersActives.mockReturnValue(false);
+    await expect(envoyerFichier(accueil, 'c-1', PDF)).rejects.toThrow(/pas encore active/);
+    expect(disque.ecrireFichier).not.toHaveBeenCalled();
+    expect(prisma.messageInterne.create).not.toHaveBeenCalled();
+  });
+
+  it('si le message ne s ecrit pas, le fichier est efface', async () => {
+    aDeux();
+    prisma.messageInterne.create.mockRejectedValue(new Error('base indisponible'));
+    await expect(envoyerFichier(accueil, 'c-1', PDF)).rejects.toThrow('base indisponible');
+    expect(disque.effacerFichier).toHaveBeenCalledWith(disque.ecrireFichier.mock.calls[0][0]);
+  });
+
+  it('a quelqu un qui a quitte l equipe : refuse avant d ecrire quoi que ce soit', async () => {
+    aDeux();
+    prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-autre'));
+    await expect(envoyerFichier(accueil, 'c-1', PDF)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(disque.ecrireFichier).not.toHaveBeenCalled();
+  });
+
+  it('seuls les participants lisent le fichier ; supprime, il n existe plus', async () => {
+    prisma.fichierMessage.findUnique.mockResolvedValue({ ...FICHIER, message: { idConversation: 'c-1', supprimeLe: null } });
+    disque.lireFichierDisque.mockResolvedValue(PDF.contenu);
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    await expect(lireFichier(accueil, 'f1')).resolves.toEqual(expect.objectContaining({ nom: 'Résultats Diallo.pdf', type: 'application/pdf' }));
+
+    prisma.conversation.findUnique.mockResolvedValue({ ...A_DEUX, participants: [{ idUtilisateur: 'u-a' }, { idUtilisateur: 'u-b' }] });
+    await expect(lireFichier(accueil, 'f1')).rejects.toBeInstanceOf(NotFoundError);
+
+    prisma.fichierMessage.findUnique.mockResolvedValue({ ...FICHIER, message: { idConversation: 'c-1', supprimeLe: new Date() } });
+    await expect(lireFichier(accueil, 'f1')).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('supprimer dans l heure efface aussi le fichier, en base et sur le disque', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.messageInterne.findFirst.mockResolvedValue({ id: 'm-1', idExpediteur: 'u-moi', envoyeLe: new Date(Date.now() - 5 * 60 * 1000), supprimeLe: null });
+    prisma.fichierMessage.findUnique.mockResolvedValue({ id: 'f1' });
+    await supprimer(accueil, 'c-1', 'm-1');
+    expect(prisma.fichierMessage.delete).toHaveBeenCalledWith({ where: { id: 'f1' } });
+    expect(disque.effacerFichier).toHaveBeenCalledWith('f1');
+    expect(prisma.journalAudit.create.mock.calls[0][0].data.metadonnees).toEqual({ idConversation: 'c-1', deSonAuteur: true, avecFichier: true });
+  });
+
+  it('un message supprime ne rend plus son fichier', async () => {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.messageInterne.findMany.mockResolvedValue([{ ...MESSAGE, supprimeLe: new Date(), fichier: FICHIER }]);
+    const [m] = await messages(accueil, 'c-1');
+    expect(m!.fichier).toBeNull();
   });
 });
 

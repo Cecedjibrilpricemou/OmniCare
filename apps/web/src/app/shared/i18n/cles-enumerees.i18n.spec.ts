@@ -104,6 +104,8 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   // Lot O1 : les filtres de la file du laboratoire.
   { prefixe: 'LABO.CONFIER.FILTRE_', valeurs: ['MOI', 'PERSONNE'] },
   // Lot O2 : le chemin du medecin responsable, et le dialogue qui le change.
+  // Lot M6a : le genre d un fichier joint, dans l apercu des conversations.
+  { prefixe: 'MESSAGERIE.FICHIER.GENRE.', valeurs: ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT'] },
   { prefixe: 'HOPITAL.ORIENTATION.TYPE.', valeurs: ['ORIENTEE', 'CHANGEE', 'ANNULEE', 'PRISE', 'PASSEE'] },
   { prefixe: 'HOPITAL.ORIENTATION.TITRE_', valeurs: ['CHANGER', 'PASSER', 'ANNULER'] },
   { prefixe: 'HOPITAL.ORIENTATION.AIDE_', valeurs: ['CHANGER', 'PASSER', 'ANNULER'] },
