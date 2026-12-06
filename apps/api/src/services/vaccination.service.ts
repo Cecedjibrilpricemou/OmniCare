@@ -4,7 +4,6 @@ import {
     CreateVaccinationDto,
     UpdateVaccinationDto,
     VaccinationFilters,
-    RappelVaccinationFilters,
 } from '../types/vaccination.types';
 import { assertCanAccessPatient } from './access-control.service';
 import { ForbiddenError, NotFoundError } from '../utils/app-error';
@@ -163,40 +162,6 @@ export async function updateVaccination(
             },
         },
     });
-}
-
-// ─── Rappels de vaccination à venir ──────────────────────
-export async function getRappelsVaccination(
-    filters: RappelVaccinationFilters
-) {
-    const joursAvant = filters.joursAvant ?? 7;
-    const today = new Date();
-    const dateLimite = new Date();
-    dateLimite.setDate(today.getDate() + joursAvant);
-
-    const vaccinations = await prisma.vaccination.findMany({
-        where: {
-            dateProchaineD: {
-                gte: today,
-                lte: dateLimite,
-            },
-        },
-        include: {
-            patient: {
-                include: {
-                    utilisateur: {
-                        select: { prenom: true, nom: true, telephone: true },
-                    },
-                },
-                ...(filters.prefecture && {
-                    where: { prefecture: filters.prefecture },
-                }),
-            },
-        },
-        orderBy: { dateProchaineD: 'asc' },
-    });
-
-    return vaccinations.filter((v) => v.patient !== null);
 }
 
 // ─── Statistiques de vaccination par vaccin ───────────────

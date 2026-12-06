@@ -912,9 +912,6 @@ export const swaggerDocument = {
     '/api/v1/vaccinations/me': {
       get: { tags: ['Vaccinations'], summary: 'Mon carnet vaccinal', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Carnet vaccinal récupéré', content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/ApiResponse' }, { properties: { data: { type: 'array', items: { $ref: '#/components/schemas/Vaccination' } } } }] } } } }, 404: { description: 'Profil patient non trouvé' } } },
     },
-    '/api/v1/vaccinations/rappels': {
-      get: { tags: ['Vaccinations'], summary: 'Rappels de vaccination', security: [{ bearerAuth: [] }], parameters: [{ name: 'joursAvant', in: 'query', schema: { type: 'integer', default: 7 } }, { name: 'prefecture', in: 'query', schema: { type: 'string' } }], responses: { 200: { description: 'Rappels récupérés' } } },
-    },
     '/api/v1/vaccinations/stats': {
       get: { tags: ['Vaccinations'], summary: 'Statistiques de vaccination', security: [{ bearerAuth: [] }], parameters: [{ name: 'prefecture', in: 'query', schema: { type: 'string' } }], responses: { 200: { description: 'Statistiques récupérées', content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/ApiResponse' }, { properties: { data: { $ref: '#/components/schemas/StatsVaccination' } } }] } } } } } },
     },

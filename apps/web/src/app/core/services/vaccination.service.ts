@@ -39,13 +39,6 @@ export class VaccinationService {
     return this.api.post<ApiResponse<Vaccination>>('/vaccinations', payload);
   }
 
-  getRappels(joursAvant?: number, prefecture?: string): Observable<ApiResponse<Vaccination[]>> {
-    const params: Record<string, string> = {};
-    if (joursAvant) params['joursAvant'] = joursAvant.toString();
-    if (prefecture) params['prefecture'] = prefecture;
-    return this.api.get<ApiResponse<Vaccination[]>>('/vaccinations/rappels', params);
-  }
-
   getStats(prefecture?: string): Observable<ApiResponse<VaccinationStats>> {
     const params: Record<string, string> = {};
     if (prefecture) params['prefecture'] = prefecture;
