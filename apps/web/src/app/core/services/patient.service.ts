@@ -51,10 +51,6 @@ export class PatientService {
 
   private api = inject(ApiService);
 
-  createPatient(payload: PatientCreatePayload): Observable<ApiResponse<{ patient: Patient }>> {
-    return this.api.post<ApiResponse<{ patient: Patient }>>('/patients', payload);
-  }
-
   getMe(): Observable<ApiResponse<Patient>> {
     return this.api.get<ApiResponse<Patient>>('/patients/me');
   }

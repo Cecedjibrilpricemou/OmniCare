@@ -1,9 +1,7 @@
-// Dossier patient : creation par un agent, acces par QR code, profil et
-// structure preferee. Le controle d'acces inter-structures est teste a part
+// Dossier patient : acces par QR code, profil et structure preferee. Le controle d'acces inter-structures est teste a part
 // (access-control.test.ts) ; ici on verifie qu'il est bien invoque.
 import {
   completerIdentite,
-  createPatient,
   getPatientById,
   getPatients,
   getPatientByQrCode,
@@ -18,7 +16,6 @@ jest.mock('../src/config/prisma', () => ({
     utilisateur: { findUnique: jest.fn(), update: jest.fn() },
     patientProfile: { findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn(), count: jest.fn() },
     structureSante: { findUnique: jest.fn() },
-    session: { create: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
@@ -31,18 +28,12 @@ jest.mock('../src/services/acces-dossier.service', () => ({
   filtrePatientsLisibles: jest.fn(),
 }));
 jest.mock('../src/services/sync.service', () => ({ recordSyncEvent: jest.fn().mockResolvedValue(undefined) }));
-jest.mock('../src/services/privacy.service', () => ({ initialiserConsentementsParDefaut: jest.fn().mockResolvedValue(undefined) }));
-jest.mock('../src/utils/password.utils', () => ({ hashPassword: jest.fn().mockResolvedValue('$hash') }));
-jest.mock('../src/utils/jwt.utils', () => ({
-  generateTokenPair: jest.fn().mockReturnValue({ accessToken: 'a', refreshToken: 'r' }),
-}));
 
 const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: {
     utilisateur: { findUnique: jest.Mock; update: jest.Mock };
     patientProfile: { findUnique: jest.Mock; update: jest.Mock; findMany: jest.Mock; count: jest.Mock };
     structureSante: { findUnique: jest.Mock };
-    session: { create: jest.Mock };
     $transaction: jest.Mock;
   };
 };
@@ -50,57 +41,15 @@ const { assertCanAccessPatient } = jest.requireMock('../src/services/access-cont
 const { assertHistoriqueSiMedecin, filtrePatientsLisibles } = jest.requireMock('../src/services/acces-dossier.service') as {
   assertHistoriqueSiMedecin: jest.Mock; filtrePatientsLisibles: jest.Mock;
 };
-const { initialiserConsentementsParDefaut } = jest.requireMock('../src/services/privacy.service') as { initialiserConsentementsParDefaut: jest.Mock };
 const { recordSyncEvent } = jest.requireMock('../src/services/sync.service') as { recordSyncEvent: jest.Mock };
-const { generateTokenPair } = jest.requireMock('../src/utils/jwt.utils') as { generateTokenPair: jest.Mock };
-const { hashPassword } = jest.requireMock('../src/utils/password.utils') as { hashPassword: jest.Mock };
 
 const ASC = { userId: 'asc-u', role: 'ASC', sessionId: 's' } as JwtPayload;
-
-const DTO = {
-  telephone: '620000001', motDePasse: 'Kola-Bleue-83', prenom: 'Awa', nom: 'Diallo',
-  dateNaissance: '1990-05-01', sexe: 'F', prefecture: 'Kindia',
-};
 
 beforeEach(() => {
   assertCanAccessPatient.mockResolvedValue(undefined);
   recordSyncEvent.mockResolvedValue(undefined);
-  initialiserConsentementsParDefaut.mockResolvedValue(undefined);
-  generateTokenPair.mockReturnValue({ accessToken: 'a', refreshToken: 'r' });
-  hashPassword.mockResolvedValue('$hash');
 });
 afterEach(() => jest.resetAllMocks());
-
-describe('createPatient', () => {
-  it('refuse un telephone deja utilise', async () => {
-    prisma.utilisateur.findUnique.mockResolvedValue({ id: 'u-existant' });
-    await expect(createPatient(DTO)).rejects.toBeInstanceOf(ConflictError);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-
-  it('cree utilisateur + profil dans une transaction, initialise les consentements, ouvre une session', async () => {
-    prisma.utilisateur.findUnique.mockResolvedValue(null);
-    const tx = {
-      utilisateur: { create: jest.fn().mockResolvedValue({ id: 'u1', role: 'PATIENT' }) },
-      patientProfile: { create: jest.fn().mockResolvedValue({ id: 'p1', prefecture: 'Kindia' }) },
-    };
-    prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) => fn(tx));
-    prisma.session.create.mockResolvedValue({});
-
-    const res = await createPatient({ ...DTO, allergies: ['Pénicilline'] });
-
-    expect(tx.utilisateur.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ telephone: '620000001', motDePasseHash: '$hash', role: 'PATIENT' }),
-    });
-    expect(tx.patientProfile.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ idUtilisateur: 'u1', sexe: 'F', prefecture: 'Kindia', allergies: ['Pénicilline'], maladiesChroniques: [] }),
-    }));
-    expect(initialiserConsentementsParDefaut).toHaveBeenCalledWith(tx, 'p1', 'u1');
-    expect(prisma.session.create).toHaveBeenCalledWith({ data: expect.objectContaining({ refreshToken: 'r', idUtilisateur: 'u1' }) });
-    expect(recordSyncEvent).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'PatientProfile', entityId: 'p1', operation: 'CREATE' }));
-    expect(res).toEqual({ tokenPair: { accessToken: 'a', refreshToken: 'r' }, patient: { id: 'p1', prefecture: 'Kindia' } });
-  });
-});
 
 describe('acces au dossier', () => {
   it('getPatientById verifie l acces AVANT de lire le dossier', async () => {
