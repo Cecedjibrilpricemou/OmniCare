@@ -383,6 +383,8 @@ export class MessagerieComponent implements OnInit {
     this.brouillon.set('');
     this.suggestions.set([]);
     this.mentionsChoisies.clear();
+    // Un fichier choisi ici ne part pas a quelqu'un d'autre.
+    this.retirerPiece();
     this.selection.set(null);
     this.infosDe.set(null);
     this.annuaireOuvert.set(false);
