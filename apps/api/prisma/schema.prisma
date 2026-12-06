@@ -2153,10 +2153,42 @@ model MessageInterne {
   /// (fil d'equipe). Le texte est alors efface : il n'en reste rien.
   supprimeLe     DateTime?
   supprimePar    String?
+  /// Lot M6a : la photo, la video, l audio ou le document joint, s il y en a un.
+  fichier        FichierMessage?
 
   @@index([idConversation, envoyeLe])
   @@index([idExpediteur])
   @@map("messages_internes")
+}
+
+/// Lot M6a (2026-12-06) : ce qu un fichier joint est, pour l afficher.
+enum GenreFichier {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+
+/// Lot M6a : un fichier joint a un message de la messagerie interne.
+///
+/// Le contenu ne vit pas ici : il est dans `stockage-prive/messagerie/`,
+/// chiffre avec sa propre cle (MESSAGERIE_FICHIERS_KEY), jamais servi en
+/// statique. Seuls les membres de la conversation le lisent. Supprimer le
+/// message dans l heure efface aussi le fichier.
+model FichierMessage {
+  id        String       @id @default(cuid())
+  idMessage String       @unique
+  message   MessageInterne @relation(fields: [idMessage], references: [id], onDelete: Cascade)
+  /// Le nom donne par l expediteur. Chiffre au repos : il peut dire beaucoup.
+  nom       String
+  /// Le type reel, lu dans les octets, jamais celui annonce par le navigateur.
+  type      String
+  genre     GenreFichier
+  /// En octets, apres reduction eventuelle d une photo.
+  taille    Int
+  creeLe    DateTime     @default(now())
+
+  @@map("fichiers_messages")
 }
 
 /// Lot 4 : d'ou vient un message de la boite de la structure.

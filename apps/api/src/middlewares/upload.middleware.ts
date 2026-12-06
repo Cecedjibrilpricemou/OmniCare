@@ -1,6 +1,7 @@
 import multer from 'multer';
 import { Request, Response, NextFunction } from 'express';
 import { ValidationError } from '../utils/app-error';
+import { TAILLE_MAX_FICHIER_MESSAGE } from '@baobaoheath/shared-types';
 import path from 'path';
 import fs from 'fs';
 
@@ -301,4 +302,28 @@ export function corpsJsonMultipart(req: Request, _res: Response, next: NextFunct
   } catch {
     next(new ValidationError('Le champ « donnees » ne contient pas du JSON valide.'));
   }
+}
+
+// ── Lot M6a (2026-12-06) : un fichier joint a un message ─────────────
+//
+// Aucun tri sur le type annonce : un telephone envoie souvent une video ou un
+// son sans type, ou en `application/octet-stream`. Ce sont les octets qui
+// tranchent, dans `reconnaitreFichier`. `defParamCharset` : un nom de fichier
+// accentue (« Résultats.pdf ») arrive intact.
+const uploadFichierMessage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: TAILLE_MAX_FICHIER_MESSAGE, files: 1, fields: 4 },
+  defParamCharset: 'utf8',
+}).single('fichier');
+
+export function recevoirFichierMessage(req: Request, res: Response, next: NextFunction) {
+  uploadFichierMessage(req, res, (err: unknown) => {
+    if (!err) { next(); return; }
+    next(new ValidationError(
+      err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+        ? 'Fichier trop volumineux (25 Mo maximum).'
+        : err instanceof multer.MulterError ? 'Un seul fichier par message.'
+          : 'Échec du téléversement.',
+    ));
+  });
 }

@@ -201,6 +201,24 @@ export class MessagerieService {
     );
   }
 
+  /**
+   * Lot M6a : envoyer un fichier, avec une legende facultative. Le serveur
+   * reconnait le type dans les octets ; il refuse ce qu il n accepte pas.
+   */
+  envoyerFichier(idConversation: string, fichier: File, legende = ''): Observable<ApiResponse<MessageInterneView>> {
+    const corps = new FormData();
+    corps.append('fichier', fichier, fichier.name);
+    if (legende.trim()) corps.append('legende', legende.trim());
+    return this.api.post<ApiResponse<MessageInterneView>>(
+      `/messagerie/conversations/${encodeURIComponent(idConversation)}/fichiers`, corps,
+    );
+  }
+
+  /** Lot M6a : le contenu d un fichier joint, dechiffre par le serveur pour les seuls participants. */
+  fichier(idFichier: string): Observable<Blob> {
+    return this.api.getBlob(`/messagerie/fichiers/${encodeURIComponent(idFichier)}`);
+  }
+
   supprimer(idConversation: string, idMessage: string): Observable<unknown> {
     return this.api.delete<unknown>(
       `/messagerie/conversations/${encodeURIComponent(idConversation)}/messages/${encodeURIComponent(idMessage)}`,

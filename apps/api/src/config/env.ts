@@ -41,6 +41,14 @@ export const envSchema = z.object({
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, 'DB_ENCRYPTION_KEY doit etre une chaine hexadecimale de 64 caracteres (32 octets)'),
 
+  // Lot M6a (2026-12-06) : les fichiers de la messagerie, chiffres avec leur
+  // propre cle, distincte de DB_ENCRYPTION_KEY. Sans elle, la messagerie
+  // marche, mais refuse les fichiers.
+  MESSAGERIE_FICHIERS_KEY: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() ? val.trim() : undefined),
+    z.string().regex(/^[0-9a-fA-F]{64}$/, 'MESSAGERIE_FICHIERS_KEY doit etre une chaine hexadecimale de 64 caracteres (32 octets)').optional(),
+  ),
+
   // ─── Serveur ─────────────────────────────────────────
   PORT: z
     .string()

@@ -44,7 +44,9 @@
                       <span class="bb-msg__ecrit">{{ (c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIT' : 'MESSAGERIE.ECRIT_SEUL') | translate: { prenom } }}</span>
                     } @else if (c.dernierMessage; as d) {
                       @if (d.deMoi) { {{ 'MESSAGERIE.VOUS' | translate }} : }
-                      @if (d.supprime) { <em>{{ 'MESSAGERIE.SUPPRIME_APERCU' | translate }}</em> } @else { {{ d.contenu }} }
+                      @if (d.supprime) { <em>{{ 'MESSAGERIE.SUPPRIME_APERCU' | translate }}</em> }
+                      @else if (d.fichier && !d.contenu) { <span data-role="apercu-fichier"><i [class]="'pi ' + icone(d.fichier)" aria-hidden="true"></i> {{ 'MESSAGERIE.FICHIER.GENRE.' + d.fichier | translate }}</span> }
+                      @else { {{ d.contenu }} }
                     } @else if (c.type === 'EQUIPE') {
                       {{ c.nomStructure }}
                     } @else {
@@ -150,6 +152,57 @@
                       <i class="pi pi-ban" aria-hidden="true"></i> {{ 'MESSAGERIE.SUPPRIME' | translate }}
                     </span>
                   } @else {
+                    @if (l.m.fichier; as f) {
+                      <!-- Lot M6a : le fichier joint. Les boutons ne choisissent pas la bulle. -->
+                      <div class="bb-msg__fichier" [attr.data-fichier]="f.genre">
+                        @switch (f.genre) {
+                          @case ('IMAGE') {
+                            @if (urls()[f.id]; as u) {
+                              <button type="button" class="bb-msg__vignette" data-action="agrandir" (click)="$event.stopPropagation(); agrandie.set(u)"
+                                      [attr.aria-label]="'MESSAGERIE.FICHIER.AGRANDIR' | translate">
+                                <img [src]="u" [alt]="f.nom" />
+                              </button>
+                            } @else {
+                              <button type="button" class="bb-msg__charger" data-action="charger" (click)="$event.stopPropagation(); chargerFichier(f)">
+                                <i [class]="chargements()[f.id] === 'encours' ? 'pi pi-spinner pi-spin' : 'pi pi-image'" aria-hidden="true"></i>
+                                {{ (chargements()[f.id] === 'erreur' ? 'MESSAGERIE.FICHIER.ERREUR' : 'MESSAGERIE.FICHIER.VOIR_PHOTO') | translate: { taille: taille(f.taille) } }}
+                              </button>
+                            }
+                          }
+                          @case ('VIDEO') {
+                            @if (urls()[f.id]; as u) {
+                              <video class="bb-msg__video" controls playsinline [src]="u" (click)="$event.stopPropagation()"></video>
+                            } @else {
+                              <button type="button" class="bb-msg__charger" data-action="charger" (click)="$event.stopPropagation(); chargerFichier(f)">
+                                <i [class]="chargements()[f.id] === 'encours' ? 'pi pi-spinner pi-spin' : 'pi pi-video'" aria-hidden="true"></i>
+                                {{ (chargements()[f.id] === 'erreur' ? 'MESSAGERIE.FICHIER.ERREUR' : 'MESSAGERIE.FICHIER.VOIR_VIDEO') | translate: { taille: taille(f.taille) } }}
+                              </button>
+                            }
+                          }
+                          @case ('AUDIO') {
+                            @if (urls()[f.id]; as u) {
+                              <audio class="bb-msg__audio" controls [src]="u" (click)="$event.stopPropagation()"></audio>
+                            } @else {
+                              <button type="button" class="bb-msg__charger" data-action="charger" (click)="$event.stopPropagation(); chargerFichier(f)">
+                                <i [class]="chargements()[f.id] === 'encours' ? 'pi pi-spinner pi-spin' : 'pi pi-volume-up'" aria-hidden="true"></i>
+                                {{ (chargements()[f.id] === 'erreur' ? 'MESSAGERIE.FICHIER.ERREUR' : 'MESSAGERIE.FICHIER.ECOUTER') | translate: { taille: taille(f.taille) } }}
+                              </button>
+                            }
+                          }
+                          @default {
+                            <button type="button" class="bb-msg__document" data-action="telecharger" (click)="$event.stopPropagation(); telecharger(f)"
+                                    [attr.aria-label]="'MESSAGERIE.FICHIER.TELECHARGER' | translate: { nom: f.nom }">
+                              <i class="pi pi-file" aria-hidden="true"></i>
+                              <span class="bb-msg__document-texte">
+                                <span class="bb-msg__document-nom">{{ f.nom }}</span>
+                                <span class="bb-msg__document-taille">{{ taille(f.taille) }}</span>
+                              </span>
+                              <i class="pi pi-download" aria-hidden="true"></i>
+                            </button>
+                          }
+                        }
+                      </div>
+                    }
                     <span class="bb-msg__texte">@for (s of l.segments; track $index) {<span [class.bb-msg__mention]="s.mention" [class.bb-msg__mention--moi]="s.moi">{{ s.texte }}</span>}</span>
                   }
                   <span class="bb-msg__pied">
@@ -225,10 +278,24 @@
                 }
               </ul>
             }
+            @if (piece(); as p) {
+              <div class="bb-msg__piece" data-role="piece">
+                @if (apercuPiece(); as a) { <img [src]="a" alt="" /> } @else { <i class="pi pi-file" aria-hidden="true"></i> }
+                <span class="bb-msg__piece-nom">{{ p.name }}</span>
+                <span class="bb-msg__piece-taille">{{ taille(p.size) }}</span>
+                <button type="button" class="bb-msg__piece-retirer" data-action="retirer-piece" (click)="retirerPiece()"
+                        [attr.aria-label]="'MESSAGERIE.FICHIER.RETIRER' | translate"><i class="pi pi-times" aria-hidden="true"></i></button>
+              </div>
+            }
+            <input #selecteur type="file" hidden data-role="selecteur" [accept]="accepte" (change)="choisirFichier($event)" />
+            <button type="button" class="bb-msg__joindre" data-action="joindre" (click)="ouvrirSelecteur()" [disabled]="envoi()"
+                    [attr.aria-label]="'MESSAGERIE.FICHIER.JOINDRE' | translate" [attr.title]="'MESSAGERIE.FICHIER.JOINDRE' | translate">
+              <i class="pi pi-paperclip" aria-hidden="true"></i>
+            </button>
             <textarea #champ rows="2" data-role="saisie" [maxLength]="max" [value]="brouillon()" (input)="saisir($event)"
-                      (keydown)="touche($event)" [placeholder]="(c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIRE_EQUIPE' : 'MESSAGERIE.ECRIRE') | translate"
+                      (keydown)="touche($event)" [placeholder]="(piece() ? 'MESSAGERIE.FICHIER.LEGENDE' : c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIRE_EQUIPE' : 'MESSAGERIE.ECRIRE') | translate"
                       [attr.aria-label]="'MESSAGERIE.ECRIRE' | translate"></textarea>
-            <button matButton="filled" type="submit" data-role="envoyer" [disabled]="!brouillon().trim() || envoi()">
+            <button matButton="filled" type="submit" data-role="envoyer" [disabled]="(!brouillon().trim() && !piece()) || envoi()">
               <i [class]="envoi() ? 'pi pi-spinner pi-spin' : 'pi pi-send'" aria-hidden="true"></i> {{ 'MESSAGERIE.ENVOYER' | translate }}
             </button>
           </form>
@@ -247,3 +314,14 @@
     </section>
   </div>
 </div>
+
+<!-- Lot M6a : la photo agrandie ; un clic ou Echap la ferme. -->
+@if (agrandie(); as u) {
+  <div class="bb-msg-visionneuse" data-role="visionneuse" role="dialog" aria-modal="true" tabindex="-1"
+       (click)="agrandie.set(null)" (keydown.escape)="agrandie.set(null)">
+    <img [src]="u" alt="" />
+    <button type="button" class="bb-msg-visionneuse__fermer" (click)="agrandie.set(null)" [attr.aria-label]="'COMMON.CLOSE' | translate">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+}

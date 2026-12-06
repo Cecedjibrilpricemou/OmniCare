@@ -6958,7 +6958,8 @@ export interface ConversationView {
   autre: CollegueView | null;
   /** Fil d equipe : le nom de la structure. */
   nomStructure: string;
-  dernierMessage: { contenu: string; envoyeLe: HorodatageApi; deMoi: boolean; supprime: boolean } | null;
+  /** Lot M6a : `fichier`, le genre du fichier joint, pour ecrire « Photo » quand il n y a pas de texte. */
+  dernierMessage: { contenu: string; envoyeLe: HorodatageApi; deMoi: boolean; supprime: boolean; fichier?: GenreFichier | null } | null;
   dernierMessageLe: HorodatageApi;
   nonLus: number;
   /** Fil d equipe : le responsable seul. A deux : tant que l autre est la. */
@@ -6984,7 +6985,26 @@ export interface MessageInterneView {
   supprime: boolean;
   /** Lot 5 : les personnes citees par @ (fil d equipe). */
   mentions: { id: string; prenom: string; nom: string }[];
+  /** Lot M6a : le fichier joint, s il y en a un (jamais apres suppression). */
+  fichier?: FichierMessageView | null;
 }
+
+/** Lot M6a (2026-12-06) : ce qu un fichier joint est, pour l afficher. */
+export type GenreFichier = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+
+/** Lot M6a : un fichier joint. Son contenu se lit par GET /messagerie/fichiers/:id. */
+export interface FichierMessageView {
+  id: string;
+  nom: string;
+  /** Le type reel, lu dans les octets. */
+  type: string;
+  genre: GenreFichier;
+  /** En octets. */
+  taille: number;
+}
+
+/** Lot M6a : 25 Mo par fichier, la meme limite des deux cotes. */
+export const TAILLE_MAX_FICHIER_MESSAGE = 25 * 1024 * 1024;
 
 /** Lot 5 : un message en direct, avec la page ou il mene et si l on y est cite. */
 export interface MessageInterneEvent extends MessageInterneView {
