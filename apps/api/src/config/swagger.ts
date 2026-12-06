@@ -39,12 +39,15 @@ export const swaggerDocument = {
       },
       RegisterDto: {
         type: 'object',
-        required: ['telephone', 'motDePasse', 'prenom', 'nom'],
+        required: ['telephone', 'motDePasse', 'prenom', 'nom', 'dateNaissance', 'sexe', 'prefecture'],
         properties: {
           telephone: { type: 'string', example: '+224621000000', description: 'Numéro de téléphone guinéen' },
           motDePasse: { type: 'string', example: 'MotDePasse123!', description: 'Minimum 8 caractères' },
           prenom: { type: 'string', example: 'Mamadou' },
           nom: { type: 'string', example: 'Diallo' },
+          dateNaissance: { type: 'string', format: 'date', example: '1990-05-14' },
+          sexe: { type: 'string', enum: ['M', 'F'] },
+          prefecture: { type: 'string', example: 'Kindia' },
           role: { type: 'string', enum: ['PATIENT', 'ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'PHARMACIEN', 'ADMIN_STRUCTURE', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'], default: 'PATIENT' },
         },
       },

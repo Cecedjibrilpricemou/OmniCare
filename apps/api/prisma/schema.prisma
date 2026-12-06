@@ -1381,6 +1381,11 @@ model PatientProfile {
 
   /// Le degre de confiance dans cette identite. Voir `NiveauIdentite`.
   niveauIdentite NiveauIdentite @default(PROVISOIRE)
+  /// 2026-12-06 : la date de naissance et le sexe n'ont jamais ete donnes par
+  /// le patient. Jusqu'a ce jour, l'inscription en ligne les inventait
+  /// (01/01/2000, M) : le patient les complete lui-meme, une fois, avec une
+  /// trace. Ensuite, comme pour tous, la correction passe par l'accueil (R15).
+  identiteACompleter Boolean @default(false)
 
   /// La piece presentee, quand l'identite a ete verifiee.
   typePiece   TypePieceIdentite?

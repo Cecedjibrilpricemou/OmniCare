@@ -370,46 +370,67 @@ describe('logout', () => {
 });
 
 // ── register ──────────────────────────────────────────────────────────────────
+// 2026-12-06 : la date de naissance, le sexe et la prefecture viennent du
+// patient. Avant, le serveur posait 01/01/2000, M et Conakry pour tout le monde.
+const INSCRIPTION = {
+  telephone: '620000001',
+  motDePasse: 'secret',
+  prenom: 'Test',
+  nom: 'User',
+  dateNaissance: '1991-04-17',
+  sexe: 'F' as const,
+  prefecture: 'Kindia',
+};
+
+function transactionInscription() {
+  const mockTx = {
+    utilisateur: {
+      create: jest.fn().mockResolvedValue({ id: 'new-user', role: 'PATIENT' }),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    patientProfile: { create: jest.fn().mockResolvedValue({ id: 'new-patient' }) },
+    session: { create: jest.fn().mockResolvedValue({}) },
+    evenementConnexion: { create: jest.fn().mockResolvedValue({}) },
+  };
+  prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(mockTx));
+  prisma.session.create.mockResolvedValue({});
+  prisma.utilisateur.update.mockResolvedValue({});
+  return mockTx;
+}
+
 describe('register', () => {
   it('throws ConflictError when phone already used', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue({ id: 'existing' });
 
-    await expect(
-      register({
-        telephone: '620000001',
-        motDePasse: 'secret',
-        prenom: 'Test',
-        nom: 'User',
-      })
-    ).rejects.toBeInstanceOf(ConflictError);
+    await expect(register(INSCRIPTION)).rejects.toBeInstanceOf(ConflictError);
   });
 
   it('creates user and patient profile via transaction', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue(null);
+    transactionInscription();
 
-    const mockUser = { id: 'new-user', role: 'PATIENT' };
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
-      const mockTx = {
-        utilisateur: {
-          create: jest.fn().mockResolvedValue(mockUser),
-          update: jest.fn().mockResolvedValue({}),
-        },
-        patientProfile: { create: jest.fn().mockResolvedValue({ id: 'new-patient' }) },
-        session: { create: jest.fn().mockResolvedValue({}) },
-        evenementConnexion: { create: jest.fn().mockResolvedValue({}) },
-      };
-      return fn(mockTx);
-    });
-    prisma.session.create.mockResolvedValue({});
-    prisma.utilisateur.update.mockResolvedValue({});
-
-    const result = await register({
-      telephone: '620000001',
-      motDePasse: 'secret',
-      prenom: 'Test',
-      nom: 'User',
-    });
+    const result = await register(INSCRIPTION);
 
     expect(result).toHaveProperty('accessToken');
+  });
+
+  it('garde la date, le sexe et la prefecture donnes par le patient', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(null);
+    const tx = transactionInscription();
+
+    await register(INSCRIPTION);
+
+    const data = tx.patientProfile.create.mock.calls[0][0].data;
+    expect(data.dateNaissance.toISOString().slice(0, 10)).toBe('1991-04-17');
+    expect(data.sexe).toBe('F');
+    expect(data.prefecture).toBe('Kindia');
+  });
+
+  it.each(['2999-01-01', '1850-06-01', '2001-02-30'])('refuse une date impossible (%s) sans rien creer', async (d) => {
+    prisma.utilisateur.findUnique.mockResolvedValue(null);
+    const tx = transactionInscription();
+
+    await expect(register({ ...INSCRIPTION, dateNaissance: d })).rejects.toBeInstanceOf(ValidationError);
+    expect(tx.utilisateur.create).not.toHaveBeenCalled();
   });
 });

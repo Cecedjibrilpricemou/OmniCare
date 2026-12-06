@@ -35,6 +35,8 @@ import * as accesDossier from '../services/acces-dossier.service';
 import type { AdressePatientView, DemandeCorrectionIdentiteView } from '@baobaoheath/shared-types';
 import { demanderCorrectionIdentiteSchema, payerFactureVisiteSchema } from '../validators/api.schemas';
 import * as paiementVisite from '../services/paiement-visite.service';
+import { completerIdentite } from '../services/patient.service';
+import { completerIdentiteSchema } from '../validators/api.schemas';
 
 const router = Router();
 
@@ -58,6 +60,11 @@ router.put('/me/adresse', authenticate, requireRole('PATIENT'), validateBody(def
 });
 
 // R15 : le patient demande la correction de son identite ; l'accueil decide.
+// 2026-12-06 : completer une fois sa date de naissance et son sexe (inventes a l'inscription).
+router.put('/me/identite', authenticate, requireRole('PATIENT'), validateBody(completerIdentiteSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await completerIdentite(req.user!.userId, req.body) });
+});
+
 router.post('/me/demandes-correction', authenticate, requireRole('PATIENT'), validateBody(demanderCorrectionIdentiteSchema), async (req: AuthRequest, res: Response) => {
   const data: DemandeCorrectionIdentiteView = await demandeCorrection.demanderCorrection(req.user!.userId, req.body);
   res.status(201).json({ success: true, data, message: "Demande envoyee a l'accueil" });

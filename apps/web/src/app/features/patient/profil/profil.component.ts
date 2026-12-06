@@ -16,6 +16,7 @@ import type { StructureView } from '@baobaoheath/shared-types';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 import { AdressePatientComponent } from './adresse/adresse.component';
 import { DemandeCorrectionComponent, IdentiteActuelle } from './demande-correction/demande-correction.component';
+import { CompleterIdentiteComponent } from './completer-identite/completer-identite.component';
 import { ListeRechercheComponent, OptionsDePipe } from '../../../shared/components/liste-recherche/liste-recherche.component';
 
 const TAILLE_MAX_PHOTO = 3 * 1024 * 1024;
@@ -27,7 +28,8 @@ const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
   imports: [ListeRechercheComponent, OptionsDePipe, 
     MatFormFieldModule, MatInputModule, MatSelectModule,
     CommonModule, FormsModule, RouterLink,
-    TranslatePipe, AvatarComponent, AdressePatientComponent, DemandeCorrectionComponent
+    TranslatePipe, AvatarComponent, AdressePatientComponent, DemandeCorrectionComponent,
+    CompleterIdentiteComponent
   ],
   templateUrl: './profil.component.html',
   styleUrl: './profil.component.scss'
@@ -102,6 +104,15 @@ export class ProfilComponent implements OnInit {
    * R15 : une fois l'identite verifiee sur piece, le nom est celui que
    * l'agent a lu. Le patient le voit, mais la correction passe par l'accueil.
    */
+  /**
+   * 2026-12-06 : date de naissance et sexe poses par defaut a l'inscription.
+   * Tant qu'ils ne sont pas completes, on ne les montre pas comme vrais.
+   */
+  identiteACompleter = computed(() => this.profil()?.identiteACompleter === true);
+
+  /** Apres la completion : le dossier est recharge, le bloc disparait. */
+  identiteCompletee() { this.loadProfil(); }
+
   nomVerrouille = computed(() => this.profil()?.niveauIdentite === 'VERIFIEE');
 
   /** R15 : l'identite actuelle, point de depart d'une demande de correction. */

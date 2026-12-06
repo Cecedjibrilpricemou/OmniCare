@@ -1,0 +1,41 @@
+// 2026-12-06 : completer son identite. Variables --bb-* du theme uniquement :
+// le rendu suit le mode clair ou sombre comme le reste du profil.
+:host { display: block; }
+
+.completer__intro {
+  margin: 0 0 12px;
+  color: var(--bb-text-secondary);
+}
+
+.completer__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  align-items: center;
+}
+
+.completer__btn {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.completer__note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--bb-text-secondary);
+}

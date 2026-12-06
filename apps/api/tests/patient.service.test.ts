@@ -2,6 +2,7 @@
 // structure preferee. Le controle d'acces inter-structures est teste a part
 // (access-control.test.ts) ; ici on verifie qu'il est bien invoque.
 import {
+  completerIdentite,
   createPatient,
   getPatientById,
   getPatients,
@@ -287,5 +288,71 @@ describe('updateStructurePreferee', () => {
     expect(prisma.structureSante.findUnique).not.toHaveBeenCalled();
     expect(prisma.patientProfile.update).toHaveBeenCalledWith(expect.objectContaining({ data: { idStructurePreferee: null } }));
     expect(recordSyncEvent).toHaveBeenCalledWith(expect.objectContaining({ payload: { idStructurePreferee: null } }));
+  });
+});
+
+// 2026-12-06 : l'inscription en ligne inventait 01/01/2000 et M. Le patient
+// complete une fois, chaque valeur changee laisse sa trace ; ensuite, c'est
+// une demande de correction a l'accueil.
+describe('completerIdentite', () => {
+  const INVENTE = {
+    id: 'p-1', idFusionneDans: null, identiteACompleter: true, niveauIdentite: 'PROVISOIRE',
+    sexe: 'M', dateNaissance: new Date('2000-01-01T00:00:00.000Z'),
+  };
+  function transaction() {
+    const t = {
+      correctionIdentite: { createMany: jest.fn().mockResolvedValue({ count: 2 }) },
+      patientProfile: { update: jest.fn().mockResolvedValue({ id: 'p-1', identiteACompleter: false }) },
+    };
+    prisma.$transaction.mockImplementation(async (fn: (x: unknown) => unknown) => fn(t));
+    return t;
+  }
+
+  it('remplace les valeurs inventees, laisse la trace et leve le drapeau', async () => {
+    prisma.patientProfile.findUnique.mockResolvedValue(INVENTE);
+    const t = transaction();
+
+    await completerIdentite('u-1', { dateNaissance: '1988-09-12', sexe: 'F' });
+
+    const traces = t.correctionIdentite.createMany.mock.calls[0][0].data;
+    expect(traces).toEqual([
+      expect.objectContaining({ champ: 'dateNaissance', ancienneValeur: '2000-01-01', nouvelleValeur: '1988-09-12', idPatient: 'p-1', idAuteur: 'u-1' }),
+      expect.objectContaining({ champ: 'sexe', ancienneValeur: 'M', nouvelleValeur: 'F' }),
+    ]);
+    const data = t.patientProfile.update.mock.calls[0][0].data;
+    expect(data.identiteACompleter).toBe(false);
+    expect(data.sexe).toBe('F');
+    expect(data.dateNaissance.toISOString().slice(0, 10)).toBe('1988-09-12');
+    expect(recordSyncEvent).toHaveBeenCalled();
+  });
+
+  it('une valeur juste (deja M) ne laisse pas de trace inutile', async () => {
+    prisma.patientProfile.findUnique.mockResolvedValue(INVENTE);
+    const t = transaction();
+
+    await completerIdentite('u-1', { dateNaissance: '1975-02-03', sexe: 'M' });
+
+    expect(t.correctionIdentite.createMany.mock.calls[0][0].data).toHaveLength(1);
+  });
+
+  it.each([
+    ['deja completee', { identiteACompleter: false }],
+    ['dossier fusionne', { idFusionneDans: 'p-2' }],
+    ['identite verifiee par l accueil', { niveauIdentite: 'VERIFIEE' }],
+  ])('refuse une seconde fois (%s) : la porte est la demande de correction', async (_c, o) => {
+    prisma.patientProfile.findUnique.mockResolvedValue({ ...INVENTE, ...o });
+    await expect(completerIdentite('u-1', { dateNaissance: '1988-09-12', sexe: 'F' })).rejects.toBeInstanceOf(ConflictError);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuse une date impossible sans rien ecrire', async () => {
+    prisma.patientProfile.findUnique.mockResolvedValue(INVENTE);
+    await expect(completerIdentite('u-1', { dateNaissance: '2999-01-01', sexe: 'F' })).rejects.toBeInstanceOf(ValidationError);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('profil introuvable', async () => {
+    prisma.patientProfile.findUnique.mockResolvedValue(null);
+    await expect(completerIdentite('u-1', { dateNaissance: '1988-09-12', sexe: 'F' })).rejects.toBeInstanceOf(NotFoundError);
   });
 });

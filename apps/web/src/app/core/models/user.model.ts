@@ -15,5 +15,9 @@ export interface RegisterPayload {
   telephone: string;
   email?: string;
   motDePasse: string;
+  /** 2026-12-06 : AAAA-MM-JJ. Le serveur ne les invente plus. */
+  dateNaissance: string;
+  sexe: 'M' | 'F' | '';
+  prefecture: string;
   role?: import('@baobaoheath/shared-types').Role;
 }

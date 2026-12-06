@@ -6,6 +6,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -15,15 +16,23 @@ import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-shell.component';
 import { ToastrService } from 'ngx-toastr';
+import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
+import { GeographieService } from '../../../core/services/geographie.service';
+
+/** Aujourd'hui en AAAA-MM-JJ, heure locale : la borne du champ date. */
+function aujourdhui(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 @Component({
   selector: 'app-register',
   standalone: true,
   imports: [
     MatButtonModule,
-    MatFormFieldModule, MatInputModule,
+    MatFormFieldModule, MatInputModule, MatSelectModule,
     FormsModule, RouterLink, CommonModule,
-    TranslatePipe, AuthShellComponent
+    TranslatePipe, AuthShellComponent, SuggestionsLieuxComponent
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
@@ -33,10 +42,14 @@ export class RegisterComponent {
   private router = inject(Router);
   private i18nService = inject(I18nService);
   private toastr = inject(ToastrService);
+  readonly geo = inject(GeographieService);
+  /** Pas de naissance dans le futur. */
+  readonly dateMax = aujourdhui();
 
   // Rôle fixé à PATIENT — les autres rôles sont créés par l'admin de structure
   formData: RegisterPayload & { email?: string } = {
-    nom: '', prenom: '', telephone: '', email: '', motDePasse: '', role: 'PATIENT'
+    nom: '', prenom: '', telephone: '', email: '', motDePasse: '', role: 'PATIENT',
+    dateNaissance: '', sexe: '', prefecture: ''
   };
   confirmMotDePasse = '';
 
@@ -51,6 +64,18 @@ export class RegisterComponent {
     const errTitle = this.i18nService.t('AUTH.REGISTER.ERR_TITLE');
     if (!this.formData.nom || !this.formData.prenom) {
       this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_NAME'), errTitle); return false;
+    }
+    // 2026-12-06 : la date, le sexe et la prefecture sont demandes ; le
+    // serveur posait 01/01/2000, M et Conakry pour tout le monde.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.formData.dateNaissance) || this.formData.dateNaissance > this.dateMax
+      || this.formData.dateNaissance < '1900-01-01') {
+      this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_BIRTH'), errTitle); return false;
+    }
+    if (this.formData.sexe !== 'M' && this.formData.sexe !== 'F') {
+      this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_SEX'), errTitle); return false;
+    }
+    if (!this.formData.prefecture.trim()) {
+      this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_PREFECTURE'), errTitle); return false;
     }
     if (!this.formData.telephone) {
       this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_PHONE'), errTitle); return false;
@@ -77,6 +102,9 @@ export class RegisterComponent {
       prenom: this.formData.prenom,
       telephone: this.formData.telephone,
       motDePasse: this.formData.motDePasse,
+      dateNaissance: this.formData.dateNaissance,
+      sexe: this.formData.sexe,
+      prefecture: this.formData.prefecture.trim(),
       ...(this.formData.email?.trim() ? { email: this.formData.email.trim() } : {})
     };
 

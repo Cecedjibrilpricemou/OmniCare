@@ -1,0 +1,29 @@
+<!-- 2026-12-06 : completer une fois la date de naissance et le sexe. -->
+<p class="completer__intro">{{ 'PATIENT.COMPLETER_IDENTITE.INTRO' | translate }}</p>
+
+<form class="completer__form" (ngSubmit)="valider()" novalidate>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'PATIENT.COMPLETER_IDENTITE.DATE' | translate }}</mat-label>
+    <i matPrefix class="pi pi-calendar" aria-hidden="true"></i>
+    <input matInput type="date" data-role="date" [(ngModel)]="form.dateNaissance" name="dateNaissance"
+      required min="1900-01-01" [max]="dateMax" autocomplete="bday" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'PATIENT.COMPLETER_IDENTITE.SEXE' | translate }}</mat-label>
+    <mat-select data-role="sexe" [(ngModel)]="form.sexe" name="sexe" required>
+      <mat-option value="F">{{ 'PATIENT.PROFILE.GENDER_F' | translate }}</mat-option>
+      <mat-option value="M">{{ 'PATIENT.PROFILE.GENDER_M' | translate }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <button type="submit" class="completer__btn" data-action="completer" [disabled]="envoi()">
+    <i [class]="envoi() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
+    {{ 'PATIENT.COMPLETER_IDENTITE.VALIDER' | translate }}
+  </button>
+</form>
+
+<p class="completer__note">
+  <i class="pi pi-info-circle" aria-hidden="true"></i>
+  {{ 'PATIENT.COMPLETER_IDENTITE.NOTE' | translate }}
+</p>
