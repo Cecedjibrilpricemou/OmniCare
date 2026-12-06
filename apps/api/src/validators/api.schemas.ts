@@ -56,7 +56,18 @@ export const loginSchema = z.object({
 
 export const verifyLoginOtpSchema = z.object({
   email: z.string().trim().email(),
-  code: z.string().trim().regex(/^\d{6}$/, 'Le code OTP doit contenir 6 chiffres'),
+  // S1d : 6 chiffres (courriel ou application), ou un code de secours « K7QM-3XPA ».
+  code: z.string().trim().regex(/^(\d{6}|[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4})$/, 'Le code doit contenir 6 chiffres, ou être un code de secours'),
+}).strict();
+
+/** S1d : le code a 6 chiffres affiche par l'application d'authentification. */
+export const codeApplicationSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, 'Le code doit contenir 6 chiffres'),
+}).strict();
+
+/** S1d : telephone perdu ; le motif reste au journal, comme pour une suspension. */
+export const reinitialiserCodeApplicationSchema = z.object({
+  motif: z.string().trim().min(10, 'Expliquez en quelques mots (10 caractères au moins)').max(500),
 }).strict();
 
 export const refreshSchema = z.object({

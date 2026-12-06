@@ -179,6 +179,13 @@
                   <button mat-button class="comptes-table__secondaire" (click)="ouvrirCorrectionNom(c)" [disabled]="enCours()">
                     {{ 'ADMIN.COMPTES.NOM_CORRIGER' | translate }}
                   </button>
+                  <!-- S1d : telephone perdu ; super admin seul, pour un code en place. -->
+                  @if (peutSupprimer() && c.codeApplicationActif) {
+                    <button mat-button class="comptes-table__secondaire comptes-table__code-app"
+                            (click)="demanderReinitialisationCode(c)" [disabled]="enCours()">
+                      {{ 'ADMIN.COMPTES.CODE_APP_REINIT' | translate }}
+                    </button>
+                  }
                   @if (peutSupprimer()) {
                     <button mat-button color="warn" class="comptes-table__secondaire comptes-table__supprimer"
                             (click)="demanderSuppression(c)" [disabled]="enCours()">
@@ -226,6 +233,41 @@
           <button mat-flat-button color="warn" (click)="confirmerSuspension()"
                   [disabled]="!motifValide() || enCours()">
             {{ 'ADMIN.COMPTES.CONFIRM' | translate }}
+          </button>
+        </div>
+      </mat-card>
+    </div>
+  }
+
+  <!-- S1d : reinitialiser le code d'application (telephone perdu). Le titulaire
+       est prevenu et refait la mise en place a sa connexion suivante. -->
+  @if (aReinitialiserCode(); as c) {
+    <div class="comptes-boite" role="dialog" aria-modal="true" aria-labelledby="code-app-reinit-titre">
+      <mat-card class="comptes-boite__carte">
+        <h2 id="code-app-reinit-titre">{{ 'ADMIN.COMPTES.CODE_APP_TITRE' | translate:{ nom: c.prenom + ' ' + c.nom } }}</h2>
+        <p class="comptes-boite__avertissement">{{ 'ADMIN.COMPTES.CODE_APP_AVERTISSEMENT' | translate }}</p>
+        <p class="comptes-boite__note">{{ 'ADMIN.COMPTES.CODE_APP_VERIFIER' | translate }}</p>
+
+        <mat-form-field appearance="outline" class="comptes-boite__motif">
+          <mat-label>{{ 'ADMIN.COMPTES.REASON' | translate }}</mat-label>
+          <textarea matInput rows="3" maxlength="500" [ngModel]="motifCode()" (ngModelChange)="motifCode.set($event)"
+                    [placeholder]="'ADMIN.COMPTES.CODE_APP_MOTIF_PH' | translate"></textarea>
+          <mat-hint>{{ 'ADMIN.COMPTES.REASON_HINT' | translate:{ min: motifMin } }}</mat-hint>
+        </mat-form-field>
+
+        @if (erreur()) {
+          <div class="comptes-erreur" role="alert">
+            <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+            <span>{{ erreur() }}</span>
+          </div>
+        }
+
+        <div class="comptes-boite__actions">
+          <button mat-stroked-button (click)="fermerReinitialisationCode()" [disabled]="enCours()">
+            {{ 'ADMIN.COMPTES.CANCEL' | translate }}
+          </button>
+          <button mat-flat-button color="warn" (click)="confirmerReinitialisationCode()" [disabled]="!peutReinitialiserCode()">
+            {{ 'ADMIN.COMPTES.CODE_APP_CONFIRMER' | translate }}
           </button>
         </div>
       </mat-card>

@@ -1,5 +1,5 @@
 import { randomBytes, randomInt, randomUUID, createHash, createHmac } from 'crypto';
-import type { EspacePlateforme } from '@baobaoheath/shared-types';
+import { exigeCodeApplication, type EspacePlateforme } from '@baobaoheath/shared-types';
 import { HorsEspaceError, roleDansLEspace, verifierEspace } from '../utils/espace';
 import { Role, TypeEvenementConnexion } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
@@ -12,6 +12,7 @@ import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
 import { envoyerAlerteBlocageCompte, envoyerEmailResetMotDePasse, envoyerOtpConnexion } from './email.service';
 import { notifierSansBloquer } from './notification.service';
 import { reconnaitreAppareil } from './appareils.service';
+import { verifierSecondFacteur } from './code-application.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { assertNomModifiableParLePatient } from './patient.service';
 import { lireDateNaissance } from './identite.service';
@@ -306,8 +307,12 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
     throw new UnauthorizedError('Identifiants invalides');
   }
 
-  // Le bon mot de passe remet les compteurs a zero.
-  if (utilisateur.echecsConnexion > 0 || utilisateur.niveauBlocage > 0 || utilisateur.bloqueJusquA) {
+  // Le bon mot de passe remet les compteurs a zero. S1d : sauf pour un compte
+  // qui a encore son code d'application a donner. Les codes faux comptent
+  // alors dans le blocage, et rien ne doit l'effacer avant le bon code :
+  // sinon, qui connait le mot de passe essaierait des codes sans fin.
+  const attendCodeApplication = exigeCodeApplication(utilisateur.role) && utilisateur.twoFaActive;
+  if (!attendCodeApplication && (utilisateur.echecsConnexion > 0 || utilisateur.niveauBlocage > 0 || utilisateur.bloqueJusquA)) {
     await prisma.utilisateur.update({ where: { id: utilisateur.id }, data: COMPTEURS_BLOCAGE_A_ZERO });
   }
 
@@ -348,8 +353,6 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
     throw new ValidationError('Aucune adresse email n est associee a ce compte. Contactez un administrateur');
   }
 
-  const code = generateOtpCode();
-  const codeHash = await hashPassword(code);
   const expireLe = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
 
   await prisma.authOtp.deleteMany({
@@ -361,6 +364,33 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
       ],
     },
   });
+
+  // S1d : un compte du back-office dont le code d'application est en place
+  // ne recoit plus de code par courriel. Le defi ouvert ici prouve que le mot
+  // de passe etait bon ; le code de l'application (ou un code de secours) le
+  // ferme, avec le meme nombre d'essais. Tant que le code n'est pas en place,
+  // le courriel sert une derniere fois, pour aller jusqu'a la mise en place.
+  if (attendCodeApplication) {
+    await prisma.authOtp.create({
+      data: {
+        idUtilisateur: utilisateur.id,
+        codeHash: '',
+        methode: 'APPLICATION',
+        expireLe,
+        maxTentatives: OTP_MAX_ATTEMPTS,
+      },
+    });
+    return {
+      requiresOtp: true,
+      methode: 'APPLICATION',
+      email: utilisateur.email,
+      expiresInMinutes: OTP_TTL_MINUTES,
+      message: 'Tapez le code a 6 chiffres de votre application',
+    };
+  }
+
+  const code = generateOtpCode();
+  const codeHash = await hashPassword(code);
 
   const otp = await prisma.authOtp.create({
     data: {
@@ -445,7 +475,14 @@ export async function verifyLoginOtp(
     throw new ValidationError('Nombre maximum de tentatives atteint. Veuillez relancer la connexion');
   }
 
-  const isValid = await verifyPassword(dto.code, otp.codeHash);
+  // S1d : un compte bloque par des codes faux attend, meme avec le bon code.
+  if (otp.methode === 'APPLICATION' && utilisateur.bloqueJusquA && utilisateur.bloqueJusquA > new Date()) {
+    throw compteBloque(utilisateur.bloqueJusquA);
+  }
+
+  const isValid = otp.methode === 'APPLICATION'
+    ? await verifierSecondFacteur(utilisateur, dto.code)
+    : await verifyPassword(dto.code, otp.codeHash);
   if (!isValid) {
     await enregistrerEvenementConnexion(
       TypeEvenementConnexion.ECHEC_CODE,
@@ -462,6 +499,15 @@ export async function verifyLoginOtp(
       },
     });
 
+    // S1d : un code d'application faux compte comme un mot de passe faux.
+    if (otp.methode === 'APPLICATION') {
+      const bloque = await noterEchecConnexion(utilisateur);
+      if (bloque) {
+        await prisma.authOtp.update({ where: { id: otp.id }, data: { utiliseLe: new Date() } });
+        throw compteBloque(bloque);
+      }
+    }
+
     const remaining = otp.maxTentatives - nextAttempts;
     if (remaining <= 0) {
       throw new ValidationError('Code OTP incorrect. Nombre maximum de tentatives atteint. Veuillez relancer la connexion');
@@ -474,6 +520,12 @@ export async function verifyLoginOtp(
     where: { id: otp.id },
     data: { utiliseLe: new Date() },
   });
+
+  // S1d : le bon code de l'application acheve la connexion ; c'est lui, et
+  // non le mot de passe seul, qui remet les compteurs a zero.
+  if (otp.methode === 'APPLICATION' && (utilisateur.echecsConnexion > 0 || utilisateur.niveauBlocage > 0 || utilisateur.bloqueJusquA)) {
+    await prisma.utilisateur.update({ where: { id: utilisateur.id }, data: COMPTEURS_BLOCAGE_A_ZERO });
+  }
 
   // L'espace est verifie une fois le code juste : avant, il disait le role
   // d'une adresse a qui ne connaissait ni le mot de passe ni le code.
@@ -570,16 +622,19 @@ export async function getMe(userId: string) {
       ordreVerifieLe: true,
       creeLe: true,
       modifieLe: true,
+      twoFaActive: true,
     },
   });
   if (!utilisateur) throw new NotFoundError('Utilisateur non trouve');
-  const { pharmacienProfile, ...profil } = utilisateur;
+  const { pharmacienProfile, twoFaActive, ...profil } = utilisateur;
   // Sa structure (nom, logo) et ses couleurs : l'interface les prend des la
   // connexion, a la place de celles de la plateforme.
   const espace = await espaceDeLUtilisateur(userId);
   return {
     ...profil,
     roleOfficine: pharmacienProfile?.roleOfficine ?? null,
+    // S1d : le back-office sans code d'application est conduit a sa mise en place.
+    codeApplicationActif: twoFaActive,
     paletteStructure: espace.palette,
     structure: espace.structure,
   };

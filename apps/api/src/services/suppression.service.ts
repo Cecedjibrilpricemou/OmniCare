@@ -80,12 +80,16 @@ function donneesSuppression(id: string, auteur: Auteur, motif: string, le: Date)
     telephone: telephoneLibere(id),
     twoFaActive: false,
     twoFaSecret: null,
+    twoFaActiveLe: null,
+    twoFaDernierPas: null,
   };
 }
 
 /** Couper ce qui reste ouvert : les sessions, puis les connexions temps reel. */
 async function couperAcces(ids: string[], motif: string): Promise<number> {
   const sessions = (await prisma.session.deleteMany({ where: { idUtilisateur: { in: ids } } })).count;
+  // S1d : les codes de secours d'un compte supprime ne servent plus a rien.
+  await prisma.codeSecours.deleteMany({ where: { idUtilisateur: { in: ids } } });
   for (const id of ids) {
     // Le compte est deja ferme, et chaque requete HTTP le verifie : un echec
     // ici n'annule rien.

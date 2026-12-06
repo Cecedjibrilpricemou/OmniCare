@@ -8,9 +8,10 @@ import * as comptes from '../services/compte.service';
 import * as suppression from '../services/suppression.service';
 import * as livreurs from '../services/livreur-recrutement.service';
 import * as administrateurs from '../services/administrateur-recrutement.service';
+import * as codeApplication from '../services/code-application.service';
 import {
   activiteLivreurSchema, corrigerNomCompteSchema, creerAdministrateurSchema, creerLivreurSchema, filtreComptesSchema,
-  supprimerSchema, suspendreCompteSchema, verifierOrdreSchema,
+  reinitialiserCodeApplicationSchema, supprimerSchema, suspendreCompteSchema, verifierOrdreSchema,
 } from '../validators/api.schemas';
 import type {
   AdministrateurView,
@@ -56,6 +57,17 @@ router.post('/administrateurs', requireRole('SUPER_ADMIN'), validateBody(creerAd
 router.get('/administrateurs', requireRole('SUPER_ADMIN'), async (req: AuthRequest, res: Response) => {
   const data: AdministrateurView[] = await administrateurs.listerAdministrateurs(req.user!);
   res.json({ success: true, data });
+});
+
+/**
+ * S1d : telephone perdu. Le code d'application d'un compte du back-office est
+ * retire et toutes ses sessions fermees ; le titulaire est prevenu et refait
+ * la mise en place a sa connexion suivante. Super admin seul, avec un motif
+ * (la route est journalisee comme tout POST).
+ */
+router.post('/:id/code-application/reinitialiser', requireRole('SUPER_ADMIN'), validateBody(reinitialiserCodeApplicationSchema), async (req: AuthRequest, res: Response) => {
+  await codeApplication.reinitialiserCodeApplication(req.params['id'] as string, { userId: req.user!.userId }, req.body.motif as string);
+  res.json({ success: true, message: 'Code d’application réinitialisé. Le titulaire a été prévenu.' });
 });
 
 /**

@@ -9,8 +9,16 @@
       <div class="otp-header__icon">
         <i class="pi pi-shield"></i>
       </div>
-      <h1 class="bb-auth__title">{{ 'AUTH.LOGIN.OTP_TITLE' | translate }}</h1>
-      <p class="bb-auth__sub">{{ 'AUTH.LOGIN.OTP_SUBTITLE' | translate }}<br><strong>{{ otpEmail() }}</strong></p>
+      @if (methodeCode() === 'APPLICATION') {
+        <!-- S1d : le back-office tape le code de son application. -->
+        <h1 class="bb-auth__title">{{ 'AUTH.LOGIN.APP_TITLE' | translate }}</h1>
+        <p class="bb-auth__sub">
+          {{ (modeSecours() ? 'AUTH.LOGIN.SECOURS_SUBTITLE' : 'AUTH.LOGIN.APP_SUBTITLE') | translate }}
+        </p>
+      } @else {
+        <h1 class="bb-auth__title">{{ 'AUTH.LOGIN.OTP_TITLE' | translate }}</h1>
+        <p class="bb-auth__sub">{{ 'AUTH.LOGIN.OTP_SUBTITLE' | translate }}<br><strong>{{ otpEmail() }}</strong></p>
+      }
 
       <!-- Uniquement en developpement : l'API ne renvoie devOtp que
            lorsque l'envoi de l'email a echoue et hors production. -->
@@ -138,9 +146,22 @@
 
     <form (ngSubmit)="verifyOtp()" #otpForm="ngForm" novalidate>
 
+      @if (modeSecours()) {
+        <!-- S1d : un code de secours, quand le telephone n'est pas la. -->
+        <div class="form-field-wrap">
+          <label class="form-label" for="code-secours">{{ 'AUTH.LOGIN.SECOURS_LABEL' | translate }}</label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+            <i matPrefix class="pi pi-key"></i>
+            <input matInput id="code-secours" type="text" autocomplete="off" autocapitalize="characters"
+                   spellcheck="false" maxlength="9" placeholder="XXXX-XXXX"
+                   [(ngModel)]="codeSecours" [ngModelOptions]="{standalone: true}"
+                   [disabled]="isLoading() || otpExpired" />
+          </mat-form-field>
+        </div>
+      } @else {
       <!-- Champs OTP -->
       <div class="form-field-wrap">
-        <span id="otp-group-label" class="form-label">{{ 'AUTH.LOGIN.OTP_TITLE' | translate }}</span>
+        <span id="otp-group-label" class="form-label">{{ (methodeCode() === 'APPLICATION' ? 'AUTH.LOGIN.APP_TITLE' : 'AUTH.LOGIN.OTP_TITLE') | translate }}</span>
         <div class="otp-inputs-container"
              role="group"
              aria-labelledby="otp-group-label"
@@ -165,13 +186,14 @@
           }
         </div>
       </div>
+      }
 
       <!-- Bouton vérifier -->
       <button
         matButton="filled"
         type="submit"
         class="bb-auth__submit"
-        [disabled]="isLoading() || otpCode.length !== 6 || otpExpired"
+        [disabled]="isLoading() || !codePret() || otpExpired"
       >
         <i class="pi pi-check" aria-hidden="true"></i>
         {{ 'AUTH.LOGIN.OTP_SUBMIT' | translate }}
@@ -179,6 +201,18 @@
 
       <!-- Actions secondaires -->
       <div class="otp-actions">
+        @if (methodeCode() === 'APPLICATION') {
+          <!-- S1d : rien a renvoyer ; le telephone absent, un code de secours. -->
+          <button
+            type="button"
+            class="otp-resend-btn"
+            (click)="basculerCodeSecours()"
+            [disabled]="isLoading()"
+          >
+            <i [class]="modeSecours() ? 'pi pi-mobile' : 'pi pi-key'"></i>
+            {{ (modeSecours() ? 'AUTH.LOGIN.UTILISER_APPLICATION' : 'AUTH.LOGIN.UTILISER_SECOURS') | translate }}
+          </button>
+        } @else {
         <button
           type="button"
           class="otp-resend-btn"
@@ -188,6 +222,7 @@
           <i class="pi pi-refresh"></i>
           {{ 'AUTH.LOGIN.OTP_RESEND' | translate }}
         </button>
+        }
 
         <button
           type="button"

@@ -1389,3 +1389,76 @@ export async function envoyerAlerteNouvelleConnexion(dto: {
         sensible: true,
     });
 }
+
+/**
+ * Securite S1d (2026-12-06) : l'alerte d'un compte du back-office quand un
+ * code de secours sert, ou quand son code d'application est reinitialise.
+ * Aucun lien : on n'apprend pas a cliquer sur un lien recu par courriel.
+ */
+export async function envoyerAlerteCodeApplication(dto: {
+    destinataire: string;
+    prenomNom: string;
+    evenement: 'SECOURS_UTILISE' | 'REINITIALISE';
+    /** Les codes de secours qui restent (SECOURS_UTILISE). */
+    restants: number;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const secours = dto.evenement === 'SECOURS_UTILISE';
+    const t = en
+        ? (secours
+            ? {
+                titre: 'A backup code was used',
+                p1: `A backup code was just used to sign in to your ${nom} account. ${dto.restants} backup code(s) left.`,
+                p2: dto.restants <= 3
+                    ? 'You are running low: once signed in, create new backup codes in your profile (“Authenticator app”).'
+                    : 'If you lost your phone, ask a super administrator to reset your authenticator app code.',
+                p3: 'If it was not you: your password and one of your backup codes are known to someone else. Change your password right away and warn a super administrator.',
+                sujet: `${nom}: a backup code was used`,
+            }
+            : {
+                titre: 'Your authenticator app code was reset',
+                p1: `The authenticator app code of your ${nom} account was just reset, and all your sessions were closed.`,
+                p2: 'At your next sign-in, you will receive a code by email, then set up your authenticator app again.',
+                p3: 'If you did not ask for this, warn a super administrator right away.',
+                sujet: `${nom}: your authenticator app code was reset`,
+            })
+        : (secours
+            ? {
+                titre: 'Un code de secours a été utilisé',
+                p1: `Un code de secours vient de servir à ouvrir votre compte ${nom}. Il vous en reste ${dto.restants}.`,
+                p2: dto.restants <= 3
+                    ? 'Il vous en reste peu : une fois connecté, créez-en de nouveaux dans votre profil (« Code d’application »).'
+                    : 'Si vous avez perdu votre téléphone, demandez à un super administrateur de réinitialiser votre code d’application.',
+                p3: 'Si ce n’était pas vous : votre mot de passe et l’un de vos codes de secours sont connus de quelqu’un d’autre. Changez tout de suite votre mot de passe et prévenez un super administrateur.',
+                sujet: `${nom} : un code de secours a été utilisé`,
+            }
+            : {
+                titre: 'Votre code d’application a été réinitialisé',
+                p1: `Le code d’application de votre compte ${nom} vient d’être réinitialisé, et toutes vos sessions ont été fermées.`,
+                p2: 'À votre prochaine connexion, vous recevrez un code par e-mail, puis vous referez la mise en place de votre application.',
+                p3: 'Si vous ne l’avez pas demandé, prévenez tout de suite un super administrateur.',
+                sujet: `${nom} : votre code d’application a été réinitialisé`,
+            });
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: en ? `Hello ${echapperHtml(dto.prenomNom)},` : `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        corps: paragraphe(echapperHtml(t.p1)) + paragraphe(echapperHtml(t.p2)) + paragraphe(echapperHtml(t.p3)),
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+        sensible: true,
+    });
+}

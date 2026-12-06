@@ -4,6 +4,7 @@ import { logger } from '../config/logger';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { deconnecterUtilisateur } from '../realtime/socket.server';
 import type { CompteView, SuspensionView } from '@baobaoheath/shared-types';
+import { exigeCodeApplication } from '@baobaoheath/shared-types';
 
 /**
  * Suspendre et reactiver un compte (EF-12-01).
@@ -41,6 +42,7 @@ function enVue(u: {
   structure: { nom: string } | null;
   supprimeLe?: Date | null; motifSuppression?: string | null;
   supprimePar?: { prenom: string; nom: string } | null;
+  twoFaActive?: boolean;
 }): CompteView {
   return {
     id: u.id,
@@ -76,6 +78,8 @@ function enVue(u: {
           parQui: u.supprimePar ? `${u.supprimePar.prenom} ${u.supprimePar.nom}` : null,
         }
       : null,
+    // S1d : null pour un compte qui n'en a pas besoin.
+    codeApplicationActif: exigeCodeApplication(u.role) ? !!u.twoFaActive : null,
   };
 }
 
@@ -87,6 +91,7 @@ const SELECTION = {
   structure: { select: { nom: true } },
   supprimeLe: true, motifSuppression: true,
   supprimePar: { select: { prenom: true, nom: true } },
+  twoFaActive: true,
 };
 
 export async function rechercher(filtres: {

@@ -360,7 +360,12 @@ model Utilisateur {
   photoUrl              String?
   estActif              Boolean   @default(true)
   twoFaActive           Boolean   @default(false)
+  /// S1d : la cle du code d application, chiffree (encryptField). Posee a la
+  /// preparation ; elle ne sert a la connexion qu une fois twoFaActive vrai.
   twoFaSecret           String?
+  twoFaActiveLe         DateTime?
+  /// S1d : le dernier pas de 30 s accepte. Un code deja utilise ne resert pas.
+  twoFaDernierPas       Int?
   doitChangerMotDePasse Boolean   @default(false)
   derniereConnexion     DateTime?
   /// Securite S1b (2026-12-06) : le blocage progressif apres des essais
@@ -452,6 +457,7 @@ model Utilisateur {
   livreurProfile            LivreurProfile?
   sessions                  Session[]
   appareilsConnus           AppareilConnu[]
+  codesSecours              CodeSecours[]
   evenementsConnexion       EvenementConnexion[]
   authOtps                  AuthOtp[]
   changementsTelephone      ChangementTelephone[]
@@ -590,6 +596,10 @@ model EvenementConnexion {
 model AuthOtp {
   id            String    @id @default(cuid())
   codeHash      String
+  /// S1d : EMAIL, le code envoye (codeHash) ; APPLICATION, le defi ouvert par
+  /// le bon mot de passe d un compte du back-office, que le code de son
+  /// application ferme. codeHash y est vide.
+  methode       MethodeCodeConnexion @default(EMAIL)
   expireLe      DateTime
   tentatives    Int       @default(0)
   maxTentatives Int       @default(5)
@@ -601,6 +611,26 @@ model AuthOtp {
 
   @@index([idUtilisateur, expireLe])
   @@map("auth_otp")
+}
+
+enum MethodeCodeConnexion {
+  EMAIL
+  APPLICATION
+}
+
+/// S1d (2026-12-06) : les codes de secours d un compte du back-office. Seule
+/// leur empreinte est gardee ; chacun ne sert qu une fois.
+model CodeSecours {
+  id            String    @id @default(cuid())
+  codeHash      String
+  utiliseLe     DateTime?
+  creeLe        DateTime  @default(now())
+
+  idUtilisateur String
+  utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Cascade)
+
+  @@index([idUtilisateur])
+  @@map("codes_secours")
 }
 
 /// Mot de passe oublie, en deux temps (2026-11-23) :
