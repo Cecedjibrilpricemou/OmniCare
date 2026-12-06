@@ -8,6 +8,7 @@ import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import * as messagerie from '../services/messagerie.service';
 import { recevoirFichierMessage } from '../middlewares/upload.middleware';
+import { serveursAppel } from '../services/appels.service';
 import { ValidationError } from '../utils/app-error';
 import {
   envoyerMessageInterneSchema,
@@ -63,6 +64,15 @@ router.post('/conversations/:id/vocaux', recevoirFichierMessage, async (req: Aut
   const duree = Number(req.body?.duree);
   const data = await messagerie.envoyerVocal(req.user!, String(req.params.id), { contenu: f.buffer, nom: f.originalname, type: f.mimetype ?? '' }, duree);
   res.status(201).json({ success: true, data });
+});
+
+/**
+ * Lot M7 (2026-12-06) : les serveurs qui aident deux navigateurs a se
+ * joindre pour un appel. Le mot de passe du relais expire ; jamais en cache.
+ */
+router.get('/appels/serveurs', (_req: AuthRequest, res: Response) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.json({ success: true, data: serveursAppel() });
 });
 
 /**

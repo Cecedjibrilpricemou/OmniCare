@@ -96,6 +96,11 @@ export function initSocketServer(httpServer: HttpServer): SocketIoServer {
   return io;
 }
 
+/** Lot M7 : un evenement pour un seul onglet (celui qui a decroche, par exemple). */
+export function emitToSocket(socketId: string, event: string, payload: unknown): void {
+  io?.to(socketId).emit(event, payload);
+}
+
 /** Push a real-time event to every connected socket of a given user. No-op if a user has no open socket. */
 export function emitToUser(userId: string, event: string, payload: unknown): void {
   io?.to(userRoom(userId)).emit(event, payload);

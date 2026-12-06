@@ -76,6 +76,7 @@ import { entetesFichiersPublics, OPTIONS_FICHIERS_PUBLICS } from './middlewares/
 import { createServer } from 'http';
 import { initSocketServer } from './realtime/socket.server';
 import { brancherMessagerie } from './realtime/messagerie.events';
+import { brancherAppels } from './realtime/appels.events';
 
 initSentry(env.SENTRY_DSN);
 
@@ -461,6 +462,7 @@ app.use(globalErrorHandler);
 const httpServer = createServer(app);
 initSocketServer(httpServer);
 brancherMessagerie();
+brancherAppels();
 
 httpServer.listen(env.PORT, () => {
   logger.info(`Documentation API : http://localhost:${env.PORT}/api/docs`);

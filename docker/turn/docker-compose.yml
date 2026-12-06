@@ -1,0 +1,50 @@
+# Lot M7 (2026-12-06) : le relais des appels audio et video (TURN).
+#
+# Un service Dokploy A PART, pas dans docker-compose.prod.yml : il ouvre des
+# ports UDP sur le serveur, et un souci du relais ne doit jamais empecher
+# l'API de se deployer. Mode d'emploi : docs/APPELS-RELAIS-TURN.md.
+#
+# Le relais ne voit que des paquets chiffres (WebRTC chiffre de bout en
+# bout) et n'enregistre rien. Il refuse de relayer vers les adresses
+# internes du serveur (bases, API) : il ne sert qu'a joindre deux
+# navigateurs.
+services:
+  turn:
+    image: coturn/coturn:4.6.3
+    restart: unless-stopped
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+    command:
+      - -n
+      - --log-file=stdout
+      - --simple-log
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --external-ip=${TURN_IP_PUBLIQUE:?TURN_IP_PUBLIQUE obligatoire (adresse IP publique du serveur)}
+      - --realm=${TURN_REALM:?TURN_REALM obligatoire (par exemple turn.exemple.org)}
+      # Des mots de passe qui expirent, fabriques par l'API avec ce secret.
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:?TURN_SECRET obligatoire (le meme que celui de l API)}
+      - --fingerprint
+      - --stale-nonce=600
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+      - --no-multicast-peers
+      # Au plus 12 relais par personne, 120 en tout.
+      - --user-quota=12
+      - --total-quota=120
+      # Jamais vers le reseau interne du serveur.
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=::1
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff

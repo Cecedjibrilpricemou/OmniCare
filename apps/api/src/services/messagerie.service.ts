@@ -40,6 +40,7 @@ import type {
   EtatConversationEvent,
   MessageInterneEvent,
   FichierMessageView,
+  AppelMessageView,
   MessageInterneView,
   MessageSupprimeEvent,
   PresenceEvent,
@@ -263,7 +264,7 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
           id: true, type: true, idStructure: true, dernierMessageLe: true,
           structure: { select: { nom: true } },
           participants: { where: { idUtilisateur: { not: me.id } }, select: { utilisateur: { select: SELECTION_COLLEGUE } } },
-          messages: { orderBy: { envoyeLe: 'desc' }, take: 1, select: { contenu: true, envoyeLe: true, idExpediteur: true, supprimeLe: true, fichier: { select: { genre: true } } } },
+          messages: { orderBy: { envoyeLe: 'desc' }, take: 1, select: { contenu: true, envoyeLe: true, idExpediteur: true, supprimeLe: true, fichier: { select: { genre: true } }, appel: { select: { video: true, issue: true, duree: true } } } },
         },
       },
     },
@@ -297,6 +298,7 @@ export async function mesConversations(user: JwtPayload): Promise<ConversationVi
         ? {
           contenu: dernier.supprimeLe ? '' : dernier.contenu, envoyeLe: dernier.envoyeLe, deMoi: dernier.idExpediteur === me.id,
           supprime: !!dernier.supprimeLe, fichier: dernier.supprimeLe ? null : dernier.fichier?.genre ?? null,
+          appel: dernier.supprimeLe ? null : dernier.appel ?? null,
         }
         : null,
       dernierMessageLe: c.dernierMessageLe,
@@ -337,12 +339,15 @@ const SELECTION_MESSAGE = {
   expediteur: { select: { id: true, prenom: true, nom: true, photoUrl: true, role: true } },
   // Lot M6a : le fichier joint, sans son contenu (il se lit par sa route gardee).
   fichier: { select: { id: true, nom: true, type: true, genre: true, taille: true, duree: true } },
+  // Lot M7 : la trace d'un appel.
+  appel: { select: { video: true, issue: true, duree: true } },
 } as const;
 
 type LigneMessage = {
   id: string; idConversation: string; contenu: string; envoyeLe: Date; mentions: string[]; supprimeLe: Date | null;
   expediteur: { id: string; prenom: string; nom: string; photoUrl: string | null; role: Role };
   fichier?: FichierMessageView | null;
+  appel?: AppelMessageView | null;
 };
 
 type Noms = Map<string, { prenom: string; nom: string }>;
@@ -371,6 +376,7 @@ function vueMessage(m: LigneMessage, idMoi: string, noms: Noms): MessageInterneV
       return n ? [{ id, prenom: n.prenom, nom: n.nom }] : [];
     }),
     fichier: supprime ? null : m.fichier ?? null,
+    appel: supprime ? null : m.appel ?? null,
   };
 }
 
@@ -496,6 +502,7 @@ async function destinatairesDe(
  */
 async function diffuser(
   me: Awaited<ReturnType<typeof moi>>, c: ConversationLisible, m: LigneMessage, destinataires: string[],
+  options: { avis?: { titre: string; contenu: string } | null; luParTous?: boolean } = {},
 ): Promise<MessageInterneView> {
   const idConversation = c.id;
   await prisma.conversation.update({ where: { id: idConversation }, data: { dernierMessageLe: m.envoyeLe } });
@@ -517,7 +524,23 @@ async function diffuser(
     const mentionne = m.mentions.includes(d.id);
     const evenement: MessageInterneEvent = { ...vueMessage(m, d.id, noms), lien, mentionne };
     emitToUser(d.id, EVENEMENTS.message, evenement);
+    if (options.luParTous) {
+      // Lot M7 : un appel decroche, l'autre l'a vecu : rien de non lu.
+      await prisma.participantConversation.upsert({
+        where: { idConversation_idUtilisateur: { idConversation, idUtilisateur: d.id } },
+        create: { idConversation, idUtilisateur: d.id, luJusquA: m.envoyeLe, recuJusquA: m.envoyeLe },
+        update: { luJusquA: m.envoyeLe, recuJusquA: m.envoyeLe },
+      });
+      continue;
+    }
     await recuSiConnecte(d.id, idConversation, m.envoyeLe, me.id);
+    if (options.avis) {
+      await notifierSansBloquer({
+        idUtilisateur: d.id, type: 'NOUVEAU_MESSAGE', titre: options.avis.titre, contenu: options.avis.contenu,
+        lienAction: lien ?? undefined, metadonnees: { idConversation, idMessage: m.id },
+      });
+      continue;
+    }
     await notifierSansBloquer({
       idUtilisateur: d.id,
       type: 'NOUVEAU_MESSAGE',
@@ -548,6 +571,54 @@ export async function envoyer(user: JwtPayload, idConversation: string, contenu:
     select: SELECTION_MESSAGE,
   })) as LigneMessage;
   return diffuser(me, c, m, destinataires);
+}
+
+// ── Lot M7 (2026-12-06) : les appels ────────────────────────────────
+
+/** Qui appelle, et qui sonne : de quoi annoncer l'appel. */
+export interface PartiesAppel {
+  idConversation: string;
+  appelant: { id: string; prenom: string; nom: string; photoUrl: string | null };
+  idAppele: string;
+}
+
+/**
+ * Lot M7 : peut-on appeler dans cette conversation ? A deux seulement (le
+ * fil d'equipe viendra plus tard), et avec les memes regles que pour ecrire :
+ * un collegue parti ne s'appelle plus.
+ */
+export async function preparerAppel(user: JwtPayload, idConversation: string): Promise<PartiesAppel> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  if (c.type !== TypeConversation.DIRECTE) throw new ForbiddenError("On n'appelle qu'un collegue, pas toute l'equipe.");
+  const { destinataires } = await destinatairesDe(me, c, []);
+  const idAppele = destinataires[0];
+  if (!idAppele) throw new ForbiddenError('Personne a appeler.');
+  const appelant = await prisma.utilisateur.findUnique({ where: { id: me.id }, select: { id: true, prenom: true, nom: true, photoUrl: true } });
+  if (!appelant) throw new NotFoundError('Compte introuvable');
+  return { idConversation, appelant, idAppele };
+}
+
+/**
+ * Lot M7 : la trace d'un appel dans la conversation, au nom de celui qui a
+ * appele. Decroche : rien de non lu, pas de cloche. Manque : la cloche
+ * previent l'appele, sans plus.
+ */
+export async function tracerAppel(user: JwtPayload, idConversation: string, appel: AppelMessageView): Promise<MessageInterneView> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  const { destinataires } = await destinatairesDe(me, c, []);
+  const m = (await prisma.messageInterne.create({
+    data: {
+      idConversation, idExpediteur: me.id, contenu: '', mentions: [],
+      appel: { create: { video: appel.video, issue: appel.issue, duree: appel.issue === 'TERMINE' ? appel.duree ?? 0 : null } },
+    },
+    select: SELECTION_MESSAGE,
+  })) as LigneMessage;
+  const auteur = `${m.expediteur.prenom} ${m.expediteur.nom}`;
+  return diffuser(me, c, m, destinataires, appel.issue === 'TERMINE'
+    ? { luParTous: true }
+    : { avis: { titre: `Appel ${appel.video ? 'video' : 'audio'} manque de ${auteur}`, contenu: 'Rappelez depuis la messagerie.' } });
 }
 
 /** Ce que la route recoit de multer. */

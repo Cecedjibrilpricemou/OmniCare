@@ -106,6 +106,9 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   // Lot O2 : le chemin du medecin responsable, et le dialogue qui le change.
   // Lot M6a : le genre d un fichier joint, dans l apercu des conversations.
   { prefixe: 'MESSAGERIE.FICHIER.GENRE.', valeurs: ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'VOCAL'] },
+  { prefixe: 'MESSAGERIE.APPEL.DUREE_', valeurs: ['AUDIO', 'VIDEO'] },
+  { prefixe: 'MESSAGERIE.APPEL.MANQUE_', valeurs: ['AUDIO', 'VIDEO'] },
+  { prefixe: 'MESSAGERIE.APPEL.SANS_REPONSE_', valeurs: ['AUDIO', 'VIDEO'] },
   { prefixe: 'HOPITAL.ORIENTATION.TYPE.', valeurs: ['ORIENTEE', 'CHANGEE', 'ANNULEE', 'PRISE', 'PASSEE'] },
   { prefixe: 'HOPITAL.ORIENTATION.TITRE_', valeurs: ['CHANGER', 'PASSER', 'ANNULER'] },
   { prefixe: 'HOPITAL.ORIENTATION.AIDE_', valeurs: ['CHANGER', 'PASSER', 'ANNULER'] },

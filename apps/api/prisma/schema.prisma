@@ -2155,10 +2155,35 @@ model MessageInterne {
   supprimePar    String?
   /// Lot M6a : la photo, la video, l audio ou le document joint, s il y en a un.
   fichier        FichierMessage?
+  /// Lot M7 : la trace d un appel (« Appel video - 3 min », « Appel manque »).
+  appel          AppelMessage?
 
   @@index([idConversation, envoyeLe])
   @@index([idExpediteur])
   @@map("messages_internes")
+}
+
+/// Lot M7 (2026-12-06) : comment un appel s est fini.
+enum IssueAppel {
+  /// Decroche : la duree est connue.
+  TERMINE
+  /// Pas de reponse, refuse, absent ou occupe.
+  MANQUE
+}
+
+/// Lot M7 : la trace d un appel audio ou video dans la conversation. Rien de
+/// l appel n est enregistre : ni le son, ni l image. L expediteur du message
+/// est celui qui a appele.
+model AppelMessage {
+  id        String         @id @default(cuid())
+  idMessage String         @unique
+  message   MessageInterne @relation(fields: [idMessage], references: [id], onDelete: Cascade)
+  video     Boolean
+  issue     IssueAppel
+  /// En secondes, pour un appel decroche.
+  duree     Int?
+
+  @@map("appels_messages")
 }
 
 /// Lot M6a (2026-12-06) : ce qu un fichier joint est, pour l afficher.

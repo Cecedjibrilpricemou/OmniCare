@@ -89,6 +89,15 @@ export class MessagerieService {
 
   /** Le son, et un avis si la conversation n'est pas sous les yeux. */
   private signalerArrivee(m: MessageInterneEvent): void {
+    // Lot M7 : un appel decroche, on l'a vecu : ni son ni avis.
+    if (m.appel?.issue === 'TERMINE') return;
+    if (m.appel) {
+      const nom = `${m.expediteur.prenom} ${m.expediteur.nom}`;
+      const avis = this.injector.get(ToastrService).warning(this.i18n.t('MESSAGERIE.AVIS_OUVRIR'), this.i18n.t('MESSAGERIE.APPEL.AVIS_MANQUE', { nom }), { timeOut: 8000, tapToDismiss: true });
+      const lien = m.lien;
+      if (lien) avis?.onTap?.subscribe(() => void this.router.navigateByUrl(lien));
+      return;
+    }
     if (this.sonActif()) this.jouerSon(m.mentionne);
     const sousLesYeux = this.conversationOuverte() === m.idConversation
       && (typeof document === 'undefined' || document.visibilityState === 'visible');

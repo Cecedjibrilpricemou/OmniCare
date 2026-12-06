@@ -29,6 +29,10 @@
 // avant « Envoyer » ; la corbeille jette tout. Un vocal ne se charge qu'a
 // l'ecoute.
 //
+// Lot M7 (2026-12-06) : appeler un collegue (audio ou video) depuis la tete
+// de la conversation ; l'appel lui-meme vit dans AppelComponent, a la racine.
+// Le fil garde « Appel video - 3 min » ou « Appel manque », avec « Rappeler ».
+//
 // Tous les champs sont des signaux : l'application est zoneless.
 import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -39,7 +43,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   DELAI_SUPPRESSION_MESSAGE_MS, DUREE_MAX_VOCAL, MESSAGE_INTERNE_LONGUEUR_MAX, TAILLE_MAX_FICHIER_MESSAGE, etatMessageInterne,
 } from '@baobaoheath/shared-types';
-import type { FichierMessageView } from '@baobaoheath/shared-types';
+import type { AppelMessageView, FichierMessageView } from '@baobaoheath/shared-types';
 import type {
   CollegueView,
   ConversationView,
@@ -53,6 +57,7 @@ import type {
 
 import { AvatarComponent } from '../avatar/avatar.component';
 import { MessagerieService } from '../../services/messagerie.service';
+import { AppelService } from '../../services/appel.service';
 import { I18nService } from '../../services/i18n.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -113,6 +118,8 @@ const plusTard = (a: HorodatageApi | null, b: HorodatageApi | null) => (!a ? b :
 })
 export class MessagerieComponent implements OnInit {
   readonly service = inject(MessagerieService);
+  /** Lot M7 : les appels. */
+  readonly appels = inject(AppelService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toastr = inject(ToastrService);
@@ -220,7 +227,8 @@ export class MessagerieComponent implements OnInit {
       const premier = nouveauJour || !precedent || precedent.expediteur.id !== m.expediteur.id
         || t(m.envoyeLe) - t(precedent.envoyeLe) > SERIE_MS;
       // Pas de coches dans le fil d'equipe pour qui n'en voit pas les lectures.
-      const etat = m.deMoi && !m.supprime && !(c?.type === 'EQUIPE' && reperes.length === 0)
+      // Lot M7 : un appel n'a pas de coches.
+      const etat = m.deMoi && !m.supprime && !m.appel && !(c?.type === 'EQUIPE' && reperes.length === 0)
         ? etatMessageInterne(m.envoyeLe, reperes)
         : null;
       lignes.push({
@@ -261,6 +269,26 @@ export class MessagerieComponent implements OnInit {
   /** L icone d un genre de fichier, pour l apercu de la liste. */
   icone(genre: string): string {
     return ({ IMAGE: 'pi-image', VIDEO: 'pi-video', AUDIO: 'pi-volume-up', VOCAL: 'pi-microphone' } as Record<string, string>)[genre] ?? 'pi-file';
+  }
+
+  /**
+   * Lot M7 : « Appel video - 3 min », « Appel audio manque » (recu) ou « sans
+   * reponse » (emis).
+   */
+  libelleAppel(ap: AppelMessageView, deMoi: boolean): string {
+    const genre = ap.video ? 'VIDEO' : 'AUDIO';
+    if (ap.issue === 'TERMINE') {
+      const s = ap.duree ?? 0;
+      const duree = s < 60 ? this.i18n.t('MESSAGERIE.APPEL.SECONDES', { n: s }) : this.i18n.t('MESSAGERIE.APPEL.MINUTES', { n: Math.round(s / 60) });
+      return this.i18n.t(`MESSAGERIE.APPEL.DUREE_${genre}`, { duree });
+    }
+    return this.i18n.t(`MESSAGERIE.APPEL.${deMoi ? 'SANS_REPONSE' : 'MANQUE'}_${genre}`);
+  }
+
+  /** Lot M7 : appeler le collegue de la conversation ouverte. */
+  appeler(video: boolean) {
+    const c = this.active();
+    if (c) void this.appels.appeler(c, video);
   }
 
   /** « 0:07 », « 4:32 ». */
