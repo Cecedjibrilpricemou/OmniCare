@@ -6,6 +6,7 @@ import type {
   DefinirAdresseDto,
   DemandeCorrectionIdentiteView,
   DemanderCorrectionIdentiteDto,
+  CompleterIdentiteDto,
   PharmaciesAlternativesView, CommandeView,
   FactureView,
   ModeRemise,
@@ -81,6 +82,11 @@ export class PatientService {
   }
 
   /** Le code PIN qui ouvre le dossier par USSD ; le mot de passe du compte est exige. */
+  /** 2026-12-06 : completer une fois la date de naissance et le sexe inventes a l'inscription. */
+  completerIdentite(dto: CompleterIdentiteDto): Observable<ApiResponse<Patient>> {
+    return this.api.put<ApiResponse<Patient>>('/patients/me/identite', dto);
+  }
+
   definirPinUssd(pin: string, motDePasse: string): Observable<ApiResponse<void>> {
     return this.api.put<ApiResponse<void>>('/patients/me/pin-ussd', { pin, motDePasse });
   }

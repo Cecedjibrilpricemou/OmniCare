@@ -11,6 +11,8 @@ import { estPraticien } from '../utils/praticien.util';
 import { recordSyncEvent } from './sync.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { jourDe, lireDateNaissance } from './identite.service';
+import type { CompleterIdentiteDto } from '@baobaoheath/shared-types';
 
 export async function createPatient(dto: CreatePatientDto) {
   const existing = await prisma.utilisateur.findUnique({ where: { telephone: dto.telephone } });
@@ -263,6 +265,49 @@ export async function assertNomModifiableParLePatient(
       "Votre identite a ete verifiee sur piece : pour corriger votre nom, adressez-vous a l'accueil de votre structure"
     );
   }
+}
+
+/**
+ * 2026-12-06 : le patient complete sa date de naissance et son sexe, une
+ * seule fois. Jusqu'a ce jour, l'inscription en ligne les inventait
+ * (01/01/2000, M) : ce n'etait pas une declaration du patient, la regle R15
+ * (« on demande, l'accueil decide ») n'a donc pas a s'y appliquer. Chaque
+ * valeur changee laisse sa trace, comme une correction par l'accueil ; apres
+ * quoi, la seule porte est la demande de correction.
+ */
+export async function completerIdentite(userId: string, dto: CompleterIdentiteDto) {
+  const p = await prisma.patientProfile.findUnique({
+    where: { idUtilisateur: userId },
+    select: { id: true, idFusionneDans: true, identiteACompleter: true, niveauIdentite: true, sexe: true, dateNaissance: true },
+  });
+  if (!p) throw new NotFoundError('Profil patient non trouve');
+  if (!p.identiteACompleter || p.idFusionneDans || p.niveauIdentite === NiveauIdentite.VERIFIEE) {
+    throw new ConflictError("Votre identite est deja renseignee : pour la corriger, faites une demande a l'accueil.");
+  }
+  const naissance = lireDateNaissance(dto.dateNaissance, new Date());
+  const changements = [
+    ...(jourDe(naissance) !== jourDe(p.dateNaissance)
+      ? [{ champ: 'dateNaissance', ancienneValeur: jourDe(p.dateNaissance), nouvelleValeur: jourDe(naissance) }] : []),
+    ...(dto.sexe !== p.sexe ? [{ champ: 'sexe', ancienneValeur: p.sexe, nouvelleValeur: dto.sexe }] : []),
+  ];
+  const motif = "Completee par le patient : valeur posee par defaut a l'inscription en ligne";
+  const maj = await prisma.$transaction(async (tx) => {
+    if (changements.length) {
+      await tx.correctionIdentite.createMany({
+        data: changements.map((c) => ({ ...c, motif, idPatient: p.id, idAuteur: userId })),
+      });
+    }
+    return tx.patientProfile.update({
+      where: { id: p.id },
+      data: { dateNaissance: naissance, sexe: dto.sexe, identiteACompleter: false },
+      select: { id: true, dateNaissance: true, sexe: true, identiteACompleter: true },
+    });
+  });
+  await recordSyncEvent({
+    scope: 'medical', entityType: 'PatientProfile', entityId: p.id, operation: SyncOperation.UPDATE,
+    idUtilisateur: userId, payload: { dateNaissance: jourDe(naissance), sexe: dto.sexe },
+  });
+  return maj;
 }
 
 /** Une chaine videe efface le champ : `''` devient `null`. */

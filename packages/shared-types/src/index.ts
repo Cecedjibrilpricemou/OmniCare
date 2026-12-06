@@ -704,6 +704,16 @@ export interface RegisterDto {
   motDePasse: string;
   prenom: string;
   nom: string;
+  /** 2026-12-06 : AAAA-MM-JJ, demandee a l'inscription (le serveur l'inventait). */
+  dateNaissance: string;
+  sexe: 'M' | 'F';
+  prefecture: string;
+}
+
+/** 2026-12-06 : le patient complete une fois sa date de naissance et son sexe. */
+export interface CompleterIdentiteDto {
+  dateNaissance: string;
+  sexe: 'M' | 'F';
 }
 
 export interface VerifyLoginOtpDto {

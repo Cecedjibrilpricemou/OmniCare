@@ -12,6 +12,7 @@ import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
 import { envoyerEmailResetMotDePasse, envoyerOtpConnexion } from './email.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { assertNomModifiableParLePatient } from './patient.service';
+import { lireDateNaissance } from './identite.service';
 import { assertNomModifiableParLeProfessionnel } from './compte.service';
 import {
   AppError,
@@ -117,6 +118,9 @@ export async function register(dto: RegisterDto): Promise<TokenPair> {
     if (existingEmail) throw new ConflictError('Cette adresse email est deja utilisee');
   }
 
+  // 2026-12-06 : la date, le sexe et la prefecture viennent du patient ;
+  // le serveur n'invente plus rien (01/01/2000, M, Conakry jusqu'ici).
+  const dateNaissance = lireDateNaissance(dto.dateNaissance, new Date());
   const motDePasseHash = await hashPassword(dto.motDePasse);
 
   const utilisateur = await prisma.$transaction(async (tx) => {
@@ -134,9 +138,9 @@ export async function register(dto: RegisterDto): Promise<TokenPair> {
     const patient = await tx.patientProfile.create({
       data: {
         idUtilisateur: user.id,
-        dateNaissance: new Date('2000-01-01'),
-        sexe: 'M',
-        prefecture: 'Conakry',
+        dateNaissance,
+        sexe: dto.sexe,
+        prefecture: dto.prefecture,
       },
     });
 

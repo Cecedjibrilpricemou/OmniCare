@@ -39,6 +39,12 @@ export const registerSchema = z.object({
   motDePasse: z.string().min(6).max(128),
   prenom: z.string().trim().min(1).max(80),
   nom: z.string().trim().min(1).max(80),
+  // 2026-12-06 : demandes a l'inscription, plus jamais inventees par le serveur.
+  // La date est verifiee en detail (pas de 30 fevrier, ni future, ni avant
+  // 1900) par lireDateNaissance, la meme regle que pour l'accueil.
+  dateNaissance: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de naissance attendue au format AAAA-MM-JJ.'),
+  sexe: z.enum(['M', 'F']),
+  prefecture: z.string().trim().min(1).max(80),
   roleOfficine: z.enum(['ADJOINT', 'PREPARATEUR', 'CAISSIER']).default('ADJOINT'),
 }).strict();
 
@@ -109,6 +115,12 @@ export const createPatientSchema = z.object({
   maladiesChroniques: z.array(z.string().trim().min(1).max(80)).optional(),
   urgenceNom: z.string().trim().max(120).optional(),
   urgenceTelephone: phone.optional(),
+}).strict();
+
+/** 2026-12-06 : le patient complete une fois sa date de naissance et son sexe. */
+export const completerIdentiteSchema = z.object({
+  dateNaissance: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de naissance attendue au format AAAA-MM-JJ.'),
+  sexe: z.enum(['M', 'F']),
 }).strict();
 
 export const updatePatientSchema = createPatientSchema

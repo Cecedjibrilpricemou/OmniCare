@@ -30,6 +30,17 @@
   <!-- ── BODY ──────────────────────────────────────────────────── -->
   <div class="dashboard-body">
 
+    <!-- 2026-12-06 : date et sexe poses par defaut a l'inscription : le patient les complete. -->
+    @if (patientProfil()?.identiteACompleter) {
+    <div class="bb-alert bb-alert--warning" role="note" data-role="bandeau-identite">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>
+        {{ 'PATIENT.COMPLETER_IDENTITE.BANDEAU' | translate }}
+        <a routerLink="/patient/profil" fragment="completer-identite" class="bandeau-identite__lien">{{ 'PATIENT.COMPLETER_IDENTITE.LIEN' | translate }}</a>
+      </span>
+    </div>
+    }
+
     <!-- Stats -->
     <div class="stats-row">
 

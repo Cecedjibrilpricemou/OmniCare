@@ -322,7 +322,18 @@
       "PASSWORD_HIDE_ARIA": "Masquer le mot de passe",
       "CONFIRM_REQUIRED": "Veuillez confirmer",
       "CONFIRM_MISMATCH": "Non identique",
-      "FOOTER_ENCRYPTED": "Vos données sont chiffrées et conformes à la réglementation."
+      "FOOTER_ENCRYPTED": "Vos données sont chiffrées et conformes à la réglementation.",
+      "BIRTH_DATE": "Date de naissance",
+      "BIRTH_DATE_REQUIRED": "La date de naissance est obligatoire.",
+      "SEX": "Sexe",
+      "SEX_PLACEHOLDER": "Choisir",
+      "SEX_F": "Féminin",
+      "SEX_M": "Masculin",
+      "SEX_REQUIRED": "Le sexe est obligatoire.",
+      "PREFECTURE_REQUIRED": "Indiquez où vous habitez.",
+      "ERR_BIRTH": "Indiquez une date de naissance valable (pas dans le futur).",
+      "ERR_SEX": "Choisissez votre sexe.",
+      "ERR_PREFECTURE": "Indiquez où vous habitez."
     },
     "PLATEFORME_SECURISEE": "Plateforme sécurisée"
   },
@@ -1115,6 +1126,21 @@
       "ACCEPTEE": "Demande acceptée : votre identité a été corrigée",
       "REFUSEE": "Demande non acceptée",
       "REPONSE": "Réponse de l'accueil"
+    },
+    "COMPLETER_IDENTITE": {
+      "TITRE": "Complétez votre identité",
+      "BANDEAU": "Complétez votre date de naissance et votre sexe : ils n’ont pas été demandés à votre inscription.",
+      "LIEN": "Compléter maintenant",
+      "INTRO": "Votre date de naissance et votre sexe n’ont pas été demandés à l’inscription. Indiquez-les : les soignants en ont besoin.",
+      "DATE": "Date de naissance",
+      "SEXE": "Sexe",
+      "VALIDER": "Valider",
+      "NOTE": "Vous ne le faites qu’une fois. Pour une correction ensuite, faites une demande à l’accueil de votre structure.",
+      "A_COMPLETER": "À compléter",
+      "SUCCES": "Votre identité est complétée.",
+      "ERR_DATE": "Indiquez une date de naissance valable (pas dans le futur).",
+      "ERR_SEXE": "Choisissez votre sexe.",
+      "ERR_ENVOI": "L’enregistrement a échoué. Réessayez."
     }
   },
   "ASC": {

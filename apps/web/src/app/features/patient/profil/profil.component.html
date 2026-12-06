@@ -36,7 +36,7 @@
               <i class="pi pi-heart-fill"></i> {{ profil()?.groupeSanguin }}
             </span>
             }
-            @if (profil()?.dateNaissance) {
+            @if (profil()?.dateNaissance && !identiteACompleter()) {
             <span class="profil-hero__detail">
               <i class="pi pi-calendar"></i> {{ formatDate(profil()?.dateNaissance) }}
             </span>
@@ -91,7 +91,27 @@
     </div>
     } @else {
 
+    <!-- 2026-12-06 : date et sexe poses par defaut a l'inscription : a completer, une fois. -->
+    @if (identiteACompleter()) {
+    <div class="bb-alert bb-alert--warning" role="note" data-role="bandeau-identite">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ 'PATIENT.COMPLETER_IDENTITE.BANDEAU' | translate }}</span>
+    </div>
+    }
+
     <div class="profil-grid">
+
+      @if (identiteACompleter()) {
+      <div class="profil-card profil-card--full" id="completer-identite">
+        <div class="profil-card__header">
+          <div class="profil-card__header-icon profil-card__header-icon--blue">
+            <i class="pi pi-id-card" aria-hidden="true"></i>
+          </div>
+          <h3 class="profil-card__title">{{ 'PATIENT.COMPLETER_IDENTITE.TITRE' | translate }}</h3>
+        </div>
+        <app-completer-identite (complete)="identiteCompletee()" />
+      </div>
+      }
 
       <!-- Infos personnelles -->
       <div class="profil-card">
@@ -137,13 +157,13 @@
           <div class="form-field">
             <label class="form-field__label" for="profil-naissance">{{ 'PATIENT.PROFILE.BIRTH_DATE' | translate }}</label>
             <!-- Non modifiable par le patient : omis de updatePatientSchema. -->
-            <span id="profil-naissance" class="form-field__value">{{ formatDate(profil()?.dateNaissance) }}</span>
+            <span id="profil-naissance" class="form-field__value">{{ identiteACompleter() ? ('PATIENT.COMPLETER_IDENTITE.A_COMPLETER' | translate) : formatDate(profil()?.dateNaissance) }}</span>
           </div>
           <div class="form-field">
             <label class="form-field__label" id="profil-sexe-label" for="profil-sexe">{{ 'PATIENT.PROFILE.GENDER' | translate }}</label>
             <!-- Non modifiable par le patient : omis de updatePatientSchema. -->
             <span class="form-field__value">
-              {{ profil()?.sexe === 'M' ? ('PATIENT.PROFILE.GENDER_M' | translate) : profil()?.sexe === 'F' ?
+              {{ identiteACompleter() ? ('PATIENT.COMPLETER_IDENTITE.A_COMPLETER' | translate) : profil()?.sexe === 'M' ? ('PATIENT.PROFILE.GENDER_M' | translate) : profil()?.sexe === 'F' ?
               ('PATIENT.PROFILE.GENDER_F' | translate) : '—' }}
             </span>
           </div>
@@ -221,7 +241,7 @@
       </div>
 
       <!-- ── R15 : demander la correction de son identite ── -->
-      @if (identiteActuelle(); as identite) {
+      @if (!identiteACompleter() && identiteActuelle(); as identite) {
       <div class="profil-card profil-card--full">
         <div class="profil-card__header">
           <div class="profil-card__header-icon profil-card__header-icon--blue">

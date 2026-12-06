@@ -42,6 +42,53 @@
       </div>
     </div>
 
+    <!-- 2026-12-06 : date de naissance et sexe, demandes au patient (le serveur les inventait). -->
+    <div class="form-row">
+      <div class="form-field-wrap">
+        <label class="form-label" for="dateNaissance">{{ 'AUTH.REGISTER.BIRTH_DATE' | translate }}</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <i matPrefix class="pi pi-calendar"></i>
+          <input matInput id="dateNaissance" type="date" [(ngModel)]="formData.dateNaissance" name="dateNaissance"
+            required min="1900-01-01" [max]="dateMax" autocomplete="bday" #naissanceInput="ngModel"
+            [attr.aria-invalid]="naissanceInput.invalid && (naissanceInput.dirty || naissanceInput.touched) ? true : null"
+            aria-describedby="dateNaissance-msg" />
+        </mat-form-field>
+        @if (naissanceInput.invalid && (naissanceInput.dirty || naissanceInput.touched)) {
+          <small id="dateNaissance-msg" class="bb-error-text" role="alert">{{ 'AUTH.REGISTER.BIRTH_DATE_REQUIRED' | translate }}</small>
+        }
+      </div>
+      <div class="form-field-wrap">
+        <label class="form-label" id="sexe-label">{{ 'AUTH.REGISTER.SEX' | translate }}</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <i matPrefix class="pi pi-user"></i>
+          <mat-select id="sexe" [(ngModel)]="formData.sexe" name="sexe" required aria-labelledby="sexe-label"
+            [placeholder]="'AUTH.REGISTER.SEX_PLACEHOLDER' | translate" #sexeInput="ngModel">
+            <mat-option value="F">{{ 'AUTH.REGISTER.SEX_F' | translate }}</mat-option>
+            <mat-option value="M">{{ 'AUTH.REGISTER.SEX_M' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (sexeInput.invalid && sexeInput.touched) {
+          <small class="bb-error-text" role="alert">{{ 'AUTH.REGISTER.SEX_REQUIRED' | translate }}</small>
+        }
+      </div>
+    </div>
+
+    <!-- La prefecture : les zones du referentiel sont proposees, le texte libre reste accepte (R9). -->
+    <div class="form-field-wrap">
+      <label class="form-label" for="prefecture">{{ geo.libelle('elargissement') }}</label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+        <i matPrefix class="pi pi-map-marker"></i>
+        <input matInput id="prefecture" type="text" [(ngModel)]="formData.prefecture" name="prefecture" required
+          list="inscription-liste-zones" maxlength="80" autocomplete="off" #prefectureInput="ngModel"
+          [attr.aria-invalid]="prefectureInput.invalid && (prefectureInput.dirty || prefectureInput.touched) ? true : null"
+          aria-describedby="prefecture-msg" />
+      </mat-form-field>
+      @if (prefectureInput.invalid && (prefectureInput.dirty || prefectureInput.touched)) {
+        <small id="prefecture-msg" class="bb-error-text" role="alert">{{ 'AUTH.REGISTER.PREFECTURE_REQUIRED' | translate }}</small>
+      }
+    </div>
+    <app-suggestions-lieux idListe="inscription-liste-zones" role="elargissement" />
+
     <div class="form-row">
       <!-- Téléphone -->
       <div class="form-field-wrap">

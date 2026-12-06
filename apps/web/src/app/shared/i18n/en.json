@@ -322,7 +322,18 @@
       "PASSWORD_HIDE_ARIA": "Hide password",
       "CONFIRM_REQUIRED": "Please confirm",
       "CONFIRM_MISMATCH": "Does not match",
-      "FOOTER_ENCRYPTED": "Your data is encrypted and compliant with regulations."
+      "FOOTER_ENCRYPTED": "Your data is encrypted and compliant with regulations.",
+      "BIRTH_DATE": "Date of birth",
+      "BIRTH_DATE_REQUIRED": "Date of birth is required.",
+      "SEX": "Sex",
+      "SEX_PLACEHOLDER": "Choose",
+      "SEX_F": "Female",
+      "SEX_M": "Male",
+      "SEX_REQUIRED": "Sex is required.",
+      "PREFECTURE_REQUIRED": "Tell us where you live.",
+      "ERR_BIRTH": "Enter a valid date of birth (not in the future).",
+      "ERR_SEX": "Choose your sex.",
+      "ERR_PREFECTURE": "Tell us where you live."
     },
     "PLATEFORME_SECURISEE": "Secure platform"
   },
@@ -1115,6 +1126,21 @@
       "ACCEPTEE": "Request accepted: your identity has been corrected",
       "REFUSEE": "Request not accepted",
       "REPONSE": "Front desk reply"
+    },
+    "COMPLETER_IDENTITE": {
+      "TITRE": "Complete your identity",
+      "BANDEAU": "Please add your date of birth and sex: they were not asked when you signed up.",
+      "LIEN": "Complete now",
+      "INTRO": "Your date of birth and sex were not asked when you signed up. Please enter them: caregivers need them.",
+      "DATE": "Date of birth",
+      "SEXE": "Sex",
+      "VALIDER": "Confirm",
+      "NOTE": "You only do this once. To correct it later, send a request to your facility’s reception.",
+      "A_COMPLETER": "To be completed",
+      "SUCCES": "Your identity is complete.",
+      "ERR_DATE": "Enter a valid date of birth (not in the future).",
+      "ERR_SEXE": "Choose your sex.",
+      "ERR_ENVOI": "Saving failed. Please try again."
     }
   },
   "ASC": {

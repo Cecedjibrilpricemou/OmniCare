@@ -32,6 +32,8 @@ export interface Patient {
   qrCode?: string;
   /** R15 : une fois verifiee sur piece, le patient ne change plus son nom lui-meme. */
   niveauIdentite?: 'PROVISOIRE' | 'VERIFIEE';
+  /** 2026-12-06 : date de naissance et sexe poses par defaut a l'inscription ; a completer une fois. */
+  identiteACompleter?: boolean;
   // Identite : imbriquee ici, a plat dans les reponses de recherche
   utilisateur?: {
     prenom: string;
