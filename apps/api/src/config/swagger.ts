@@ -548,15 +548,6 @@ export const swaggerDocument = {
     },
     // ─── PATIENTS ─────────────────────────────────────────
     '/api/v1/patients': {
-      post: {
-        tags: ['Patients'],
-        summary: 'Créer un compte patient',
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/CreatePatientDto' } } } },
-        responses: {
-          201: { description: 'Patient créé avec succès', content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/ApiResponse' }, { properties: { data: { type: 'object', properties: { patient: { $ref: '#/components/schemas/PatientProfile' } } } } }] } } } },
-          400: { description: 'Numéro déjà utilisé ou données invalides' },
-        },
-      },
       get: {
         tags: ['Patients'],
         summary: 'Liste des patients',

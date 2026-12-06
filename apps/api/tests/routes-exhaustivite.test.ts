@@ -67,10 +67,6 @@ const PUBLIQUES: Record<string, string> = {
   'auth POST /reset-password': 'vaut par le jeton obtenu avec le code reçu par courriel, pas par la session',
   'auth POST /reset-password/verify-code': 'vaut par le code reçu par courriel ; 5 essais par code, quota anti-force brute',
 
-  // ── Inscription d'un patient par lui-même : la route crée le compte **et**
-  // pose les cookies de session. Sans elle, personne ne peut entrer.
-  'patient POST /': 'inscription du patient par lui-même ; pose les cookies en retour',
-
   // ── Ce qu'une page d'accueil doit pouvoir afficher avant toute connexion.
   // A1 : chercher un produit en pharmacie avant meme d'avoir un compte.
   'recherche GET /produits': "recherche publique de produits ; ne rend que des stocks declares par les pharmacies, jamais un produit reglemente, jamais une quantite",

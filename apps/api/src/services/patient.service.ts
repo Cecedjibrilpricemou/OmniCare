@@ -1,95 +1,14 @@
-import { randomUUID } from 'crypto';
-import { NiveauIdentite, Role, SyncOperation } from '../config/generated/client/client';
+import { NiveauIdentite, SyncOperation } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { JwtPayload } from '../types/auth.types';
-import { CreatePatientDto, PatientFilters, UpdatePatientDto } from '../types/patient.types';
-import { generateTokenPair } from '../utils/jwt.utils';
-import { hashPassword } from '../utils/password.utils';
+import { PatientFilters, UpdatePatientDto } from '../types/patient.types';
 import { assertCanAccessPatient, buildPatientWhereForUser } from './access-control.service';
 import { assertHistoriqueSiMedecin, filtrePatientsLisibles, partiesLisibles } from './acces-dossier.service';
 import { estPraticien } from '../utils/praticien.util';
 import { recordSyncEvent } from './sync.service';
-import { initialiserConsentementsParDefaut } from './privacy.service';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { jourDe, lireDateNaissance } from './identite.service';
-import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
 import type { CompleterIdentiteDto } from '@baobaoheath/shared-types';
-
-export async function createPatient(dto: CreatePatientDto) {
-  const existing = await prisma.utilisateur.findUnique({ where: { telephone: dto.telephone } });
-  if (existing) throw new ConflictError('Ce numero de telephone est deja utilise');
-
-  // S1b : la meme regle qu'a l'inscription.
-  assertMotDePasseConforme(dto.motDePasse, Role.PATIENT, dto);
-  const motDePasseHash = await hashPassword(dto.motDePasse);
-
-  const result = await prisma.$transaction(async (tx) => {
-    const utilisateur = await tx.utilisateur.create({
-      data: {
-        telephone: dto.telephone,
-        motDePasseHash,
-        prenom: dto.prenom,
-        nom: dto.nom,
-        role: Role.PATIENT,
-      },
-    });
-
-    const patient = await tx.patientProfile.create({
-      data: {
-        idUtilisateur: utilisateur.id,
-        dateNaissance: new Date(dto.dateNaissance),
-        sexe: dto.sexe,
-        prefecture: dto.prefecture,
-        sousPrefecture: dto.sousPrefecture,
-        village: dto.village,
-        groupeSanguin: dto.groupeSanguin,
-        allergies: dto.allergies ?? [],
-        maladiesChroniques: dto.maladiesChroniques ?? [],
-        urgenceNom: dto.urgenceNom,
-        urgenceTelephone: dto.urgenceTelephone,
-      },
-      include: {
-        utilisateur: {
-          select: {
-            id: true, telephone: true, email: true, prenom: true, nom: true,
-            photoUrl: true, langue: true, role: true, estActif: true, creeLe: true,
-          },
-        },
-      },
-    });
-
-    await initialiserConsentementsParDefaut(tx, patient.id, utilisateur.id);
-
-    return { utilisateur, patient };
-  });
-
-  const sessionId = randomUUID();
-  const tokenPair = generateTokenPair({
-    userId: result.utilisateur.id,
-    role: result.utilisateur.role,
-    sessionId,
-  });
-
-  await prisma.session.create({
-    data: {
-      id: sessionId,
-      refreshToken: tokenPair.refreshToken,
-      expireLe: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      idUtilisateur: result.utilisateur.id,
-    },
-  });
-
-  await recordSyncEvent({
-    scope: 'medical',
-    entityType: 'PatientProfile',
-    entityId: result.patient.id,
-    operation: SyncOperation.CREATE,
-    idUtilisateur: result.utilisateur.id,
-    payload: { prefecture: result.patient.prefecture },
-  });
-
-  return { tokenPair, patient: result.patient };
-}
 
 export async function getPatients(user: JwtPayload, filters: PatientFilters) {
   const page = filters.page ?? 1;

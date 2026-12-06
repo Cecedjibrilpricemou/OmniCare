@@ -5,7 +5,6 @@ import * as labo from '../services/laboratoire.service';
 import { ValidationError } from '../utils/app-error';
 import type { EpisodePatientView, EvolutionResultatView, ExamenSuiviView } from '@baobaoheath/shared-types';
 import {
-  createPatientController,
   getPatientsController,
   getPatientByIdController,
   getPatientByQrCodeController,
@@ -22,7 +21,6 @@ import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import {
-  createPatientSchema,
   definirAdresseSchema,
   definirPinUssdSchema,
   updatePatientSchema,
@@ -40,7 +38,10 @@ import { completerIdentiteSchema } from '../validators/api.schemas';
 
 const router = Router();
 
-router.post('/', validateBody(createPatientSchema), createPatientController);
+// S2 : plus de creation de patient sans connexion ici. Le patient s'inscrit
+// par /auth/register, l'accueil passe par /hopital/patients, l'ASC par la
+// synchronisation. L'ancienne route ouvrait en plus une session au nom du
+// patient cree.
 
 router.get('/me', authenticate, requireRole('PATIENT'), getMyProfileController);
 router.put('/me', authenticate, requireRole('PATIENT'), validateBody(updatePatientSchema), updateMyProfileController);
