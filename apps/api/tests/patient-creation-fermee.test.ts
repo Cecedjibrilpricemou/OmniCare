@@ -14,12 +14,12 @@ process.env['DATABASE_URL'] ??= 'postgresql://test:test@127.0.0.1:5432/test';
 jest.mock('../src/config/prisma', () => ({ prisma: {} }));
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
 
-type Couche = { route?: { path: string; methods: Record<string, boolean> } };
+type CoucheDuRouteur = { route?: { path: string; methods: Record<string, boolean> } };
 
 describe('creation de patient hors connexion', () => {
   it("le routeur des patients n'a plus de POST /", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const routeur = require('../src/routes/patient.routes').default as { stack: Couche[] };
+    const routeur = require('../src/routes/patient.routes').default as { stack: CoucheDuRouteur[] };
     const postRacine = routeur.stack.filter((c) => c.route?.path === '/' && c.route.methods['post']);
     expect(postRacine).toHaveLength(0);
   });
