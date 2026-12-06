@@ -8,68 +8,6 @@ import type {
     PaginatedData,
 } from '@baobaoheath/shared-types';
 
-// ─── Envoyer un SMS personnalisé ─────────────────────────
-export async function envoyerSmsController(
-    req: AuthRequest,
-    res: Response
-): Promise<void> {
-    const result = await notificationService.envoyerSms(req.body);
-        res.status(200).json({ success: true, data: result });
-}
-
-// ─── Envoyer rappel de rendez-vous ───────────────────────
-export async function envoyerRappelRendezVousController(
-    req: AuthRequest & { params: { id: string } },
-    res: Response
-): Promise<void> {
-    const result = await notificationService.envoyerRappelRendezVous(
-            req.params.id
-        );
-        res.status(200).json({ success: true, data: result });
-}
-
-// ─── Envoyer alerte stock critique ───────────────────────
-export async function envoyerAlerteStockController(
-    req: AuthRequest & { params: { id: string } },
-    res: Response
-): Promise<void> {
-    const result = await notificationService.envoyerAlerteStock(
-            req.params.id
-        );
-        res.status(200).json({ success: true, data: result });
-}
-
-// ─── Envoyer notification référencement ──────────────────
-export async function envoyerNotificationReferencementController(
-    req: AuthRequest & { params: { id: string } },
-    res: Response
-): Promise<void> {
-    const { statut } = req.body;
-        if (!statut || !['ACCEPTE', 'REFUSE'].includes(statut)) {
-            res.status(400).json({
-                success: false,
-                error: 'Statut invalide — ACCEPTE ou REFUSE requis',
-            });
-            return;
-        }
-        const result = await notificationService.envoyerNotificationReferencement(
-            req.params.id,
-            statut
-        );
-        res.status(200).json({ success: true, data: result });
-}
-
-// ─── Envoyer rappel vaccination ───────────────────────────
-export async function envoyerRappelVaccinationController(
-    req: AuthRequest & { params: { id: string } },
-    res: Response
-): Promise<void> {
-    const result = await notificationService.envoyerRappelVaccination(
-            req.params.id
-        );
-        res.status(200).json({ success: true, data: result });
-}
-
 // ─── SMS en masse par préfecture ──────────────────────────
 export async function envoyerSmsMasseController(
     req: AuthRequest,
@@ -87,15 +25,6 @@ export async function envoyerSmsMasseController(
             prefecture,
             message
         );
-        res.status(200).json({ success: true, data: result });
-}
-
-// ─── Vérifier les rappels à envoyer ──────────────────────
-export async function verifierRappelsController(
-    req: AuthRequest,
-    res: Response
-): Promise<void> {
-    const result = await notificationService.verifierRappelsAEnvoyer();
         res.status(200).json({ success: true, data: result });
 }
 

@@ -1,12 +1,6 @@
 import { Router } from 'express';
 import {
-    envoyerSmsController,
-    envoyerRappelRendezVousController,
-    envoyerAlerteStockController,
-    envoyerNotificationReferencementController,
-    envoyerRappelVaccinationController,
     envoyerSmsMasseController,
-    verifierRappelsController,
     getMesNotificationsController,
     compterNonLuesController,
     marquerLueController,
@@ -15,7 +9,7 @@ import {
 import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
-import { modifierPreferencesNotificationSchema, notificationsQuerySchema, sendSmsSchema, sendSmsMasseSchema } from '../validators/api.schemas';
+import { modifierPreferencesNotificationSchema, notificationsQuerySchema, sendSmsMasseSchema } from '../validators/api.schemas';
 import * as preferences from '../services/preferences-notification.service';
 import type { AuthRequest } from '../middlewares/auth.middleware';
 import type { Response } from 'express';
@@ -43,13 +37,12 @@ router.put('/me/preferences', validateBody(modifierPreferencesNotificationSchema
 router.put('/tout-lire', toutMarquerLuController);
 router.put('/:id/lire', marquerLueController);
 
-// ─── SMS personnalisé — Admin uniquement ──────────────────
-router.post(
-    '/sms',
-    requireRole('ADMIN_STRUCTURE', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'),
-    validateBody(sendSmsSchema),
-    envoyerSmsController
-);
+// S2 : plus de SMS libre vers un numero quelconque, plus de rappel ni
+// d'alerte declenches a la main sur un identifiant. Ces routes ne
+// regardaient pas qui les appelait : un ASC rappelait le rendez-vous de
+// n'importe quel patient, une structure ecrivait a n'importe quel numero.
+// Aucun ecran ne s'en servait ; les rappels restent l'affaire des taches
+// planifiees (job.service).
 
 // ─── SMS en masse par préfecture — Admin ──────────────────
 router.post(
@@ -57,41 +50,6 @@ router.post(
     requireRole('ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'),
     validateBody(sendSmsMasseSchema),
     envoyerSmsMasseController
-);
-
-// ─── Rappel rendez-vous — ASC ─────────────────────────────
-router.post(
-    '/rappel/rendez-vous/:id',
-    requireRole('ASC', 'ASC_SUPERVISOR'),
-    envoyerRappelRendezVousController
-);
-
-// ─── Rappel vaccination — ASC / Médecin ───────────────────
-router.post(
-    '/rappel/vaccination/:id',
-    requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'),
-    envoyerRappelVaccinationController
-);
-
-// ─── Alerte stock — ASC ───────────────────────────────────
-router.post(
-    '/alerte/stock/:id',
-    requireRole('ASC', 'ASC_SUPERVISOR'),
-    envoyerAlerteStockController
-);
-
-// ─── Notification référencement — Médecin ─────────────────
-router.post(
-    '/referencement/:id',
-    requireRole('MEDECIN', 'SAGE_FEMME'),
-    envoyerNotificationReferencementController
-);
-
-// ─── Vérifier rappels à envoyer — Admin ───────────────────
-router.get(
-    '/rappels/verifier',
-    requireRole('ADMIN_STRUCTURE', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'),
-    verifierRappelsController
 );
 
 export default router;
