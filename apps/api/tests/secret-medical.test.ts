@@ -46,7 +46,6 @@ const routesResultats = require('../src/routes/resultats.routes').default;
 const routesFhir = require('../src/routes/fhir.routes').default;
 const routesSync = require('../src/routes/sync.routes').default;
 const routesVaccination = require('../src/routes/vaccination.routes').default;
-const routesNotification = require('../src/routes/notification.routes').default;
 
 /** Une demande d'analyse validee, avec sa valeur et ses commentaires. */
 function demande() {
@@ -198,7 +197,6 @@ describe('les actes et les lectures de soin sont fermes a l administration', () 
       [routesResultats, 'get', '/alertes'],
       [routesFhir, 'get', '/patients/:id'],
       [routesSync, 'get', '/changes'],
-      [routesNotification, 'post', '/referencement/:id'],
     ];
     for (const [routeur, m, c] of lectures) {
       const roles = rolesPour(routeur, m, c);

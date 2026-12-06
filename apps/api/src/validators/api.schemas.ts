@@ -1152,11 +1152,6 @@ export const updateAscStockSchema = z.object({
   datePeremption: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Date invalide').optional(),
 }).strict();
 
-export const sendSmsSchema = z.object({
-  telephone: phone,
-  message: z.string().trim().min(1).max(480),
-}).strict();
-
 export const sendSmsMasseSchema = z.object({
   prefecture: z.string().trim().min(1).max(80),
   message: z.string().trim().min(1).max(480),
