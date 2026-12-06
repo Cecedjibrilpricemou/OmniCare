@@ -1369,6 +1369,16 @@ export async function annulerCommande(
     where: { id: idCommande },
     select: { id: true, statut: true, idPharmacie: true },
   });
+  // S2 : lire n'est pas annuler. Pendant l'appel, toutes les partenaires du
+  // quartier lisent la commande ; avant ce controle, chacune pouvait aussi
+  // l'annuler, et une concurrente fermait la commande d'un patient qu'elle
+  // n'avait pas prise. Cote officine, seule celle qui la tient l'annule.
+  if (user.role === Role.PHARMACIEN) {
+    const moi = await prisma.utilisateur.findUnique({ where: { id: user.userId }, select: { idStructure: true } });
+    if (!commande.idPharmacie || moi?.idStructure !== commande.idPharmacie) {
+      throw new ForbiddenError("Seule la pharmacie qui a pris la commande peut l'annuler");
+    }
+  }
   assertTransition(commande.statut, StatutCommande.ANNULEE);
 
   await prisma.commande.update({
