@@ -16,11 +16,10 @@ process.env['DATABASE_URL'] ??= 'postgresql://127.0.0.1:5432/test';
 
 import jwt from 'jsonwebtoken';
 
-jest.mock('../src/config/prisma', () => ({
-  prisma: {
-    session: { findUnique: jest.fn(), delete: jest.fn(), create: jest.fn() },
-  },
-}));
+jest.mock('../src/config/prisma', () => {
+  const session = { findUnique: jest.fn(), deleteMany: jest.fn(), create: jest.fn() };
+  return { prisma: { session, $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn({ session })) } };
+});
 
 import { prisma } from '../src/config/prisma';
 import { authenticate, AuthRequest } from '../src/middlewares/auth.middleware';
@@ -86,9 +85,22 @@ describe("jeton d'acces et jeton de rafraichissement", () => {
   });
 
   it('un jeton de rafraichissement valide renouvelle la paire', async () => {
+    (prisma.session.deleteMany as jest.Mock).mockResolvedValue({ count: 1 });
     const { refreshToken } = generateTokenPair(PAYLOAD);
     const paire = await refreshTokens(refreshToken);
     expect(paire.accessToken).toEqual(expect.any(String));
     expect(paire.refreshToken).toEqual(expect.any(String));
+    expect(prisma.session.create).toHaveBeenCalled();
+  });
+
+  // S1a : deux onglets renouvellent en meme temps avec le meme jeton. Le
+  // second trouve la session deja retiree : « session expiree », pas une
+  // erreur 500, et aucune session de trop.
+  it('un second renouvellement simultane est refuse proprement', async () => {
+    (prisma.session.deleteMany as jest.Mock).mockResolvedValue({ count: 0 });
+    (prisma.session.create as jest.Mock).mockClear();
+    const { refreshToken } = generateTokenPair(PAYLOAD);
+    await expect(refreshTokens(refreshToken)).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(prisma.session.create).not.toHaveBeenCalled();
   });
 });

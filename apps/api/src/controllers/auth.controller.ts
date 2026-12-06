@@ -66,7 +66,7 @@ export async function getMeController(req: AuthRequest, res: Response): Promise<
 }
 
 export async function changerMotDePasseController(req: AuthRequest, res: Response): Promise<void> {
-  await authService.changerMotDePasse(req.user!.userId, req.body);
+  await authService.changerMotDePasse(req.user!.userId, req.body, req.user!.sessionId);
   res.status(200).json({ success: true, message: 'Mot de passe mis à jour avec succès' });
 }
 

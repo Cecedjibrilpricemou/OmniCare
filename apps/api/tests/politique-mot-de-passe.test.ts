@@ -95,6 +95,21 @@ describe('changerMotDePasse', () => {
     await changerMotDePasse('u', { nouveauMotDePasse: HUIT });
     expect(prisma.utilisateur.update).toHaveBeenCalled();
   });
+
+  // S1a (2026-12-06) : changer son mot de passe met dehors les autres
+  // appareils. Celui qui le change parce qu'on le lui a vole ferme la porte au
+  // voleur ; la session d'ou vient la demande reste ouverte.
+  it('ferme les autres sessions et garde celle de la demande', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ id: 'u', role: 'PATIENT', doitChangerMotDePasse: true, motDePasseHash: 'h' });
+    await changerMotDePasse('u', { nouveauMotDePasse: HUIT }, 'session-ici');
+    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { idUtilisateur: 'u', id: { not: 'session-ici' } } });
+  });
+
+  it('un mot de passe refuse ne ferme rien', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ id: 'u', role: 'MEDECIN', doitChangerMotDePasse: true, motDePasseHash: 'h' });
+    await expect(changerMotDePasse('u', { nouveauMotDePasse: HUIT }, 'session-ici')).rejects.toThrow(/12 caract/);
+    expect(prisma.session.deleteMany).not.toHaveBeenCalled();
+  });
 });
 
 describe('reinitialiserMotDePasse', () => {
