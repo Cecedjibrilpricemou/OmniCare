@@ -137,6 +137,17 @@ describe('les fichiers de la messagerie', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-1');
   });
 
+  it('changer de conversation retire le fichier choisi : il ne part pas a quelqu un d autre', () => {
+    const { el, fixture, rendre } = monter({ conversations: [conversation(), conversation({ id: 'c-2' })] });
+    choisir(el, new File(['%PDF-1.7'], 'resultats.pdf', { type: 'application/pdf' }));
+    rendre();
+    expect(fixture.componentInstance.piece()).not.toBeNull();
+    fixture.componentInstance.choisir('c-2');
+    rendre();
+    expect(fixture.componentInstance.piece()).toBeNull();
+    expect(el.querySelector('[data-role="piece"]')).toBeNull();
+  });
+
   it('plus de 25 Mo : refuse tout de suite, rien ne part', () => {
     const { el, toastr, service, rendre } = monter();
     const gros = new File(['x'], 'film.mp4', { type: 'video/mp4' });
