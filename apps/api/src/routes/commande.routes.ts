@@ -15,7 +15,6 @@ import {
   choisirModeRemiseSchema,
   heureLivraisonSchema,
   encaisserCommandeSchema,
-  lancerRechercheSchema,
   payerCommandeSchema,
   propositionPartielleSchema,
   repondreDisponibiliteSchema,
@@ -28,20 +27,11 @@ const requirePersonnelClinique = requireOfficineRole('TITULAIRE', 'ADJOINT', 'PR
 
 router.use(authenticate);
 
-/**
- * Lance la recherche d'une pharmacie pour une ordonnance signee. Reserve aux
- * prescripteurs : l'accueil en a ete retire le 2026-09-28 (addendum, point 9 —
- * « ni prescription, ni ordonnance, ni produit »).
- */
-router.post(
-  '/',
-  requireRole('MEDECIN', 'SAGE_FEMME', 'ASC', 'ASC_SUPERVISOR'),
-  validateBody(lancerRechercheSchema),
-  async (req: AuthRequest, res: Response) => {
-    const data = await commande.lancerRecherchePharmacie(req.body.idOrdonnance);
-    res.status(201).json({ success: true, data });
-  }
-);
+// S2 : plus de lancement de recherche a la main. La route acceptait
+// n'importe quelle ordonnance signee, sans verifier que l'appelant
+// soignait ce patient : un soignant envoyait aux pharmacies l'ordonnance
+// d'un inconnu. Aucun ecran ne s'en servait : l'appel part deja a la
+// signature (medecin.service, addendum du 2026-09-28, point 1).
 
 /** La file du comptoir : les appels du quartier, et ce que la pharmacie a pris. */
 router.get('/pharmacie', requireRole('PHARMACIEN'), requirePersonnelClinique, async (req: AuthRequest, res: Response) => {

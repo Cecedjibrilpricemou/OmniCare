@@ -875,7 +875,6 @@ export const alertesPrescriptionSchema = z.object({
 }).strict();
 
 // ── P6 : commande pharmacie (EF-07) ──────────────────────────────────
-export const lancerRechercheSchema = z.object({ idOrdonnance: id }).strict();
 
 export const repondreDisponibiliteSchema = z.object({
   // Une pharmacie prend tout, ou refuse. Ne servir qu'une partie se propose
