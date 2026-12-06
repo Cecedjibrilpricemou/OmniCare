@@ -1,0 +1,65 @@
+<!-- shared/components/appareils-connectes/appareils-connectes.component.html -->
+@if (succes()) {
+  <div class="bb-appareils__alerte bb-appareils__alerte--succes" role="status" aria-live="polite">
+    <i class="pi pi-check-circle" aria-hidden="true"></i> {{ succes() }}
+  </div>
+}
+@if (erreur()) {
+  <div class="bb-appareils__alerte bb-appareils__alerte--erreur" role="alert">
+    <i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreur() }}
+  </div>
+}
+
+@if (chargement() && !sessions().length) {
+  <p class="bb-appareils__attente" role="status">
+    <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'COMMON.LOADING' | translate }}
+  </p>
+} @else {
+  <ul class="bb-appareils__liste" [attr.aria-label]="'PROFIL_MODAL.APPAREILS_LISTE_ARIA' | translate">
+    @for (s of sessions(); track s.id) {
+      <li class="bb-appareils__item" [class.bb-appareils__item--courant]="s.courante">
+        <i [class]="icone(s)" aria-hidden="true"></i>
+        <div class="bb-appareils__texte">
+          <strong>
+            {{ libelle(s) }}
+            @if (s.courante) {
+              <span class="bb-appareils__badge">{{ 'PROFIL_MODAL.APPAREILS_CET_APPAREIL' | translate }}</span>
+            }
+          </strong>
+          <span>{{ 'PROFIL_MODAL.APPAREILS_DEPUIS' | translate: { date: date(s.ouverteLe) } }}</span>
+          <span>{{ 'PROFIL_MODAL.APPAREILS_ACTIVITE' | translate: { date: date(s.derniereActivite) } }}</span>
+          @if (s.ipAdresse) {
+            <span>{{ 'PROFIL_MODAL.APPAREILS_IP' | translate: { ip: s.ipAdresse } }}</span>
+          }
+        </div>
+        @if (!s.courante) {
+          <button type="button" class="bb-appareils__deconnecter" (click)="deconnecter(s)" [disabled]="!!fermeture()"
+                  [attr.aria-label]="'PROFIL_MODAL.APPAREILS_DECONNECTER_ARIA' | translate: { appareil: libelle(s) }">
+            @if (fermeture() === s.id) {
+              <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+            }
+            {{ 'PROFIL_MODAL.APPAREILS_DECONNECTER' | translate }}
+          </button>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (!autres().length) {
+    <p class="bb-appareils__seul">{{ 'PROFIL_MODAL.APPAREILS_SEUL' | translate }}</p>
+  }
+
+  <div class="bb-appareils__note" role="note">
+    <i class="pi pi-shield" aria-hidden="true"></i>
+    <span>{{ 'PROFIL_MODAL.APPAREILS_CONSEIL' | translate }}</span>
+  </div>
+
+  @if (autres().length) {
+    <div class="bb-appareils__actions">
+      <button type="button" class="bb-appareils__tous" (click)="deconnecterLesAutres()" [disabled]="!!fermeture()">
+        <i [class]="fermeture() === 'toutes' ? 'pi pi-spinner pi-spin' : 'pi pi-sign-out'" aria-hidden="true"></i>
+        {{ 'PROFIL_MODAL.APPAREILS_TOUS' | translate }}
+      </button>
+    </div>
+  }
+}

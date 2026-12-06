@@ -66,6 +66,16 @@
             <i class="pi pi-bell" aria-hidden="true"></i>
             <span>{{ 'PROFIL_MODAL.TAB_NOTIFICATIONS' | translate }}</span>
           </button>
+          <button
+            type="button"
+            class="bb-profil-modal__nav-item"
+            [class.bb-profil-modal__nav-item--active]="activeTab() === 'appareils'"
+            [attr.aria-current]="activeTab() === 'appareils' ? 'true' : null"
+            (click)="setTab('appareils')"
+          >
+            <i class="pi pi-desktop" aria-hidden="true"></i>
+            <span>{{ 'PROFIL_MODAL.TAB_APPAREILS' | translate }}</span>
+          </button>
         </nav>
       }
     </aside>
@@ -342,6 +352,13 @@
               </button>
             </div>
           }
+        </div>
+      }
+
+      <!-- ── SECTION APPAREILS (securite S1c) ───────────────────── -->
+      @if (activeTab() === 'appareils') {
+        <div class="bb-profil-modal__body">
+          <app-appareils-connectes />
         </div>
       }
     </section>

@@ -4,6 +4,7 @@ import { Response } from 'express';
 import { env } from '../config/env';
 import { TokenPair } from '../types/auth.types';
 import { ACCESS_COOKIE, CSRF_COOKIE } from '../middlewares/auth.middleware';
+import { APPAREIL_COOKIE } from './appareil';
 
 export const REFRESH_COOKIE = 'bb_refresh';
 
@@ -29,6 +30,21 @@ const CSRF_COOKIE_OPTIONS = {
   httpOnly: false,
   path: '/',
 };
+
+/**
+ * S1c (2026-12-06) : le cookie de l'appareil. Illisible par la page, envoye
+ * seulement aux routes de connexion, garde un an : il dit « cet appareil est
+ * deja venu », rien d'autre. Il n'est pas efface a la deconnexion.
+ */
+const APPAREIL_COOKIE_OPTIONS = {
+  ...BASE_COOKIE_OPTIONS,
+  path: '/api/v1/auth',
+  maxAge: 365 * 24 * 60 * 60 * 1000,
+};
+
+export function setAppareilCookie(res: Response, jeton: string): void {
+  res.cookie(APPAREIL_COOKIE, jeton, APPAREIL_COOKIE_OPTIONS);
+}
 
 /** Access-cookie maxAge is derived from the token's own `exp` claim so it never drifts from JWT_EXPIRES_IN. */
 function accessTokenMaxAgeMs(accessToken: string): number {

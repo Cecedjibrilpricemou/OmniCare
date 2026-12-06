@@ -3,38 +3,62 @@ import { espaceDeLaDemande } from '../utils/espace';
 import * as authService from '../services/auth.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { TokenPair } from '../types/auth.types';
-import { setAuthCookies, clearAuthCookies, REFRESH_COOKIE } from '../utils/auth-cookies';
+import { setAuthCookies, clearAuthCookies, setAppareilCookie, REFRESH_COOKIE } from '../utils/auth-cookies';
+import { APPAREIL_COOKIE, jetonAppareil } from '../utils/appareil';
+import * as appareils from '../services/appareils.service';
 
-function sendTokens(res: Response, status: number, tokenPair: TokenPair) {
+function sendTokens(res: Response, status: number, tokenPair: TokenPair, jeton?: string) {
   setAuthCookies(res, tokenPair);
+  // S1c : l'appareil garde son jeton (ou recoit le sien) a chaque connexion.
+  if (jeton) setAppareilCookie(res, jeton);
   res.status(status).json({ success: true, data: { authenticated: true } });
 }
 
-export async function registerController(req: Request, res: Response): Promise<void> {
-  const tokenPair = await authService.register(req.body);
-  sendTokens(res, 201, tokenPair);
-}
-
-export async function loginController(req: Request, res: Response): Promise<void> {
-  const result = await authService.login(req.body, {
+/** Qui se connecte, d'ou, et depuis quel appareil (S1c). */
+function contexteDe(req: Request) {
+  return {
     ipAdresse: req.ip,
     userAgent: req.get('user-agent'),
     espace: espaceDeLaDemande(req.headers),
-  });
+    jetonAppareil: jetonAppareil(req.cookies?.[APPAREIL_COOKIE]),
+  };
+}
+
+export async function registerController(req: Request, res: Response): Promise<void> {
+  const contexte = contexteDe(req);
+  const tokenPair = await authService.register(req.body, contexte);
+  sendTokens(res, 201, tokenPair, contexte.jetonAppareil);
+}
+
+export async function loginController(req: Request, res: Response): Promise<void> {
+  const contexte = contexteDe(req);
+  const result = await authService.login(req.body, contexte);
   if ('accessToken' in result && 'refreshToken' in result) {
-    sendTokens(res, 200, result);
+    sendTokens(res, 200, result, contexte.jetonAppareil);
   } else {
     res.status(200).json({ success: true, data: result });
   }
 }
 
 export async function verifyLoginOtpController(req: Request, res: Response): Promise<void> {
-  const tokenPair = await authService.verifyLoginOtp(req.body, {
-    ipAdresse: req.ip,
-    userAgent: req.get('user-agent'),
-    espace: espaceDeLaDemande(req.headers),
-  });
-  sendTokens(res, 200, tokenPair);
+  const contexte = contexteDe(req);
+  const tokenPair = await authService.verifyLoginOtp(req.body, contexte);
+  sendTokens(res, 200, tokenPair, contexte.jetonAppareil);
+}
+
+// ── S1c : appareils connectes ─────────────────────────────────────
+export async function mesSessionsController(req: AuthRequest, res: Response): Promise<void> {
+  res.json({ success: true, data: await appareils.mesSessions(req.user!.userId, req.user!.sessionId) });
+}
+
+export async function fermerSessionController(req: AuthRequest, res: Response): Promise<void> {
+  await appareils.fermerSession(req.user!.userId, String(req.params['id']), req.user!.sessionId);
+  res.json({ success: true });
+}
+
+export async function fermerLesAutresSessionsController(req: AuthRequest, res: Response): Promise<void> {
+  const fermees = await appareils.fermerLesAutresSessions(req.user!.userId, req.user!.sessionId);
+  res.json({ success: true, data: { fermees } });
 }
 
 export async function logoutController(req: AuthRequest, res: Response): Promise<void> {
