@@ -765,6 +765,8 @@ export interface OtpLoginChallenge {
   message: string;
   expiresInMinutes: number;
   devOtp?: string;
+  /** S1d : APPLICATION pour le back-office ; absent ou EMAIL sinon. */
+  methode?: MethodeCodeConnexion;
 }
 
 export interface UserDto {
@@ -779,6 +781,11 @@ export interface UserDto {
   photoUrl?: string;
   estActif: boolean;
   doitChangerMotDePasse: boolean;
+  /**
+   * S1d : le code d'application est-il en place ? Un compte du back-office
+   * qui ne l'a pas encore est conduit a sa mise en place, et rien d'autre.
+   */
+  codeApplicationActif?: boolean;
   /** EF-01-08 : une fois l ordre verifie, le professionnel ne change plus son nom seul. */
   ordreVerifieLe?: string | null;
   /**
@@ -4614,6 +4621,11 @@ export interface CompteView {
    * telephone liberes. Null pour un compte qui existe encore.
    */
   suppression: SuppressionCompteDetail | null;
+  /**
+   * S1d : le code d'application d'un compte du back-office est-il en place ?
+   * Null pour les autres comptes, qui n'en ont pas.
+   */
+  codeApplicationActif: boolean | null;
 }
 
 // --- Suppression d'un compte ou d'une structure (2026-11-29) ----------------
@@ -7275,4 +7287,43 @@ export interface SessionAppareilView {
   derniereActivite: string;
   /** La session d'ou vient la demande : « cet appareil ». */
   courante: boolean;
+}
+
+// ── Securite S1d (2026-12-06) : le code d'application du back-office ──
+//
+// Les comptes du back-office se connectent avec leur mot de passe, puis le
+// code a 6 chiffres d'une application (Google Authenticator, Microsoft
+// Authenticator) : il remplace pour eux le code par courriel. Les autres
+// comptes ne changent pas.
+
+/** Les roles qui doivent avoir un code d'application. */
+export const ROLES_CODE_APPLICATION: readonly Role[] = ['SUPER_ADMIN', 'ADMIN_NATIONAL', 'ADMIN_REGIONAL'];
+
+export function exigeCodeApplication(role: Role | string | null | undefined): boolean {
+  return !!role && (ROLES_CODE_APPLICATION as readonly string[]).includes(role);
+}
+
+/** D'ou vient le second code a la connexion. */
+export type MethodeCodeConnexion = 'EMAIL' | 'APPLICATION';
+
+/** GET /auth/code-application : l'etat, pour l'onglet du profil. */
+export interface EtatCodeApplicationView {
+  actif: boolean;
+  /** La date de mise en place ; null tant qu'il n'est pas actif. */
+  activeLe: string | null;
+  /** Les codes de secours encore utilisables. */
+  codesSecoursRestants: number;
+}
+
+/** POST /auth/code-application/preparer : ce que l'application doit lire. */
+export interface PreparationCodeApplicationView {
+  /** Le lien otpauth:// que le QR code porte. */
+  lienOtpauth: string;
+  /** La meme cle en texte, par groupes de 4, pour qui ne peut pas scanner. */
+  cle: string;
+}
+
+/** Les codes de secours, montres une seule fois. */
+export interface CodesSecoursView {
+  codes: string[];
 }

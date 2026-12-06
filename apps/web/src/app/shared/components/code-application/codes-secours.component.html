@@ -1,0 +1,23 @@
+<!-- shared/components/code-application/codes-secours.component.html -->
+<div class="bb-code-app__alerte bb-code-app__alerte--attention" role="note">
+  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+  <span>{{ 'CODE_APP.CODES_UNE_FOIS' | translate }}</span>
+</div>
+
+<ol class="bb-code-app__codes" [attr.aria-label]="'CODE_APP.CODES_ARIA' | translate">
+  @for (code of codes(); track code) {
+    <li><code>{{ code }}</code></li>
+  }
+</ol>
+
+<div class="bb-code-app__boutons">
+  <button type="button" class="bb-code-app__bouton-secondaire" (click)="copier()">
+    <i [class]="copie() ? 'pi pi-check' : 'pi pi-copy'" aria-hidden="true"></i>
+    {{ (copie() ? 'CODE_APP.COPIES' : 'CODE_APP.COPIER') | translate }}
+  </button>
+  <button type="button" class="bb-code-app__bouton-secondaire" (click)="telecharger()">
+    <i class="pi pi-download" aria-hidden="true"></i>
+    {{ 'CODE_APP.TELECHARGER' | translate }}
+  </button>
+</div>
+<p class="bb-code-app__aide">{{ 'CODE_APP.CODES_AIDE' | translate }}</p>

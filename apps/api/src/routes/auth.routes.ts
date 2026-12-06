@@ -20,8 +20,12 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import { getMe } from '../services/auth.service';
 import * as telephone from '../services/telephone.service';
+import * as codeApplication from '../services/code-application.service';
+import { requireRole } from '../middlewares/rbac.middleware';
+import { ROLES_CODE_APPLICATION } from '@baobaoheath/shared-types';
 import {
   changePasswordSchema,
+  codeApplicationSchema,
   confirmerChangementTelephoneSchema,
   demanderChangementTelephoneSchema,
   forgotPasswordSchema,
@@ -57,6 +61,23 @@ router.post('/telephone/confirmer', authenticate, validateBody(confirmerChangeme
   await telephone.confirmerChangementTelephone(req.user!.userId, req.user!.sessionId, req.body);
   const data = await getMe(req.user!.userId);
   res.status(200).json({ success: true, data, message: 'Numero de telephone change' });
+});
+// S1d : le code d'application du back-office. Ces adresses restent ouvertes
+// au compte qui ne l'a pas encore mis en place (voir auth.middleware).
+const backOffice = requireRole(...ROLES_CODE_APPLICATION);
+router.get('/code-application', authenticate, backOffice, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await codeApplication.etatCodeApplication(req.user!.userId) });
+});
+router.post('/code-application/preparer', authenticate, backOffice, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await codeApplication.preparerCodeApplication(req.user!.userId) });
+});
+router.post('/code-application/activer', authenticate, backOffice, validateBody(codeApplicationSchema), async (req: AuthRequest, res: Response) => {
+  const data = await codeApplication.activerCodeApplication(req.user!.userId, req.body.code as string);
+  res.json({ success: true, data, message: 'Code d’application activé' });
+});
+router.post('/code-application/codes-secours', authenticate, backOffice, validateBody(codeApplicationSchema), async (req: AuthRequest, res: Response) => {
+  const data = await codeApplication.regenererCodesSecours(req.user!.userId, req.body.code as string);
+  res.json({ success: true, data, message: 'Nouveaux codes de secours créés' });
 });
 router.post('/forgot-password', validateBody(forgotPasswordSchema), forgotPasswordController);
 router.post('/reset-password', validateBody(resetPasswordSchema), resetPasswordController);

@@ -76,6 +76,18 @@
             <i class="pi pi-desktop" aria-hidden="true"></i>
             <span>{{ 'PROFIL_MODAL.TAB_APPAREILS' | translate }}</span>
           </button>
+          @if (avecCodeApplication()) {
+            <button
+              type="button"
+              class="bb-profil-modal__nav-item"
+              [class.bb-profil-modal__nav-item--active]="activeTab() === 'code-application'"
+              [attr.aria-current]="activeTab() === 'code-application' ? 'true' : null"
+              (click)="setTab('code-application')"
+            >
+              <i class="pi pi-shield" aria-hidden="true"></i>
+              <span>{{ 'CODE_APP.TAB' | translate }}</span>
+            </button>
+          }
         </nav>
       }
     </aside>
@@ -359,6 +371,13 @@
       @if (activeTab() === 'appareils') {
         <div class="bb-profil-modal__body">
           <app-appareils-connectes />
+        </div>
+      }
+
+      <!-- ── SECTION CODE D'APPLICATION (securite S1d, back-office) ── -->
+      @if (activeTab() === 'code-application' && avecCodeApplication()) {
+        <div class="bb-profil-modal__body">
+          <app-code-application-profil />
         </div>
       }
     </section>

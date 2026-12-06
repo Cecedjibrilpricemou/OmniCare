@@ -1,0 +1,293 @@
+// Securite S1d : styles communs de la mise en place, de l'onglet du profil
+// et de la liste des codes de secours.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// ── La mise en place : une carte au centre, a la place du back-office ──
+.bb-code-app__page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 32px 16px;
+  background: var(--bb-surface-1);
+}
+
+.bb-code-app__carte {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 24px;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+  background: var(--bb-surface-card);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .06);
+
+  h2 { margin: 6px 0 0; font-family: var(--bb-font-display); font-size: 17px; color: var(--bb-text-primary); }
+  p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--bb-text-secondary); }
+}
+
+.bb-code-app__entete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+
+  h1 { margin: 0; font-family: var(--bb-font-display); font-size: 21px; color: var(--bb-text-primary); }
+}
+
+.bb-code-app__icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bb-primary) 12%, transparent);
+  color: var(--bb-primary);
+  i { font-size: 24px; }
+}
+
+:host-context([data-theme="dark"]) .bb-code-app__icone { color: var(--bb-bright); }
+
+.bb-code-app__etapes {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: etape;
+
+  li {
+    flex: 1;
+    padding: 8px 6px 0;
+    border-top: 3px solid var(--bb-border-light);
+    font-size: 12px;
+    color: var(--bb-text-muted);
+    counter-increment: etape;
+    &::before { content: counter(etape) ". "; font-weight: 700; }
+  }
+}
+
+.bb-code-app__etape--active { border-top-color: var(--bb-primary) !important; color: var(--bb-text-primary) !important; font-weight: 600; }
+.bb-code-app__etape--faite { border-top-color: color-mix(in srgb, var(--bb-primary) 45%, transparent) !important; }
+
+.bb-code-app__applis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-sm);
+    background: var(--bb-surface-1);
+    font-size: 13.5px;
+    color: var(--bb-text-primary);
+    i { color: var(--bb-primary); }
+  }
+}
+
+.bb-code-app__consignes {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--bb-text-secondary);
+}
+
+.bb-code-app__qr {
+  align-self: center;
+  padding: 8px;
+  border-radius: var(--bb-radius-sm);
+  // Le QR reste noir sur blanc, meme en theme sombre : les cameras le lisent mieux.
+  background: #fff;
+}
+
+.bb-code-app__cle {
+  padding: 10px 12px;
+  border: 1px dashed var(--bb-border);
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-surface-1);
+
+  p { font-size: 12.5px; margin-bottom: 6px; }
+  code {
+    display: block;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 15px;
+    letter-spacing: .04em;
+    color: var(--bb-text-primary);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}
+
+.bb-code-app__champ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  label { font-size: 13px; font-weight: 600; color: var(--bb-text-primary); }
+}
+
+.bb-code-app__case {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--bb-text-primary);
+  cursor: pointer;
+  input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--bb-primary); }
+}
+
+// ── Les codes de secours ──
+.bb-code-app__codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+  padding: 12px 16px 12px 36px;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-surface-1);
+
+  li { font-size: 12px; color: var(--bb-text-muted); }
+  code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 15px;
+    letter-spacing: .06em;
+    color: var(--bb-text-primary);
+  }
+}
+
+.bb-code-app__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// ── L'onglet du profil ──
+.bb-code-app__ligne {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-surface-1);
+
+  > i { font-size: 16px; color: var(--bb-primary); flex-shrink: 0; }
+
+  &--attention {
+    border-color: var(--bb-warning-border, var(--bb-border-light));
+    background: var(--bb-warning-bg);
+    > i { color: var(--bb-warning); }
+  }
+}
+
+:host-context([data-theme="dark"]) .bb-code-app__ligne > i { color: var(--bb-bright); }
+
+.bb-code-app__ligne-texte {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong { font-size: 13px; color: var(--bb-text-primary); }
+  span { font-size: 12px; color: var(--bb-text-muted); }
+}
+
+// ── Commun ──
+.bb-code-app__aide {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--bb-text-muted);
+}
+
+.bb-code-app__alerte {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--bb-radius-sm);
+  font-size: 13px;
+  line-height: 1.5;
+
+  i { margin-top: 2px; }
+
+  &--info { background: color-mix(in srgb, var(--bb-primary) 7%, transparent); color: var(--bb-text-secondary); }
+  &--attention { background: var(--bb-warning-bg); border-color: var(--bb-warning-border, transparent); color: var(--bb-warning); }
+  &--erreur { background: var(--bb-danger-bg); border-color: var(--bb-danger-border); color: var(--bb-danger); }
+}
+
+.bb-code-app__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bb-code-app__bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.625rem 1.25rem;
+  border: none;
+  border-radius: var(--bb-radius-pill);
+  background: var(--bb-primary);
+  color: #fff;
+  font-family: var(--bb-font-display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  &:disabled { opacity: .6; cursor: default; }
+}
+
+.bb-code-app__bouton-secondaire {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-pill);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+}
+
+.bb-code-app__lien {
+  border: 0;
+  background: none;
+  padding: 6px 4px;
+  color: var(--bb-primary);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { text-decoration: underline; }
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); border-radius: var(--bb-radius-sm); }
+  &:disabled { opacity: .5; cursor: default; }
+  &--centre { align-self: center; }
+}
+
+:host-context([data-theme="dark"]) .bb-code-app__lien { color: var(--bb-bright); }

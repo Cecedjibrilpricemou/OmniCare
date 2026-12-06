@@ -1,3 +1,8 @@
+<!-- S1d : tant que le code d'application n'est pas en place, le back-office
+     tout entier laisse la place a sa mise en place. -->
+@if (codeApplicationAMettreEnPlace()) {
+<app-mise-en-place-code-application />
+} @else {
 <mat-sidenav-container class="bb-shell" autosize>
 
   <!-- ── NAVIGATION LATÉRALE ──────────────────────────────────── -->
@@ -116,4 +121,5 @@
       [forcerChangement]="doitChangerMotDePasse()"
       (fermer)="showProfil.set(false)"
     />
+}
 }

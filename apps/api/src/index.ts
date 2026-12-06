@@ -372,6 +372,9 @@ const ROUTES_SENSIBLES = [
   // Couvre aussi /reset-password/verify-code : app.use agit par prefixe.
   '/api/v1/auth/reset-password',
   '/api/v1/auth/change-password',
+  // S1d : les deux routes qui verifient un code d'application.
+  '/api/v1/auth/code-application/activer',
+  '/api/v1/auth/code-application/codes-secours',
   '/api/v1/pharmacien/ventes/:id/annuler',
 ];
 for (const route of ROUTES_SENSIBLES) {

@@ -26,6 +26,9 @@ import { DOCUMENT } from '@angular/common';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
 
 
+/** S1d : un code de secours, « K7QM-3XPA », avec ou sans tiret. */
+const FORME_CODE_SECOURS = /^[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4}$/;
+
 /** Le message a afficher pour un echec de connexion ou de verification OTP. */
 export function messageErreurConnexion(
   t: (cle: string, params?: Record<string, string | number>) => string,
@@ -96,6 +99,11 @@ export class LoginComponent implements OnDestroy {
   codeDeveloppement = signal('');
   otpCode      = '';
   otpDigits: string[] = ['', '', '', '', '', ''];
+  /** S1d : EMAIL, le code recu par courriel ; APPLICATION, celui de l'application. */
+  methodeCode  = signal<'EMAIL' | 'APPLICATION'>('EMAIL');
+  /** S1d : telephone absent, la personne tape un code de secours. */
+  modeSecours  = signal(false);
+  codeSecours  = '';
 
   otpSecondsLeft = signal(0);
   private otpTimerRef: ReturnType<typeof setInterval> | null = null;
@@ -140,6 +148,10 @@ export class LoginComponent implements OnDestroy {
         if (response.requiresOtp) {
           this.requiresOtp.set(true);
           this.otpEmail.set(response.email ?? '');
+          // S1d : le back-office tape le code de son application ; aucun courriel n'est parti.
+          this.methodeCode.set(response.methode === 'APPLICATION' ? 'APPLICATION' : 'EMAIL');
+          this.modeSecours.set(false);
+          this.codeSecours = '';
           // Present uniquement hors production, quand l'envoi de l'email a
           // echoue : l'affichage evite d'aller chercher le code dans les logs.
           this.codeDeveloppement.set(response.devOtp ?? '');
@@ -178,14 +190,30 @@ export class LoginComponent implements OnDestroy {
     return messageErreurConnexion((cle, params) => this.i18nService.t(cle, params), err, cleParDefaut);
   }
 
+  /** S1d : 6 chiffres, ou un code de secours « K7QM-3XPA ». */
+  codePret(): boolean {
+    return this.modeSecours() ? FORME_CODE_SECOURS.test(this.codeSecours.trim()) : this.otpCode.length === 6;
+  }
+
+  basculerCodeSecours() {
+    this.modeSecours.update((v) => !v);
+    this.codeSecours = '';
+    this.otpCode = '';
+    this.otpDigits = ['', '', '', '', '', ''];
+  }
+
   verifyOtp() {
-    if (!this.otpCode || this.otpCode.length !== 6) {
-      this.toastr.error(this.i18nService.t('AUTH.LOGIN.ERR_OTP_INCOMPLETE'), this.i18nService.t('AUTH.LOGIN.ERR_OTP_INVALID_TITLE'));
+    if (!this.codePret()) {
+      this.toastr.error(
+        this.i18nService.t(this.modeSecours() ? 'AUTH.LOGIN.ERR_CODE_SECOURS' : 'AUTH.LOGIN.ERR_OTP_INCOMPLETE'),
+        this.i18nService.t('AUTH.LOGIN.ERR_OTP_INVALID_TITLE'),
+      );
       return;
     }
     this.isLoading.set(true);
 
-    this.authService.verifyOtp(this.otpEmail(), this.otpCode).subscribe({
+    const code = this.modeSecours() ? this.codeSecours.trim() : this.otpCode;
+    this.authService.verifyOtp(this.otpEmail(), code).subscribe({
       next: (user) => {
         this.isLoading.set(false);
         this.clearOtpTimer();
@@ -199,6 +227,7 @@ export class LoginComponent implements OnDestroy {
         );
         this.otpCode = '';
         this.otpDigits = ['', '', '', '', '', ''];
+        this.codeSecours = '';
       }
     });
   }
@@ -227,6 +256,8 @@ export class LoginComponent implements OnDestroy {
 
   cancelOtp() {
     this.requiresOtp.set(false);
+    this.modeSecours.set(false);
+    this.codeSecours = '';
     this.clearOtpTimer();
     this.otpCode = '';
     this.otpDigits = ['', '', '', '', '', ''];

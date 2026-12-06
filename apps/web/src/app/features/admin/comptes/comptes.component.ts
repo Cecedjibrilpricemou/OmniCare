@@ -343,8 +343,50 @@ export class ComptesComponent implements OnInit {
     });
   }
 
+  // ── Reinitialiser le code d'application (securite S1d) ─────────────
+  //
+  // Telephone perdu : le code et les codes de secours sont retires, toutes
+  // les sessions du compte fermees. Le titulaire est prevenu par courriel et
+  // refait la mise en place a sa connexion suivante. Super admin seul.
+  aReinitialiserCode = signal<CompteView | null>(null);
+  motifCode = signal('');
+
+  peutReinitialiserCode = computed(() =>
+    !!this.aReinitialiserCode() && !this.enCours() && this.motifCode().trim().length >= MOTIF_MIN);
+
+  demanderReinitialisationCode(compte: CompteView) {
+    this.aReinitialiserCode.set(compte);
+    this.motifCode.set('');
+    this.erreur.set('');
+  }
+
+  fermerReinitialisationCode() {
+    this.aReinitialiserCode.set(null);
+  }
+
+  confirmerReinitialisationCode() {
+    const compte = this.aReinitialiserCode();
+    if (!compte || !this.peutReinitialiserCode()) return;
+    this.enCours.set(true);
+    this.erreur.set('');
+    this.admin.reinitialiserCodeApplication(compte.id, this.motifCode().trim()).subscribe({
+      next: () => {
+        this.enCours.set(false);
+        this.aReinitialiserCode.set(null);
+        this.succes.set(this.i18n.t('ADMIN.COMPTES.CODE_APP_FAIT', { nom: `${compte.prenom} ${compte.nom}` }));
+        setTimeout(() => this.succes.set(''), 8000);
+        this.rechercher();
+      },
+      error: (err) => {
+        this.enCours.set(false);
+        this.erreur.set(this.messageDe(err, 'ADMIN.COMPTES.CODE_APP_ERR'));
+      },
+    });
+  }
+
   /** Une boite est ouverte : l'erreur s'affiche dedans, pas sous le tableau. */
-  boiteOuverte = computed(() => !!this.cible() || !!this.aVerifier() || !!this.aRenommer() || !!this.aSupprimer());
+  boiteOuverte = computed(() => !!this.cible() || !!this.aVerifier() || !!this.aRenommer() || !!this.aSupprimer()
+    || !!this.aReinitialiserCode());
 
   private messageDe(err: unknown, cleDefaut: string): string {
     const e = err as { error?: { error?: string; message?: string } };

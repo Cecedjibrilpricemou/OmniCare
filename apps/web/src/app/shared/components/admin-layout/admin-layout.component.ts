@@ -24,6 +24,7 @@ import { BrandComponent } from '../brand/brand.component';
 
 import { grouperMenu, PLAN_ADMIN } from '../../../core/navigation/menu-groupes';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en-place-code-application.component';
 
 @Component({
   selector: 'app-admin-layout',
@@ -33,7 +34,7 @@ import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component'
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatBadgeModule, MatTooltipModule, MatDialogModule,
-    NavRubriquesComponent,
+    NavRubriquesComponent, MiseEnPlaceCodeApplicationComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
@@ -47,6 +48,8 @@ export class AdminLayoutComponent {
 
   currentUser           = this.authService.currentUser;
   doitChangerMotDePasse = this.authService.doitChangerMotDePasse;
+  /** S1d : le code d'application a mettre en place avant tout le reste. */
+  codeApplicationAMettreEnPlace = this.authService.codeApplicationAMettreEnPlace;
   sidebarOpen           = signal(false);
   showProfil            = signal(false);
 

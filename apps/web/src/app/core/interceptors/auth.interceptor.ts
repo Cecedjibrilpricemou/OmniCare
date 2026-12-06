@@ -53,6 +53,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         );
       }
 
+      // S1d : le serveur refuse tout a un compte du back-office sans code
+      // d'application. Le profil relu le dit a l'ecran, qui ouvre la mise en place.
+      if (error.status === 403 && (error.error as { code?: string } | null)?.code === 'CODE_APPLICATION_REQUIS') {
+        authService.fetchCurrentUser().subscribe({ error: () => undefined });
+      }
+
       // Routes auth ou autres erreurs → propager normalement
       return throwError(() => error);
     })

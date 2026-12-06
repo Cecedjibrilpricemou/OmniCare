@@ -1,0 +1,101 @@
+<!-- shared/components/code-application/mise-en-place-code-application.component.html -->
+<div class="bb-code-app__page">
+  <section class="bb-code-app__carte" aria-labelledby="code-app-titre">
+    <div class="bb-code-app__entete">
+      <span class="bb-code-app__icone" aria-hidden="true"><i class="pi pi-shield"></i></span>
+      <h1 id="code-app-titre">{{ 'CODE_APP.TITRE' | translate }}</h1>
+      <p>{{ 'CODE_APP.INTRO' | translate: { prenom: utilisateur()?.prenom ?? '' } }}</p>
+    </div>
+
+    <ol class="bb-code-app__etapes" [attr.aria-label]="'CODE_APP.ETAPES_ARIA' | translate">
+      <li [class.bb-code-app__etape--active]="etape() === 'installer'" [class.bb-code-app__etape--faite]="etape() !== 'installer'"
+          [attr.aria-current]="etape() === 'installer' ? 'step' : null">{{ 'CODE_APP.ETAPE_1' | translate }}</li>
+      <li [class.bb-code-app__etape--active]="etape() === 'scanner'" [class.bb-code-app__etape--faite]="etape() === 'codes'"
+          [attr.aria-current]="etape() === 'scanner' ? 'step' : null">{{ 'CODE_APP.ETAPE_2' | translate }}</li>
+      <li [class.bb-code-app__etape--active]="etape() === 'codes'"
+          [attr.aria-current]="etape() === 'codes' ? 'step' : null">{{ 'CODE_APP.ETAPE_3' | translate }}</li>
+    </ol>
+
+    @if (erreur()) {
+      <div class="bb-code-app__alerte bb-code-app__alerte--erreur" role="alert">
+        <i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreur() }}
+      </div>
+    }
+
+    @switch (etape()) {
+      @case ('installer') {
+        <h2>{{ 'CODE_APP.INSTALLER_TITRE' | translate }}</h2>
+        <p>{{ 'CODE_APP.INSTALLER_TEXTE' | translate }}</p>
+        <ul class="bb-code-app__applis">
+          <li><i class="pi pi-mobile" aria-hidden="true"></i> <strong>Google Authenticator</strong></li>
+          <li><i class="pi pi-mobile" aria-hidden="true"></i> <strong>Microsoft Authenticator</strong></li>
+        </ul>
+        <p class="bb-code-app__aide">{{ 'CODE_APP.INSTALLER_OU' | translate }}</p>
+        <div class="bb-code-app__alerte bb-code-app__alerte--info" role="note">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span>{{ 'CODE_APP.SANS_COMPTE' | translate }}</span>
+        </div>
+        <div class="bb-code-app__actions">
+          <button type="button" class="bb-code-app__lien" (click)="seDeconnecter()">{{ 'COMMON.LOGOUT' | translate }}</button>
+          <button type="button" class="bb-code-app__bouton" (click)="preparer()" [disabled]="enCours()">
+            <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-arrow-right'" aria-hidden="true"></i>
+            {{ 'CODE_APP.INSTALLE' | translate }}
+          </button>
+        </div>
+      }
+
+      @case ('scanner') {
+        <h2>{{ 'CODE_APP.SCANNER_TITRE' | translate }}</h2>
+        <ol class="bb-code-app__consignes">
+          <li>{{ 'CODE_APP.SCANNER_1' | translate }}</li>
+          <li>{{ 'CODE_APP.SCANNER_2' | translate }}</li>
+          <li>{{ 'CODE_APP.SCANNER_3' | translate }}</li>
+        </ol>
+        @if (qrCode()) {
+          <img class="bb-code-app__qr" [src]="qrCode()" width="220" height="220" [alt]="'CODE_APP.QR_ALT' | translate" />
+        }
+        @if (!voirCle()) {
+          <button type="button" class="bb-code-app__lien bb-code-app__lien--centre" (click)="voirCle.set(true)">
+            {{ 'CODE_APP.PAS_DE_SCAN' | translate }}
+          </button>
+        } @else {
+          <div class="bb-code-app__cle">
+            <p>{{ 'CODE_APP.CLE_TEXTE' | translate }}</p>
+            <code>{{ cle() }}</code>
+          </div>
+        }
+        <div class="bb-code-app__champ">
+          <label for="code-app-premier">{{ 'CODE_APP.CODE_LABEL' | translate }}</label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+            <input matInput id="code-app-premier" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                   [ngModel]="code()" (ngModelChange)="code.set($event)" (keydown.enter)="verifier()" />
+          </mat-form-field>
+          <small class="bb-code-app__aide">{{ 'CODE_APP.CODE_AIDE' | translate }}</small>
+        </div>
+        <div class="bb-code-app__actions">
+          <button type="button" class="bb-code-app__lien" (click)="seDeconnecter()">{{ 'COMMON.LOGOUT' | translate }}</button>
+          <button type="button" class="bb-code-app__bouton" (click)="verifier()" [disabled]="!peutVerifier()">
+            <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
+            {{ 'CODE_APP.VERIFIER' | translate }}
+          </button>
+        </div>
+      }
+
+      @case ('codes') {
+        <h2>{{ 'CODE_APP.CODES_TITRE' | translate }}</h2>
+        <p>{{ 'CODE_APP.CODES_TEXTE' | translate }}</p>
+        <app-codes-secours [codes]="codesSecours()" />
+        <label class="bb-code-app__case">
+          <input type="checkbox" [checked]="codesNotes()" (change)="codesNotes.set($any($event.target).checked)" />
+          {{ 'CODE_APP.CODES_NOTES' | translate }}
+        </label>
+        <div class="bb-code-app__actions">
+          <button type="button" class="bb-code-app__bouton" (click)="terminer()" [disabled]="!codesNotes() || enCours()">
+            <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
+            {{ 'CODE_APP.TERMINER' | translate }}
+          </button>
+        </div>
+      }
+    }
+  </section>
+</div>

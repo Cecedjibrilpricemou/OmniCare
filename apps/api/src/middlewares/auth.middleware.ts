@@ -1,9 +1,10 @@
 import { espaceDeLaDemande, HorsEspaceError, roleDansLEspace } from '../utils/espace';
 import { Request, Response, NextFunction } from 'express';
+import { exigeCodeApplication } from '@baobaoheath/shared-types';
 import { verifyAccessToken } from '../utils/jwt.utils';
 import { JwtPayload } from '../types/auth.types';
 import { prisma } from '../config/prisma';
-import { UnauthorizedError, ForbiddenError } from '../utils/app-error';
+import { AppError, UnauthorizedError, ForbiddenError } from '../utils/app-error';
 import { setContextUserId } from '../utils/request-context';
 
 export interface AuthRequest extends Request {
@@ -16,10 +17,27 @@ const CSRF_HEADER = 'x-csrf-token';
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * Shared by the HTTP `authenticate` middleware and the WebSocket handshake —
- * one source of truth for "is this access token still backed by a live session".
+ * S1d (2026-12-06) : un compte du back-office sans code d'application n'a
+ * acces qu'a ces adresses, le temps de le mettre en place. Le reste lui est
+ * refuse, meme avec une session ouverte : le second facteur n'est pas une
+ * page qu'on contourne en tapant une autre adresse.
  */
-export async function verifySessionFromToken(token: string): Promise<JwtPayload> {
+const PREFIXE_AUTH = '/api/v1/auth';
+export function permiseSansCodeApplication(adresse: string): boolean {
+  const chemin = adresse.split('?')[0].replace(/\/+$/, '');
+  return chemin === `${PREFIXE_AUTH}/me`
+    || chemin === `${PREFIXE_AUTH}/logout`
+    || chemin === `${PREFIXE_AUTH}/code-application`
+    || chemin.startsWith(`${PREFIXE_AUTH}/code-application/`);
+}
+
+export class CodeApplicationRequisError extends AppError {
+  constructor() {
+    super('Mettez en place votre code d’application pour continuer.', 403, true, { code: 'CODE_APPLICATION_REQUIS' });
+  }
+}
+
+async function lireSession(token: string): Promise<{ payload: JwtPayload; codeApplicationAMettreEnPlace: boolean }> {
   const payload = verifyAccessToken(token);
   const session = await prisma.session.findUnique({
     where: { id: payload.sessionId },
@@ -34,10 +52,24 @@ export async function verifySessionFromToken(token: string): Promise<JwtPayload>
   }
 
   return {
-    userId: session.utilisateur.id,
-    role: session.utilisateur.role,
-    sessionId: session.id,
+    payload: {
+      userId: session.utilisateur.id,
+      role: session.utilisateur.role,
+      sessionId: session.id,
+    },
+    codeApplicationAMettreEnPlace: exigeCodeApplication(session.utilisateur.role) && !session.utilisateur.twoFaActive,
   };
+}
+
+/**
+ * Shared by the HTTP `authenticate` middleware and the WebSocket handshake —
+ * one source of truth for "is this access token still backed by a live session".
+ * S1d : le temps reel attend lui aussi le code d'application.
+ */
+export async function verifySessionFromToken(token: string): Promise<JwtPayload> {
+  const { payload, codeApplicationAMettreEnPlace } = await lireSession(token);
+  if (codeApplicationAMettreEnPlace) throw new CodeApplicationRequisError();
+  return payload;
 }
 
 export async function authenticate(
@@ -55,8 +87,11 @@ export async function authenticate(
     return;
   }
 
+  let codeApplicationAMettreEnPlace = false;
   try {
-    req.user = await verifySessionFromToken(token);
+    const lue = await lireSession(token);
+    req.user = lue.payload;
+    codeApplicationAMettreEnPlace = lue.codeApplicationAMettreEnPlace;
     setContextUserId(req.user.userId);
   } catch {
     next(new UnauthorizedError('Token expiré ou invalide'));
@@ -67,6 +102,11 @@ export async function authenticate(
   // d'administrateur presente au site public est refuse, et inversement.
   if (!roleDansLEspace(espaceDeLaDemande(req.headers), req.user.role)) {
     next(new HorsEspaceError(req.user.role));
+    return;
+  }
+
+  if (codeApplicationAMettreEnPlace && !permiseSansCodeApplication(req.originalUrl ?? '')) {
+    next(new CodeApplicationRequisError());
     return;
   }
 

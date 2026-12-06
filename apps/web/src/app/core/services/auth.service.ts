@@ -5,8 +5,9 @@ import { Observable, of } from 'rxjs';
 import { tap, map, switchMap } from 'rxjs/operators';
 import { ApiService } from './api.service';
 import { User, LoginPayload, RegisterPayload } from '../models/user.model';
+import { exigeCodeApplication } from '@baobaoheath/shared-types';
 import type {
-  CodeResetVerifie, DemandeChangementTelephoneView, DemandeResetReponse, ModifierPreferencesNotificationDto,
+  CodeResetVerifie, CodesSecoursView, EtatCodeApplicationView, PreparationCodeApplicationView, DemandeChangementTelephoneView, DemandeResetReponse, ModifierPreferencesNotificationDto,
   OtpLoginChallenge, PaletteStructure, PreferencesNotificationView, SessionAppareilView,
 } from '@baobaoheath/shared-types';
 import { ApiResponse } from '../models/api.model';
@@ -42,6 +43,14 @@ export class AuthService {
   isAuthenticated       = computed(() => !!this._currentUser());
   userRole              = computed(() => this._currentUser()?.role ?? null);
   doitChangerMotDePasse = computed(() => this._currentUser()?.doitChangerMotDePasse ?? false);
+  /**
+   * S1d : un compte du back-office sans code d'application. Il ne voit que la
+   * mise en place ; l'API lui refuse tout le reste (CODE_APPLICATION_REQUIS).
+   */
+  codeApplicationAMettreEnPlace = computed(() => {
+    const u = this._currentUser();
+    return !!u && exigeCodeApplication(u.role) && u.codeApplicationActif !== true;
+  });
 
   login(payload: LoginPayload): Observable<BackendLoginResponse['data']> {
     return this.api.post<BackendLoginResponse>('/auth/login', payload).pipe(
@@ -153,6 +162,42 @@ export class AuthService {
         }
       })
     );
+  }
+
+  /** S1d : l'etat du code d'application (back-office). */
+  etatCodeApplication(): Observable<EtatCodeApplicationView> {
+    return this.api.get<ApiResponse<EtatCodeApplicationView>>('/auth/code-application').pipe(
+      map((r) => r.data as EtatCodeApplicationView),
+    );
+  }
+
+  /** Une cle neuve : le lien du QR code et la cle en texte. */
+  preparerCodeApplication(): Observable<PreparationCodeApplicationView> {
+    return this.api.post<ApiResponse<PreparationCodeApplicationView>>('/auth/code-application/preparer', {}).pipe(
+      map((r) => r.data as PreparationCodeApplicationView),
+    );
+  }
+
+  /** Le premier code de l'application ; rend les codes de secours, une seule fois. */
+  activerCodeApplication(code: string): Observable<CodesSecoursView> {
+    return this.api.post<ApiResponse<CodesSecoursView>>('/auth/code-application/activer', { code }).pipe(
+      map((r) => r.data as CodesSecoursView),
+    );
+  }
+
+  /** De nouveaux codes de secours ; les anciens ne valent plus. */
+  regenererCodesSecours(code: string): Observable<CodesSecoursView> {
+    return this.api.post<ApiResponse<CodesSecoursView>>('/auth/code-application/codes-secours', { code }).pipe(
+      map((r) => r.data as CodesSecoursView),
+    );
+  }
+
+  /**
+   * La mise en place est finie (codes de secours notes) : le back-office
+   * s'ouvre. Le profil est relu, pour que l'etat vienne du serveur.
+   */
+  terminerMiseEnPlaceCodeApplication(): Observable<User> {
+    return this.fetchCurrentUser();
   }
 
   /** S1c : les sessions ouvertes du compte, celle de cet appareil marquee. */

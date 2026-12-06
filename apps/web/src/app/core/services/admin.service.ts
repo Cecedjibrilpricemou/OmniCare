@@ -438,6 +438,11 @@ export class AdminService {
     return this.api.post<ApiResponse<SuppressionCompteView>>(`/comptes/${id}/suppression`, { motif });
   }
 
+  /** S1d : telephone perdu ; super admin seul. */
+  reinitialiserCodeApplication(id: string, motif: string): Observable<ApiResponse<void>> {
+    return this.api.post<ApiResponse<void>>(`/comptes/${encodeURIComponent(id)}/code-application/reinitialiser`, { motif });
+  }
+
   /** Supprimer une structure et chacun de ses comptes : definitif, contrairement a deleteStructure (une desactivation). */
   supprimerStructure(id: string, motif: string): Observable<ApiResponse<SuppressionStructureView>> {
     return this.api.post<ApiResponse<SuppressionStructureView>>(`/admin-structure/structures/${id}/suppression`, { motif });

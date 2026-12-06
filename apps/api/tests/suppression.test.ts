@@ -16,6 +16,7 @@ jest.mock('../src/config/prisma', () => {
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
     structureSante: { findUnique: jest.fn(), updateMany: jest.fn() },
     session: { deleteMany: jest.fn() },
+    codeSecours: { deleteMany: jest.fn() },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
@@ -33,6 +34,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     utilisateur: { findUnique: M; findMany: M; count: M; updateMany: M; update: M };
     structureSante: { findUnique: M; updateMany: M };
     session: { deleteMany: M };
+    codeSecours: { deleteMany: M };
     $transaction: M;
   };
 };
@@ -57,6 +59,7 @@ beforeEach(() => {
   prisma.utilisateur.updateMany.mockResolvedValue({ count: 1 });
   prisma.utilisateur.findMany.mockResolvedValue([{ email: 'admin@exemple.test', prenom: 'Aissatou', nom: 'Bah' }]);
   prisma.session.deleteMany.mockResolvedValue({ count: 2 });
+  prisma.codeSecours.deleteMany.mockResolvedValue({ count: 0 });
   deconnecterUtilisateur.mockResolvedValue(1);
   envoyerAvisSuppression.mockResolvedValue(undefined);
 });
@@ -85,6 +88,8 @@ describe('supprimer un compte', () => {
     expect(appel.data).not.toHaveProperty('prenom');
     expect(appel.data).not.toHaveProperty('nom');
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { idUtilisateur: { in: ['u-1'] } } });
+    // S1d : les codes de secours partent avec le compte.
+    expect(prisma.codeSecours.deleteMany).toHaveBeenCalledWith({ where: { idUtilisateur: { in: ['u-1'] } } });
     expect(deconnecterUtilisateur).toHaveBeenCalledWith('u-1', MOTIF);
     expect(vue).toEqual({ id: 'u-1', nomComplet: 'David Camara', sessionsFermees: 2, avisEnvoyes: 2 });
   });

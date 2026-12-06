@@ -1,5 +1,5 @@
 // shared/components/profil-modal/profil-modal.component.ts
-import { longueurMinMotDePasse } from '@baobaoheath/shared-types';
+import { exigeCodeApplication, longueurMinMotDePasse } from '@baobaoheath/shared-types';
 import { Component, computed, inject, signal, OnInit, input, output } from '@angular/core';
 import type { DemandeChangementTelephoneView, LangueNotification, PreferencesNotificationView } from '@baobaoheath/shared-types';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -12,8 +12,9 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n.service';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { AppareilsConnectesComponent } from '../appareils-connectes/appareils-connectes.component';
+import { CodeApplicationProfilComponent } from '../code-application/code-application-profil.component';
 
-type Tab = 'profil' | 'password' | 'notifications' | 'appareils';
+type Tab = 'profil' | 'password' | 'notifications' | 'appareils' | 'code-application';
 
 /** Le titre et l'aide de chaque section, dans l'en-tete du panneau. */
 const ENTETES: Record<Tab, { titre: string; aide: string }> = {
@@ -21,6 +22,7 @@ const ENTETES: Record<Tab, { titre: string; aide: string }> = {
   password: { titre: 'PROFIL_MODAL.TAB_PASSWORD', aide: 'PROFIL_MODAL.PASSWORD_HINT' },
   notifications: { titre: 'PROFIL_MODAL.TAB_NOTIFICATIONS', aide: 'PROFIL_MODAL.NOTIF_HINT' },
   appareils: { titre: 'PROFIL_MODAL.TAB_APPAREILS', aide: 'PROFIL_MODAL.APPAREILS_HINT' },
+  'code-application': { titre: 'CODE_APP.TAB', aide: 'CODE_APP.TAB_HINT' },
 };
 
 const TAILLE_MAX_PHOTO = 3 * 1024 * 1024;
@@ -31,7 +33,7 @@ const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
   standalone: true,
   imports: [
     MatInputModule,
-    MatFormFieldModule,CommonModule, FormsModule, TranslatePipe, AvatarComponent, MatSlideToggleModule, AppareilsConnectesComponent],
+    MatFormFieldModule,CommonModule, FormsModule, TranslatePipe, AvatarComponent, MatSlideToggleModule, AppareilsConnectesComponent, CodeApplicationProfilComponent],
   templateUrl: './profil-modal.component.html',
   styleUrl: './profil-modal.component.scss'
 })
@@ -50,6 +52,8 @@ export class ProfilModalComponent implements OnInit {
   errorMsg    = signal('');
 
   entete = computed(() => ENTETES[this.activeTab()]);
+  /** S1d : l'onglet du code d'application, pour le back-office seul. */
+  avecCodeApplication = computed(() => exigeCodeApplication(this.currentUser()?.role));
 
   // ── Mes notifications (P9) ────────────────────────────────────────
   //
