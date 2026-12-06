@@ -210,6 +210,19 @@ describe('login', () => {
     ).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
+  // S1a : un compte inconnu passe par un calcul de meme cout qu'un vrai mot
+  // de passe. Sinon la duree de la reponse dit si le compte existe.
+  it('un compte inconnu coute le meme calcul qu un mot de passe faux', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(null);
+    verifyPassword.mockResolvedValue(false);
+
+    await expect(login({ identifiant: 'personne@example.com', motDePasse: 'secret' }))
+      .rejects.toBeInstanceOf(UnauthorizedError);
+    // Le hachage fictif est calcule une fois pour tout le fichier : seul compte
+    // ici que le mot de passe saisi passe bien par la verification.
+    expect(verifyPassword.mock.calls.map((c) => c[0])).toContain('secret');
+  });
+
   it('throws UnauthorizedError for unknown user', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue(null);
 
@@ -279,6 +292,22 @@ describe('verifyLoginOtp', () => {
     tentatives: 0,
     maxTentatives: 5,
   };
+
+  // S1a : un seul message, que l'adresse soit inconnue, le compte desactive,
+  // patient, ou sans code en cours. Rien ne dit si une adresse a un compte.
+  it.each([
+    ['adresse inconnue', null, null],
+    ['compte desactive', { estActif: false }, null],
+    ['compte patient', { role: 'PATIENT' }, null],
+    ['aucun code en cours', {}, 'aucun'],
+  ])('meme reponse quel que soit l echec (%s)', async (_cas, compte, otp) => {
+    prisma.utilisateur.findUnique.mockResolvedValue(compte === null ? null : { ...baseUser, ...compte });
+    prisma.authOtp.findFirst.mockResolvedValue(otp === 'aucun' ? null : validOtp);
+
+    const erreur = await verifyLoginOtp({ email: 'x@exemple.gn', code: '123456' }).catch((e: unknown) => e);
+    expect(erreur).toBeInstanceOf(ValidationError);
+    expect((erreur as Error).message).toBe('Code incorrect ou expire. Veuillez relancer la connexion');
+  });
 
   it('returns tokens for a valid OTP', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue(baseUser);

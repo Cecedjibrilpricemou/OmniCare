@@ -29,6 +29,26 @@ const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const OTP_TTL_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
 
+/**
+ * S1a (2026-12-06) : un compte inconnu ou desactive repond dans le meme temps
+ * qu'un mot de passe faux. Sans cela, la duree de la reponse disait si un
+ * numero ou une adresse avait un compte. Le hachage est calcule une fois.
+ */
+let hachageFictif: Promise<string> | null = null;
+function verifierContreUnHachageFictif(motDePasse: string): Promise<boolean> {
+  hachageFictif ??= (async () => hashPassword(randomBytes(24).toString('hex')))();
+  return hachageFictif.then((h) => verifyPassword(motDePasse, h));
+}
+
+/**
+ * S1a : un seul message a l'etape du code, quel que soit l'echec (adresse
+ * inconnue, compte desactive, compte patient, pas de code en cours). Avant,
+ * « Compte introuvable » disait a n'importe qui si une adresse avait un compte.
+ */
+function codeConnexionInvalide(): ValidationError {
+  return new ValidationError('Code incorrect ou expire. Veuillez relancer la connexion');
+}
+
 export interface ContexteConnexion {
   ipAdresse?: string | null;
   userAgent?: string | null;
@@ -161,6 +181,7 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
   });
 
   if (!utilisateur || !utilisateur.estActif) {
+    await verifierContreUnHachageFictif(dto.motDePasse);
     await enregistrerEvenementConnexion(
       TypeEvenementConnexion.ECHEC_AUTHENTIFICATION,
       contexte,
@@ -286,20 +307,14 @@ export async function verifyLoginOtp(
     where: { email },
   });
 
-  if (!utilisateur || !utilisateur.estActif) {
+  if (!utilisateur || !utilisateur.estActif || utilisateur.role === Role.PATIENT) {
     await enregistrerEvenementConnexion(
       TypeEvenementConnexion.ECHEC_CODE,
       contexte,
       utilisateur ?? undefined,
       email,
     );
-    throw new NotFoundError('Compte introuvable ou desactive');
-  }
-
-  verifierEspace(contexte.espace ?? null, utilisateur.role);
-
-  if (utilisateur.role === Role.PATIENT) {
-    throw new ValidationError('La verification OTP n est pas requise pour les patients');
+    throw codeConnexionInvalide();
   }
 
   const otp = await prisma.authOtp.findFirst({
@@ -310,9 +325,7 @@ export async function verifyLoginOtp(
     orderBy: { creeLe: 'desc' },
   });
 
-  if (!otp) {
-    throw new ValidationError('Aucun code OTP actif. Veuillez relancer la connexion');
-  }
+  if (!otp) throw codeConnexionInvalide();
 
   if (otp.expireLe < new Date()) {
     await prisma.authOtp.update({ where: { id: otp.id }, data: { utiliseLe: new Date() } });
@@ -352,6 +365,10 @@ export async function verifyLoginOtp(
     where: { id: otp.id },
     data: { utiliseLe: new Date() },
   });
+
+  // L'espace est verifie une fois le code juste : avant, il disait le role
+  // d'une adresse a qui ne connaissait ni le mot de passe ni le code.
+  verifierEspace(contexte.espace ?? null, utilisateur.role);
 
   return createSessionTokens(utilisateur, contexte);
 }
@@ -401,16 +418,23 @@ export async function refreshTokens(refreshToken: string, espace: EspacePlatefor
     sessionId,
   });
 
-  await prisma.session.delete({ where: { id: session.id } });
-  await prisma.session.create({
-    data: {
-      id: sessionId,
-      refreshToken: tokenPair.refreshToken,
-      expireLe: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
-      idUtilisateur: session.utilisateur.id,
-      ipAdresse: session.ipAdresse,
-      userAgent: session.userAgent,
-    },
+  // S1a : l'ancienne session est retiree et la nouvelle creee d'un seul
+  // geste. Deux renouvellements simultanes avec le meme jeton (deux onglets)
+  // n'en ouvrent plus qu'un : le second recoit « session expiree », pas une
+  // erreur 500, et ne laisse pas une session de trop.
+  await prisma.$transaction(async (tx) => {
+    const retiree = await tx.session.deleteMany({ where: { id: session.id, refreshToken } });
+    if (retiree.count === 0) throw new UnauthorizedError('Session expiree ou invalide');
+    await tx.session.create({
+      data: {
+        id: sessionId,
+        refreshToken: tokenPair.refreshToken,
+        expireLe: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+        idUtilisateur: session.utilisateur.id,
+        ipAdresse: session.ipAdresse,
+        userAgent: session.userAgent,
+      },
+    });
   });
 
   return tokenPair;
@@ -450,10 +474,16 @@ export async function getMe(userId: string) {
   };
 }
 
+/**
+ * Changer son mot de passe. S1a (2026-12-06) : **les autres sessions sont
+ * fermees**, comme apres « mot de passe oublie ». Celui qui change son mot de
+ * passe parce qu'on le lui a vole met dehors le voleur ; seule la session d'ou
+ * vient la demande reste ouverte.
+ */
 export async function changerMotDePasse(userId: string, dto: {
   ancienMotDePasse?: string;
   nouveauMotDePasse: string;
-}): Promise<void> {
+}, sessionCourante?: string): Promise<void> {
   const utilisateur = await prisma.utilisateur.findUnique({ where: { id: userId } });
   if (!utilisateur) throw new NotFoundError('Utilisateur non trouve');
 
@@ -466,9 +496,14 @@ export async function changerMotDePasse(userId: string, dto: {
   assertMotDePasseConforme(dto.nouveauMotDePasse, utilisateur.role);
 
   const motDePasseHash = await hashPassword(dto.nouveauMotDePasse);
-  await prisma.utilisateur.update({
-    where: { id: userId },
-    data: { motDePasseHash, doitChangerMotDePasse: false },
+  await prisma.$transaction(async (tx) => {
+    await tx.utilisateur.update({
+      where: { id: userId },
+      data: { motDePasseHash, doitChangerMotDePasse: false },
+    });
+    await tx.session.deleteMany({
+      where: { idUtilisateur: userId, ...(sessionCourante ? { id: { not: sessionCourante } } : {}) },
+    });
   });
 }
 
@@ -516,8 +551,14 @@ export async function demanderResetMotDePasse(dto: ForgotPasswordDto): Promise<D
     where: { email: dto.email.trim().toLowerCase() },
   });
 
-  // Ne jamais révéler si l'email existe — même réponse dans tous les cas
-  if (!utilisateur || !utilisateur.estActif || !utilisateur.email) return reponse;
+  // Ne jamais révéler si l'email existe — même réponse dans tous les cas.
+  // S1a : et dans le meme temps. Le hachage du code est remplace par un
+  // calcul de meme cout, et l'envoi du courriel n'est plus attendu (voir
+  // plus bas) : sa duree trahissait l'existence du compte.
+  if (!utilisateur || !utilisateur.estActif || !utilisateur.email) {
+    await verifierContreUnHachageFictif(dto.email);
+    return reponse;
+  }
 
   // Une seule demande en cours par compte : un nouveau code remplace l'ancien
   await prisma.motDePasseReset.deleteMany({ where: { idUtilisateur: utilisateur.id } });
@@ -531,23 +572,29 @@ export async function demanderResetMotDePasse(dto: ForgotPasswordDto): Promise<D
     },
   });
 
-  try {
-    await envoyerEmailResetMotDePasse({
-      destinataire:       utilisateur.email,
-      prenomNom:          `${utilisateur.prenom} ${utilisateur.nom}`,
-      code,
-      expireDansMinutes:  RESET_CODE_TTL_MINUTES,
-      langue:             langueDe(utilisateur),
-    });
-  } catch (error: unknown) {
-    logger.error('[RESET PWD] Envoi email echoue', {
-      email: utilisateur.email,
-      error: error instanceof Error ? error.message : error,
-    });
-    // On ne re-throw pas — on ne veut pas révéler l'échec à l'appelant.
-    // En developpement, le code revient a l'ecran, comme pour la connexion.
-    if (canUseDevOtpFallback()) return { ...reponse, devCode: code };
-  }
+  const destinataire = utilisateur.email;
+  const envoi = Promise.resolve().then(() => envoyerEmailResetMotDePasse({
+    destinataire,
+    prenomNom:          `${utilisateur.prenom} ${utilisateur.nom}`,
+    code,
+    expireDansMinutes:  RESET_CODE_TTL_MINUTES,
+    langue:             langueDe(utilisateur),
+  })).then(
+    () => true,
+    (error: unknown) => {
+      // On ne re-throw pas — on ne veut pas révéler l'échec à l'appelant.
+      logger.error('[RESET PWD] Envoi email echoue', {
+        email: destinataire,
+        error: error instanceof Error ? error.message : error,
+      });
+      return false;
+    },
+  );
+
+  // En developpement, le code revient a l'ecran si le courriel n'est pas
+  // parti, comme pour la connexion : il faut donc attendre l'envoi. En
+  // production, la reponse part sans l'attendre.
+  if (canUseDevOtpFallback() && !(await envoi)) return { ...reponse, devCode: code };
   return reponse;
 }
 
