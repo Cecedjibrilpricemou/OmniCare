@@ -7259,3 +7259,20 @@ export const LONGUEUR_MIN_MOT_DE_PASSE_PROFESSIONNEL = 12;
 export function longueurMinMotDePasse(role: string | null | undefined): number {
   return role === 'PATIENT' ? LONGUEUR_MIN_MOT_DE_PASSE_PATIENT : LONGUEUR_MIN_MOT_DE_PASSE_PROFESSIONNEL;
 }
+
+// ── Securite S1c (2026-12-06) : appareils connectes ──
+/** Une session ouverte, telle que son titulaire la voit dans son profil. */
+export interface SessionAppareilView {
+  id: string;
+  /** « Chrome », « Firefox »... ; null si l'appareil ne le dit pas. */
+  navigateur: string | null;
+  /** « Android », « Windows »... ; null si l'appareil ne le dit pas. */
+  systeme: string | null;
+  ipAdresse: string | null;
+  /** La connexion d'origine. */
+  ouverteLe: string;
+  /** Le dernier renouvellement : l'appareil etait actif a ce moment. */
+  derniereActivite: string;
+  /** La session d'ou vient la demande : « cet appareil ». */
+  courante: boolean;
+}

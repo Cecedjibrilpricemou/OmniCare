@@ -451,6 +451,7 @@ model Utilisateur {
   pharmacienProfile         PharmacienProfile?
   livreurProfile            LivreurProfile?
   sessions                  Session[]
+  appareilsConnus           AppareilConnu[]
   evenementsConnexion       EvenementConnexion[]
   authOtps                  AuthOtp[]
   changementsTelephone      ChangementTelephone[]
@@ -532,12 +533,38 @@ model Session {
   expireLe     DateTime
   ipAdresse    String?
   userAgent    String?
+  /// Le dernier renouvellement : chaque renouvellement recree la ligne.
   creeLe       DateTime @default(now())
+  /// Securite S1c (2026-12-06) : la connexion d'origine, gardee d'un
+  /// renouvellement a l'autre. L'ecran « Appareils connectes » la montre.
+  ouverteLe    DateTime @default(now())
 
   idUtilisateur String
   utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Cascade)
 
   @@map("sessions")
+}
+
+/// Securite S1c (2026-12-06) : les appareils deja vus pour un compte.
+///
+/// Un cookie a part (`bb_appareil`, un an, illisible par la page) porte un
+/// jeton aleatoire ; seule son empreinte est gardee ici. Une connexion depuis
+/// un appareil inconnu previent le titulaire, sauf pour son tout premier
+/// appareil (l'inscription, ou la premiere connexion apres la mise en
+/// service) : ce n'est pas une alerte, c'est le debut.
+model AppareilConnu {
+  id          String   @id @default(cuid())
+  jetonHash   String
+  /// « Chrome sur Android » : pour l'alerte et la liste, rien de plus.
+  libelle     String?
+  premiereVue DateTime @default(now())
+  derniereVue DateTime @default(now())
+
+  idUtilisateur String
+  utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id], onDelete: Cascade)
+
+  @@unique([idUtilisateur, jetonHash])
+  @@map("appareils_connus")
 }
 
 /// Trace durable des connexions : contrairement aux sessions, ces lignes ne

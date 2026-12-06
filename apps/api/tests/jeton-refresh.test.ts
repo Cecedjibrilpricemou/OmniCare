@@ -38,6 +38,7 @@ const sessionVivante = {
   expireLe: new Date(Date.now() + 60 * 60 * 1000),
   ipAdresse: null,
   userAgent: null,
+  ouverteLe: new Date('2026-12-01T08:00:00Z'),
   utilisateur: { id: 'u-1', role: 'MEDECIN', estActif: true },
 };
 
@@ -91,6 +92,9 @@ describe("jeton d'acces et jeton de rafraichissement", () => {
     expect(paire.accessToken).toEqual(expect.any(String));
     expect(paire.refreshToken).toEqual(expect.any(String));
     expect(prisma.session.create).toHaveBeenCalled();
+    // S1c : « Connecte depuis » reste la date de la connexion, pas celle du renouvellement.
+    const data = (prisma.session.create as jest.Mock).mock.calls.at(-1)[0].data;
+    expect(data.ouverteLe).toEqual(new Date('2026-12-01T08:00:00Z'));
   });
 
   // S1a : deux onglets renouvellent en meme temps avec le meme jeton. Le

@@ -1,0 +1,137 @@
+// Securite S1c : un appareil par ligne, comme les canaux de « Mes notifications ».
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bb-appareils__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bb-appareils__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-surface-1);
+
+  > i { font-size: 18px; color: var(--bb-primary); flex-shrink: 0; }
+
+  &--courant { border-color: color-mix(in srgb, var(--bb-primary) 45%, transparent); }
+}
+
+:host-context([data-theme="dark"]) .bb-appareils__item > i { color: var(--bb-bright); }
+
+.bb-appareils__texte {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--bb-text-primary);
+  }
+  span { font-size: 12px; color: var(--bb-text-muted); overflow-wrap: anywhere; }
+}
+
+.bb-appareils__badge {
+  padding: 1px 8px;
+  border-radius: var(--bb-radius-pill);
+  background: color-mix(in srgb, var(--bb-primary) 12%, transparent);
+  color: var(--bb-primary) !important;
+  font-size: 11px !important;
+  font-weight: 700;
+}
+
+:host-context([data-theme="dark"]) .bb-appareils__badge { color: var(--bb-bright) !important; }
+
+.bb-appareils__deconnecter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-pill);
+  background: var(--bb-surface-card);
+  color: var(--bb-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { border-color: var(--bb-danger); color: var(--bb-danger); }
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  &:disabled { opacity: .55; cursor: default; }
+}
+
+.bb-appareils__seul,
+.bb-appareils__attente {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--bb-text-muted);
+}
+
+.bb-appareils__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--bb-radius-sm);
+  background: color-mix(in srgb, var(--bb-primary) 7%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--bb-text-secondary);
+
+  i { font-size: 13px; margin-top: 2px; color: var(--bb-primary); }
+}
+
+.bb-appareils__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bb-appareils__tous {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.625rem 1.25rem;
+  border: none;
+  border-radius: var(--bb-radius-pill);
+  background: var(--bb-primary);
+  color: #fff;
+  font-family: var(--bb-font-display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  &:disabled { opacity: .6; cursor: default; }
+}
+
+.bb-appareils__alerte {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--bb-radius-sm);
+  font-size: 13px;
+  border: 1px solid transparent;
+
+  &--succes { background: var(--bb-success-bg); border-color: var(--bb-success-border); color: var(--bb-success); }
+  &--erreur { background: var(--bb-danger-bg); border-color: var(--bb-danger-border); color: var(--bb-danger); }
+}
+

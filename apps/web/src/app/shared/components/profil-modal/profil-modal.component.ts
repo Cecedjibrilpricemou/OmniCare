@@ -11,14 +11,16 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n.service';
 import { AvatarComponent } from '../avatar/avatar.component';
+import { AppareilsConnectesComponent } from '../appareils-connectes/appareils-connectes.component';
 
-type Tab = 'profil' | 'password' | 'notifications';
+type Tab = 'profil' | 'password' | 'notifications' | 'appareils';
 
 /** Le titre et l'aide de chaque section, dans l'en-tete du panneau. */
 const ENTETES: Record<Tab, { titre: string; aide: string }> = {
   profil: { titre: 'PROFIL_MODAL.TAB_PROFIL', aide: 'PROFIL_MODAL.PROFIL_HINT' },
   password: { titre: 'PROFIL_MODAL.TAB_PASSWORD', aide: 'PROFIL_MODAL.PASSWORD_HINT' },
   notifications: { titre: 'PROFIL_MODAL.TAB_NOTIFICATIONS', aide: 'PROFIL_MODAL.NOTIF_HINT' },
+  appareils: { titre: 'PROFIL_MODAL.TAB_APPAREILS', aide: 'PROFIL_MODAL.APPAREILS_HINT' },
 };
 
 const TAILLE_MAX_PHOTO = 3 * 1024 * 1024;
@@ -29,7 +31,7 @@ const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
   standalone: true,
   imports: [
     MatInputModule,
-    MatFormFieldModule,CommonModule, FormsModule, TranslatePipe, AvatarComponent, MatSlideToggleModule],
+    MatFormFieldModule,CommonModule, FormsModule, TranslatePipe, AvatarComponent, MatSlideToggleModule, AppareilsConnectesComponent],
   templateUrl: './profil-modal.component.html',
   styleUrl: './profil-modal.component.scss'
 })

@@ -126,6 +126,10 @@ const TOUS_ROLES_CONNECTES: Record<string, string> = {
   'auth GET /me': 'lit le jeton de l’appelant, rien d’autre',
   'auth POST /logout': 'efface ses propres cookies',
   'auth PUT /change-password': 'son propre mot de passe',
+  // S1c : ses propres appareils ; le service filtre toujours sur le titulaire du jeton.
+  'auth GET /sessions': 'ses propres sessions ouvertes',
+  'auth POST /sessions/fermer-les-autres': 'ses propres autres sessions, jamais celle d un autre compte',
+  'auth DELETE /sessions/:id': 'une de ses propres sessions : la suppression filtre sur le titulaire',
   'auth PUT /profile': 'modifie le profil du porteur du jeton ; ne prend aucun identifiant en entree',
   'auth POST /telephone/demande': 'son propre numero ; exige son mot de passe actuel, aucun identifiant de cible en entree',
   'auth POST /telephone/confirmer': 'sa propre demande en cours, prouvee par le code recu au nouveau numero',

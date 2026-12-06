@@ -7,6 +7,9 @@ import {
   refreshController,
   getMeController,
   changerMotDePasseController,
+  mesSessionsController,
+  fermerSessionController,
+  fermerLesAutresSessionsController,
   updateProfilController,
   forgotPasswordController,
   resetPasswordController,
@@ -40,6 +43,10 @@ router.post('/refresh', validateBody(refreshSchema), refreshController);
 router.post('/logout', authenticate, logoutController);
 router.get('/me', authenticate, getMeController);
 router.put('/change-password', authenticate, validateBody(changePasswordSchema), changerMotDePasseController);
+// S1c : les appareils connectes du compte.
+router.get('/sessions', authenticate, mesSessionsController);
+router.post('/sessions/fermer-les-autres', authenticate, fermerLesAutresSessionsController);
+router.delete('/sessions/:id', authenticate, fermerSessionController);
 router.put('/profile', authenticate, validateBody(updateProfileSchema), updateProfilController);
 // Le numero : mot de passe d'abord, puis code au nouveau numero.
 router.post('/telephone/demande', authenticate, validateBody(demanderChangementTelephoneSchema), async (req: AuthRequest, res: Response) => {

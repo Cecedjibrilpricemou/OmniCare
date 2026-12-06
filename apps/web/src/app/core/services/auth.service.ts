@@ -7,7 +7,7 @@ import { ApiService } from './api.service';
 import { User, LoginPayload, RegisterPayload } from '../models/user.model';
 import type {
   CodeResetVerifie, DemandeChangementTelephoneView, DemandeResetReponse, ModifierPreferencesNotificationDto,
-  OtpLoginChallenge, PaletteStructure, PreferencesNotificationView,
+  OtpLoginChallenge, PaletteStructure, PreferencesNotificationView, SessionAppareilView,
 } from '@baobaoheath/shared-types';
 import { ApiResponse } from '../models/api.model';
 
@@ -153,6 +153,23 @@ export class AuthService {
         }
       })
     );
+  }
+
+  /** S1c : les sessions ouvertes du compte, celle de cet appareil marquee. */
+  mesSessions(): Observable<SessionAppareilView[]> {
+    return this.api.get<ApiResponse<SessionAppareilView[]>>('/auth/sessions').pipe(
+      map((r) => r.data ?? []),
+    );
+  }
+
+  /** Deconnecter un autre appareil. */
+  fermerSession(id: string): Observable<unknown> {
+    return this.api.delete<unknown>(`/auth/sessions/${encodeURIComponent(id)}`);
+  }
+
+  /** Deconnecter tous les appareils sauf celui-ci. */
+  fermerLesAutresSessions(): Observable<unknown> {
+    return this.api.post<unknown>('/auth/sessions/fermer-les-autres', {});
   }
 
   uploadAvatar(file: File): Observable<{ url: string }> {

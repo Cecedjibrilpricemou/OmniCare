@@ -11,6 +11,7 @@ import { peutRenvoyerOtpEnClair } from '../utils/otp-developpement';
 import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
 import { envoyerAlerteBlocageCompte, envoyerEmailResetMotDePasse, envoyerOtpConnexion } from './email.service';
 import { notifierSansBloquer } from './notification.service';
+import { reconnaitreAppareil } from './appareils.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { assertNomModifiableParLePatient } from './patient.service';
 import { lireDateNaissance } from './identite.service';
@@ -139,6 +140,8 @@ export interface ContexteConnexion {
   userAgent?: string | null;
   /** V2 : l'espace d'ou vient la demande ; absent en V1. */
   espace?: EspacePlateforme | null;
+  /** S1c : le jeton du cookie `bb_appareil`, pour reconnaitre l'appareil. */
+  jetonAppareil?: string | null;
 }
 
 type UtilisateurConnexion = { id: string; idStructure?: string | null };
@@ -207,6 +210,10 @@ async function createSessionTokens(
     }
   });
 
+  // S1c : un appareil jamais vu previent le titulaire. Ne fait jamais
+  // echouer la connexion.
+  await reconnaitreAppareil(utilisateur.id, contexte.jetonAppareil, contexte);
+
   return tokenPair;
 }
 
@@ -214,7 +221,7 @@ function generateOtpCode(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, '0');
 }
 
-export async function register(dto: RegisterDto): Promise<TokenPair> {
+export async function register(dto: RegisterDto, contexte: ContexteConnexion = {}): Promise<TokenPair> {
   const existingTel = await prisma.utilisateur.findUnique({ where: { telephone: dto.telephone } });
   if (existingTel) throw new ConflictError('Ce numero de telephone est deja utilise');
 
@@ -256,7 +263,7 @@ export async function register(dto: RegisterDto): Promise<TokenPair> {
     return user;
   });
 
-  return createSessionTokens(utilisateur);
+  return createSessionTokens(utilisateur, contexte);
 }
 
 export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Promise<LoginResult> {
@@ -535,6 +542,8 @@ export async function refreshTokens(refreshToken: string, espace: EspacePlatefor
         idUtilisateur: session.utilisateur.id,
         ipAdresse: session.ipAdresse,
         userAgent: session.userAgent,
+        // S1c : la connexion d'origine reste la meme d'un renouvellement a l'autre.
+        ouverteLe: session.ouverteLe,
       },
     });
   });

@@ -1326,3 +1326,66 @@ export async function envoyerAlerteBlocageCompte(dto: {
         sensible: true,
     });
 }
+
+// ── Securite S1c (2026-12-06) : connexion depuis un appareil inconnu ──
+/**
+ * Prevenir le titulaire qu'un appareil jamais vu vient d'ouvrir son compte.
+ *
+ * Si c'est lui, il n'a rien a faire. Sinon, il doit agir vite : changer son
+ * mot de passe ferme les autres sessions (S1a). Aucun lien : un pirate imite
+ * facilement ce genre d'alerte pour faire cliquer.
+ */
+export async function envoyerAlerteNouvelleConnexion(dto: {
+    destinataire: string;
+    prenomNom: string;
+    /** « Chrome sur Android », deja dans la langue du compte. */
+    appareil: string;
+    /** La date et l'heure, deja ecrites dans la langue du compte. */
+    quand: string;
+    ipAdresse: string | null;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const ip = dto.ipAdresse ? echapperHtml(dto.ipAdresse) : (en ? 'unknown' : 'inconnue');
+    const t = en
+        ? {
+            titre: 'New sign-in to your account',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+            p1: `Your ${nom} account was just opened from a device we had not seen before.`,
+            details: `<strong>Device:</strong> ${echapperHtml(dto.appareil)}<br><strong>When:</strong> ${echapperHtml(dto.quand)} (Conakry time)<br><strong>Internet address:</strong> ${ip}`,
+            p2: 'If it was you, there is nothing to do.',
+            p3: 'If it was not you: sign in, change your password right away (this signs out every other device), then check “Devices” in your profile.',
+            sujet: `${nom}: new sign-in to your account`,
+        }
+        : {
+            titre: 'Nouvelle connexion à votre compte',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+            p1: `Votre compte ${nom} vient d’être ouvert depuis un appareil que nous ne connaissions pas.`,
+            details: `<strong>Appareil :</strong> ${echapperHtml(dto.appareil)}<br><strong>Quand :</strong> ${echapperHtml(dto.quand)} (heure de Conakry)<br><strong>Adresse internet :</strong> ${ip}`,
+            p2: 'Si c’était vous, vous n’avez rien à faire.',
+            p3: 'Si ce n’était pas vous : connectez-vous, changez tout de suite votre mot de passe (cela déconnecte tous les autres appareils), puis vérifiez « Appareils » dans votre profil.',
+            sujet: `${nom} : nouvelle connexion à votre compte`,
+        };
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+    const encadre = `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 18px;margin:0 0 16px;color:#334155;font-size:14px;line-height:1.8;">${t.details}</div>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: t.salutation,
+        corps: paragraphe(t.p1) + encadre + paragraphe(t.p2) + paragraphe(t.p3),
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+        sensible: true,
+    });
+}
