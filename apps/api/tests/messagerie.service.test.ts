@@ -13,6 +13,7 @@ import {
   connexion,
   envoyer,
   envoyerFichier,
+  envoyerVocal,
   lienMessagerie,
   lireFichier,
   marquerLu,
@@ -357,7 +358,7 @@ describe('lot M6a : les fichiers', () => {
     expect((disque.ecrireFichier.mock.calls[0][1] as Buffer).equals(PDF.contenu)).toBe(true);
     const data = prisma.messageInterne.create.mock.calls[0][0].data;
     expect(data.contenu).toBe('Voici les resultats');
-    expect(data.fichier.create).toEqual({ id, nom: 'Résultats Diallo.pdf', type: 'application/pdf', genre: 'DOCUMENT', taille: PDF.contenu.length });
+    expect(data.fichier.create).toEqual({ id, nom: 'Résultats Diallo.pdf', type: 'application/pdf', genre: 'DOCUMENT', taille: PDF.contenu.length, duree: null });
     expect(vue.fichier).toEqual(expect.objectContaining({ id, genre: 'DOCUMENT' }));
     const n = notifierSansBloquer.mock.calls[0][0];
     expect(JSON.stringify(n)).not.toContain('Diallo');
@@ -424,6 +425,48 @@ describe('lot M6a : les fichiers', () => {
     prisma.messageInterne.findMany.mockResolvedValue([{ ...MESSAGE, supprimeLe: new Date(), fichier: FICHIER }]);
     const [m] = await messages(accueil, 'c-1');
     expect(m!.fichier).toBeNull();
+  });
+});
+
+describe('lot M6b : les messages vocaux', () => {
+  const WEBM = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
+  const vocal = (o: Partial<{ contenu: Buffer; type: string }> = {}) => ({ contenu: WEBM, nom: 'blob', type: 'audio/webm;codecs=opus', ...o });
+  function aDeux() {
+    prisma.conversation.findUnique.mockResolvedValue(A_DEUX);
+    prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-1'));
+    prisma.utilisateur.findMany.mockResolvedValue([{ id: 'u-b', role: 'CAISSIER', structure: { type: 'CLINIQUE' } }]);
+    disque.fichiersActives.mockReturnValue(true);
+    prisma.messageInterne.create.mockImplementation(async ({ data }: { data: { contenu: string; fichier: { create: object } } }) => ({
+      ...MESSAGE, contenu: data.contenu, fichier: data.fichier.create,
+    }));
+  }
+
+  it('un vocal part avec sa duree, sous un nom neutre, et la cloche ne dit rien de plus', async () => {
+    aDeux();
+    const vue = await envoyerVocal(accueil, 'c-1', vocal(), 42);
+    const cree = prisma.messageInterne.create.mock.calls[0][0].data;
+    expect(cree.contenu).toBe('');
+    expect(cree.fichier.create).toEqual(expect.objectContaining({ nom: 'message-vocal.webm', type: 'audio/webm', genre: 'VOCAL', duree: 42 }));
+    expect(vue.fichier).toEqual(expect.objectContaining({ genre: 'VOCAL', duree: 42 }));
+    expect(notifierSansBloquer.mock.calls[0][0].contenu).toBe('Un message vous attend dans la messagerie.');
+  });
+
+  it('Safari enregistre en MP4 : c est un son, pas une video', async () => {
+    aDeux();
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypiso5', 'latin1'), Buffer.alloc(4)]);
+    await envoyerVocal(accueil, 'c-1', vocal({ contenu: mp4, type: 'audio/mp4' }), 10);
+    expect(prisma.messageInterne.create.mock.calls[0][0].data.fichier.create).toEqual(expect.objectContaining({ nom: 'message-vocal.m4a', type: 'audio/mp4', genre: 'VOCAL' }));
+  });
+
+  it.each([
+    ['plus de 5 minutes', vocal(), 301, /1 seconde a 5 minutes/],
+    ['sans duree', vocal(), Number.NaN, /1 seconde a 5 minutes/],
+    ['trop lourd', vocal({ contenu: Buffer.concat([WEBM, Buffer.alloc(8 * 1024 * 1024)]) }), 60, /trop long/],
+    ['pas du son', vocal({ contenu: Buffer.from('%PDF-1.7'), type: 'audio/webm' }), 5, /illisible/],
+  ])('refuse un vocal %s, sans rien ecrire', async (_cas, recu, duree, erreur) => {
+    aDeux();
+    await expect(envoyerVocal(accueil, 'c-1', recu, duree)).rejects.toThrow(erreur);
+    expect(disque.ecrireFichier).not.toHaveBeenCalled();
   });
 });
 

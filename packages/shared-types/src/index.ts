@@ -6990,7 +6990,7 @@ export interface MessageInterneView {
 }
 
 /** Lot M6a (2026-12-06) : ce qu un fichier joint est, pour l afficher. */
-export type GenreFichier = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+export type GenreFichier = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT' | 'VOCAL';
 
 /** Lot M6a : un fichier joint. Son contenu se lit par GET /messagerie/fichiers/:id. */
 export interface FichierMessageView {
@@ -7001,10 +7001,18 @@ export interface FichierMessageView {
   genre: GenreFichier;
   /** En octets. */
   taille: number;
+  /** Lot M6b : la duree d un vocal, en secondes. */
+  duree?: number | null;
 }
 
 /** Lot M6a : 25 Mo par fichier, la meme limite des deux cotes. */
 export const TAILLE_MAX_FICHIER_MESSAGE = 25 * 1024 * 1024;
+
+/** Lot M6b (2026-12-06) : un message vocal dure 5 minutes au plus. */
+export const DUREE_MAX_VOCAL = 5 * 60;
+
+/** Lot M6b : 5 minutes de voix tiennent largement dans 8 Mo, quel que soit le telephone. */
+export const TAILLE_MAX_VOCAL = 8 * 1024 * 1024;
 
 /** Lot 5 : un message en direct, avec la page ou il mene et si l on y est cite. */
 export interface MessageInterneEvent extends MessageInterneView {

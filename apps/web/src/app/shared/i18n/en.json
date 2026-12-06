@@ -6008,7 +6008,8 @@
         "IMAGE": "Photo",
         "VIDEO": "Video",
         "AUDIO": "Audio",
-        "DOCUMENT": "Document"
+        "DOCUMENT": "Document",
+        "VOCAL": "Voice message"
       },
       "AGRANDIR": "Enlarge photo",
       "VOIR_PHOTO": "View photo ({{taille}})",
@@ -6019,6 +6020,16 @@
       "RETIRER": "Remove file",
       "JOINDRE": "Attach a photo, video, audio or document",
       "LEGENDE": "Add a caption (optional)"
+    },
+    "VOCAL": {
+      "ENREGISTRER": "Record a voice message (5 min max)",
+      "ANNULER": "Cancel the voice message",
+      "EN_COURS": "Recording…",
+      "ECOUTER": "Voice message",
+      "MICRO_REFUSE": "The microphone is blocked. Allow it in your browser to record a voice message.",
+      "PAS_DE_MICRO": "No microphone was found on this device.",
+      "TROP_COURT": "Voice message too short: record for at least one second.",
+      "LIMITE": "5 minutes reached: the voice message is being sent."
     }
   },
   "PROFIL_STRUCTURE": {

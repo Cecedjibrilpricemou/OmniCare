@@ -46,8 +46,10 @@ import type {
   RepereLectureView,
   Role as RoleVue,
 } from '@baobaoheath/shared-types';
-import { DELAI_SUPPRESSION_MESSAGE_MS, MESSAGE_INTERNE_LONGUEUR_MAX, PERMISSIONS_METIER } from '@baobaoheath/shared-types';
-import { Role, TypeConversation } from '../config/generated/client/client';
+import {
+  DELAI_SUPPRESSION_MESSAGE_MS, DUREE_MAX_VOCAL, MESSAGE_INTERNE_LONGUEUR_MAX, PERMISSIONS_METIER, TAILLE_MAX_VOCAL,
+} from '@baobaoheath/shared-types';
+import { GenreFichier, Role, TypeConversation } from '../config/generated/client/client';
 import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import { emitToUser, estConnecte } from '../realtime/socket.server';
@@ -334,7 +336,7 @@ const SELECTION_MESSAGE = {
   id: true, idConversation: true, contenu: true, envoyeLe: true, mentions: true, supprimeLe: true,
   expediteur: { select: { id: true, prenom: true, nom: true, photoUrl: true, role: true } },
   // Lot M6a : le fichier joint, sans son contenu (il se lit par sa route gardee).
-  fichier: { select: { id: true, nom: true, type: true, genre: true, taille: true } },
+  fichier: { select: { id: true, nom: true, type: true, genre: true, taille: true, duree: true } },
 } as const;
 
 type LigneMessage = {
@@ -576,15 +578,25 @@ export async function envoyerFichier(user: JwtPayload, idConversation: string, r
     throw new ValidationError('Ce type de fichier n est pas accepte : photos, videos, sons, PDF, documents Word, Excel, PowerPoint ou textes.');
   }
   const contenu = reconnu.genre === 'IMAGE' ? await preparerImage(recu.contenu, reconnu.type) : recu.contenu;
+  const m = await enregistrerFichier(me.id, idConversation, { contenu, nom, type: reconnu.type, genre: reconnu.genre, duree: null }, legende);
+  return diffuser(me, c, m, destinataires);
+}
 
+/**
+ * Ecrire le fichier chiffre, puis le message qui le porte. Si le message ne
+ * s'ecrit pas, le fichier est efface : il ne reste jamais un fichier sans message.
+ */
+async function enregistrerFichier(
+  idExpediteur: string, idConversation: string,
+  f: { contenu: Buffer; nom: string; type: string; genre: GenreFichier; duree: number | null }, legende: string,
+): Promise<LigneMessage> {
   const idFichier = randomBytes(12).toString('hex');
-  await ecrireFichier(idFichier, contenu);
-  let m: LigneMessage;
+  await ecrireFichier(idFichier, f.contenu);
   try {
-    m = (await prisma.messageInterne.create({
+    return (await prisma.messageInterne.create({
       data: {
-        idConversation, idExpediteur: me.id, contenu: legende.trim().slice(0, MESSAGE_INTERNE_LONGUEUR_MAX), mentions: [],
-        fichier: { create: { id: idFichier, nom, type: reconnu.type, genre: reconnu.genre, taille: contenu.length } },
+        idConversation, idExpediteur, contenu: legende.trim().slice(0, MESSAGE_INTERNE_LONGUEUR_MAX), mentions: [],
+        fichier: { create: { id: idFichier, nom: f.nom, type: f.type, genre: f.genre, taille: f.contenu.length, duree: f.duree } },
       },
       select: SELECTION_MESSAGE,
     })) as LigneMessage;
@@ -592,6 +604,38 @@ export async function envoyerFichier(user: JwtPayload, idConversation: string, r
     await effacerFichier(idFichier);
     throw e;
   }
+}
+
+/** L'extension d'un vocal, d'apres le type lu dans ses octets. */
+const EXTENSION_VOCAL: Record<string, string> = {
+  'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/aac': 'aac',
+};
+
+/**
+ * Lot M6b (2026-12-06) : envoyer un message vocal enregistre dans la page.
+ *
+ * Ce doit etre du son (lu dans les octets), 8 Mo et 5 minutes au plus. La
+ * duree vient du navigateur, qui arrete l'enregistrement a 5 minutes : elle ne
+ * sert qu'a l'afficher, la taille borne le reste.
+ */
+export async function envoyerVocal(user: JwtPayload, idConversation: string, recu: FichierRecu, duree: number): Promise<MessageInterneView> {
+  const me = await moi(user);
+  const c = await conversationLisible(idConversation, me);
+  const { destinataires } = await destinatairesDe(me, c, []);
+  if (!fichiersActives()) throw new ValidationError("L'envoi de fichiers n'est pas encore active sur ce serveur.");
+  if (!Number.isInteger(duree) || duree < 1 || duree > DUREE_MAX_VOCAL) {
+    throw new ValidationError('Un message vocal dure de 1 seconde a 5 minutes.');
+  }
+  if (recu.contenu.length === 0) throw new ValidationError('Message vocal vide.');
+  if (recu.contenu.length > TAILLE_MAX_VOCAL) throw new ValidationError('Message vocal trop long.');
+
+  // Sur cette route, c'est du son : un conteneur WebM ou MP4 se lit comme tel.
+  const declare = recu.type.startsWith('audio/') ? recu.type : 'audio/';
+  const reconnu = reconnaitreFichier(recu.contenu, 'vocal', declare);
+  if (!reconnu || reconnu.genre !== 'AUDIO') throw new ValidationError("Ce message vocal est illisible : reessayez l'enregistrement.");
+
+  const nom = `message-vocal.${EXTENSION_VOCAL[reconnu.type] ?? 'audio'}`;
+  const m = await enregistrerFichier(me.id, idConversation, { contenu: recu.contenu, nom, type: reconnu.type, genre: 'VOCAL', duree }, '');
   return diffuser(me, c, m, destinataires);
 }
 

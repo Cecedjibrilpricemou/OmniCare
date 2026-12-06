@@ -189,6 +189,19 @@
                               </button>
                             }
                           }
+                          @case ('VOCAL') {
+                            <!-- Lot M6b : un vocal ne se charge qu'a l'ecoute, et ne rejoue pas seul. -->
+                            @if (urls()[f.id]; as u) {
+                              <audio class="bb-msg__audio" controls [autoplay]="aJouer() === f.id" [src]="u" (click)="$event.stopPropagation()"></audio>
+                              <span class="bb-msg__vocal-duree">{{ duree(f.duree ?? 0) }}</span>
+                            } @else {
+                              <button type="button" class="bb-msg__charger bb-msg__vocal" data-action="ecouter-vocal" (click)="$event.stopPropagation(); ecouter(f)">
+                                <i [class]="chargements()[f.id] === 'encours' ? 'pi pi-spinner pi-spin' : 'pi pi-play'" aria-hidden="true"></i>
+                                {{ (chargements()[f.id] === 'erreur' ? 'MESSAGERIE.FICHIER.ERREUR' : 'MESSAGERIE.VOCAL.ECOUTER') | translate }}
+                                <span class="bb-msg__vocal-duree">{{ duree(f.duree ?? 0) }}</span>
+                              </button>
+                            }
+                          }
                           @default {
                             <button type="button" class="bb-msg__document" data-action="telecharger" (click)="$event.stopPropagation(); telecharger(f)"
                                     [attr.aria-label]="'MESSAGERIE.FICHIER.TELECHARGER' | translate: { nom: f.nom }">
@@ -288,16 +301,38 @@
               </div>
             }
             <input #selecteur type="file" hidden data-role="selecteur" [accept]="accepte" (change)="choisirFichier($event)" />
-            <button type="button" class="bb-msg__joindre" data-action="joindre" (click)="ouvrirSelecteur()" [disabled]="envoi()"
-                    [attr.aria-label]="'MESSAGERIE.FICHIER.JOINDRE' | translate" [attr.title]="'MESSAGERIE.FICHIER.JOINDRE' | translate">
-              <i class="pi pi-paperclip" aria-hidden="true"></i>
-            </button>
-            <textarea #champ rows="2" data-role="saisie" [maxLength]="max" [value]="brouillon()" (input)="saisir($event)"
-                      (keydown)="touche($event)" [placeholder]="(piece() ? 'MESSAGERIE.FICHIER.LEGENDE' : c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIRE_EQUIPE' : 'MESSAGERIE.ECRIRE') | translate"
-                      [attr.aria-label]="'MESSAGERIE.ECRIRE' | translate"></textarea>
-            <button matButton="filled" type="submit" data-role="envoyer" [disabled]="(!brouillon().trim() && !piece()) || envoi()">
-              <i [class]="envoi() ? 'pi pi-spinner pi-spin' : 'pi pi-send'" aria-hidden="true"></i> {{ 'MESSAGERIE.ENVOYER' | translate }}
-            </button>
+            @if (enregistrement()) {
+              <!-- Lot M6b : l'enregistrement d'un vocal, a la place de la saisie. -->
+              <div class="bb-msg__enregistrement" data-role="enregistrement" role="status">
+                <button type="button" class="bb-msg__joindre" data-action="annuler-vocal" (click)="annulerVocal()"
+                        [attr.aria-label]="'MESSAGERIE.VOCAL.ANNULER' | translate" [attr.title]="'MESSAGERIE.VOCAL.ANNULER' | translate">
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                </button>
+                <span class="bb-msg__point-rouge" aria-hidden="true"></span>
+                <span class="bb-msg__chrono" data-role="chrono">{{ duree(secondes()) }} / {{ duree(dureeMax) }}</span>
+                <span class="bb-msg__enregistrement-aide">{{ 'MESSAGERIE.VOCAL.EN_COURS' | translate }}</span>
+                <button matButton="filled" type="button" data-action="envoyer-vocal" (click)="terminerVocal()">
+                  <i class="pi pi-send" aria-hidden="true"></i> {{ 'MESSAGERIE.ENVOYER' | translate }}
+                </button>
+              </div>
+            } @else {
+              <button type="button" class="bb-msg__joindre" data-action="joindre" (click)="ouvrirSelecteur()" [disabled]="envoi()"
+                      [attr.aria-label]="'MESSAGERIE.FICHIER.JOINDRE' | translate" [attr.title]="'MESSAGERIE.FICHIER.JOINDRE' | translate">
+                <i class="pi pi-paperclip" aria-hidden="true"></i>
+              </button>
+              @if (micro) {
+                <button type="button" class="bb-msg__joindre" data-action="enregistrer" (click)="enregistrer()" [disabled]="envoi() || !!piece()"
+                        [attr.aria-label]="'MESSAGERIE.VOCAL.ENREGISTRER' | translate" [attr.title]="'MESSAGERIE.VOCAL.ENREGISTRER' | translate">
+                  <i class="pi pi-microphone" aria-hidden="true"></i>
+                </button>
+              }
+              <textarea #champ rows="2" data-role="saisie" [maxLength]="max" [value]="brouillon()" (input)="saisir($event)"
+                        (keydown)="touche($event)" [placeholder]="(piece() ? 'MESSAGERIE.FICHIER.LEGENDE' : c.type === 'EQUIPE' ? 'MESSAGERIE.ECRIRE_EQUIPE' : 'MESSAGERIE.ECRIRE') | translate"
+                        [attr.aria-label]="'MESSAGERIE.ECRIRE' | translate"></textarea>
+              <button matButton="filled" type="submit" data-role="envoyer" [disabled]="(!brouillon().trim() && !piece()) || envoi()">
+                <i [class]="envoi() ? 'pi pi-spinner pi-spin' : 'pi pi-send'" aria-hidden="true"></i> {{ 'MESSAGERIE.ENVOYER' | translate }}
+              </button>
+            }
           </form>
         } @else {
           <p class="bb-msg__lecture-seule" data-etat="lecture-seule">

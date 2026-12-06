@@ -54,6 +54,18 @@ router.post('/conversations/:id/fichiers', recevoirFichierMessage, async (req: A
 });
 
 /**
+ * Lot M6b (2026-12-06) : envoyer un message vocal (champ `fichier`) et sa
+ * duree en secondes (champ `duree`), 5 minutes au plus.
+ */
+router.post('/conversations/:id/vocaux', recevoirFichierMessage, async (req: AuthRequest, res: Response) => {
+  const f = req.file;
+  if (!f) throw new ValidationError('Aucun message vocal recu.');
+  const duree = Number(req.body?.duree);
+  const data = await messagerie.envoyerVocal(req.user!, String(req.params.id), { contenu: f.buffer, nom: f.originalname, type: f.mimetype ?? '' }, duree);
+  res.status(201).json({ success: true, data });
+});
+
+/**
  * Lot M6a : lire un fichier joint. Dechiffre a la volee, jamais mis en cache.
  * Le type est celui reconnu a l envoi ; `nosniff` et le bac a sable
  * empechent un navigateur d en faire autre chose. Un document se telecharge ;

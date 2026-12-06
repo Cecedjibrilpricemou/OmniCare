@@ -214,6 +214,20 @@ export class MessagerieService {
     );
   }
 
+  /**
+   * Lot M6b (2026-12-06) : envoyer un message vocal enregistre dans la page,
+   * avec sa duree en secondes (5 minutes au plus).
+   */
+  envoyerVocal(idConversation: string, son: Blob, duree: number): Observable<ApiResponse<MessageInterneView>> {
+    const extension = son.type.includes('mp4') ? 'm4a' : son.type.includes('ogg') ? 'ogg' : 'webm';
+    const corps = new FormData();
+    corps.append('duree', String(duree));
+    corps.append('fichier', son, `message-vocal.${extension}`);
+    return this.api.post<ApiResponse<MessageInterneView>>(
+      `/messagerie/conversations/${encodeURIComponent(idConversation)}/vocaux`, corps,
+    );
+  }
+
   /** Lot M6a : le contenu d un fichier joint, dechiffre par le serveur pour les seuls participants. */
   fichier(idFichier: string): Observable<Blob> {
     return this.api.getBlob(`/messagerie/fichiers/${encodeURIComponent(idFichier)}`);

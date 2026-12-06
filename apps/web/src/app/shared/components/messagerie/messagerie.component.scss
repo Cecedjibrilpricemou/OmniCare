@@ -285,6 +285,21 @@
   &__document-nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   &__document-taille { font-size: 12px; color: var(--bb-text-muted); }
 
+  // Lot M6b : l'enregistrement d'un vocal, a la place de la saisie.
+  &__enregistrement {
+    flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; flex-wrap: wrap;
+  }
+  &__point-rouge {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--bb-danger, #d93025); flex: 0 0 auto;
+    animation: bb-msg-pulsation 1.2s ease-in-out infinite;
+    @media (prefers-reduced-motion: reduce) { animation: none; }
+  }
+  &__chrono { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--bb-text-primary); }
+  &__enregistrement-aide { flex: 1; min-width: 0; font-size: 13px; color: var(--bb-text-muted); }
+  // Un vocal : le bouton d'ecoute, puis le lecteur et sa duree.
+  &__vocal { min-width: min(220px, 100%); }
+  &__vocal-duree { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--bb-text-muted); }
+
   // Telephone : la liste, ou la conversation (avec un bouton retour).
   @media (max-width: 760px) {
     &__cadre { grid-template-columns: 1fr; height: calc(100vh - 200px); }
@@ -305,4 +320,9 @@
 .bb-msg-visionneuse__fermer {
   position: absolute; top: 14px; right: 14px; width: 42px; height: 42px; border-radius: 50%;
   border: 0; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer; font-size: 18px;
+}
+
+@keyframes bb-msg-pulsation {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .3; }
 }

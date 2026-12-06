@@ -24,6 +24,11 @@
 // une petite photo s'affiche seule, le reste attend qu'on le demande (les
 // forfaits sont chers). Un document se telecharge.
 //
+// Lot M6b (2026-12-06) : les messages vocaux. Le micro enregistre dans la
+// page (5 minutes au plus : a la limite, le vocal part seul). Rien ne part
+// avant « Envoyer » ; la corbeille jette tout. Un vocal ne se charge qu'a
+// l'ecoute.
+//
 // Tous les champs sont des signaux : l'application est zoneless.
 import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,7 +36,9 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import { DELAI_SUPPRESSION_MESSAGE_MS, MESSAGE_INTERNE_LONGUEUR_MAX, TAILLE_MAX_FICHIER_MESSAGE, etatMessageInterne } from '@baobaoheath/shared-types';
+import {
+  DELAI_SUPPRESSION_MESSAGE_MS, DUREE_MAX_VOCAL, MESSAGE_INTERNE_LONGUEUR_MAX, TAILLE_MAX_FICHIER_MESSAGE, etatMessageInterne,
+} from '@baobaoheath/shared-types';
 import type { FichierMessageView } from '@baobaoheath/shared-types';
 import type {
   CollegueView,
@@ -83,6 +90,12 @@ export function segments(m: MessageInterneView, idMoi: string | null): Segment[]
 
 /** Lot M6a : une photo jusqu'a cette taille s'affiche sans qu'on la demande. */
 export const PHOTO_AUTO_OCTETS = 1.5 * 1024 * 1024;
+
+/**
+ * Lot M6b : les formats d'enregistrement, du prefere au dernier recours.
+ * Chrome et Firefox font du WebM/Opus, Safari du MP4.
+ */
+const FORMATS_VOCAL = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 
 type Ligne =
   | { type: 'jour'; cle: string; libelle: string }
@@ -166,6 +179,25 @@ export class MessagerieComponent implements OnInit {
   /** La photo agrandie. */
   readonly agrandie = signal<string | null>(null);
 
+  // ── Lot M6b : les messages vocaux ──────────────────────────────────
+  /** Le navigateur sait enregistrer (HTTPS ou localhost, et MediaRecorder). */
+  readonly micro = typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+  readonly dureeMax = DUREE_MAX_VOCAL;
+  /** La conversation pour laquelle on enregistre ; null si rien n'est en cours. */
+  readonly enregistrement = signal<string | null>(null);
+  readonly secondes = signal(0);
+  /** Le vocal qu'on vient de demander a ecouter : lui seul demarre seul. */
+  readonly aJouer = signal<string | null>(null);
+  private enregistreur: MediaRecorder | null = null;
+  private flux: MediaStream | null = null;
+  private morceaux: Blob[] = [];
+  private minuteur: ReturnType<typeof setInterval> | null = null;
+  private debutVocal = 0;
+  private dureeVocal = 0;
+  private envoyerALaFin = false;
+  /** Pendant la demande d'acces au micro : un second clic ne relance rien. */
+  private demandeMicro = false;
+
   /** Une photo jusqu'a 1,5 Mo s'affiche seule ; au-dela, on la demande. */
   private readonly autoPhoto = effect(() => {
     for (const m of this.fil()) {
@@ -221,12 +253,20 @@ export class MessagerieComponent implements OnInit {
       for (const u of Object.values(this.urls())) URL.revokeObjectURL(u);
       const a = this.apercuPiece();
       if (a) URL.revokeObjectURL(a);
+      // Quitter la page coupe le micro, sans rien envoyer.
+      this.annulerVocal();
     });
   }
 
   /** L icone d un genre de fichier, pour l apercu de la liste. */
   icone(genre: string): string {
-    return ({ IMAGE: 'pi-image', VIDEO: 'pi-video', AUDIO: 'pi-volume-up' } as Record<string, string>)[genre] ?? 'pi-file';
+    return ({ IMAGE: 'pi-image', VIDEO: 'pi-video', AUDIO: 'pi-volume-up', VOCAL: 'pi-microphone' } as Record<string, string>)[genre] ?? 'pi-file';
+  }
+
+  /** « 0:07 », « 4:32 ». */
+  duree(secondes: number): string {
+    const s = Math.max(0, Math.round(secondes));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
   /** « 350 Ko », « 4,2 Mo ». */
@@ -270,6 +310,100 @@ export class MessagerieComponent implements OnInit {
         this.chargements.update(({ [f.id]: _fini, ...reste }) => reste);
       },
       error: () => this.chargements.update((c) => ({ ...c, [f.id]: 'erreur' })),
+    });
+  }
+
+  /** Lot M6b : ecouter un vocal le charge, puis le joue. */
+  ecouter(f: FichierMessageView) {
+    this.aJouer.set(f.id);
+    this.chargerFichier(f);
+  }
+
+  /** Lot M6b : demander le micro, puis enregistrer. */
+  async enregistrer() {
+    const id = this.idActive();
+    if (!this.micro || !id || this.enregistrement() || this.demandeMicro || this.envoi() || this.piece() || !this.active()?.peutEcrire) return;
+    this.demandeMicro = true;
+    let flux: MediaStream;
+    try {
+      flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      const absent = (e as DOMException)?.name === 'NotFoundError';
+      this.toastr.error(this.i18n.t(absent ? 'MESSAGERIE.VOCAL.PAS_DE_MICRO' : 'MESSAGERIE.VOCAL.MICRO_REFUSE'), this.i18n.t('COMMON.ERROR_TITLE'));
+      return;
+    } finally {
+      this.demandeMicro = false;
+    }
+    // On a change de conversation pendant la demande : on n'enregistre pas.
+    if (this.idActive() !== id) { flux.getTracks().forEach((p) => p.stop()); return; }
+
+    const format = FORMATS_VOCAL.find((f) => MediaRecorder.isTypeSupported?.(f));
+    const enregistreur = new MediaRecorder(flux, { ...(format ? { mimeType: format } : {}), audioBitsPerSecond: 32_000 });
+    this.flux = flux;
+    this.enregistreur = enregistreur;
+    this.morceaux = [];
+    enregistreur.ondataavailable = (e) => { if (e.data.size) this.morceaux.push(e.data); };
+    enregistreur.onstop = () => this.finVocal(id, enregistreur.mimeType || format || 'audio/webm');
+    enregistreur.start(1000);
+    this.debutVocal = Date.now();
+    this.secondes.set(0);
+    this.enregistrement.set(id);
+    this.minuteur = setInterval(() => {
+      const s = Math.floor((Date.now() - this.debutVocal) / 1000);
+      this.secondes.set(Math.min(s, DUREE_MAX_VOCAL));
+      if (s >= DUREE_MAX_VOCAL) {
+        this.toastr.info(this.i18n.t('MESSAGERIE.VOCAL.LIMITE'));
+        this.terminerVocal();
+      }
+    }, 250);
+  }
+
+  /** « Envoyer » : l'enregistrement s'arrete et part. */
+  terminerVocal() {
+    if (!this.enregistrement()) return;
+    this.envoyerALaFin = true;
+    this.arreterVocal();
+  }
+
+  /** La corbeille, ou quitter la conversation : rien ne part. */
+  annulerVocal() {
+    this.envoyerALaFin = false;
+    this.arreterVocal();
+  }
+
+  private arreterVocal() {
+    if (this.minuteur) { clearInterval(this.minuteur); this.minuteur = null; }
+    if (!this.enregistreur) return;
+    this.dureeVocal = Math.min(DUREE_MAX_VOCAL, Math.round((Date.now() - this.debutVocal) / 1000));
+    const enregistreur = this.enregistreur;
+    this.enregistreur = null;
+    // Le micro s'eteint tout de suite : le voyant du telephone aussi.
+    this.flux?.getTracks().forEach((p) => p.stop());
+    this.flux = null;
+    this.enregistrement.set(null);
+    if (enregistreur.state !== 'inactive') enregistreur.stop();
+  }
+
+  /** Les morceaux sont tous arrives : le vocal part, s'il doit partir. */
+  private finVocal(id: string, format: string) {
+    const morceaux = this.morceaux;
+    this.morceaux = [];
+    if (!this.envoyerALaFin) return;
+    this.envoyerALaFin = false;
+    if (this.dureeVocal < 1 || !morceaux.length) {
+      this.toastr.error(this.i18n.t('MESSAGERIE.VOCAL.TROP_COURT'), this.i18n.t('COMMON.ERROR_TITLE'));
+      return;
+    }
+    const son = new Blob(morceaux, { type: format.split(';')[0] });
+    this.envoi.set(true);
+    this.service.envoyerVocal(id, son, this.dureeVocal).subscribe({
+      next: (r) => {
+        this.envoi.set(false);
+        if (r.data && this.idActive() === id) this.fil.update((f) => [...f, r.data!]);
+        this.enBas();
+        this.charger(id);
+      },
+      error: (err) => { this.envoi.set(false); this.erreur(err); },
     });
   }
 
@@ -386,6 +520,9 @@ export class MessagerieComponent implements OnInit {
     this.selection.set(null);
     this.infosDe.set(null);
     this.annuaireOuvert.set(false);
+    // Lot M6b : un vocal en cours ne part pas a quelqu'un d'autre.
+    this.annulerVocal();
+    this.aJouer.set(null);
     void this.router.navigate([], { relativeTo: this.route, queryParams: { c: id }, replaceUrl: true });
     this.chargementFil.set(true);
     this.service.messages(id).subscribe({

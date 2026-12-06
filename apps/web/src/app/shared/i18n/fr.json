@@ -6008,7 +6008,8 @@
         "IMAGE": "Photo",
         "VIDEO": "Vidéo",
         "AUDIO": "Son",
-        "DOCUMENT": "Document"
+        "DOCUMENT": "Document",
+        "VOCAL": "Message vocal"
       },
       "AGRANDIR": "Agrandir la photo",
       "VOIR_PHOTO": "Voir la photo ({{taille}})",
@@ -6019,6 +6020,16 @@
       "RETIRER": "Retirer le fichier",
       "JOINDRE": "Joindre une photo, une vidéo, un son ou un document",
       "LEGENDE": "Ajouter une légende (facultatif)"
+    },
+    "VOCAL": {
+      "ENREGISTRER": "Enregistrer un message vocal (5 min au plus)",
+      "ANNULER": "Annuler le message vocal",
+      "EN_COURS": "Enregistrement…",
+      "ECOUTER": "Message vocal",
+      "MICRO_REFUSE": "Le micro est bloqué. Autorisez-le dans votre navigateur pour enregistrer un message vocal.",
+      "PAS_DE_MICRO": "Aucun micro n’a été trouvé sur cet appareil.",
+      "TROP_COURT": "Message vocal trop court : maintenez l’enregistrement au moins une seconde.",
+      "LIMITE": "5 minutes atteintes : le message vocal est envoyé."
     }
   },
   "PROFIL_STRUCTURE": {
