@@ -148,13 +148,10 @@ router.get('/me/resultats/evolution', authenticate, requireRole('PATIENT'), asyn
   res.json({ success: true, data });
 });
 
-// La fiche medicale (allergies, maladies chroniques) est au soin. L'accueil
-// et l'administration retrouvent un patient par /hopital/patients/recherche.
-router.get('/', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientsController);
-router.get('/qr/:qrCode', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientByQrCodeController);
-router.get('/:id', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientByIdController);
-
 // ── Lot 3b de l'argent des cliniques (2026-12-03) : payer sa visite en ligne ──
+// **Avant `GET /:id`, toujours.** Declaree apres, `GET /factures-visite`
+// etait prise pour la fiche d'un patient nomme « factures-visite » : la garde
+// des soignants refusait le patient, et sa liste restait vide.
 router.get('/factures-visite', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
   const data = await paiementVisite.mesFacturesVisite(req.user!.userId);
   res.json({ success: true, data });
@@ -169,5 +166,11 @@ router.post('/paiements-visite/:id/verifier', authenticate, requireRole('PATIENT
   const data = await paiementVisite.verifierPaiementVisite(req.user!.userId, String(req.params['id']));
   res.json({ success: true, data });
 });
+
+// La fiche medicale (allergies, maladies chroniques) est au soin. L'accueil
+// et l'administration retrouvent un patient par /hopital/patients/recherche.
+router.get('/', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientsController);
+router.get('/qr/:qrCode', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientByQrCodeController);
+router.get('/:id', authenticate, requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'), getPatientByIdController);
 
 export default router;
