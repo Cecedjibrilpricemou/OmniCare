@@ -203,7 +203,7 @@ describe('etape 3 : le nouveau mot de passe', () => {
       { id: 'r-1', idUtilisateur: 'u-1', utiliseLe: null, expireLe: dans(-1) },
     ]) {
       prisma.motDePasseReset.findUnique.mockResolvedValueOnce(enregistrement);
-      const e = await echec(reinitialiserMotDePasse({ token: 'a'.repeat(64), nouveauMotDePasse: 'abcdefgh2345' }));
+      const e = await echec(reinitialiserMotDePasse({ token: 'a'.repeat(64), nouveauMotDePasse: 'Kola-Bleue-8314' }));
       expect(e.details).toEqual({ code: 'JETON_RESET_INVALIDE' });
     }
   });
@@ -218,7 +218,7 @@ describe('etape 3 : le nouveau mot de passe', () => {
   it('le bon jeton change le mot de passe, sert une fois et ferme les sessions', async () => {
     prisma.motDePasseReset.findUnique.mockResolvedValue({ id: 'r-1', idUtilisateur: 'u-1', utiliseLe: null, expireLe: dans(5) });
     prisma.utilisateur.findUnique.mockResolvedValue({ role: 'PHARMACIEN' });
-    await reinitialiserMotDePasse({ token: 'a'.repeat(64), nouveauMotDePasse: 'abcdefgh2345' });
+    await reinitialiserMotDePasse({ token: 'a'.repeat(64), nouveauMotDePasse: 'Kola-Bleue-8314' });
     expect(prisma.utilisateur.update).toHaveBeenCalled();
     expect(prisma.motDePasseReset.update).toHaveBeenCalledWith({ where: { id: 'r-1' }, data: { utiliseLe: expect.any(Date) } });
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { idUtilisateur: 'u-1' } });

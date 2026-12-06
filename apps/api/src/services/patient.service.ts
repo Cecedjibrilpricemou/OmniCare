@@ -12,12 +12,15 @@ import { recordSyncEvent } from './sync.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { jourDe, lireDateNaissance } from './identite.service';
+import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
 import type { CompleterIdentiteDto } from '@baobaoheath/shared-types';
 
 export async function createPatient(dto: CreatePatientDto) {
   const existing = await prisma.utilisateur.findUnique({ where: { telephone: dto.telephone } });
   if (existing) throw new ConflictError('Ce numero de telephone est deja utilise');
 
+  // S1b : la meme regle qu'a l'inscription.
+  assertMotDePasseConforme(dto.motDePasse, Role.PATIENT, dto);
   const motDePasseHash = await hashPassword(dto.motDePasse);
 
   const result = await prisma.$transaction(async (tx) => {

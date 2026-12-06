@@ -18,6 +18,7 @@ import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-s
 import { ToastrService } from 'ngx-toastr';
 import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
 import { GeographieService } from '../../../core/services/geographie.service';
+import { LONGUEUR_MIN_MOT_DE_PASSE_PATIENT } from '@baobaoheath/shared-types';
 
 /** Aujourd'hui en AAAA-MM-JJ, heure locale : la borne du champ date. */
 function aujourdhui(): string {
@@ -45,6 +46,8 @@ export class RegisterComponent {
   readonly geo = inject(GeographieService);
   /** Pas de naissance dans le futur. */
   readonly dateMax = aujourdhui();
+  /** S1b : la longueur minimale, la meme que celle du serveur. */
+  readonly longueurMin = LONGUEUR_MIN_MOT_DE_PASSE_PATIENT;
 
   // Rôle fixé à PATIENT — les autres rôles sont créés par l'admin de structure
   formData: RegisterPayload & { email?: string } = {
@@ -83,7 +86,7 @@ export class RegisterComponent {
     if (this.formData.email && !this.formData.email.includes('@')) {
       this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_EMAIL'), errTitle); return false;
     }
-    if (this.formData.motDePasse.length < 6) {
+    if (this.formData.motDePasse.length < this.longueurMin) {
       this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_PWD_SHORT'), errTitle); return false;
     }
     if (this.formData.motDePasse !== this.confirmMotDePasse) {

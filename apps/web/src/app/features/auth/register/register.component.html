@@ -135,7 +135,7 @@
           <i matPrefix class="pi pi-lock"></i>
           <input matInput id="motDePasse" [type]="showPassword() ? 'text' : 'password'"
             [placeholder]="'AUTH.REGISTER.PASSWORD_MIN_SHORT' | translate" [(ngModel)]="formData.motDePasse" name="motDePasse" required
-            minlength="6" autocomplete="new-password" #mdpInput="ngModel"
+            [minlength]="longueurMin" autocomplete="new-password" #mdpInput="ngModel"
             [attr.aria-invalid]="mdpInput.invalid && (mdpInput.dirty || mdpInput.touched) ? true : null"
             aria-describedby="motDePasse-msg" />
           <button matSuffix type="button" class="toggle-btn" (click)="togglePassword()"
@@ -146,6 +146,9 @@
         </mat-form-field>
         @if (mdpInput.invalid && (mdpInput.dirty || mdpInput.touched)) {
           <small id="motDePasse-msg" class="bb-error-text" role="alert">{{ 'AUTH.REGISTER.PASSWORD_MIN_SHORT' | translate }}</small>
+        } @else {
+          <!-- S1b : le serveur refuse les mots de passe courants, le nom et le numero. -->
+          <small id="motDePasse-msg" class="bb-hint-text">{{ 'AUTH.REGISTER.PASSWORD_HINT' | translate }}</small>
         }
       </div>
 

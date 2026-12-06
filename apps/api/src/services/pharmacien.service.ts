@@ -1110,7 +1110,7 @@ export async function creerAgentPharmacie(pharmacienId: string, dto: CreateAgent
     if (existingEmail) throw new ConflictError('Cette adresse email est deja utilisee');
   }
 
-  if (dto.motDePasse) assertMotDePasseConforme(dto.motDePasse, 'PHARMACIEN');
+  if (dto.motDePasse) assertMotDePasseConforme(dto.motDePasse, 'PHARMACIEN', dto);
   const motDePasseTemp = dto.motDePasse || genererMotDePasseTemp();
   const motDePasseHash = await hashPassword(motDePasseTemp);
   const isTemporaire = !dto.motDePasse;

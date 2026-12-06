@@ -1,11 +1,11 @@
 import { login, verifyLoginOtp, logout, register } from '../src/services/auth.service';
-import { ConflictError, UnauthorizedError, ValidationError } from '../src/utils/app-error';
+import { AppError, ConflictError, UnauthorizedError, ValidationError } from '../src/utils/app-error';
 import { HorsEspaceError } from '../src/utils/espace';
 import { createHmac } from 'crypto';
 
 jest.mock('../src/config/prisma', () => ({
   prisma: {
-    utilisateur: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+    utilisateur: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     patientProfile: { create: jest.fn() },
     session: { create: jest.fn(), deleteMany: jest.fn(), delete: jest.fn(), findUnique: jest.fn() },
     evenementConnexion: { create: jest.fn() },
@@ -22,7 +22,9 @@ jest.mock('../src/config/prisma', () => ({
 jest.mock('../src/services/email.service', () => ({
   envoyerOtpConnexion: jest.fn().mockResolvedValue(undefined),
   envoyerEmailResetMotDePasse: jest.fn().mockResolvedValue(undefined),
+  envoyerAlerteBlocageCompte: jest.fn().mockResolvedValue(undefined),
 }));
+jest.mock('../src/services/notification.service', () => ({ notifierSansBloquer: jest.fn().mockResolvedValue(undefined) }));
 
 jest.mock('../src/utils/jwt.utils', () => ({
   generateTokenPair: jest.fn(),
@@ -42,7 +44,7 @@ jest.mock('../src/utils/password.utils', () => ({
 
 const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: {
-    utilisateur: { findUnique: jest.Mock; create: jest.Mock; update: jest.Mock };
+    utilisateur: { findUnique: jest.Mock; create: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
     patientProfile: { create: jest.Mock };
     session: { create: jest.Mock; deleteMany: jest.Mock; delete: jest.Mock; findUnique: jest.Mock };
     evenementConnexion: { create: jest.Mock };
@@ -69,6 +71,8 @@ const TOKEN_PAIR = { accessToken: 'mock-access', refreshToken: 'mock-refresh' };
 
 beforeEach(() => {
   generateTokenPair.mockReturnValue(TOKEN_PAIR);
+  // S1b : un echec de mot de passe incremente le compteur du compte.
+  prisma.utilisateur.update.mockResolvedValue({ echecsConnexion: 1, niveauBlocage: 0 });
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
 });
 
@@ -273,6 +277,80 @@ describe('login', () => {
   });
 });
 
+// ── S1b : blocage progressif par compte ───────────────────────────────────────
+// Apres 5 echecs, le compte refuse tout mot de passe, meme le bon : 15 min,
+// puis 1 h, puis 24 h. Le titulaire est prevenu ; un succes remet a zero.
+describe('blocage apres des essais rates', () => {
+  const { notifierSansBloquer } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: jest.Mock };
+  const { envoyerAlerteBlocageCompte } = jest.requireMock('../src/services/email.service') as { envoyerAlerteBlocageCompte: jest.Mock };
+  const AWA = {
+    id: 'p-1', role: 'PATIENT', email: 'awa@exemple.gn', prenom: 'Awa', nom: 'Bah', estActif: true,
+    motDePasseHash: '$hashed', echecsConnexion: 4, niveauBlocage: 0, bloqueJusquA: null,
+  };
+  const essayer = () => login({ identifiant: '620000001', motDePasse: 'mauvais-mdp' }).then(() => null, (e: unknown) => e as AppError) as Promise<AppError>;
+  const attendreLesAlertes = () => new Promise((r) => setImmediate(r));
+
+  it('un echec sous le seuil reste « identifiants invalides »', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...AWA, echecsConnexion: 2 });
+    prisma.utilisateur.update.mockResolvedValue({ echecsConnexion: 3, niveauBlocage: 0 });
+    verifyPassword.mockResolvedValue(false);
+
+    expect(await essayer()).toBeInstanceOf(UnauthorizedError);
+    expect(prisma.utilisateur.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([[0, 15], [1, 60], [2, 1440], [7, 1440]])('au 5e echec, niveau %i : bloque %i minutes et prevenu', async (niveau, minutes) => {
+    prisma.utilisateur.findUnique.mockResolvedValue(AWA);
+    prisma.utilisateur.update.mockResolvedValue({ echecsConnexion: 5, niveauBlocage: niveau });
+    prisma.utilisateur.updateMany.mockResolvedValue({ count: 1 });
+    verifyPassword.mockResolvedValue(false);
+
+    const e = await essayer();
+    expect(e.statusCode).toBe(429);
+    expect(e.details).toEqual({ code: 'COMPTE_BLOQUE', minutes });
+    const pose = prisma.utilisateur.updateMany.mock.calls[0][0];
+    expect(pose.where).toEqual({ id: 'p-1', echecsConnexion: { gte: 5 } });
+    expect(pose.data).toMatchObject({ echecsConnexion: 0, niveauBlocage: { increment: 1 } });
+
+    await attendreLesAlertes();
+    expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'p-1', type: 'SECURITE_COMPTE' }));
+    expect(envoyerAlerteBlocageCompte).toHaveBeenCalledWith(expect.objectContaining({ destinataire: 'awa@exemple.gn' }));
+  });
+
+  it('deux echecs simultanes au seuil : un seul blocage, une seule alerte', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(AWA);
+    prisma.utilisateur.update.mockResolvedValue({ echecsConnexion: 6, niveauBlocage: 0 });
+    prisma.utilisateur.updateMany.mockResolvedValue({ count: 0 });
+    verifyPassword.mockResolvedValue(false);
+
+    expect(await essayer()).toBeInstanceOf(UnauthorizedError);
+    await attendreLesAlertes();
+    expect(notifierSansBloquer).not.toHaveBeenCalled();
+  });
+
+  it('pendant le blocage, meme le bon mot de passe est refuse, sans etre verifie', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...AWA, echecsConnexion: 0, niveauBlocage: 1, bloqueJusquA: new Date(Date.now() + 10 * 60_000) });
+    verifyPassword.mockResolvedValue(true);
+
+    const e = (await login({ identifiant: '620000001', motDePasse: 'le-bon' }).then(() => null, (x: unknown) => x)) as AppError;
+    expect(e.statusCode).toBe(429);
+    expect(e.details).toMatchObject({ code: 'COMPTE_BLOQUE', minutes: 10 });
+    expect(verifyPassword).not.toHaveBeenCalledWith('le-bon', '$hashed');
+    expect(prisma.session.create).not.toHaveBeenCalled();
+  });
+
+  it('un blocage passe ne gene plus, et la connexion reussie remet a zero', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...AWA, echecsConnexion: 3, niveauBlocage: 2, bloqueJusquA: new Date(Date.now() - 60_000) });
+    verifyPassword.mockResolvedValue(true);
+    prisma.session.create.mockResolvedValue({});
+
+    await expect(login({ identifiant: '620000001', motDePasse: 'le-bon' })).resolves.toHaveProperty('accessToken');
+    expect(prisma.utilisateur.update).toHaveBeenCalledWith({
+      where: { id: 'p-1' }, data: { echecsConnexion: 0, niveauBlocage: 0, bloqueJusquA: null },
+    });
+  });
+});
+
 // ── verifyLoginOtp ────────────────────────────────────────────────────────────
 describe('verifyLoginOtp', () => {
   const baseUser = {
@@ -403,7 +481,7 @@ describe('logout', () => {
 // patient. Avant, le serveur posait 01/01/2000, M et Conakry pour tout le monde.
 const INSCRIPTION = {
   telephone: '620000001',
-  motDePasse: 'secret',
+  motDePasse: 'Kola-Bleue-83',
   prenom: 'Test',
   nom: 'User',
   dateNaissance: '1991-04-17',

@@ -35,10 +35,10 @@ function monter() {
   fixture.detectChanges();
   const c = fixture.componentInstance;
   c.formData = {
-    nom: 'Camara', prenom: 'Fanta', telephone: '620000001', email: '', motDePasse: 'secret1',
+    nom: 'Camara', prenom: 'Fanta', telephone: '620000001', email: '', motDePasse: 'Kola-Bleue-83',
     dateNaissance: '1993-07-21', sexe: 'F', prefecture: ' Kindia ',
   };
-  c.confirmMotDePasse = 'secret1';
+  c.confirmMotDePasse = 'Kola-Bleue-83';
   return { c, envois, toastr };
 }
 

@@ -7,8 +7,8 @@
 // aleatoires : environ 29 bits, devinable.
 //
 // La regle : 12 caracteres pour tout compte professionnel ou administrateur,
-// 6 pour un patient — le patient tape sur un telephone, souvent un mot de
-// passe remis au comptoir, et n'ouvre que son propre dossier.
+// 8 pour un patient (6 avant la securite S1b du 2026-12-06). Et, pour tous :
+// ni mot de passe courant, ni le numero, ni le nom du titulaire.
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -34,6 +34,7 @@ import {
   LONGUEUR_MIN_PATIENT,
   LONGUEUR_MIN_PROFESSIONNEL,
   assertMotDePasseConforme,
+  estCourant,
   longueurMinimale,
 } from '../src/utils/politique-mot-de-passe';
 import { changerMotDePasse, reinitialiserMotDePasse } from '../src/services/auth.service';
@@ -54,8 +55,8 @@ beforeEach(() => {
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
 });
 
-const HUIT = 'abcd2345';
-const DOUZE = 'abcdefgh2345';
+const HUIT = 'Kola-B83';
+const DOUZE = 'Kola-Bleue-83';
 
 describe('la regle', () => {
   it('12 caracteres pour tout compte professionnel ou administrateur', () => {
@@ -66,9 +67,10 @@ describe('la regle', () => {
     expect(LONGUEUR_MIN_PROFESSIONNEL).toBeGreaterThanOrEqual(12);
   });
 
-  it('6 caracteres pour un patient', () => {
+  it('8 caracteres pour un patient', () => {
     expect(longueurMinimale('PATIENT')).toBe(LONGUEUR_MIN_PATIENT);
-    expect(LONGUEUR_MIN_PATIENT).toBe(6);
+    expect(LONGUEUR_MIN_PATIENT).toBe(8);
+    expect(() => assertMotDePasseConforme('Kola-B8', 'PATIENT')).toThrow(/8 caract/);
   });
 
   it('un role inconnu suit la regle la plus stricte', () => {
@@ -151,5 +153,43 @@ describe('creation de comptes professionnels avec un mot de passe choisi', () =>
     const source = readFileSync(join(__dirname, '..', 'src', 'services', fichier), 'utf8');
     const verifications = source.match(/if \(dto\.(?:pharmacien\.)?motDePasse\) assertMotDePasseConforme\(/g) ?? [];
     expect(verifications.length).toBe(attendu);
+  });
+});
+
+// S1b (2026-12-06) : ce qu'un pirate essaie en premier est refuse, avec un
+// message qui dit quoi changer.
+describe('les mots de passe courants', () => {
+  it.each([
+    '12345678', '123456789', 'azertyuiop', 'motdepasse', 'Password1!', 'guinee224', 'Conakry2024',
+    'aaaaaaaa', '12121212', '87654321', 'bismillah', 'Mamadou123', '123azerty',
+  ])('refuse %s', (mdp) => {
+    expect(estCourant(mdp)).toBe(true);
+    expect(() => assertMotDePasseConforme(mdp.padEnd(8, '1'), 'PATIENT')).toThrow(/trop courant/);
+  });
+
+  it.each(['Kola-Bleue-83', 'mangue verte du soir', 'Tb7!qx9Lw', 'riviere-niger-42'])('accepte %s', (mdp) => {
+    expect(estCourant(mdp)).toBe(false);
+  });
+
+  it('ignore majuscules et accents', () => {
+    expect(estCourant('GUINÉE2024')).toBe(true);
+  });
+});
+
+describe('le numero et le nom du titulaire', () => {
+  const AWA = { telephone: '+224 621 00 00 01', prenom: 'Awa', nom: 'Bah', email: 'awa.camara@exemple.gn' };
+
+  it('refuse le numero, avec ou sans indicatif', () => {
+    expect(() => assertMotDePasseConforme('x621000001', 'PATIENT', AWA)).toThrow(/numéro/);
+    expect(() => assertMotDePasseConforme('moi-21000001', 'PATIENT', AWA)).toThrow(/numéro/);
+  });
+
+  it('refuse un nom de 4 lettres ou plus contenu dans le mot de passe', () => {
+    expect(() => assertMotDePasseConforme('Kola-camara-9', 'PATIENT', AWA)).toThrow(/nom/);
+  });
+
+  it('un nom court n est refuse que seul, avec des chiffres', () => {
+    expect(() => assertMotDePasseConforme('Awa20242025', 'PATIENT', AWA)).toThrow(/nom/);
+    expect(() => assertMotDePasseConforme('Kola-Bleue-83', 'PATIENT', AWA)).not.toThrow();
   });
 });

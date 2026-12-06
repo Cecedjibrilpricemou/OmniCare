@@ -327,6 +327,7 @@ enum TypeNotification {
   DEMANDE_PRODUIT // une pharmacie demande l'ajout d'un medicament au catalogue
   DEMANDE_PRODUIT_TRAITEE // le super admin a accepte ou refuse cette demande
   ECART_PAIEMENT // le rapprochement quotidien a trouve un ecart avec la passerelle
+  SECURITE_COMPTE // S1b : compte bloque apres des essais rates (S1c : nouvelle connexion)
 }
 
 enum UssdSessionStatus {
@@ -362,6 +363,13 @@ model Utilisateur {
   twoFaSecret           String?
   doitChangerMotDePasse Boolean   @default(false)
   derniereConnexion     DateTime?
+  /// Securite S1b (2026-12-06) : le blocage progressif apres des essais
+  /// rates. Apres 5 echecs, le compte refuse tout mot de passe pendant
+  /// 15 min, puis 1 h, puis 24 h si les essais reprennent. Une connexion
+  /// reussie ou un nouveau mot de passe remet tout a zero.
+  echecsConnexion       Int       @default(0)
+  niveauBlocage         Int       @default(0)
+  bloqueJusquA          DateTime?
   creeLe                DateTime  @default(now())
   modifieLe             DateTime  @updatedAt
 

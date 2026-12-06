@@ -229,7 +229,7 @@ describe('reinitialiser un mot de passe', () => {
     const r = await reinitialiserMotDePasseAgent('admin', 'ag-1');
 
     expect(r.motDePasseTemporaire).toMatch(/^[\w]{4}-[\w]{4}-[\w]{4}-[\w]{4}$/);
-    expect(prisma.utilisateur.update).toHaveBeenCalledWith({ where: { id: 'ag-1' }, data: { motDePasseHash: '$hash', doitChangerMotDePasse: true } });
+    expect(prisma.utilisateur.update).toHaveBeenCalledWith({ where: { id: 'ag-1' }, data: { motDePasseHash: '$hash', doitChangerMotDePasse: true, echecsConnexion: 0, niveauBlocage: 0, bloqueJusquA: null } });
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { idUtilisateur: 'ag-1' } });
     expect(email.envoyerReinitialisationAgent).toHaveBeenCalledWith(expect.objectContaining({
       destinataire: 'dr.bah@chu.test', nomStructure: 'CHU Donka', motDePasseTemporaire: r.motDePasseTemporaire,

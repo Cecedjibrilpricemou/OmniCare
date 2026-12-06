@@ -5,6 +5,7 @@
 // mot de passe, puis le nouveau deux fois. 6 caracteres pour un patient, 12
 // pour tout autre compte ; le serveur reste celui qui decide. Les champs se
 // vident apres l'envoi, reussi ou non : rien ne reste affiche.
+import { longueurMinMotDePasse } from '@baobaoheath/shared-types';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -38,7 +39,7 @@ export class ChangerMotDePasseComponent {
 
   envoyer() {
     if (this.enCours()) return;
-    const min = this.auth.currentUser()?.role === 'PATIENT' ? 6 : 12;
+    const min = longueurMinMotDePasse(this.auth.currentUser()?.role);
     if (!this.ancien()) { this.erreur.set(this.i18n.t('PROFIL_MODAL.ERR_OLD_PWD_REQUIRED')); return; }
     if (this.nouveau().length < min) { this.erreur.set(this.i18n.t('PROFIL_MODAL.ERR_PWD_SHORT', { min })); return; }
     if (this.nouveau() !== this.confirmation()) { this.erreur.set(this.i18n.t('PROFIL_MODAL.ERR_PWD_MATCH')); return; }

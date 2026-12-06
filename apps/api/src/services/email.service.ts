@@ -1269,3 +1269,60 @@ export async function envoyerAlerteBoiteStructure(dto: {
         html,
     });
 }
+
+// ── Securite S1b (2026-12-06) : compte bloque apres des essais rates ──
+/**
+ * Prevenir le titulaire que son compte vient d'etre bloque.
+ *
+ * S'il a lui-meme oublie son mot de passe, il sait quoi faire. Sinon,
+ * quelqu'un essaie d'entrer : il doit le savoir et changer son mot de passe.
+ * Aucun lien dans le courriel : un pirate imite facilement ce genre d'alerte
+ * pour faire cliquer, la personne passe par la plateforme qu'elle connait.
+ */
+export async function envoyerAlerteBlocageCompte(dto: {
+    destinataire: string;
+    prenomNom: string;
+    /** « 15 minutes », « 1 heure », « 24 heures », deja dans la langue du compte. */
+    duree: string;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const t = en
+        ? {
+            titre: 'Your account is temporarily locked',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+            p1: `Several wrong passwords were entered on your ${nom} account. To protect it, the account is locked for <strong>${dto.duree}</strong>.`,
+            p2: 'If it was you: wait, or use “Forgot password” on the sign-in page.',
+            p3: 'If it was not you: someone may be trying to get into your account. Once you can sign in again, change your password and choose one you use nowhere else.',
+            sujet: `${nom}: your account is temporarily locked`,
+        }
+        : {
+            titre: 'Votre compte est bloqué pour un moment',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+            p1: `Plusieurs mots de passe faux ont été saisis sur votre compte ${nom}. Pour le protéger, il est bloqué pendant <strong>${dto.duree}</strong>.`,
+            p2: 'Si c’était vous : patientez, ou utilisez « Mot de passe oublié » sur la page de connexion.',
+            p3: 'Si ce n’était pas vous : quelqu’un essaie peut-être d’entrer dans votre compte. Dès que vous pouvez vous reconnecter, changez votre mot de passe et choisissez-en un que vous n’utilisez nulle part ailleurs.',
+            sujet: `${nom} : votre compte est bloqué pour un moment`,
+        };
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: t.salutation,
+        corps: paragraphe(t.p1) + paragraphe(t.p2) + paragraphe(t.p3),
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+        sensible: true,
+    });
+}

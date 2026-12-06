@@ -1,2 +1,10 @@
 // features/auth/register/register.component.scss
 // Tout vient de styles/_auth.scss (coquille + primitives de formulaire).
+
+// S1b : le conseil sous le mot de passe, discret, a la place de l'erreur.
+.bb-hint-text {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--bb-text-secondary);
+}

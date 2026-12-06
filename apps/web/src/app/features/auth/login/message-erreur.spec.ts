@@ -56,3 +56,25 @@ describe('message d\'erreur de connexion', () => {
       .toBe(fr.AUTH.LOGIN.ERR_TROP_DE_TENTATIVES);
   });
 });
+
+// S1b (2026-12-06) : un compte bloque apres des essais rates. Le message vient
+// des traductions (francais ou anglais), avec la duree que donne l'API.
+describe('compte bloque', () => {
+  const tp = (cle: string, p?: Record<string, string | number>) =>
+    Object.entries(p ?? {}).reduce((s, [k, v]) => s.replace(`{{${k}}}`, String(v)), t(cle) as string);
+  const bloque = (minutes: number) => ({ status: 429, error: { error: 'texte du serveur', code: 'COMPTE_BLOQUE', minutes } });
+
+  it('en minutes sous une heure', () => {
+    const m = messageErreurConnexion(tp, bloque(12), 'AUTH.LOGIN.ERR_CREDENTIALS');
+    expect(m).toContain('12 min');
+    expect(m).toContain('Mot de passe oublié');
+  });
+
+  it('en heures au-dela', () => {
+    expect(messageErreurConnexion(tp, bloque(1440), 'AUTH.LOGIN.ERR_CREDENTIALS')).toContain('24 h');
+  });
+
+  it('le limiteur par adresse garde son propre message', () => {
+    expect(messageErreurConnexion(tp, { status: 429 }, 'AUTH.LOGIN.ERR_CREDENTIALS')).toBe(fr.AUTH.LOGIN.ERR_TROP_DE_TENTATIVES);
+  });
+});

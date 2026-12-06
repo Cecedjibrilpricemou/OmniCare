@@ -36,7 +36,8 @@ export const paginationQuerySchema = z.object({
 export const registerSchema = z.object({
   telephone: phone,
   email: optionalEmail,
-  motDePasse: z.string().min(6).max(128),
+  // S1b : 8 au moins ; le service refuse aussi les mots de passe courants.
+  motDePasse: z.string().min(8).max(128),
   prenom: z.string().trim().min(1).max(80),
   nom: z.string().trim().min(1).max(80),
   // 2026-12-06 : demandes a l'inscription, plus jamais inventees par le serveur.
@@ -64,7 +65,7 @@ export const refreshSchema = z.object({
 
 export const changePasswordSchema = z.object({
   ancienMotDePasse: z.string().min(1).max(128).optional(),
-  nouveauMotDePasse: z.string().min(6).max(128),
+  nouveauMotDePasse: z.string().min(8).max(128),
 }).strict();
 
 export const forgotPasswordSchema = z.object({
@@ -79,7 +80,7 @@ export const verifierCodeResetSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().trim().min(64).max(64),
-  nouveauMotDePasse: z.string().min(6).max(128),
+  nouveauMotDePasse: z.string().min(8).max(128),
 }).strict();
 
 export const updateProfileSchema = z.object({
@@ -102,7 +103,7 @@ export const confirmerChangementTelephoneSchema = z.object({
 
 export const createPatientSchema = z.object({
   telephone: phone,
-  motDePasse: z.string().min(6).max(128),
+  motDePasse: z.string().min(8).max(128),
   prenom: z.string().trim().min(1).max(80),
   nom: z.string().trim().min(1).max(80),
   dateNaissance: z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Date invalide'),

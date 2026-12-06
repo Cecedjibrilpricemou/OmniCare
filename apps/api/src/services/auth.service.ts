@@ -9,7 +9,8 @@ import { generateTokenPair, verifyRefreshToken } from '../utils/jwt.utils';
 import { hashPassword, verifyPassword } from '../utils/password.utils';
 import { peutRenvoyerOtpEnClair } from '../utils/otp-developpement';
 import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
-import { envoyerEmailResetMotDePasse, envoyerOtpConnexion } from './email.service';
+import { envoyerAlerteBlocageCompte, envoyerEmailResetMotDePasse, envoyerOtpConnexion } from './email.service';
+import { notifierSansBloquer } from './notification.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { assertNomModifiableParLePatient } from './patient.service';
 import { lireDateNaissance } from './identite.service';
@@ -47,6 +48,90 @@ function verifierContreUnHachageFictif(motDePasse: string): Promise<boolean> {
  */
 function codeConnexionInvalide(): ValidationError {
   return new ValidationError('Code incorrect ou expire. Veuillez relancer la connexion');
+}
+
+// ── Securite S1b (2026-12-06) : blocage progressif par compte ───────
+// La limite par adresse internet (20 essais en 15 min) ne suffit pas : un
+// pirate qui change d'adresse essayait sans fin sur le meme compte. Apres
+// 5 echecs, le compte refuse tout mot de passe, meme le bon, pendant
+// 15 min ; puis 1 h, puis 24 h si les essais reprennent. Le blocage reste
+// court pour qu'un pirate ne puisse pas fermer longtemps le compte d'un
+// autre, et « mot de passe oublie » le leve. Le message de blocage dit que
+// le compte existe, mais seulement a qui vient d'echouer 5 fois dessus.
+export const SEUIL_ECHECS_CONNEXION = 5;
+export const DUREES_BLOCAGE_MINUTES = [15, 60, 24 * 60] as const;
+
+/** Les compteurs a zero : apres une connexion reussie ou un nouveau mot de passe. */
+export const COMPTEURS_BLOCAGE_A_ZERO = { echecsConnexion: 0, niveauBlocage: 0, bloqueJusquA: null } as const;
+
+function dureeLisible(minutes: number, langue: 'fr' | 'en'): string {
+  if (minutes < 60) return langue === 'en' ? `${minutes} minutes` : `${minutes} minutes`;
+  const heures = Math.round(minutes / 60);
+  if (langue === 'en') return heures === 1 ? '1 hour' : `${heures} hours`;
+  return heures === 1 ? '1 heure' : `${heures} heures`;
+}
+
+export function compteBloque(jusqua: Date, maintenant = new Date()): AppError {
+  const minutes = Math.max(1, Math.ceil((jusqua.getTime() - maintenant.getTime()) / 60_000));
+  return new AppError(
+    `Trop d'essais ratés : ce compte est bloqué pendant encore ${dureeLisible(minutes, 'fr')}. Vous pouvez aussi utiliser « Mot de passe oublié ».`,
+    429,
+    true,
+    { code: 'COMPTE_BLOQUE', minutes },
+  );
+}
+
+/**
+ * Un mot de passe faux de plus. Au seuil, le compte est bloque, le compteur
+ * repart de zero et le titulaire est prevenu. Renvoie la fin du blocage
+ * s'il vient d'etre pose.
+ */
+async function noterEchecConnexion(utilisateur: {
+  id: string; email: string | null; prenom: string; nom: string; langue?: string | null;
+}): Promise<Date | null> {
+  const maj = await prisma.utilisateur.update({
+    where: { id: utilisateur.id },
+    data: { echecsConnexion: { increment: 1 } },
+    select: { echecsConnexion: true, niveauBlocage: true },
+  });
+  if (maj.echecsConnexion < SEUIL_ECHECS_CONNEXION) return null;
+
+  const minutes = DUREES_BLOCAGE_MINUTES[Math.min(maj.niveauBlocage, DUREES_BLOCAGE_MINUTES.length - 1)];
+  const jusqua = new Date(Date.now() + minutes * 60_000);
+  // Une seule ecriture conditionnelle : deux echecs simultanes au seuil ne
+  // posent qu'un blocage et ne previennent qu'une fois.
+  const pose = await prisma.utilisateur.updateMany({
+    where: { id: utilisateur.id, echecsConnexion: { gte: SEUIL_ECHECS_CONNEXION } },
+    data: { echecsConnexion: 0, niveauBlocage: { increment: 1 }, bloqueJusquA: jusqua },
+  });
+  if (pose.count === 0) return null;
+
+  const langue = langueDe(utilisateur);
+  // Dans la plateforme pour tous (le patient sans adresse la verra a sa
+  // prochaine connexion), et par courriel quand il y en a un.
+  void notifierSansBloquer({
+    idUtilisateur: utilisateur.id,
+    type: 'SECURITE_COMPTE',
+    titre: langue === 'en' ? 'Account temporarily locked' : 'Compte bloqué pour un moment',
+    contenu: langue === 'en'
+      ? `Several wrong passwords were entered on your account: it was locked for ${dureeLisible(minutes, 'en')}. If it was not you, change your password.`
+      : `Plusieurs mots de passe faux ont été saisis sur votre compte : il a été bloqué pendant ${dureeLisible(minutes, 'fr')}. Si ce n'était pas vous, changez votre mot de passe.`,
+  });
+  if (utilisateur.email) {
+    const destinataire = utilisateur.email;
+    void Promise.resolve()
+      .then(() => envoyerAlerteBlocageCompte({
+        destinataire,
+        prenomNom: `${utilisateur.prenom} ${utilisateur.nom}`,
+        duree: dureeLisible(minutes, langue),
+        langue,
+      }))
+      .catch((error: unknown) => logger.error('[AUTH] Alerte de blocage non envoyee', {
+        idUtilisateur: utilisateur.id,
+        error: error instanceof Error ? error.message : error,
+      }));
+  }
+  return jusqua;
 }
 
 export interface ContexteConnexion {
@@ -141,6 +226,8 @@ export async function register(dto: RegisterDto): Promise<TokenPair> {
   // 2026-12-06 : la date, le sexe et la prefecture viennent du patient ;
   // le serveur n'invente plus rien (01/01/2000, M, Conakry jusqu'ici).
   const dateNaissance = lireDateNaissance(dto.dateNaissance, new Date());
+  // S1b : 8 caracteres, ni courant, ni fait du numero ou du nom.
+  assertMotDePasseConforme(dto.motDePasse, Role.PATIENT, dto);
   const motDePasseHash = await hashPassword(dto.motDePasse);
 
   const utilisateur = await prisma.$transaction(async (tx) => {
@@ -191,6 +278,14 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
     throw new UnauthorizedError('Identifiants invalides');
   }
 
+  // S1b : un compte bloque refuse tout mot de passe, meme le bon, sans le
+  // verifier (le meme calcul est fait, pour le meme temps de reponse).
+  if (utilisateur.bloqueJusquA && utilisateur.bloqueJusquA > new Date()) {
+    await verifierContreUnHachageFictif(dto.motDePasse);
+    await enregistrerEvenementConnexion(TypeEvenementConnexion.ECHEC_AUTHENTIFICATION, contexte, utilisateur, identifiant);
+    throw compteBloque(utilisateur.bloqueJusquA);
+  }
+
   const valid = await verifyPassword(dto.motDePasse, utilisateur.motDePasseHash);
   if (!valid) {
     await enregistrerEvenementConnexion(
@@ -199,7 +294,14 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
       utilisateur,
       identifiant,
     );
+    const bloque = await noterEchecConnexion(utilisateur);
+    if (bloque) throw compteBloque(bloque);
     throw new UnauthorizedError('Identifiants invalides');
+  }
+
+  // Le bon mot de passe remet les compteurs a zero.
+  if (utilisateur.echecsConnexion > 0 || utilisateur.niveauBlocage > 0 || utilisateur.bloqueJusquA) {
+    await prisma.utilisateur.update({ where: { id: utilisateur.id }, data: COMPTEURS_BLOCAGE_A_ZERO });
   }
 
   // V2 : un compte ne se connecte que dans son espace. Le controle vient
@@ -493,13 +595,13 @@ export async function changerMotDePasse(userId: string, dto: {
     if (!valid) throw new UnauthorizedError('Ancien mot de passe incorrect');
   }
 
-  assertMotDePasseConforme(dto.nouveauMotDePasse, utilisateur.role);
+  assertMotDePasseConforme(dto.nouveauMotDePasse, utilisateur.role, utilisateur);
 
   const motDePasseHash = await hashPassword(dto.nouveauMotDePasse);
   await prisma.$transaction(async (tx) => {
     await tx.utilisateur.update({
       where: { id: userId },
-      data: { motDePasseHash, doitChangerMotDePasse: false },
+      data: { motDePasseHash, doitChangerMotDePasse: false, ...COMPTEURS_BLOCAGE_A_ZERO },
     });
     await tx.session.deleteMany({
       where: { idUtilisateur: userId, ...(sessionCourante ? { id: { not: sessionCourante } } : {}) },
@@ -668,17 +770,18 @@ export async function reinitialiserMotDePasse(dto: ResetPasswordDto): Promise<vo
   // La regle depend du compte : le lien ne dit pas a qui il appartient.
   const titulaire = await prisma.utilisateur.findUnique({
     where: { id: resetRecord.idUtilisateur },
-    select: { role: true },
+    select: { role: true, telephone: true, prenom: true, nom: true, email: true },
   });
   if (!titulaire) throw jetonResetInvalide('Demande de réinitialisation invalide ou déjà utilisée');
-  assertMotDePasseConforme(dto.nouveauMotDePasse, titulaire.role);
+  assertMotDePasseConforme(dto.nouveauMotDePasse, titulaire.role, titulaire);
 
   const motDePasseHash = await hashPassword(dto.nouveauMotDePasse);
 
   await prisma.$transaction(async (tx) => {
+    // S1b : « mot de passe oublie » leve aussi un blocage en cours.
     await tx.utilisateur.update({
       where: { id: resetRecord.idUtilisateur },
-      data: { motDePasseHash, doitChangerMotDePasse: false },
+      data: { motDePasseHash, doitChangerMotDePasse: false, ...COMPTEURS_BLOCAGE_A_ZERO },
     });
 
     await tx.motDePasseReset.update({

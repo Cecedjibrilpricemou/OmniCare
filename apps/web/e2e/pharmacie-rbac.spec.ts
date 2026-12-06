@@ -153,12 +153,14 @@ test('Pharmacie — catalogue, stock, vente, agents et cloisonnement entre offic
   await expect(page.locator('.bb-appro__entree').filter({ hasText: `FAC-${suffixe}` }))
     .toContainText('Grossiste acceptance');
 
+  // Securite S1b : ni le nom (« Agent », « Test »), ni un mot de passe courant.
+  const MOT_DE_PASSE_AGENT = 'Officine-Rbac-2026';
   const creerAgent = await page.request.post(`${API}/pharmacien/agents`, {
     headers: await csrfHeaders(page),
     data: {
       telephone: `+2246${suffixe}`,
       email: emailAgent,
-      motDePasse: 'Agent-E2e-123',
+      motDePasse: MOT_DE_PASSE_AGENT,
       prenom: 'Agent',
       nom: 'Test',
     },
@@ -173,7 +175,7 @@ test('Pharmacie — catalogue, stock, vente, agents et cloisonnement entre offic
   expect((await suspendreAgent.json()).data.estActif).toBe(false);
 
   const connexionAgentSuspendu = await page.request.post(`${API}/auth/login`, {
-    data: { identifiant: emailAgent, motDePasse: 'Agent-E2e-123' },
+    data: { identifiant: emailAgent, motDePasse: MOT_DE_PASSE_AGENT },
   });
   expect(connexionAgentSuspendu.status()).toBe(401);
 
