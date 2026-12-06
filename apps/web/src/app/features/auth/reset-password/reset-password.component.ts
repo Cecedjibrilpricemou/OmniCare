@@ -3,6 +3,7 @@
 // connexion. Le jeton arrive de l'etape du code par l'etat de navigation
 // (forgot-password) ; `?token=` reste lu pour les liens envoyes avant le
 // 2026-11-23, valables une heure.
+import { LONGUEUR_MIN_MOT_DE_PASSE_PATIENT } from '@baobaoheath/shared-types';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -59,7 +60,9 @@ export class ResetPasswordComponent implements OnInit {
   }
 
   onSubmit() {
-    if (!this.nouveauMotDePasse || this.nouveauMotDePasse.length < 6) {
+    // S1b : le plus petit minimum (un patient) ; le serveur applique celui du
+    // compte (12 pour un professionnel) et refuse les mots de passe courants.
+    if (!this.nouveauMotDePasse || this.nouveauMotDePasse.length < LONGUEUR_MIN_MOT_DE_PASSE_PATIENT) {
       this.toastr.error(this.i18nService.t('AUTH.RESET.ERR_PWD_SHORT'), this.i18nService.t('COMMON.ERROR_TITLE'));
       return;
     }

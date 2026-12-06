@@ -58,7 +58,7 @@ const { hashPassword } = jest.requireMock('../src/utils/password.utils') as { ha
 const ASC = { userId: 'asc-u', role: 'ASC', sessionId: 's' } as JwtPayload;
 
 const DTO = {
-  telephone: '620000001', motDePasse: 'secret', prenom: 'Awa', nom: 'Diallo',
+  telephone: '620000001', motDePasse: 'Kola-Bleue-83', prenom: 'Awa', nom: 'Diallo',
   dateNaissance: '1990-05-01', sexe: 'F', prefecture: 'Kindia',
 };
 

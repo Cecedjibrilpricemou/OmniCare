@@ -315,7 +315,7 @@ export async function creerPharmacieAvecPharmacien(auteur: JwtPayload, dto: {
         if (existingEmail) throw new ConflictError('Cette adresse email est deja utilisee');
     }
 
-    if (dto.pharmacien.motDePasse) assertMotDePasseConforme(dto.pharmacien.motDePasse, Role.PHARMACIEN);
+    if (dto.pharmacien.motDePasse) assertMotDePasseConforme(dto.pharmacien.motDePasse, Role.PHARMACIEN, dto.pharmacien);
     const motDePasseTemp = dto.pharmacien.motDePasse || genererMotDePasseTemp();
     const motDePasseHash = await hashPassword(motDePasseTemp);
     const isTemporaire = !dto.pharmacien.motDePasse;
@@ -668,7 +668,7 @@ export async function creerAgent(adminId: string, dto: {
         if (existingEmail) throw new ConflictError('Cette adresse email est déjà utilisée');
     }
 
-    if (dto.motDePasse) assertMotDePasseConforme(dto.motDePasse, dto.role);
+    if (dto.motDePasse) assertMotDePasseConforme(dto.motDePasse, dto.role, dto);
     const motDePasseTemp = dto.motDePasse || genererMotDePasseTemp();
     const motDePasseHash = await hashPassword(motDePasseTemp);
     const isTemporaire = !dto.motDePasse;
@@ -836,7 +836,8 @@ export async function reinitialiserMotDePasseAgent(adminId: string, agentId: str
     const motDePasseTemporaire = genererMotDePasseTemp();
     const motDePasseHash = await hashPassword(motDePasseTemporaire);
     await prisma.$transaction([
-        prisma.utilisateur.update({ where: { id: agentId }, data: { motDePasseHash, doitChangerMotDePasse: true } }),
+        // S1b : un nouveau mot de passe leve aussi un blocage en cours.
+        prisma.utilisateur.update({ where: { id: agentId }, data: { motDePasseHash, doitChangerMotDePasse: true, echecsConnexion: 0, niveauBlocage: 0, bloqueJusquA: null } }),
         prisma.session.deleteMany({ where: { idUtilisateur: agentId } }),
     ]);
     logger.info('[AGENTS] mot de passe reinitialise', { idAgent: agentId, parQui: adminId });

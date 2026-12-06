@@ -154,7 +154,8 @@ export type TypeNotification =
   | 'ACCES_DOSSIER_ACCORDE'
   | 'DEMANDE_PRODUIT'
   | 'DEMANDE_PRODUIT_TRAITEE'
-  | 'ECART_PAIEMENT';
+  | 'ECART_PAIEMENT'
+  | 'SECURITE_COMPTE';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -7245,4 +7246,16 @@ export interface RepondreMessageStructureDto {
 /** PUT /boite-structure/adresse : la partie avant l'arobase (lot 4). */
 export interface ChangerAdresseBoiteDto {
   adresse: string;
+}
+
+// ── Securite S1b (2026-12-06) : longueur minimale des mots de passe ──
+// La meme regle pour l'ecran et le serveur. Le serveur reste celui qui
+// decide : il refuse aussi les mots de passe courants, le numero et le nom.
+/** Un patient : 8 caracteres (6 avant le 2026-12-06 ; les anciens restent valables). */
+export const LONGUEUR_MIN_MOT_DE_PASSE_PATIENT = 8;
+/** Tout autre compte (professionnel, administrateur, livreur). */
+export const LONGUEUR_MIN_MOT_DE_PASSE_PROFESSIONNEL = 12;
+/** Un role inconnu suit la regle la plus stricte. */
+export function longueurMinMotDePasse(role: string | null | undefined): number {
+  return role === 'PATIENT' ? LONGUEUR_MIN_MOT_DE_PASSE_PATIENT : LONGUEUR_MIN_MOT_DE_PASSE_PROFESSIONNEL;
 }

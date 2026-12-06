@@ -1,4 +1,5 @@
 // shared/components/profil-modal/profil-modal.component.ts
+import { longueurMinMotDePasse } from '@baobaoheath/shared-types';
 import { Component, computed, inject, signal, OnInit, input, output } from '@angular/core';
 import type { DemandeChangementTelephoneView, LangueNotification, PreferencesNotificationView } from '@baobaoheath/shared-types';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -234,9 +235,9 @@ export class ProfilModalComponent implements OnInit {
 
   // ── Changer le mot de passe ─────────────────────────────────────
   savePassword() {
-    // Meme regle que l'API (utils/politique-mot-de-passe.ts) : 6 pour un
-    // patient, 12 pour tout autre compte. Le serveur reste celui qui decide.
-    const min = this.currentUser()?.role === 'PATIENT' ? 6 : 12;
+    // Meme regle que l'API (shared-types) : 8 pour un patient, 12 pour tout
+    // autre compte. Le serveur reste celui qui decide.
+    const min = longueurMinMotDePasse(this.currentUser()?.role);
     if (this.passwordForm.nouveauMotDePasse.length < min) {
       this.errorMsg.set(this.i18n.t('PROFIL_MODAL.ERR_PWD_SHORT', { min })); return;
     }

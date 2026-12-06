@@ -28,11 +28,18 @@ import { PlateformeSecuriseeComponent } from '../../../shared/components/platefo
 
 /** Le message a afficher pour un echec de connexion ou de verification OTP. */
 export function messageErreurConnexion(
-  t: (cle: string) => string,
+  t: (cle: string, params?: Record<string, string | number>) => string,
   err: unknown,
   cleParDefaut: string,
 ): string {
-  const e = err as { status?: number; error?: { error?: string; message?: string } };
+  const e = err as { status?: number; error?: { error?: string; message?: string; code?: string; minutes?: number } };
+  // S1b : compte bloque apres des essais rates. Le message vient des
+  // traductions, avec la duree restante donnee par l'API.
+  if (e?.error?.code === 'COMPTE_BLOQUE' && typeof e.error.minutes === 'number') {
+    const m = e.error.minutes;
+    const duree = m < 60 ? t('AUTH.LOGIN.DUREE_MINUTES', { n: m }) : t('AUTH.LOGIN.DUREE_HEURES', { n: Math.ceil(m / 60) });
+    return t('AUTH.LOGIN.ERR_COMPTE_BLOQUE', { duree });
+  }
   // **Si l'API a repondu avec son propre message, c'est lui qu'on montre**,
   // quel que soit le statut. Elle repond 503 quand le mot de passe est juste
   // mais que le code OTP n'a pas pu partir : afficher « serveur injoignable »
@@ -168,7 +175,7 @@ export class LoginComponent implements OnDestroy {
         ? this.i18nService.t('AUTH.LOGIN.ERR_ESPACE_PRO', { adresse: adresseDeLEspace('pro', this.document.location) })
         : this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE');
     }
-    return messageErreurConnexion((cle) => this.i18nService.t(cle), err, cleParDefaut);
+    return messageErreurConnexion((cle, params) => this.i18nService.t(cle, params), err, cleParDefaut);
   }
 
   verifyOtp() {
