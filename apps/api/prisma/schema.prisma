@@ -2167,6 +2167,8 @@ enum GenreFichier {
   VIDEO
   AUDIO
   DOCUMENT
+  /// Lot M6b : un message vocal enregistre dans la messagerie (5 min au plus).
+  VOCAL
 }
 
 /// Lot M6a : un fichier joint a un message de la messagerie interne.
@@ -2186,6 +2188,8 @@ model FichierMessage {
   genre     GenreFichier
   /// En octets, apres reduction eventuelle d une photo.
   taille    Int
+  /// Lot M6b : la duree d un vocal, en secondes. Vide pour les autres fichiers.
+  duree     Int?
   creeLe    DateTime     @default(now())
 
   @@map("fichiers_messages")
