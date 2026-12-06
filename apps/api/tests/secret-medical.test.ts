@@ -198,7 +198,6 @@ describe('les actes et les lectures de soin sont fermes a l administration', () 
       [routesResultats, 'get', '/alertes'],
       [routesFhir, 'get', '/patients/:id'],
       [routesSync, 'get', '/changes'],
-      [routesVaccination, 'get', '/rappels'],
       [routesNotification, 'post', '/referencement/:id'],
     ];
     for (const [routeur, m, c] of lectures) {

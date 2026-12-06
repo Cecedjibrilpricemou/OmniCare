@@ -60,21 +60,6 @@ export async function updateVaccinationController(
     res.status(200).json({ success: true, data: vaccination });
 }
 
-// ─── Rappels de vaccination à venir ──────────────────────
-export async function getRappelsVaccinationController(
-  req: AuthRequest,
-  res: Response
-): Promise<void> {
-  const filters = {
-      joursAvant: req.query.joursAvant
-        ? parseInt(req.query.joursAvant as string)
-        : undefined,
-      prefecture: req.query.prefecture as string | undefined,
-    };
-    const rappels = await vaccinationService.getRappelsVaccination(filters);
-    res.status(200).json({ success: true, data: rappels });
-}
-
 // ─── Statistiques de vaccination ──────────────────────────
 export async function getStatsVaccinationController(
   req: AuthRequest,

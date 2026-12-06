@@ -4,7 +4,6 @@ import {
   getCarnetVaccinalController,
   getMonCarnetVaccinalController,
   updateVaccinationController,
-  getRappelsVaccinationController,
   getStatsVaccinationController,
 } from '../controllers/vaccination.controller';
 import { authenticate } from '../middlewares/auth.middleware';
@@ -32,13 +31,9 @@ router.post(
   administrerVaccinController
 );
 
-router.get(
-  '/rappels',
-  // Qui doit quel vaccin : nominatif, donc au soin. Les chiffres (/stats)
-  // restent a l'administration.
-  requireRole('ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME', 'INFIRMIER'),
-  getRappelsVaccinationController
-);
+// S2 : plus de liste des rappels de vaccination. Elle rendait a tout
+// soignant les patients du pays entier, nom et telephone compris, sans
+// regarder ni sa structure ni le consentement. Aucun ecran ne s'en servait.
 
 router.get(
   '/stats',
