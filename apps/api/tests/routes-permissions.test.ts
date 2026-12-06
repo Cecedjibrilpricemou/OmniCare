@@ -131,7 +131,6 @@ describe('l accueil ne fait plus rien de medical (addendum, point 9)', () => {
     ['hopital', 'post', '/demandes-analyse/:id/annuler'],
     ['hopital', 'get', '/demandes-analyse/:id/document'],
     ['hopital', 'post', '/episodes/:id/cloturer'],
-    ['commande', 'post', '/'],
   ];
   const ROUTEURS: Record<string, { stack: Couche[] }> = { hopital, commande, resultats };
 

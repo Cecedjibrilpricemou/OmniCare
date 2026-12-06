@@ -616,16 +616,6 @@ export const swaggerDocument = {
       },
     },
     // ─── Commande pharmacie (EF-07) ───────────────────────────
-    '/api/v1/commandes': {
-      post: {
-        tags: ['Commandes'],
-        summary: 'Lancer la recherche d’une pharmacie (EF-07)',
-        description: "Dès l'ordonnance signée, les pharmacies **partenaires du quartier du patient** sont interrogées : détenez-vous la totalité des produits ? Une ordonnance non signée est refusée — elle n'est pas opposable. Si aucune pharmacie partenaire n'existe dans le quartier, la commande conclut directement `SANS_PHARMACIE` : le patient repart avec son ordonnance.",
-        security: [{ bearerAuth: [] }],
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['idOrdonnance'], properties: { idOrdonnance: { type: 'string' } } } } } },
-        responses: { 201: { description: 'Commande créée, pharmacies notifiées' }, 400: { description: 'Ordonnance non signée ou sans médicament' }, 409: { description: 'Une commande existe déjà pour cette ordonnance' } },
-      },
-    },
     '/api/v1/commandes/pharmacie': {
       get: { tags: ['Commandes'], summary: 'File du comptoir', description: "Les appels en cours du quartier de la pharmacie qu'elle n'a pas encore refusés, et les commandes qu'elle a prises.", security: [{ bearerAuth: [] }], responses: { 200: { description: 'Liste des commandes' }, 403: { description: 'Pharmacie non partenaire ou sans structure' } } },
     },
