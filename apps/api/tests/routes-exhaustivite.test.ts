@@ -241,7 +241,7 @@ describe('toute route de l API est gardée, ou inscrite avec sa raison', () => {
     const analytics = routes.filter((r) => r.clef.startsWith('analytics '));
     expect(analytics.map((r) => r.clef).sort()).toEqual([
       'analytics GET /alertes', 'analytics GET /dashboard', 'analytics GET /export',
-      'analytics GET /heatmap', 'analytics GET /tendances', 'analytics GET /vaccinations/couverture',
+      'analytics GET /heatmap', 'analytics GET /plateforme', 'analytics GET /tendances', 'analytics GET /vaccinations/couverture',
     ]);
     for (const r of analytics) expect([r.clef, r.roles]).toEqual([r.clef, ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']]);
   });

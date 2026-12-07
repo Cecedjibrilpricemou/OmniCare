@@ -1403,6 +1403,28 @@ export interface DashboardAnalyticsView {
 }
 
 /**
+ * Une ligne de « La plateforme en chiffres » (decision du 2026-12-07).
+ * Rien que des nombres : ni liste, ni nom.
+ */
+export interface ChiffrePlateformeView {
+  /** Comptes actifs, ou structures agreees et ouvertes. */
+  total: number;
+  /** Arrives depuis le 1er du mois en cours. */
+  ceMois: number;
+  /** Demandes deposees, pas encore tranchees ; null quand il n'y en a pas pour ce genre. */
+  enAttente: number | null;
+}
+
+export type PersonnesPlateforme = 'patients' | 'praticiens' | 'soignants' | 'livreurs' | 'agentsAssurance';
+export type StructuresPlateforme = 'pharmacies' | 'cliniques' | 'hopitaux' | 'centres' | 'laboratoires' | 'assurances';
+
+/** Ce que l'administration de la plateforme voit en haut de son accueil. */
+export interface ChiffresPlateformeView {
+  personnes: Record<PersonnesPlateforme, ChiffrePlateformeView>;
+  structures: Record<StructuresPlateforme, ChiffrePlateformeView>;
+}
+
+/**
  * Un point de la carte epidemiologique : une prefecture, ses cas.
  * R4 : aucune coordonnee de patient ; la carte compte, elle ne localise personne.
  */

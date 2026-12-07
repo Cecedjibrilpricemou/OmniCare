@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
     getDashboardGlobalController,
+    getChiffresPlateformeController,
     getHeatmapController,
     getAlertesEpidemiquesController,
     getCouvertureVaccinaleController,
@@ -27,6 +28,14 @@ router.get(
     '/dashboard',
     requireRole('ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'),
     getDashboardGlobalController
+);
+
+// ─── La plateforme en chiffres ───────────────────────────
+// Combien de personnes et de structures, rien d'autre : ni liste, ni nom.
+router.get(
+    '/plateforme',
+    requireRole('ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'),
+    getChiffresPlateformeController
 );
 
 // ─── Heatmap cartographique ───────────────────────────────

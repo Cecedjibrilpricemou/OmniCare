@@ -16,6 +16,8 @@ import { PlateformeService } from '../../../shared/services/plateforme.service';
 import { GeographieService } from '../../../core/services/geographie.service';
 import type {
   AlerteEpidemiqueView,
+  ChiffrePlateformeView,
+  ChiffresPlateformeView,
   CouvertureVaccinView,
   CouvertureVaccinaleView,
   DashboardAnalyticsView,
@@ -60,6 +62,10 @@ export class AnalyticsComponent implements OnInit {
   tendances = signal<TendanceView[]>([]);
   couverture = signal<CouvertureVaccinView[]>([]);
   statsStructures = signal<StatsStructures | null>(null);
+  /** La plateforme en chiffres (2026-12-07) : tout le pays, rien que des nombres. */
+  chiffres = signal<ChiffresPlateformeView | null>(null);
+  isLoadingChiffres = signal(true);
+  erreurChiffres = signal(false);
 
   isLoadingDash = signal(true);
   isLoadingHeatmap = signal(true);
@@ -85,6 +91,32 @@ export class AnalyticsComponent implements OnInit {
   readonly maxTendance = computed(() => {
     const valeurs = this.tendances().flatMap(t => [t.consultations, t.vaccinations]);
     return Math.max(1, ...valeurs);
+  });
+
+  /** Les deux colonnes du bloc « La plateforme en chiffres », dans l'ordre valide. */
+  readonly lignesChiffres = computed(() => {
+    const c = this.chiffres();
+    if (!c) return null;
+    const ligne = (labelKey: string, icon: string, chiffre: ChiffrePlateformeView) => ({ labelKey, icon, chiffre });
+    const p = c.personnes;
+    const s = c.structures;
+    return {
+      personnes: [
+        ligne('ADMIN.ANALYTICS.CHIFFRES.PATIENTS', 'pi-users', p.patients),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.PRATICIENS', 'pi-user-plus', p.praticiens),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.SOIGNANTS', 'pi-heart', p.soignants),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.LIVREURS', 'pi-truck', p.livreurs),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.AGENTS_ASSURANCE', 'pi-id-card', p.agentsAssurance),
+      ],
+      structures: [
+        ligne('ADMIN.ANALYTICS.CHIFFRES.PHARMACIES', 'pi-box', s.pharmacies),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.CLINIQUES', 'pi-plus-circle', s.cliniques),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.HOPITAUX', 'pi-building', s.hopitaux),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.CENTRES', 'pi-home', s.centres),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.LABORATOIRES', 'pi-filter', s.laboratoires),
+        ligne('ADMIN.ANALYTICS.CHIFFRES.ASSURANCES', 'pi-shield', s.assurances),
+      ],
+    };
   });
 
   /** Cartes de synthèse — la première est mise en avant (fond plein). */
@@ -172,12 +204,26 @@ export class AnalyticsComponent implements OnInit {
   }
 
   loadAll() {
+    this.loadChiffres();
     this.loadDashboard();
     this.loadHeatmap();
     this.loadAlertes();
     this.loadTendances();
     this.loadCouverture();
     this.loadStatsStructures();
+  }
+
+  private loadChiffres() {
+    this.isLoadingChiffres.set(true);
+    this.erreurChiffres.set(false);
+    this.adminService.getChiffresPlateforme().subscribe({
+      next: (response) => {
+        if (response.success && response.data) this.chiffres.set(response.data);
+        else this.erreurChiffres.set(true);
+        this.isLoadingChiffres.set(false);
+      },
+      error: () => { this.erreurChiffres.set(true); this.isLoadingChiffres.set(false); }
+    });
   }
 
   private loadDashboard() {

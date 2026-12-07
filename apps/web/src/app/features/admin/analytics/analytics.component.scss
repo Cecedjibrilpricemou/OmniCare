@@ -76,6 +76,82 @@
 }
 
 // ── CARTES DE SYNTHÈSE ─────────────────────────────────────────────
+// ── LA PLATEFORME EN CHIFFRES (2026-12-07) ─────────────────────────
+// Deux colonnes : les personnes, les structures. Le total a droite, en
+// chiffres alignes ; en dessous, les arrivees du mois et les demandes en
+// attente.
+.bb-chiffres {
+  --mat-card-outlined-container-shape: var(--bb-radius-xl);
+  --mat-card-outlined-outline-color: var(--bb-border-light);
+  padding: 1.25rem;
+  background: var(--bb-surface-card);
+  box-shadow: var(--bb-shadow-sm);
+
+  &__head { margin-bottom: 1rem; }
+
+  &__sub {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem; color: var(--bb-text-muted);
+  }
+
+  &__cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    @media (max-width: 720px) { grid-template-columns: 1fr; gap: 1.25rem; }
+  }
+
+  &__skeleton { min-height: 260px; }
+
+  &__col-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--bb-text-muted);
+  }
+
+  &__list { list-style: none; margin: 0; padding: 0; }
+
+  &__row {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.625rem 0;
+    & + & { border-top: 1px solid var(--bb-border-light); }
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    width: 34px; height: 34px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--ana-accent-soft); color: var(--ana-accent);
+    i { font-size: 0.9375rem; }
+  }
+
+  &__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+
+  &__label {
+    font-size: 0.875rem; font-weight: 600; color: var(--bb-text-primary);
+  }
+
+  &__meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    font-size: 0.75rem; color: var(--bb-text-muted);
+  }
+
+  &__attente {
+    padding: 0.0625rem 0.5rem; border-radius: var(--bb-radius-pill);
+    background: var(--bb-surface-1); color: var(--bb-text-secondary);
+    font-weight: 600;
+  }
+
+  &__total {
+    font-family: var(--bb-font-display);
+    font-size: 1.5rem; font-weight: 800; line-height: 1;
+    color: var(--bb-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__erreur { margin: 0; font-size: 0.875rem; color: var(--bb-text-muted); }
+}
+
 .bb-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

@@ -1,12 +1,14 @@
 import { Response } from 'express';
 import type {
   AlerteEpidemiqueView,
+  ChiffresPlateformeView,
   CouvertureVaccinaleView,
   DashboardAnalyticsView,
   HeatmapPointView,
   TendanceView,
 } from '@baobaoheath/shared-types';
 import * as analyticsService from '../services/analytics.service';
+import { getChiffresPlateforme } from '../services/chiffres-plateforme.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 
 // Les reponses sont annotees avec les vues partagees : c'est ici que se noue
@@ -25,6 +27,15 @@ export async function getDashboardGlobalController(
     };
     const data: DashboardAnalyticsView = await analyticsService.getDashboardGlobal(filters);
     res.status(200).json({ success: true, data });
+}
+
+// ─── La plateforme en chiffres (2026-12-07) ──────────────
+export async function getChiffresPlateformeController(
+  _req: AuthRequest,
+  res: Response
+): Promise<void> {
+  const data: ChiffresPlateformeView = await getChiffresPlateforme();
+  res.status(200).json({ success: true, data });
 }
 
 // ─── Données heatmap cartographique ──────────────────────
