@@ -2169,6 +2169,19 @@
     "ANALYTICS": {
       "SUBTITLE": "Epidemiological dashboard — {{nom}} · {{pays}}",
       "EXPORT": "Export",
+      "VISITES": {
+        "TITRE": "Visits",
+        "NOTE": "No cookies, no third-party tool: the server only keeps daily totals. A device counts once per day.",
+        "DEPUIS": "Counted since {{date}}.",
+        "INDISPONIBLE": "The visit counter is not running on this server.",
+        "ERREUR": "The visits could not be loaded.",
+        "AUJOURD_HUI": "Today",
+        "SEPT_JOURS": "7 days",
+        "TRENTE_JOURS": "30 days",
+        "VISITEURS": "Visitors without an account",
+        "PAGES_VUES": "Page views",
+        "COMPTES": "Signed-in accounts"
+      },
       "CHIFFRES": {
         "TITRE": "The platform in figures",
         "SOUS_TITRE": "Whole country: active accounts and approved facilities. No names, no lists.",

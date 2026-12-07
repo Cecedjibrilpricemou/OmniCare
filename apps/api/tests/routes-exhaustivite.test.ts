@@ -47,7 +47,7 @@ const FICHIERS = [
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
   'messagerie', 'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'profil-structure', 'qr', 'stock-clinique',
   'rapprochement', 'recherche', 'referentiel', 'resultats', 'rgpd', 'stats', 'sync', 'triage', 'upload',
-  'ussd', 'vaccination', 'webhook-chapchap',
+  'ussd', 'vaccination', 'visites', 'webhook-chapchap',
 ] as const;
 
 /**
@@ -84,6 +84,7 @@ const PUBLIQUES: Record<string, string> = {
   'candidature-livreur POST /': "depot d'une candidature de livreur par un motard sans compte ; dix par heure et par adresse, six pieces verifiees octet par octet, majeur, et aucun compte cree avant validation",
   // Le visiteur qui ecrit depuis la page d'accueil n'a, par definition, pas
   // de compte.
+  'visites POST /': "compteur de pages vues (2026-12-07) ; ne lit rien, ne rend rien, ne garde aucune adresse ; 60 par minute et par adresse",
   'contact POST /': "formulaire de contact de la page d'accueil ; cinq par heure et par adresse, champs bornes, champ piege anti-robot, aucun compte cree",
   // La page ouverte par un QR code (2026-12-04) : n'importe quel telephone la lit.
   'qr GET /:type/:code': "dit seulement si un code patient, carte, livreur ou structure est authentique et valide ; aucun nom ni donnee medicale ; vingt par minute et par adresse",
@@ -240,7 +241,7 @@ describe('toute route de l API est gardée, ou inscrite avec sa raison', () => {
   it("reserve les statistiques et l'export a l'administration de la plateforme", () => {
     const analytics = routes.filter((r) => r.clef.startsWith('analytics '));
     expect(analytics.map((r) => r.clef).sort()).toEqual([
-      'analytics GET /alertes', 'analytics GET /dashboard', 'analytics GET /export',
+      'analytics GET /alertes', 'analytics GET /audience', 'analytics GET /dashboard', 'analytics GET /export',
       'analytics GET /heatmap', 'analytics GET /plateforme', 'analytics GET /tendances', 'analytics GET /vaccinations/couverture',
     ]);
     for (const r of analytics) expect([r.clef, r.roles]).toEqual([r.clef, ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']]);

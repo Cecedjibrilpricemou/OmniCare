@@ -52,6 +52,7 @@ import journalRoutes from './routes/journal.routes';
 import envoisRoutes from './routes/envois.routes';
 import rapprochementRoutes from './routes/rapprochement.routes';
 import contactRoutes from './routes/contact.routes';
+import visitesRoutes from './routes/visites.routes';
 import qrRoutes from './routes/qr.routes';
 import stockCliniqueRoutes from './routes/stock-clinique.routes';
 import demandeProduitRoutes from './routes/demande-produit.routes';
@@ -207,6 +208,25 @@ const depotLivreurLimiter = rateLimit({
  * assez pour un visiteur qui se reprend, trop peu pour remplir la boite du
  * super administrateur.
  */
+/**
+ * Le compteur de visites (2026-12-07) : une page vue par navigation. Il a sa
+ * propre limite et passe avant celle de l'API : sans cela, chaque page vue
+ * mangerait le quota des requetes utiles, partage par tous ceux qui sortent
+ * par la meme adresse. Au-dela, la page vue n'est simplement pas comptee.
+ */
+const visitesLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  ...(redisClient && {
+    store: new RedisStore({
+      prefix: 'rl:visites:',
+      sendCommand: async (...args: string[]) => redisClient!.call(args[0], ...args.slice(1)) as any,
+    }),
+  }),
+});
+
 const contactLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
@@ -321,6 +341,7 @@ app.use(
   express.static(path.join(process.cwd(), 'uploads'), OPTIONS_FICHIERS_PUBLICS),
 );
 
+app.use('/api/v1/visites', visitesLimiter, visitesRoutes);
 app.use('/api/v1', apiLimiter);
 
 app.get('/health', async (_req: Request, res: Response) => {

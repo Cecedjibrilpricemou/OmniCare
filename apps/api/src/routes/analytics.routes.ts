@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
     getDashboardGlobalController,
     getChiffresPlateformeController,
+    getAudienceController,
     getHeatmapController,
     getAlertesEpidemiquesController,
     getCouvertureVaccinaleController,
@@ -36,6 +37,14 @@ router.get(
     '/plateforme',
     requireRole('ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'),
     getChiffresPlateformeController
+);
+
+// ─── Les visites de la plateforme ────────────────────────
+// Des nombres par jour : ni adresse, ni appareil, ni compte nomme.
+router.get(
+    '/audience',
+    requireRole('ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'),
+    getAudienceController
 );
 
 // ─── Heatmap cartographique ───────────────────────────────

@@ -20,6 +20,7 @@ const CHIFFRES: ChiffresPlateformeView = {
 function monter(chiffres: () => Observable<unknown>) {
   const admin = {
     getChiffresPlateforme: chiffres,
+    getAudience: () => of({ success: false }),
     getAnalyticsDashboard: () => of({ success: true, data: { kpis: {}, consultationsParStatut: [], topPathologies: [] } }),
     getAnalyticsHeatmap: () => of({ success: true, data: [] }),
     getAnalyticsAlertes: () => of({ success: true, data: [] }),

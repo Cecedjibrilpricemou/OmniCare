@@ -1424,6 +1424,29 @@ export interface ChiffresPlateformeView {
   structures: Record<StructuresPlateforme, ChiffrePlateformeView>;
 }
 
+/** Un compteur de visites sur trois periodes glissantes (jours UTC, l'heure de Conakry). */
+export interface PeriodesAudienceView {
+  aujourdHui: number;
+  septJours: number;
+  trenteJours: number;
+}
+
+/**
+ * Les visites de la plateforme (decision du 2026-12-07). Sans cookie, sans
+ * outil exterieur : le serveur ne garde que des nombres par jour.
+ */
+export interface AudienceView {
+  /** false quand le serveur n'a pas de Redis : rien n'est compte. */
+  disponible: boolean;
+  /** Le premier jour compte (AAAA-MM-JJ) ; avant, il n'y a rien. */
+  depuis: string | null;
+  /** Appareils differents sans compte connecte (estimation). */
+  visiteurs: PeriodesAudienceView;
+  pagesVues: PeriodesAudienceView;
+  /** Comptes differents qui ont utilise la plateforme. */
+  comptes: PeriodesAudienceView;
+}
+
 /**
  * Un point de la carte epidemiologique : une prefecture, ses cas.
  * R4 : aucune coordonnee de patient ; la carte compte, elle ne localise personne.

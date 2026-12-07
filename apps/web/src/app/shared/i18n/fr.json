@@ -2993,6 +2993,19 @@
     "ANALYTICS": {
       "SUBTITLE": "Tableau de bord épidémiologique — {{nom}} · {{pays}}",
       "EXPORT": "Exporter",
+      "VISITES": {
+        "TITRE": "Les visites",
+        "NOTE": "Sans cookie ni outil extérieur : le serveur ne garde que des nombres par jour. Un même appareil compte une fois par jour.",
+        "DEPUIS": "Comptées depuis le {{date}}.",
+        "INDISPONIBLE": "Le compteur de visites n’est pas en marche sur ce serveur.",
+        "ERREUR": "Les visites n’ont pas pu être chargées.",
+        "AUJOURD_HUI": "Aujourd’hui",
+        "SEPT_JOURS": "7 jours",
+        "TRENTE_JOURS": "30 jours",
+        "VISITEURS": "Visiteurs sans compte",
+        "PAGES_VUES": "Pages vues",
+        "COMPTES": "Comptes connectés"
+      },
       "CHIFFRES": {
         "TITRE": "La plateforme en chiffres",
         "SOUS_TITRE": "Tout le pays : comptes actifs et structures agréées. Aucun nom, aucune liste.",

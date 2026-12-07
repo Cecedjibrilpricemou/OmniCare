@@ -957,6 +957,23 @@ export const swaggerDocument = {
         responses: { 200: { description: 'ChiffresPlateformeView' }, 403: { description: 'Accès refusé' } },
       },
     },
+    '/api/v1/analytics/audience': {
+      get: {
+        tags: ['Analytics'],
+        summary: 'Les visites de la plateforme',
+        description: 'Visiteurs sans compte (estimation), pages vues et comptes actifs : aujourd hui, 7 et 30 jours. Des nombres par jour, sans cookie ni outil exterieur. Administration de la plateforme seule.',
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'AudienceView' }, 403: { description: 'Accès refusé' } },
+      },
+    },
+    '/api/v1/visites': {
+      post: {
+        tags: ['Analytics'],
+        summary: 'Compter une page vue',
+        description: 'Public. Aucun corps, aucune reponse (204). L adresse n est jamais gardee : un code du jour, mele a un sel tire au hasard, sert a estimer les visiteurs differents. 60 par minute et par adresse.',
+        responses: { 204: { description: 'Comptee (ou ignoree)' }, 429: { description: 'Trop de pages vues depuis cette adresse' } },
+      },
+    },
     '/api/v1/analytics/heatmap': {
       get: {
         tags: ['Analytics'],
