@@ -83,7 +83,7 @@ initSentry(env.SENTRY_DSN);
 
 process.on('uncaughtException', (err) => {
   captureError(err, { type: 'uncaughtException' });
-  logger.error('uncaughtException — shutting down', { error: err.message, stack: err.stack });
+  logger.error('uncaughtException — shutting down', { error: err, stack: err.stack });
   process.exit(1);
 });
 

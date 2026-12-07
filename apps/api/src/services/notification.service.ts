@@ -6,6 +6,7 @@ import { randomBytes } from 'crypto';
 import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { logger } from '../config/logger';
+import { masquerNumero } from '../utils/erreur-journal';
 import { NotFoundError, ValidationError } from '../utils/app-error';
 import { emitToUser } from '../realtime/socket.server';
 import {
@@ -164,7 +165,7 @@ export async function expedierSms(
     const neutre = neutraliser(message);
 
     await new Promise((r) => setTimeout(r, 300));
-    logger.debug(`[SMS MOCK] -> ${telephone}: ${neutre}`);
+    logger.debug(`[SMS MOCK] -> ${masquerNumero(telephone)}: ${neutre}`);
     return {
         messageId: `AT-${Date.now()}-${randomBytes(2).readUInt16BE(0)}`,
         statut: 'ENVOYE',

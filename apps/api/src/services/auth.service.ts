@@ -25,6 +25,7 @@ import {
   ValidationError,
 } from '../utils/app-error';
 import { logger } from '../config/logger';
+import { masquerAdresse } from '../utils/erreur-journal';
 import { espaceDeLUtilisateur } from './apparence.service';
 import { langueDe } from './message-sortant.service';
 
@@ -423,7 +424,7 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
     }
 
     devOtp = code;
-    logger.debug(`[AUTH OTP DEV] Code OTP pour ${utilisateur.email}: ${code}`);
+    logger.debug(`[AUTH OTP DEV] Code OTP pour ${masquerAdresse(utilisateur.email ?? '')}: ${code}`);
   }
 
   return {
