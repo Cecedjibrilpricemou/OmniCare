@@ -923,7 +923,8 @@ export async function compteRenduPatient(userId: string, idDemande: string): Pro
   return rendreCompteRendu(vue);
 }
 
-async function rendreCompteRendu(d: DemandeAnalyseView): Promise<string> {
+/** Exportee pour les tests (S4) : chaque texte saisi y est echappe. */
+export async function rendreCompteRendu(d: DemandeAnalyseView): Promise<string> {
   const identite = await getIdentitePlateforme();
   const patient = await prisma.patientProfile.findUnique({ where: { id: d.patient.id }, select: { sexe: true, dateNaissance: true, qrCode: true } });
   const date = (v: string | Date | null) => (v ? new Date(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
