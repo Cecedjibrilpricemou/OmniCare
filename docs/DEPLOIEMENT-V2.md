@@ -149,11 +149,16 @@ certificat **Let's Encrypt**.
 | `http://test.omnicare.pariso.tech` (sans « s ») | Renvoyé tout de suite vers `https://…` |
 | Le cadenas du navigateur, sur chacun des trois sites | Certificat valide, aucun avertissement |
 | Le journal de démarrage de l'API | Aucune ligne « ALLOWED_ORIGINS : … retirée » ni « … remplacée par https:// » |
+| La console du navigateur (F12, onglet « Console »), en parcourant chaque écran : carte, photos, messages vocaux, appel, aperçu d'un PDF | Aucune ligne « Content-Security-Policy » ni « Report Only » ; s'il y en a, notez l'écran et la ligne |
 
 La redirection de `http://` vers `https://` est faite par Traefik (Dokploy,
 « HTTPS activé ») : nginx ne la fait pas, car derrière un relais comme
 Cloudflare en mode « Flexible » elle tournerait en boucle. Les en-têtes de
 sécurité (HSTS, etc.) sont posés par nginx et par l'API.
+
+La politique de contenu (CSP) est pour l'instant **en observation** : elle ne
+bloque rien, elle écrit seulement dans la console ce qu'elle aurait refusé.
+Quand la console reste vide sur tous les écrans, elle devient bloquante.
 
 Notez tout ce qui ne va pas : on corrige avant la production.
 
