@@ -664,13 +664,21 @@ async function enregistrerFichier(
   const idFichier = randomBytes(12).toString('hex');
   await ecrireFichier(idFichier, f.contenu);
   try {
-    return (await prisma.messageInterne.create({
-      data: {
-        idConversation, idExpediteur, contenu: legende.trim().slice(0, MESSAGE_INTERNE_LONGUEUR_MAX), mentions: [],
-        fichier: { create: { id: idFichier, nom: f.nom, type: f.type, genre: f.genre, taille: f.contenu.length, duree: f.duree } },
-      },
-      select: SELECTION_MESSAGE,
-    })) as LigneMessage;
+    // S3 (2026-12-07) : deux ecritures de premier niveau, dans une
+    // transaction. Le chiffrement des champs ne voit pas une ecriture
+    // imbriquee : cree a l'interieur du message, le nom du fichier - qui
+    // dit souvent ce qu'il contient - partait en clair.
+    return await prisma.$transaction(async (tx) => {
+      const message = await tx.messageInterne.create({
+        data: { idConversation, idExpediteur, contenu: legende.trim().slice(0, MESSAGE_INTERNE_LONGUEUR_MAX), mentions: [] },
+        select: { id: true },
+      });
+      await tx.fichierMessage.create({
+        data: { id: idFichier, idMessage: message.id, nom: f.nom, type: f.type, genre: f.genre, taille: f.contenu.length, duree: f.duree },
+        select: { id: true },
+      });
+      return (await tx.messageInterne.findUniqueOrThrow({ where: { id: message.id }, select: SELECTION_MESSAGE })) as LigneMessage;
+    });
   } catch (e) {
     await effacerFichier(idFichier);
     throw e;
