@@ -30,14 +30,14 @@ export async function envoyerOtpConnexion(dto: {
     const t = en
         ? {
             sousTitre: 'Sign-in verification',
-            bonjour: `Hello ${dto.prenomNom},`,
+            bonjour: `Hello ${echapperHtml(dto.prenomNom)},`,
             intro: `Use the code below to complete your sign-in to ${nom}.`,
             expire: `This code expires in ${dto.expireDansMinutes} minutes. If you did not try to sign in, ignore this email.`,
             sujet: `${nom} verification code: ${dto.code}`,
         }
         : {
             sousTitre: 'Verification de connexion',
-            bonjour: `Bonjour ${dto.prenomNom},`,
+            bonjour: `Bonjour ${echapperHtml(dto.prenomNom)},`,
             intro: `Utilisez le code ci-dessous pour finaliser votre connexion a ${nom}.`,
             expire: `Ce code expire dans ${dto.expireDansMinutes} minutes. Si vous n'avez pas demande cette connexion, ignorez cet email.`,
             sujet: `Code de verification ${nom}: ${dto.code}`,
@@ -115,7 +115,7 @@ export async function envoyerEmailResetMotDePasse(dto: {
     const t = en
         ? {
             sousTitre: 'Password reset',
-            bonjour: `Hello ${dto.prenomNom},`,
+            bonjour: `Hello ${echapperHtml(dto.prenomNom)},`,
             intro: `You asked to reset your ${nom} password. Enter this code on the page where you made the request:`,
             expire: `This code expires in <strong>${dto.expireDansMinutes} minutes</strong> and can be tried 5 times.
                 If you did not ask for this reset, ignore this email — your password will stay the same.`,
@@ -124,7 +124,7 @@ export async function envoyerEmailResetMotDePasse(dto: {
         }
         : {
             sousTitre: 'Réinitialisation de mot de passe',
-            bonjour: `Bonjour ${dto.prenomNom},`,
+            bonjour: `Bonjour ${echapperHtml(dto.prenomNom)},`,
             intro: `Vous avez demandé la réinitialisation de votre mot de passe ${nom}. Saisissez ce code sur la page où vous avez fait la demande :`,
             expire: `Ce code expire dans <strong>${dto.expireDansMinutes} minutes</strong> et peut être essayé 5 fois.
                 Si vous n'avez pas demandé cette réinitialisation, ignorez cet email — votre mot de passe restera inchangé.`,
@@ -223,7 +223,7 @@ export async function envoyerEmailAdminStructure(dto: {
           <!-- Body -->
           <tr>
             <td style="padding:40px;">
-              <h2 style="color:#1B5E35;font-size:20px;margin:0 0 16px;font-weight:700;">Bienvenue, ${dto.prenomNom} !</h2>
+              <h2 style="color:#1B5E35;font-size:20px;margin:0 0 16px;font-weight:700;">Bienvenue, ${echapperHtml(dto.prenomNom)} !</h2>
               <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 20px;">
                 Votre compte <strong>Administrateur de structure</strong> a été créé sur la plateforme ${nom}.
                 Vous êtes désormais responsable de la structure suivante :
@@ -231,7 +231,7 @@ export async function envoyerEmailAdminStructure(dto: {
 
               <!-- Structure -->
               <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:16px 20px;margin:0 0 24px;">
-                <p style="margin:0;color:#15803d;font-size:14px;font-weight:600;">🏥 ${dto.nomStructure}</p>
+                <p style="margin:0;color:#15803d;font-size:14px;font-weight:600;">🏥 ${echapperHtml(dto.nomStructure)}</p>
               </div>
 
               <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 24px;">
@@ -243,7 +243,7 @@ export async function envoyerEmailAdminStructure(dto: {
                 <tr>
                   <td style="padding:14px 20px;border-bottom:1px solid #e2e8f0;">
                     <span style="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Téléphone</span><br>
-                    <strong style="color:#1e293b;font-size:16px;">${dto.telephone}</strong>
+                    <strong style="color:#1e293b;font-size:16px;">${echapperHtml(dto.telephone)}</strong>
                   </td>
                 </tr>
                 <tr>
@@ -867,16 +867,16 @@ export async function envoyerEmailAgent(dto: {
           </tr>
           <tr>
             <td style="padding:40px;">
-              <h2 style="color:#1B5E35;font-size:20px;margin:0 0 16px;font-weight:700;">Bienvenue, ${dto.prenomNom} !</h2>
+              <h2 style="color:#1B5E35;font-size:20px;margin:0 0 16px;font-weight:700;">Bienvenue, ${echapperHtml(dto.prenomNom)} !</h2>
               <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 20px;">
                 Votre compte <strong>${roleLabel[dto.role] ?? dto.role}</strong> a été créé sur ${nom}
-                pour la structure <strong>${dto.nomStructure}</strong>.
+                pour la structure <strong>${echapperHtml(dto.nomStructure)}</strong>.
               </p>
               <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin:0 0 24px;">
                 <tr>
                   <td style="padding:14px 20px;border-bottom:1px solid #e2e8f0;">
                     <span style="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;">Téléphone</span><br>
-                    <strong style="color:#1e293b;font-size:16px;">${dto.telephone}</strong>
+                    <strong style="color:#1e293b;font-size:16px;">${echapperHtml(dto.telephone)}</strong>
                   </td>
                 </tr>
                 <tr>
