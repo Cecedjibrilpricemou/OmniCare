@@ -17,6 +17,7 @@ import sharp from 'sharp';
 import { createWorker, PSM, type Worker } from 'tesseract.js';
 
 import { logger } from '../config/logger';
+import { LECTURE_IMAGE } from '../utils/image-limites';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const DONNEES_FRA = require('@tesseract.js-data/fra') as { langPath: string; gzip: boolean };
@@ -106,7 +107,7 @@ export function effacerTraits(px: Uint8Array, largeur: number, hauteur: number):
 export async function preparerImage(image: Buffer, seuil: number): Promise<Buffer> {
   // Le fond blanc d'abord : une page de PDF dessinee, ou un PNG, peut etre
   // transparente, et le gris d'une transparence est du noir.
-  let img = sharp(image, { failOn: 'error' })
+  let img = sharp(image, { ...LECTURE_IMAGE, failOn: 'error' })
     .rotate()
     .flatten({ background: '#ffffff' })
     .resize({ width: LARGEUR_LECTURE })
