@@ -8,6 +8,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { hashPassword } from '../src/utils/password.utils.js';
 import { empreinteCatalogue } from '../src/utils/catalogue.js';
+import { refusDuSemisDeTest } from './base-jetable.js';
 import { seedExamens } from './seed-examens.js';
 
 export const E2E = {
@@ -82,6 +83,10 @@ async function upsertUtilisateur(
 }
 
 async function main() {
+  // Les comptes ci-dessous ont un mot de passe public : base jetable seulement.
+  const refus = refusDuSemisDeTest(process.env);
+  if (refus) throw new Error(`Refus : ce semis ne tourne que sur une base jetable locale (${refus}).`);
+
   console.log('Seed e2e — structures, comptes ASC / medecin / pharmacien, patient, medicament, stock...');
 
   const motDePasseHash = await hashPassword(E2E.motDePasse);

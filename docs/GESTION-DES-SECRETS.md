@@ -137,6 +137,7 @@ Pour engendrer un secret au hasard :
 - Engendrer une nouvelle `DB_ENCRYPTION_KEY` « pour faire propre » sur une base qui contient des données.
 - Garder l'unique copie de la clé sur le serveur qu'elle protège : une réinstallation emporte les deux.
 - Réutiliser `JWT_SECRET` comme `JWT_REFRESH_SECRET` : le schéma de configuration le refuse, parce qu'avec un secret commun un jeton de rafraîchissement passait pour un jeton d'accès.
+- Recopier dans Dokploy une valeur d'un fichier `.env.example`, de la CI ou d'un test : elle est publique. En production, l'API refuse de démarrer avec (voir section 10).
 
 ---
 
@@ -157,3 +158,22 @@ foreach ($l in Get-Content apps\api\.env) {
   }
 }
 ```
+
+Le test `apps/api/tests/s3-secrets-publics.test.ts` fait le reste à chaque CI :
+- aucun fichier `.env` réel, aucune clé privée ni certificat n'est suivi par Git ;
+- aucune clé de service reconnaissable (Brevo, Claude, AWS, Google, GitHub, Slack) n'est écrite dans un fichier ;
+- toute valeur de secret écrite dans le dépôt (exemple, test, CI) est déclarée publique dans `apps/api/src/config/secrets-publics.ts`. Ajouter une valeur de test, c'est ajouter son empreinte SHA-256 à cette liste — jamais la valeur elle-même.
+
+---
+
+## 10. Au démarrage, en production
+
+Avec `NODE_ENV=production`, l'API refuse de démarrer si l'un de ces secrets ne va pas : `JWT_SECRET`, `JWT_REFRESH_SECRET`, `DB_ENCRYPTION_KEY`, `MESSAGERIE_FICHIERS_KEY`, `TURN_SECRET`, `BREVO_ENTRANT_SECRET`.
+
+| Refus | Pourquoi |
+|---|---|
+| La valeur est publiée dans le dépôt (exemple, test, CI, historique compris) | Le dépôt est public : avec le `JWT_SECRET` de la CI, n'importe qui fabrique un jeton de super administrateur. |
+| Moins de 8 caractères différents (« 000…0 ») | Ce n'est pas une valeur tirée au hasard. |
+| Deux secrets identiques | Une fuite en ouvrirait deux. |
+
+Le message nomme la variable, jamais sa valeur. Si le déploiement s'arrête là : générer une nouvelle valeur (section 5), la poser dans Dokploy, redéployer. **Sauf `DB_ENCRYPTION_KEY` sur une base qui contient des données** : la changer rendrait les champs chiffrés illisibles. Voir la section 3 avant toute chose.
