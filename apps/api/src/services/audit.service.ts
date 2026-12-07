@@ -15,7 +15,12 @@ import { ENCRYPTED_FIELDS } from '../config/prisma-encryption.extension';
  */
 const CHAMPS_CHIFFRES = Object.values(ENCRYPTED_FIELDS).flatMap((f) => [...f.scalar, ...f.array]);
 
-const SENSITIVE_KEYS = new Set([
+/**
+ * Les cles masquees, a tout niveau des metadonnees. Exportee pour que la
+ * migration qui a nettoye les anciennes lignes (20261222100000) se confronte
+ * a la meme liste.
+ */
+export const SENSITIVE_KEYS = new Set([
   ...CHAMPS_CHIFFRES,
   // L'assistant IA ne garde rien d'une conversation, sauf un compteur
   // (decision du 2026-11-22) : les questions ne se gardent pas davantage ici.
