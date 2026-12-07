@@ -16,6 +16,7 @@ function monter(referentiel: string[], heatmap: string[], pays = 'Guinée') {
   const admin = {
     getAnalyticsDashboard: () => of({ success: true, data: { kpis: {}, consultationsParStatut: [], topPathologies: [] } }),
     getAnalyticsHeatmap: () => of({ success: true, data: heatmap.map((prefecture) => ({ prefecture, consultations: 1, intensite: 0.5 })) }),
+    getChiffresPlateforme: () => of({ success: false }),
     getAnalyticsAlertes: () => of({ success: true, data: [] }),
     getAnalyticsTendances: () => of({ success: true, data: [] }),
     getAnalyticsCouverture: () => of({ success: true, data: { couverture: [] } }),

@@ -24,6 +24,53 @@
     </div>
   </header>
 
+  <!-- ── LA PLATEFORME EN CHIFFRES (2026-12-07) ─────────────────
+       Tout le pays, rien que des nombres : le filtre de prefecture ne s'y
+       applique pas. -->
+  <mat-card appearance="outlined" class="bb-chiffres" aria-labelledby="chiffres-titre">
+    <div class="bb-chiffres__head">
+      <h2 id="chiffres-titre" class="bb-panel__title">{{ 'ADMIN.ANALYTICS.CHIFFRES.TITRE' | translate }}</h2>
+      <p class="bb-chiffres__sub">{{ 'ADMIN.ANALYTICS.CHIFFRES.SOUS_TITRE' | translate }}</p>
+    </div>
+
+    @if (isLoadingChiffres()) {
+      <div class="bb-chiffres__cols">
+        <div class="bb-panel__skeleton bb-chiffres__skeleton"></div>
+        <div class="bb-panel__skeleton bb-chiffres__skeleton"></div>
+      </div>
+    } @else if (lignesChiffres(); as l) {
+      <div class="bb-chiffres__cols">
+        @for (col of [
+          { titreKey: 'ADMIN.ANALYTICS.CHIFFRES.PERSONNES', lignes: l.personnes },
+          { titreKey: 'ADMIN.ANALYTICS.CHIFFRES.STRUCTURES', lignes: l.structures }
+        ]; track col.titreKey) {
+          <section class="bb-chiffres__col">
+            <h3 class="bb-chiffres__col-title">{{ col.titreKey | translate }}</h3>
+            <ul class="bb-chiffres__list">
+              @for (ligne of col.lignes; track ligne.labelKey) {
+                <li class="bb-chiffres__row">
+                  <span class="bb-chiffres__icon" aria-hidden="true"><i class="pi" [class]="ligne.icon"></i></span>
+                  <span class="bb-chiffres__text">
+                    <span class="bb-chiffres__label">{{ ligne.labelKey | translate }}</span>
+                    <span class="bb-chiffres__meta">
+                      {{ 'ADMIN.ANALYTICS.CHIFFRES.CE_MOIS' | translate: { n: ligne.chiffre.ceMois } }}
+                      @if (ligne.chiffre.enAttente) {
+                        <span class="bb-chiffres__attente">{{ 'ADMIN.ANALYTICS.CHIFFRES.EN_ATTENTE' | translate: { n: ligne.chiffre.enAttente } }}</span>
+                      }
+                    </span>
+                  </span>
+                  <span class="bb-chiffres__total">{{ ligne.chiffre.total }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    } @else if (erreurChiffres()) {
+      <p class="bb-chiffres__erreur" role="alert">{{ 'ADMIN.ANALYTICS.CHIFFRES.ERREUR' | translate }}</p>
+    }
+  </mat-card>
+
   <!-- ── ONGLETS ─────────────────────────────────────────────────── -->
   <nav class="bb-dash__tabs" role="tablist">
     @for (t of tabs; track t.id) {

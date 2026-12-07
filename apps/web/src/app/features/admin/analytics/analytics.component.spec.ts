@@ -15,6 +15,7 @@ function monter(statuts: { statut: string; count: number }[]) {
       kpis: { totalPatients: 10, totalConsultations: 30, totalVaccinations: 25, patientsVaccines: 4, totalReferencements: 3, totalAsc: 2 },
       consultationsParStatut: statuts, topPathologies: [],
     } }),
+    getChiffresPlateforme: () => of({ success: false }),
     getAnalyticsHeatmap: () => of({ success: true, data: [] }),
     getAnalyticsAlertes: () => of({ success: true, data: [] }),
     getAnalyticsTendances: () => of({ success: true, data: [] }),

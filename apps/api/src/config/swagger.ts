@@ -948,6 +948,15 @@ export const swaggerDocument = {
         },
       },
     },
+    '/api/v1/analytics/plateforme': {
+      get: {
+        tags: ['Analytics'],
+        summary: 'La plateforme en chiffres',
+        description: 'Comptes actifs par genre de personne, structures agreees par type, demandes en attente, arrivees du mois. Aucune liste, aucun nom. Administration de la plateforme seule.',
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'ChiffresPlateformeView' }, 403: { description: 'Accès refusé' } },
+      },
+    },
     '/api/v1/analytics/heatmap': {
       get: {
         tags: ['Analytics'],

@@ -4,7 +4,7 @@ import { HttpResponse } from '@angular/common/http';
 import type {
   EtatCatalogueView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
-  AnomalieView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
+  AnomalieView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
@@ -300,6 +300,11 @@ export class AdminService {
   }
 
   // Analytics
+  /** La plateforme en chiffres : rien que des nombres (2026-12-07). */
+  getChiffresPlateforme(): Observable<ApiResponse<ChiffresPlateformeView>> {
+    return this.api.get<ApiResponse<ChiffresPlateformeView>>('/analytics/plateforme');
+  }
+
   getAnalyticsDashboard(params?: { prefecture?: string }): Observable<ApiResponse<unknown>> {
     const queryParams: Record<string, string> = {};
     if (params?.prefecture) queryParams['prefecture'] = params.prefecture;
