@@ -25,7 +25,8 @@ jest.mock('../src/config/prisma', () => {
     journalAudit: { create: jest.fn() },
     structureSante: { findFirst: jest.fn() },
     examen: { findMany: jest.fn() },
-    demandeAnalyse: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    demandeAnalyse: { create: jest.fn(), findFirst: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn() },
+    ligneDemandeAnalyse: { createMany: jest.fn() },
     rendezVous: { create: jest.fn(), updateMany: jest.fn() },
     $queryRaw: jest.fn(),
   };
@@ -52,7 +53,8 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     journalAudit: { create: M };
     structureSante: { findFirst: M };
     examen: { findMany: M };
-    demandeAnalyse: { create: M; findFirst: M; update: M };
+    demandeAnalyse: { create: M; findFirst: M; findUniqueOrThrow: M; update: M };
+    ligneDemandeAnalyse: { createMany: M };
     rendezVous: { create: M; updateMany: M };
     $queryRaw: M;
     $transaction: M;
@@ -365,7 +367,8 @@ describe('creerDemandeAnalyse (EF-03-03 / EF-03-04)', () => {
       { id: 'e-gly', aJeun: true, consignes: null, specimen: 'SANG' },
       { id: 'e-ecbu', aJeun: false, consignes: 'Urines du matin, milieu du jet.', specimen: 'URINE' },
     ]);
-    prisma.demandeAnalyse.create.mockResolvedValue(demandeRow);
+    prisma.demandeAnalyse.create.mockResolvedValue({ id: 'da-1' });
+    prisma.demandeAnalyse.findUniqueOrThrow.mockResolvedValue(demandeRow);
     prisma.episodeSoins.update.mockResolvedValue(episodeRow);
     prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620000000' });
 
@@ -378,7 +381,12 @@ describe('creerDemandeAnalyse (EF-03-03 / EF-03-04)', () => {
     expect(data.consignesPatient).toMatch(/a jeun/i);
     expect(data.consignesPatient).toMatch(/urine/i);
     expect(data.consignesPatient).toContain('Urines du matin, milieu du jet.');
-    expect(data.lignes.create).toHaveLength(2);
+    // S3 : les lignes a leur niveau, pour que leur commentaire soit chiffre.
+    expect(data).not.toHaveProperty('lignes');
+    expect(prisma.ligneDemandeAnalyse.createMany.mock.calls[0][0].data).toEqual([
+      { idDemande: 'da-1', idExamen: 'e-gly', commentaire: null },
+      { idDemande: 'da-1', idExamen: 'e-ecbu', commentaire: 'controle' },
+    ]);
     // L'episode passe EN_COURS des la premiere demande.
     expect(prisma.episodeSoins.update.mock.calls[0][0].data.statut).toBe('EN_COURS');
     // Patient informe du lieu, jamais des examens.
@@ -417,9 +425,12 @@ describe('creerDemandesReparties : une prescription, plusieurs laboratoires', ()
     prisma.structureSante.findFirst.mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(LABOS[where.id] ?? null));
     prisma.examen.findMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
       Promise.resolve(where.id.in.map((id) => ({ id, aJeun: id === 'e-gly', consignes: null, specimen: 'SANG' }))));
-    prisma.demandeAnalyse.create
-      .mockResolvedValueOnce(ligne('da-1', 'DA-2026-000007', 'donka', 'CHU Donka'))
-      .mockResolvedValueOnce(ligne('da-2', 'DA-2026-000008', 'prive', 'Labo Prive Ratoma'));
+    const lues: Record<string, unknown> = {
+      'da-1': ligne('da-1', 'DA-2026-000007', 'donka', 'CHU Donka'),
+      'da-2': ligne('da-2', 'DA-2026-000008', 'prive', 'Labo Prive Ratoma'),
+    };
+    prisma.demandeAnalyse.create.mockResolvedValueOnce({ id: 'da-1' }).mockResolvedValueOnce({ id: 'da-2' });
+    prisma.demandeAnalyse.findUniqueOrThrow.mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(lues[where.id]));
     prisma.episodeSoins.update.mockResolvedValue(episodeRow);
     prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620000000' });
   });
@@ -430,9 +441,10 @@ describe('creerDemandesReparties : une prescription, plusieurs laboratoires', ()
     expect(r.map((d) => d.numero)).toEqual(['DA-2026-000007', 'DA-2026-000008']);
     const [donka, prive] = prisma.demandeAnalyse.create.mock.calls.map((c) => c[0].data);
     expect(donka.idLaboratoire).toBe('donka');
-    expect(donka.lignes.create.map((l: { idExamen: string }) => l.idExamen)).toEqual(['e-nfs', 'e-gly']);
+    const [lignesDonka, lignesPrive] = prisma.ligneDemandeAnalyse.createMany.mock.calls.map((c) => c[0].data);
+    expect(lignesDonka.map((l: { idDemande: string; idExamen: string }) => `${l.idDemande} ${l.idExamen}`)).toEqual(['da-1 e-nfs', 'da-1 e-gly']);
     expect(prive.idLaboratoire).toBe('prive');
-    expect(prive.lignes.create).toEqual([{ idExamen: 'e-pcr', commentaire: 'urgent' }]);
+    expect(lignesPrive).toEqual([{ idDemande: 'da-2', idExamen: 'e-pcr', commentaire: 'urgent' }]);
     for (const d of [donka, prive]) {
       expect(d.idEpisode).toBe('ep-1');
       expect(d.idPrescripteur).toBe('med-1');

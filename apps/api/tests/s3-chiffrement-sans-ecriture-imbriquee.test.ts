@@ -35,7 +35,6 @@ function fichiersTs(dossier: string): string[] {
 
 /** Ecritures imbriquees autorisees : la relation porte le meme nom, mais vise un modele sans champ chiffre. */
 const EXCEPTIONS: Record<string, string> = {
-  'src/services/hopital.service.ts lignes': 'DemandeAnalyse.lignes -> LigneDemandeAnalyse, sans champ chiffre',
   'src/services/commande.service.ts reponses': 'Commande.reponses -> ReponsePharmacie, sans champ chiffre',
 };
 
@@ -59,8 +58,7 @@ describe('aucune ecriture imbriquee vers un modele chiffre', () => {
   });
 
   it('les exceptions visent bien des modeles sans champ chiffre', () => {
-    for (const modele of ['LigneDemandeAnalyse', 'ReponsePharmacie']) expect(ENCRYPTED_FIELDS[modele]).toBeUndefined();
-    expect(schema).toMatch(/^\s+lignes\s+LigneDemandeAnalyse\[\]/m);
+    expect(ENCRYPTED_FIELDS['ReponsePharmacie']).toBeUndefined();
     expect(schema).toMatch(/^\s+reponses\s+ReponsePharmacie\[\]/m);
   });
 });

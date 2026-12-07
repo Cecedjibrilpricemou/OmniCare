@@ -996,7 +996,7 @@ async function creerDemandes(
     const creees = [];
     for (const { labo, ids, examens, envoi } of prepares) {
       const numero = await prochainNumero('DA', tx);
-      creees.push(await tx.demandeAnalyse.create({
+      const demande = await tx.demandeAnalyse.create({
         data: {
           numero,
           urgence: (communs.urgence ?? 'ROUTINE') as Urgence,
@@ -1008,10 +1008,15 @@ async function creerDemandes(
           idPatient: episode.idPatient,
           idPrescripteur: user.userId,
           idLaboratoire: labo.id,
-          lignes: { create: ids.map((idExamen) => ({ idExamen, commentaire: envoi.examens.find((e) => e.idExamen === idExamen)?.commentaire ?? null })) },
         },
-        include: DEMANDE_INCLUDE,
-      }));
+        select: { id: true },
+      });
+      // S3 (2026-12-07) : les lignes s'ecrivent a leur niveau. Leur commentaire
+      // est chiffre, et le chiffrement ne voit pas une ecriture imbriquee.
+      await tx.ligneDemandeAnalyse.createMany({
+        data: ids.map((idExamen) => ({ idDemande: demande.id, idExamen, commentaire: envoi.examens.find((e) => e.idExamen === idExamen)?.commentaire ?? null })),
+      });
+      creees.push(await tx.demandeAnalyse.findUniqueOrThrow({ where: { id: demande.id }, include: DEMANDE_INCLUDE }));
       // Lot 2 : un examen fait sur place entre dans la facture de la visite.
       await facturerExamensInternes(tx, { id: idEpisode, idStructure: episode.idStructure, idPatient: episode.idPatient }, creees[creees.length - 1]!, user.userId);
     }
