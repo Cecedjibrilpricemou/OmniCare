@@ -7,6 +7,7 @@ import { ValidationError } from '../utils/app-error';
 import { AVATARS_DIR, AVATARS_PUBLIC_PATH, LOGOS_DIR, LOGOS_PUBLIC_PATH } from '../middlewares/upload.middleware';
 import { modifierLogo } from '../services/parametres.service';
 import type { IdentitePlateformeView } from '@baobaoheath/shared-types';
+import { LECTURE_IMAGE } from '../utils/image-limites';
 
 // Les avatars sont affichés au maximum à ~72px (hero profil patient) : on
 // stocke en 256px pour rester net sur écrans haute densité sans imposer le
@@ -22,7 +23,7 @@ export async function uploadAvatarController(req: AuthRequest, res: Response): P
   const filename = `${req.user!.userId}-${Date.now()}-${randomUUID().slice(0, 8)}.webp`;
 
   try {
-    await sharp(req.file.buffer)
+    await sharp(req.file.buffer, LECTURE_IMAGE)
       .rotate() // respecte l'orientation EXIF des photos prises au téléphone
       .resize(TAILLE_AVATAR_PX, TAILLE_AVATAR_PX, { fit: 'cover', position: 'centre' })
       .webp({ quality: 82 })
@@ -79,7 +80,7 @@ export async function uploadLogoController(req: AuthRequest, res: Response): Pro
   const filename = `logo-${Date.now()}-${randomUUID().slice(0, 8)}.png`;
 
   try {
-    await sharp(req.file.buffer, estSvg ? { density: 300 } : {})
+    await sharp(req.file.buffer, estSvg ? { ...LECTURE_IMAGE, density: 300 } : LECTURE_IMAGE)
       .rotate()
       .resize({ width: LARGEUR_LOGO_PX, height: LARGEUR_LOGO_PX, fit: 'inside', withoutEnlargement: !estSvg })
       .png({ compressionLevel: 9 })

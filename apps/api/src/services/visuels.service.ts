@@ -22,6 +22,7 @@ import { logger } from '../config/logger';
 import { ValidationError } from '../utils/app-error';
 import { VISUELS_DIR, VISUELS_PUBLIC_PATH } from '../middlewares/upload.middleware';
 import { enregistrerVisuel, getValeursParametres } from './parametres.service';
+import { LECTURE_IMAGE } from '../utils/image-limites';
 
 /**
  * Par emplacement : la largeur gardee, celle de la version pour petits
@@ -113,7 +114,7 @@ export async function remplacerVisuel(userId: string, emplacementBrut: string, c
   let hauteurRecue: number;
   try {
     // `autoOrient` : les dimensions telles qu'affichees, photo de telephone tournee comprise.
-    const meta = await sharp(contenu).metadata();
+    const meta = await sharp(contenu, LECTURE_IMAGE).metadata();
     const tournee = (meta.orientation ?? 1) >= 5;
     largeurRecue = (tournee ? meta.height : meta.width) ?? 0;
     hauteurRecue = (tournee ? meta.width : meta.height) ?? 0;
@@ -135,7 +136,7 @@ export async function remplacerVisuel(userId: string, emplacementBrut: string, c
   const nomGrande = `${base}-${format.largeur}.webp`;
   const nomPetite = `${base}-${format.petite}.webp`;
   try {
-    const source = sharp(contenu).rotate();
+    const source = sharp(contenu, LECTURE_IMAGE).rotate();
     await Promise.all([
       source.clone().resize({ width: format.largeur, withoutEnlargement: true }).webp({ quality: 82 })
         .toFile(path.join(VISUELS_DIR, nomGrande)),

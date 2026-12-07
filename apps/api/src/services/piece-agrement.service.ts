@@ -153,6 +153,9 @@ export const PIECES_REQUISES: Readonly<Partial<Record<TypeStructure, readonly Ty
 /** Les pieces qui sont des images (JPEG, PNG) et non des PDF. */
 export const PIECES_IMAGE: readonly TypePieceAgrement[] = [TypePieceAgrement.PHOTO_RESPONSABLE];
 
+/** Le libelle d'une piece « Autre » : un intitule, pas un texte. */
+export const LIBELLE_PIECE_MAX = 120;
+
 /** Le libelle lisible d'une piece, pour nommer ce qui manque. */
 const LIBELLES: Readonly<Record<TypePieceAgrement, string>> = {
   AGREMENT_CREATION: "l'agrément de création",
@@ -297,6 +300,11 @@ export function validerPieces(
     const libelle = libelles[f.fieldname]?.trim() || null;
     if (typePiece === TypePieceAgrement.AUTRE && !libelle) {
       throw new ValidationError('Une pièce complémentaire doit porter un libellé.');
+    }
+    // S4 : le libelle arrive d'un champ multipart, hors de tout schema. Sans
+    // borne, un libelle de plusieurs megaoctets entrait en base.
+    if (libelle && libelle.length > LIBELLE_PIECE_MAX) {
+      throw new ValidationError(`Le libellé d'une pièce tient en ${LIBELLE_PIECE_MAX} caractères.`);
     }
     validees.push({ type: typePiece, contenu: f.buffer, libelle });
   }

@@ -20,6 +20,7 @@ import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { GenreFichier } from '../config/generated/client/client';
 import { ValidationError } from '../utils/app-error';
+import { LECTURE_IMAGE } from '../utils/image-limites';
 
 /** 25 Mo : une video courte de telephone, un document scanne de plusieurs pages. */
 export { TAILLE_MAX_FICHIER_MESSAGE } from '@baobaoheath/shared-types';
@@ -182,7 +183,7 @@ export function nomSur(nom: string): string {
 export async function preparerImage(contenu: Buffer, type: string): Promise<Buffer> {
   if (type === 'image/gif') return contenu;
   try {
-    const image = sharp(contenu, { failOn: 'error' })
+    const image = sharp(contenu, { ...LECTURE_IMAGE, failOn: 'error' })
       .rotate()
       .resize({ width: COTE_MAX_PHOTO, height: COTE_MAX_PHOTO, fit: 'inside', withoutEnlargement: true });
     if (type === 'image/png') return await image.png({ compressionLevel: 9 }).toBuffer();
