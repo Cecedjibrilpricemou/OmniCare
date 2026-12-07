@@ -17,11 +17,33 @@
 #
 # Les secrets vivent dans docker/.env.prod, **hors du depot** (voir
 # docker/.env.prod.example pour la liste).
+#
+# S5 : chaque conteneur tourne avec le moins de droits possible.
+# - `no-new-privileges` partout : un programme lance dans le conteneur ne
+#   gagne jamais plus de droits que celui qui l'a lance (pas de setuid).
+# - `cap_drop: ALL` : les droits systeme de root sont retires. L'API et les
+#   sites tournent deja sans root (USER node, USER nginx) et n'en ont aucun
+#   besoin. Postgres et Redis demarrent en root le temps de donner leur dossier
+#   a leur propre compte, puis le quittent : ils gardent ces seuls droits-la.
+#   La sauvegarde et la restauration gardent les leurs : elles lisent et
+#   reecrivent des fichiers qui appartiennent au compte de l'API.
 
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Le demarrage (en root) donne le dossier des donnees au compte postgres,
+    # puis passe sur ce compte.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-keneya}
       POSTGRES_USER: ${POSTGRES_USER:-keneya}
@@ -39,6 +61,18 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Meme demarrage que postgres, pour le compte redis. DAC_OVERRIDE : au
+    # redemarrage, le parcours du dossier (en root) entre dans appendonlydir/,
+    # prive au compte redis ; sans lui, Redis s'arrete aussitot (essaye).
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
     # Pas de `ports` : seul le reseau interne de compose y accede.
     command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD:?REDIS_PASSWORD obligatoire}']
     volumes:
@@ -74,12 +108,20 @@ services:
         condition: service_healthy
     # Une migration qui echoue doit arreter le deploiement, pas boucler.
     restart: 'no'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
   api:
     build:
       context: ..
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -175,6 +217,10 @@ services:
         APPLI: ${WEB_APPLI:-baobaoheath-web}
         ESPACE: ${WEB_ESPACE:-}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     # Le seul point d'entree. Un terminal TLS doit se trouver devant : les
     # cookies `Secure` de la production exigent HTTPS. Avec Dokploy, c'est
     # Traefik, qui joint ce service par le reseau Docker — pas par un port
@@ -203,6 +249,10 @@ services:
         APPLI: omnicare-pro
         ESPACE: pro
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
       - '127.0.0.1:${WEB_PRO_PORT:-8081}:8080'
     expose:
@@ -218,6 +268,10 @@ services:
         APPLI: omnicare-admin
         ESPACE: admin
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
       - '127.0.0.1:${WEB_ADMIN_PORT:-8082}:8080'
     expose:
@@ -236,6 +290,8 @@ services:
     build:
       context: ./sauvegarde
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment: &env-sauvegarde
       PGHOST: postgres
       PGPORT: '5432'
@@ -266,6 +322,8 @@ services:
     build:
       context: ./sauvegarde
     entrypoint: ['/usr/local/bin/restaurer.sh']
+    security_opt:
+      - no-new-privileges:true
     environment: *env-sauvegarde
     volumes:
       - api_stockage_prive:/donnees/stockage-prive

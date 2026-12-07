@@ -12,6 +12,16 @@ services:
   turn:
     image: coturn/coturn:4.6.3
     restart: unless-stopped
+    # S5 : le relais tourne sous le compte `nobody`, sans aucun droit actif.
+    # Seul NET_BIND_SERVICE reste dans la liste permise : le programme
+    # turnserver de l'image le porte, et Linux refuse de lancer un programme
+    # qui porte un droit retire (« Operation not permitted », essaye).
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     ports:
       - "3478:3478/udp"
       - "3478:3478/tcp"
