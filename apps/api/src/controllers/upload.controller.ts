@@ -19,7 +19,10 @@ export async function uploadAvatarController(req: AuthRequest, res: Response): P
     throw new ValidationError('Aucune image reçue.');
   }
 
-  const filename = `${req.user!.userId}-${Date.now()}-${randomUUID().slice(0, 8)}.webp`;
+  // S3 : un nom tire au hasard, et rien d'autre. Le dossier `avatars/` est
+  // servi sans connexion : un nom qui commencait par l'identifiant du compte
+  // reliait la photo a la personne pour qui tombait sur l'adresse.
+  const filename = `${randomUUID()}.webp`;
 
   try {
     await sharp(req.file.buffer)
