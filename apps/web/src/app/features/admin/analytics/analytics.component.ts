@@ -16,6 +16,7 @@ import { PlateformeService } from '../../../shared/services/plateforme.service';
 import { GeographieService } from '../../../core/services/geographie.service';
 import type {
   AlerteEpidemiqueView,
+  AudienceView,
   ChiffrePlateformeView,
   ChiffresPlateformeView,
   CouvertureVaccinView,
@@ -66,6 +67,20 @@ export class AnalyticsComponent implements OnInit {
   chiffres = signal<ChiffresPlateformeView | null>(null);
   isLoadingChiffres = signal(true);
   erreurChiffres = signal(false);
+  /** Les visites (2026-12-07) : aujourd'hui, 7 jours, 30 jours. */
+  audience = signal<AudienceView | null>(null);
+  isLoadingAudience = signal(true);
+  erreurAudience = signal(false);
+
+  readonly lignesAudience = computed(() => {
+    const a = this.audience();
+    if (!a?.disponible) return null;
+    return [
+      { labelKey: 'ADMIN.ANALYTICS.VISITES.VISITEURS', periodes: a.visiteurs },
+      { labelKey: 'ADMIN.ANALYTICS.VISITES.PAGES_VUES', periodes: a.pagesVues },
+      { labelKey: 'ADMIN.ANALYTICS.VISITES.COMPTES', periodes: a.comptes },
+    ];
+  });
 
   isLoadingDash = signal(true);
   isLoadingHeatmap = signal(true);
@@ -205,6 +220,7 @@ export class AnalyticsComponent implements OnInit {
 
   loadAll() {
     this.loadChiffres();
+    this.loadAudience();
     this.loadDashboard();
     this.loadHeatmap();
     this.loadAlertes();
@@ -223,6 +239,19 @@ export class AnalyticsComponent implements OnInit {
         this.isLoadingChiffres.set(false);
       },
       error: () => { this.erreurChiffres.set(true); this.isLoadingChiffres.set(false); }
+    });
+  }
+
+  private loadAudience() {
+    this.isLoadingAudience.set(true);
+    this.erreurAudience.set(false);
+    this.adminService.getAudience().subscribe({
+      next: (response) => {
+        if (response.success && response.data) this.audience.set(response.data);
+        else this.erreurAudience.set(true);
+        this.isLoadingAudience.set(false);
+      },
+      error: () => { this.erreurAudience.set(true); this.isLoadingAudience.set(false); }
     });
   }
 

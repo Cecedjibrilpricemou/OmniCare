@@ -4,7 +4,7 @@ import { HttpResponse } from '@angular/common/http';
 import type {
   EtatCatalogueView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
-  AnomalieView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
+  AnomalieView, AudienceView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
@@ -303,6 +303,11 @@ export class AdminService {
   /** La plateforme en chiffres : rien que des nombres (2026-12-07). */
   getChiffresPlateforme(): Observable<ApiResponse<ChiffresPlateformeView>> {
     return this.api.get<ApiResponse<ChiffresPlateformeView>>('/analytics/plateforme');
+  }
+
+  /** Les visites de la plateforme : des nombres par jour (2026-12-07). */
+  getAudience(): Observable<ApiResponse<AudienceView>> {
+    return this.api.get<ApiResponse<AudienceView>>('/analytics/audience');
   }
 
   getAnalyticsDashboard(params?: { prefecture?: string }): Observable<ApiResponse<unknown>> {

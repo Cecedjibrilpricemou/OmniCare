@@ -152,6 +152,42 @@
   &__erreur { margin: 0; font-size: 0.875rem; color: var(--bb-text-muted); }
 }
 
+// ── LES VISITES (2026-12-07) ───────────────────────────────────────
+.bb-visites {
+  &__skeleton { min-height: 140px; }
+
+  &__defile { overflow-x: auto; }
+
+  &__table {
+    width: 100%; border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    th, td { padding: 0.625rem 0.75rem; text-align: right; white-space: nowrap; }
+    th:first-child { text-align: left; padding-left: 0; }
+
+    thead th {
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--bb-text-muted);
+      border-bottom: 1px solid var(--bb-border-light);
+    }
+
+    tbody th { font-size: 0.875rem; font-weight: 600; color: var(--bb-text-primary); }
+
+    tbody td {
+      font-family: var(--bb-font-display);
+      font-size: 1.125rem; font-weight: 800; color: var(--bb-text-primary);
+    }
+
+    tbody tr + tr > * { border-top: 1px solid var(--bb-border-light); }
+  }
+
+  // Le titre de la premiere colonne, pour les lecteurs d'ecran seulement.
+  &__masque {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
+
 .bb-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

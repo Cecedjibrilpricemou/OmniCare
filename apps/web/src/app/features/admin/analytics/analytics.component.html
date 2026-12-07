@@ -71,6 +71,51 @@
     }
   </mat-card>
 
+  <!-- ── LES VISITES (2026-12-07) ──────────────────────────────
+       Sans cookie ni outil exterieur : des nombres par jour. -->
+  <mat-card appearance="outlined" class="bb-chiffres bb-visites" aria-labelledby="visites-titre">
+    <div class="bb-chiffres__head">
+      <h2 id="visites-titre" class="bb-panel__title">{{ 'ADMIN.ANALYTICS.VISITES.TITRE' | translate }}</h2>
+      <p class="bb-chiffres__sub">
+        {{ 'ADMIN.ANALYTICS.VISITES.NOTE' | translate }}
+        @if (audience()?.depuis; as depuis) {
+          {{ 'ADMIN.ANALYTICS.VISITES.DEPUIS' | translate: { date: (depuis | date: 'longDate') ?? '' } }}
+        }
+      </p>
+    </div>
+
+    @if (isLoadingAudience()) {
+      <div class="bb-panel__skeleton bb-visites__skeleton"></div>
+    } @else if (lignesAudience(); as lignes) {
+      <div class="bb-visites__defile">
+        <table class="bb-visites__table">
+          <thead>
+            <tr>
+              <th scope="col"><span class="bb-visites__masque">{{ 'ADMIN.ANALYTICS.VISITES.TITRE' | translate }}</span></th>
+              <th scope="col">{{ 'ADMIN.ANALYTICS.VISITES.AUJOURD_HUI' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.ANALYTICS.VISITES.SEPT_JOURS' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.ANALYTICS.VISITES.TRENTE_JOURS' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lignes; track l.labelKey) {
+              <tr>
+                <th scope="row">{{ l.labelKey | translate }}</th>
+                <td>{{ l.periodes.aujourdHui }}</td>
+                <td>{{ l.periodes.septJours }}</td>
+                <td>{{ l.periodes.trenteJours }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (erreurAudience()) {
+      <p class="bb-chiffres__erreur" role="alert">{{ 'ADMIN.ANALYTICS.VISITES.ERREUR' | translate }}</p>
+    } @else {
+      <p class="bb-chiffres__erreur">{{ 'ADMIN.ANALYTICS.VISITES.INDISPONIBLE' | translate }}</p>
+    }
+  </mat-card>
+
   <!-- ── ONGLETS ─────────────────────────────────────────────────── -->
   <nav class="bb-dash__tabs" role="tablist">
     @for (t of tabs; track t.id) {

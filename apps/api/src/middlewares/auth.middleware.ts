@@ -6,6 +6,7 @@ import { JwtPayload } from '../types/auth.types';
 import { prisma } from '../config/prisma';
 import { AppError, UnauthorizedError, ForbiddenError } from '../utils/app-error';
 import { setContextUserId } from '../utils/request-context';
+import { noterCompteActif } from '../services/audience.service';
 
 export interface AuthRequest extends Request {
   user?: JwtPayload;
@@ -109,6 +110,10 @@ export async function authenticate(
     next(new CodeApplicationRequisError());
     return;
   }
+
+  // Le compteur de visites (2026-12-07) : un compte de plus aujourd'hui.
+  // Il ne ralentit ni ne fait echouer la requete.
+  noterCompteActif(req.user.userId);
 
   if (MUTATING_METHODS.has(req.method)) {
     const csrfCookie = (req.cookies as Record<string, string> | undefined)?.[CSRF_COOKIE];

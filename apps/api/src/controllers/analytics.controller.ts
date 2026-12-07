@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import type {
   AlerteEpidemiqueView,
+  AudienceView,
   ChiffresPlateformeView,
   CouvertureVaccinaleView,
   DashboardAnalyticsView,
@@ -9,6 +10,7 @@ import type {
 } from '@baobaoheath/shared-types';
 import * as analyticsService from '../services/analytics.service';
 import { getChiffresPlateforme } from '../services/chiffres-plateforme.service';
+import { getAudience } from '../services/audience.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 
 // Les reponses sont annotees avec les vues partagees : c'est ici que se noue
@@ -35,6 +37,15 @@ export async function getChiffresPlateformeController(
   res: Response
 ): Promise<void> {
   const data: ChiffresPlateformeView = await getChiffresPlateforme();
+  res.status(200).json({ success: true, data });
+}
+
+// ─── Les visites de la plateforme (2026-12-07) ───────────
+export async function getAudienceController(
+  _req: AuthRequest,
+  res: Response
+): Promise<void> {
+  const data: AudienceView = await getAudience();
   res.status(200).json({ success: true, data });
 }
 

@@ -16,6 +16,7 @@ function monter(statuts: { statut: string; count: number }[]) {
       consultationsParStatut: statuts, topPathologies: [],
     } }),
     getChiffresPlateforme: () => of({ success: false }),
+    getAudience: () => of({ success: false }),
     getAnalyticsHeatmap: () => of({ success: true, data: [] }),
     getAnalyticsAlertes: () => of({ success: true, data: [] }),
     getAnalyticsTendances: () => of({ success: true, data: [] }),

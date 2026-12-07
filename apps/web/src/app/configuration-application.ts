@@ -21,6 +21,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
 import { PlateformeService } from './shared/services/plateforme.service';
 import { MiseAJourApplicationService } from './core/services/mise-a-jour-application.service';
+import { CompteurVisitesService } from './core/services/compteur-visites.service';
 
 // Nom, logo et coordonnees de la plateforme : lus avant le premier rendu pour
 // que la marque n'apparaisse jamais avec sa valeur de repli.
@@ -68,6 +69,8 @@ export function configurationApplication(tableDeRoutes: Routes, espace: EspaceAp
     }),
     // Une nouvelle version deployee s'applique au changement de page suivant.
     provideAppInitializer(() => inject(MiseAJourApplicationService).demarrer()),
+    // Le compteur de visites (2026-12-07) : un nombre par jour, rien d'autre.
+    provideAppInitializer(() => inject(CompteurVisitesService).demarrer()),
     provideToastr({
       positionClass: 'toast-top-right',
       preventDuplicates: true,
