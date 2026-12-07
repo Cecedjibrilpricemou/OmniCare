@@ -44,6 +44,59 @@ export function erreurLisible(e: unknown): ErreurLisible | unknown {
   };
 }
 
+/** La cause d'un message d'erreur, sans la requete qu'il recopie (S3, 2026-12-07). */
+export function causeSeule(message: string): string {
+  return cause(message);
+}
+
+/**
+ * Une pile d'appels sans donnees : la cause, puis les seules lignes « at ... ».
+ * L'en-tete d'une pile recopie le message entier, requete Prisma comprise.
+ */
+export function pileSansDonnees(pile: string): string {
+  const lignes = pile.split('\n');
+  const estUnCadre = (l: string) => /^\s*at\s/.test(l);
+  const entete = lignes.filter((l) => !estUnCadre(l)).join('\n');
+  return [cause(entete), ...lignes.filter(estUnCadre).slice(0, 20).map((l) => l.trim())].join('\n');
+}
+
+/** Assez pour reconnaitre l'adresse, pas pour la recopier. */
+export function masquerAdresse(email: string): string {
+  const [local, domaine] = email.split('@');
+  return local && domaine ? `${local[0]}•••@${domaine}` : '•••';
+}
+
+/** Les deux derniers chiffres, rien de plus. */
+export function masquerNumero(telephone: string): string {
+  const t = telephone.trim();
+  return t.length <= 2 ? '••' : `•••${t.slice(-2)}`;
+}
+
+const CLES_ERREUR = new Set(['erreur', 'error', 'err', 'reason', 'raison', 'cause']);
+const CLES_ADRESSE = new Set(['email', 'destinataire']);
+const CLES_NUMERO = new Set(['telephone']);
+
+/**
+ * S3 (2026-12-07) : rien de personnel ni de medical dans le journal, quel que
+ * soit l'appel. Un message d'erreur passe en texte (`erreur: e.message`) est
+ * ramene a sa cause ; une pile, a la cause et a ses cadres ; une adresse ou un
+ * numero, a de quoi le reconnaitre. Un message sur plusieurs lignes est celui
+ * d'une erreur : sa cause suffit.
+ */
+export function sansDonneesPersonnelles<T extends Record<string, unknown>>(info: T): T {
+  const r = info as Record<string, unknown>;
+  for (const cle of Object.keys(r)) {
+    const v = r[cle];
+    if (typeof v !== 'string') continue;
+    if (CLES_ERREUR.has(cle)) r[cle] = cause(v);
+    else if (cle === 'stack') r[cle] = pileSansDonnees(v);
+    else if (CLES_ADRESSE.has(cle)) r[cle] = masquerAdresse(v);
+    else if (CLES_NUMERO.has(cle)) r[cle] = masquerNumero(v);
+  }
+  if (typeof r['message'] === 'string' && r['message'].includes('\n')) r['message'] = cause(r['message']);
+  return info;
+}
+
 /**
  * Remplace, dans les metadonnees d'une ligne de journal, chaque erreur par sa
  * forme lisible. Un seul niveau : c'est ainsi que le code les passe
