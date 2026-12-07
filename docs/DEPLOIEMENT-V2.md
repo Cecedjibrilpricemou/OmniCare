@@ -146,6 +146,14 @@ certificat **Let's Encrypt**.
 | La page « Professionnels » du site, bouton « Se connecter » | Mène à la connexion de l'espace pro |
 | Le lien d'un courriel « mot de passe oublié » d'un médecin | Mène à `pro-test.…` |
 | Les notifications d'un médecin arrivent en direct | Oui (cloche) |
+| `http://test.omnicare.pariso.tech` (sans « s ») | Renvoyé tout de suite vers `https://…` |
+| Le cadenas du navigateur, sur chacun des trois sites | Certificat valide, aucun avertissement |
+| Le journal de démarrage de l'API | Aucune ligne « ALLOWED_ORIGINS : … retirée » ni « … remplacée par https:// » |
+
+La redirection de `http://` vers `https://` est faite par Traefik (Dokploy,
+« HTTPS activé ») : nginx ne la fait pas, car derrière un relais comme
+Cloudflare en mode « Flexible » elle tournerait en boucle. Les en-têtes de
+sécurité (HSTS, etc.) sont posés par nginx et par l'API.
 
 Notez tout ce qui ne va pas : on corrige avant la production.
 

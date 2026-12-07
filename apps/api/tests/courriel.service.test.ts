@@ -194,10 +194,15 @@ describe('courriel : options du relais SMTP', () => {
     const options = optionsSmtp({ SMTP_HOST: 'smtp-relay.brevo.com' });
     expect(options.port).toBe(587);
     expect(options.secure).toBe(false);
+    // STARTTLS exige : sans lui, un relais qui ne l'annonce pas recevrait le
+    // mot de passe en clair.
+    expect(options.requireTLS).toBe(true);
   });
 
   it('passe en TLS implicite sur le port 465', () => {
-    expect(optionsSmtp({ SMTP_HOST: 'smtp-relay.brevo.com', SMTP_PORT: 465 }).secure).toBe(true);
+    const options = optionsSmtp({ SMTP_HOST: 'smtp-relay.brevo.com', SMTP_PORT: 465 });
+    expect(options.secure).toBe(true);
+    expect(options.requireTLS).toBe(false);
   });
 
   it('n envoie pas d authentification quand aucun compte n est donne', () => {

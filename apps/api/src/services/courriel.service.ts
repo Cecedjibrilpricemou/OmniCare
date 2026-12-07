@@ -144,13 +144,19 @@ export function diagnosticBrevo(
   return `Brevo a refuse l'envoi (${statut}). ${sur.slice(0, 300)}`;
 }
 
-/** Nodemailer impose le TLS implicite sur 465, et STARTTLS ailleurs. */
+/**
+ * TLS implicite sur 465, et STARTTLS **exige** ailleurs. Sans `requireTLS`,
+ * nodemailer se contentait d'un relais qui n'annonce pas STARTTLS : il
+ * suffisait de retirer cette annonce en chemin pour que le compte, le mot de
+ * passe et les courriels partent en clair (S3, transport).
+ */
 export function optionsSmtp(config: ConfigCourriel) {
   const port = config.SMTP_PORT ?? 587;
   return {
     host: config.SMTP_HOST!.trim(),
     port,
     secure: port === 465,
+    requireTLS: port !== 465,
     auth: vide(config.SMTP_USER)
       ? undefined
       : { user: config.SMTP_USER!.trim(), pass: config.SMTP_PASSWORD ?? '' },
