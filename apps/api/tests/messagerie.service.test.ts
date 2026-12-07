@@ -34,9 +34,10 @@ jest.mock('../src/config/prisma', () => ({
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
     conversation: { upsert: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
     participantConversation: { upsert: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
-    messageInterne: { create: jest.fn(), count: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    messageInterne: { create: jest.fn(), count: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn() },
     journalAudit: { create: jest.fn() },
-    fichierMessage: { findUnique: jest.fn(), delete: jest.fn() },
+    fichierMessage: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
+    $transaction: jest.fn(),
   },
 }));
 // Lot M6a : le disque et la cle sont simules ; la reconnaissance du type reste la vraie.
@@ -67,9 +68,10 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     utilisateur: { findUnique: M; findMany: M };
     conversation: { upsert: M; findUnique: M; update: M };
     participantConversation: { upsert: M; findMany: M; updateMany: M };
-    messageInterne: { create: M; count: M; findMany: M; findFirst: M; update: M };
+    messageInterne: { create: M; count: M; findMany: M; findFirst: M; findUniqueOrThrow: M; update: M };
     journalAudit: { create: M };
-    fichierMessage: { findUnique: M; delete: M };
+    fichierMessage: { findUnique: M; create: M; delete: M };
+    $transaction: M;
   };
 };
 const disque = jest.requireMock('../src/services/fichier-message.service') as {
@@ -346,9 +348,14 @@ describe('lot M6a : les fichiers', () => {
     prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-1'));
     prisma.utilisateur.findMany.mockResolvedValue([{ id: 'u-b', role: 'CAISSIER', structure: { type: 'CLINIQUE' } }]);
     disque.fichiersActives.mockReturnValue(true);
-    prisma.messageInterne.create.mockImplementation(async ({ data }: { data: { contenu: string; fichier: { create: typeof FICHIER } } }) => ({
-      ...MESSAGE, contenu: data.contenu, fichier: data.fichier.create,
-    }));
+    // S3 : le message, puis son fichier, chacun a son niveau, dans une transaction.
+    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
+    prisma.messageInterne.create.mockResolvedValue({ id: 'm-f' });
+    prisma.fichierMessage.create.mockResolvedValue({ id: 'f1' });
+    prisma.messageInterne.findUniqueOrThrow.mockImplementation(async () => {
+      const fichier = prisma.fichierMessage.create.mock.calls.at(-1)?.[0].data;
+      return { ...MESSAGE, contenu: prisma.messageInterne.create.mock.calls.at(-1)?.[0].data.contenu, fichier };
+    });
   }
 
   it('ecrit le fichier chiffre puis le message ; la cloche ne dit ni le nom ni le texte', async () => {
@@ -360,7 +367,11 @@ describe('lot M6a : les fichiers', () => {
     expect((disque.ecrireFichier.mock.calls[0][1] as Buffer).equals(PDF.contenu)).toBe(true);
     const data = prisma.messageInterne.create.mock.calls[0][0].data;
     expect(data.contenu).toBe('Voici les resultats');
-    expect(data.fichier.create).toEqual({ id, nom: 'Résultats Diallo.pdf', type: 'application/pdf', genre: 'DOCUMENT', taille: PDF.contenu.length, duree: null });
+    // Aucune ecriture imbriquee : le chiffrement des champs ne la verrait pas.
+    expect(data).not.toHaveProperty('fichier');
+    expect(prisma.fichierMessage.create.mock.calls[0][0].data).toEqual({
+      id, idMessage: 'm-f', nom: 'Résultats Diallo.pdf', type: 'application/pdf', genre: 'DOCUMENT', taille: PDF.contenu.length, duree: null,
+    });
     expect(vue.fichier).toEqual(expect.objectContaining({ id, genre: 'DOCUMENT' }));
     const n = notifierSansBloquer.mock.calls[0][0];
     expect(JSON.stringify(n)).not.toContain('Diallo');
@@ -372,7 +383,7 @@ describe('lot M6a : les fichiers', () => {
     disque.preparerImage.mockResolvedValue(Buffer.from([0xff, 0xd8, 0xff, 1]));
     await envoyerFichier(accueil, 'c-1', { contenu: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 9, 9]), nom: 'IMG_0042.jpg', type: 'image/jpeg' });
     expect(disque.preparerImage).toHaveBeenCalledWith(expect.any(Buffer), 'image/jpeg');
-    expect(prisma.messageInterne.create.mock.calls[0][0].data.fichier.create).toEqual(expect.objectContaining({ genre: 'IMAGE', taille: 4 }));
+    expect(prisma.fichierMessage.create.mock.calls[0][0].data).toEqual(expect.objectContaining({ genre: 'IMAGE', taille: 4 }));
   });
 
   it('un type non accepte, ou un fichier sans cle sur le serveur : refuse, rien n est ecrit', async () => {
@@ -383,11 +394,19 @@ describe('lot M6a : les fichiers', () => {
     await expect(envoyerFichier(accueil, 'c-1', PDF)).rejects.toThrow(/pas encore active/);
     expect(disque.ecrireFichier).not.toHaveBeenCalled();
     expect(prisma.messageInterne.create).not.toHaveBeenCalled();
+    expect(prisma.fichierMessage.create).not.toHaveBeenCalled();
   });
 
   it('si le message ne s ecrit pas, le fichier est efface', async () => {
     aDeux();
     prisma.messageInterne.create.mockRejectedValue(new Error('base indisponible'));
+    await expect(envoyerFichier(accueil, 'c-1', PDF)).rejects.toThrow('base indisponible');
+    expect(disque.effacerFichier).toHaveBeenCalledWith(disque.ecrireFichier.mock.calls[0][0]);
+  });
+
+  it('si la fiche du fichier ne s ecrit pas, le fichier est efface aussi', async () => {
+    aDeux();
+    prisma.fichierMessage.create.mockRejectedValue(new Error('base indisponible'));
     await expect(envoyerFichier(accueil, 'c-1', PDF)).rejects.toThrow('base indisponible');
     expect(disque.effacerFichier).toHaveBeenCalledWith(disque.ecrireFichier.mock.calls[0][0]);
   });
@@ -438,8 +457,13 @@ describe('lot M6b : les messages vocaux', () => {
     prisma.utilisateur.findUnique.mockResolvedValue(collegue('u-b', 'st-1'));
     prisma.utilisateur.findMany.mockResolvedValue([{ id: 'u-b', role: 'CAISSIER', structure: { type: 'CLINIQUE' } }]);
     disque.fichiersActives.mockReturnValue(true);
-    prisma.messageInterne.create.mockImplementation(async ({ data }: { data: { contenu: string; fichier: { create: object } } }) => ({
-      ...MESSAGE, contenu: data.contenu, fichier: data.fichier.create,
+    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
+    prisma.messageInterne.create.mockResolvedValue({ id: 'm-v' });
+    prisma.fichierMessage.create.mockResolvedValue({ id: 'f-v' });
+    prisma.messageInterne.findUniqueOrThrow.mockImplementation(async () => ({
+      ...MESSAGE,
+      contenu: prisma.messageInterne.create.mock.calls.at(-1)?.[0].data.contenu,
+      fichier: prisma.fichierMessage.create.mock.calls.at(-1)?.[0].data,
     }));
   }
 
@@ -448,7 +472,7 @@ describe('lot M6b : les messages vocaux', () => {
     const vue = await envoyerVocal(accueil, 'c-1', vocal(), 42);
     const cree = prisma.messageInterne.create.mock.calls[0][0].data;
     expect(cree.contenu).toBe('');
-    expect(cree.fichier.create).toEqual(expect.objectContaining({ nom: 'message-vocal.webm', type: 'audio/webm', genre: 'VOCAL', duree: 42 }));
+    expect(prisma.fichierMessage.create.mock.calls[0][0].data).toEqual(expect.objectContaining({ nom: 'message-vocal.webm', type: 'audio/webm', genre: 'VOCAL', duree: 42 }));
     expect(vue.fichier).toEqual(expect.objectContaining({ genre: 'VOCAL', duree: 42 }));
     expect(notifierSansBloquer.mock.calls[0][0].contenu).toBe('Un message vous attend dans la messagerie.');
   });
@@ -457,7 +481,7 @@ describe('lot M6b : les messages vocaux', () => {
     aDeux();
     const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypiso5', 'latin1'), Buffer.alloc(4)]);
     await envoyerVocal(accueil, 'c-1', vocal({ contenu: mp4, type: 'audio/mp4' }), 10);
-    expect(prisma.messageInterne.create.mock.calls[0][0].data.fichier.create).toEqual(expect.objectContaining({ nom: 'message-vocal.m4a', type: 'audio/mp4', genre: 'VOCAL' }));
+    expect(prisma.fichierMessage.create.mock.calls[0][0].data).toEqual(expect.objectContaining({ nom: 'message-vocal.m4a', type: 'audio/mp4', genre: 'VOCAL' }));
   });
 
   it.each([
