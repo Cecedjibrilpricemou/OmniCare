@@ -10,9 +10,10 @@ import { requireRole } from '../middlewares/rbac.middleware';
 const router = Router();
 
 router.use(authenticate);
-// L'export emporte tout le dossier : l'administration d'une structure n'en a
-// pas l'usage. Les administrations de la plateforme gardent l'interoperabilite.
-router.use(requireRole('PATIENT', 'ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'));
+// L'export emporte tout le dossier : il reste au patient et a ceux qui le
+// soignent. Ni l'administration d'une structure ni celle de la plateforme
+// (decision du 2026-12-07 : l'administration ne lit aucun contenu medical).
+router.use(requireRole('PATIENT', 'ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME'));
 
 router.get('/patients/:id', getPatientFhirController);
 router.get('/patients/:id/bundle', getPatientBundleFhirController);

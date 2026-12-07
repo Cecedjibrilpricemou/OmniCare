@@ -6,9 +6,12 @@
 // place de la route, le 2026-09-26, et rien ne le signalait — il faut
 // connaître un identifiant pour l'exploiter, mais un identifiant circule.
 //
-// Quatre lectures sont légitimes, et seulement quatre.
+// Trois lectures sont légitimes, et seulement trois. L'administration de la
+// plateforme en est sortie le 2026-12-07 : une commande, ce sont des
+// médicaments, donc du soin.
 import { assertPeutLireCommande } from '../src/services/commande.service';
 import { ForbiddenError, NotFoundError } from '../src/utils/app-error';
+import { SecretMedicalError } from '../src/utils/secret-medical';
 
 jest.mock('../src/config/prisma', () => ({
   prisma: {
@@ -64,8 +67,8 @@ describe('assertPeutLireCommande', () => {
   });
 
   it.each(['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'])(
-    'laisse passer %s sans meme lire la commande', async (role) => {
-      await expect(assertPeutLireCommande(qui('u-adm', role), 'c-1')).resolves.toBeUndefined();
+    'refuse %s sans meme lire la commande', async (role) => {
+      await expect(assertPeutLireCommande(qui('u-adm', role), 'c-1')).rejects.toBeInstanceOf(SecretMedicalError);
       expect(prisma.commande.findUnique).not.toHaveBeenCalled();
     });
 
