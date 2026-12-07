@@ -41,6 +41,7 @@ import { getValeursParametres } from './parametres.service';
 import { genererMotDePasseTemp } from './hopital.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { analyserCsv } from './referentiel.service';
+import { LECTURE_IMAGE } from '../utils/image-limites';
 import type {
   AjouterTravailleurDto,
   AssurerPersonneDto,
@@ -390,7 +391,7 @@ export async function enregistrerPhoto(
   mkdirSync(DOSSIER_PHOTOS, { recursive: true });
   const nom = `${fiche.id}-${Date.now()}.webp`;
   try {
-    await sharp(image)
+    await sharp(image, LECTURE_IMAGE)
       .rotate() // respecte l'orientation des photos prises au telephone
       .resize(PHOTO.largeur, PHOTO.hauteur, { fit: 'cover', position: 'attention' })
       .webp({ quality: 82 })

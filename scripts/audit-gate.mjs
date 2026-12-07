@@ -54,6 +54,10 @@ const TAR_2026_12_02 = [
   // Apparu le 2026-12-05 : decompression sans limite de memoire, corrige
   // par tar 8.0.0 (meme correctif, meme echeance).
   'GHSA-9239-v992-p74f',
+  // Apparus le 2026-12-07 : liens symboliques profonds qui epuisent la
+  // memoire a l'extraction, touchent < 8.0.0 (meme correctif, meme echeance).
+  'GHSA-5qxq-cgm8-6j7r',
+  'GHSA-343g-5v7x-x325',
 ];
 
 const EXCEPTIONS = [

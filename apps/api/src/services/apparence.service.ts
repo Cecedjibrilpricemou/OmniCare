@@ -24,6 +24,7 @@ import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import type { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { LECTURE_IMAGE } from '../utils/image-limites';
 
 /** Un nom de palette connu, sinon la palette par defaut. */
 export function paletteConnue(nom: string | null | undefined): PaletteStructure {
@@ -210,7 +211,7 @@ export async function changerLogo(user: JwtPayload, contenu: Buffer): Promise<Ap
   let largeur = 0;
   let hauteur = 0;
   try {
-    const meta = await sharp(contenu).metadata();
+    const meta = await sharp(contenu, LECTURE_IMAGE).metadata();
     largeur = meta.width ?? 0;
     hauteur = meta.height ?? 0;
   } catch {
@@ -221,7 +222,7 @@ export async function changerLogo(user: JwtPayload, contenu: Buffer): Promise<Ap
   }
   const nom = `structure-${s.id}-${Date.now()}-${randomUUID().slice(0, 8)}.png`;
   try {
-    await sharp(contenu)
+    await sharp(contenu, LECTURE_IMAGE)
       .rotate()
       .resize({ width: TAILLE_LOGO_PX, height: TAILLE_LOGO_PX, fit: 'inside', withoutEnlargement: true })
       .png({ compressionLevel: 9 })

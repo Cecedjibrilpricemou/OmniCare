@@ -29,6 +29,8 @@ export interface RouteInventoriee {
   roles: string[] | null;
   /** Le code du gestionnaire final de la route : celui qui sert la réponse. */
   code: string;
+  /** S4 : le code de chaque intermediaire avant lui (validateurs, televersement...). */
+  intermediaires: string[];
 }
 
 export const ADMINISTRATION_PLATEFORME = ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'];
@@ -59,18 +61,20 @@ export function inventaireDesRoutes(): RouteInventoriee[] {
       }
       let connectee = connecteGlobal;
       let roles = rolesGlobaux === null ? null : [...rolesGlobaux];
-      let code = '';
+      const gestionnaires: string[] = [];
       for (const c of couche.route.stack) {
         if (c.handle?.name === 'authenticate') connectee = true;
         else if (c.handle?.roles) roles = intersection(roles, c.handle.roles);
-        else if (c.handle) code = c.handle.toString();
+        else if (c.handle) gestionnaires.push(c.handle.toString());
       }
+      const code = gestionnaires.at(-1) ?? '';
+      const intermediaires = gestionnaires.slice(0, -1);
       for (const methode of Object.keys(couche.route.methods)) {
         if (!couche.route.methods[methode]) continue;
         const m = methode.toUpperCase();
         routes.push({
           clef: `${fichier} ${m} ${couche.route.path}`,
-          fichier, methode: m, chemin: couche.route.path, connectee, roles, code,
+          fichier, methode: m, chemin: couche.route.path, connectee, roles, code, intermediaires,
         });
       }
     }
