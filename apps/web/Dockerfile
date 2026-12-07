@@ -44,6 +44,8 @@ ARG APPLI=baobaoheath-web
 ARG ESPACE=
 RUN case "$APPLI" in baobaoheath-web|omnicare-front|omnicare-pro|omnicare-admin) ;; *) echo "APPLI inconnue : $APPLI" >&2; exit 1 ;; esac
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+# Hors de conf.d/ : nginx y lirait chaque fichier comme un site entier.
+COPY apps/web/nginx-securite.conf /etc/nginx/securite.conf
 RUN case "$ESPACE" in ''|front|pro|admin) ;; *) echo "ESPACE inconnu : $ESPACE" >&2; exit 1 ;; esac \
     && sed -i "s/__ESPACE__/$ESPACE/" /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/apps/web/dist/${APPLI}/browser /usr/share/nginx/html

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { z } from 'zod';
 import { adresseFacultative } from './adresse-facultative';
 import { problemesDesSecrets } from './secrets-production';
+import { transportDeProduction } from './transport-production';
 
 /**
  * Validation des variables d'environnement au démarrage.
@@ -198,6 +199,8 @@ function validateEnv() {
       for (const p of problemes) console.error(`   → ${p}`);
       process.exit(1);
     }
+    // S3 : HTTPS partout. Corrige et signale, sans jamais arreter l'API.
+    return transportDeProduction(result.data, (m) => console.warn(`⚠️  ${m}`));
   }
 
   return result.data;

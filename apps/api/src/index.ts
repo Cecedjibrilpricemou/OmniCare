@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
 import path from 'path';
 import { env } from './config/env';
+import { HSTS } from './config/transport-production';
 
 import authRoutes from './routes/auth.routes';
 import patientRoutes from './routes/patient.routes';
@@ -305,7 +306,10 @@ const assistantLimiter = rateLimit({
   }),
 });
 
-app.use(helmet());
+// S3 (transport) : HSTS ecrit en clair plutot que laisse au defaut de helmet,
+// pour qu'une mise a jour ne le change pas sans qu'on le voie. Un an, avec les
+// sous-domaines (pro., admin.) ; pas de `preload`, qui ne se retire pas.
+app.use(helmet({ strictTransportSecurity: HSTS }));
 
 const corsOptions = {
   origin: env.ALLOWED_ORIGINS,
