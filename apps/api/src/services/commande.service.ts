@@ -38,6 +38,7 @@ export { assertTransition, transitionPermise } from './commande.transitions';
 import { notifierLivreursCourse, ouvrirCourse } from './course.service';
 import { disponibilitesDansMonStock } from './disponibilite-stock.service';
 import { verifierHeureLivraison } from './creneau-livraison';
+import { refuserAdministrationPlateforme } from '../utils/secret-medical';
 
 /**
  * Ce qu'une commande montre, et ou s'arrete le partage.
@@ -186,7 +187,6 @@ function livreurPourLaPharmacie(
 }
 
 /** Qui voit tout : la surveillance de la plateforme, pas le soin. */
-const ROLES_ADMIN = new Set(['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']);
 
 const STATUTS_COURSE_TERMINAUX: StatutCourse[] = [StatutCourse.LIVREE, StatutCourse.ANNULEE, StatutCourse.RETOURNEE];
 
@@ -1066,12 +1066,13 @@ export async function mesCommandes(user: JwtPayload): Promise<CommandeView[]> {
  * son nom et ses medicaments. Le defaut datait de la mise en place de la
  * route, le 2026-09-26.
  *
- * Quatre lectures sont legitimes : le patient concerne, la pharmacie qui l'a
- * prise ou qui est sollicitee dans son quartier, le prescripteur, et
- * l'administration.
+ * Trois lectures sont legitimes : le patient concerne, la pharmacie qui l'a
+ * prise ou qui est sollicitee dans son quartier, et le prescripteur.
+ * L'administration de la plateforme n'en est plus (decision du 2026-12-07) :
+ * une commande, ce sont des medicaments, donc du soin.
  */
 export async function assertPeutLireCommande(user: JwtPayload, idCommande: string): Promise<void> {
-  if (ROLES_ADMIN.has(user.role)) return;
+  refuserAdministrationPlateforme(user.role);
 
   const commande = await prisma.commande.findUnique({
     where: { id: idCommande },

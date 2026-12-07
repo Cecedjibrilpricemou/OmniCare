@@ -11,6 +11,7 @@ import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { JwtPayload } from '../types/auth.types';
 import { NotFoundError } from '../utils/app-error';
+import { refuserAdministrationPlateforme } from '../utils/secret-medical';
 import { assertCanAccessConsultation } from './access-control.service';
 import { echapper } from './hopital.service';
 import { estExpiree, renouvellementsRestants } from './ordonnance.service';
@@ -66,6 +67,7 @@ function versVue(o: OrdonnanceChargee): OrdonnanceView {
 
 /** Une ordonnance, vue par le patient ou par son prescripteur. */
 export async function getOrdonnance(user: JwtPayload, idOrdonnance: string): Promise<OrdonnanceView> {
+  refuserAdministrationPlateforme(user.role);
   const ordonnance = await prisma.ordonnance.findUnique({
     where: { id: idOrdonnance },
     include: ORDONNANCE_INCLUDE,
@@ -104,6 +106,7 @@ export async function getOrdonnancesPatient(user: JwtPayload): Promise<Ordonnanc
  * laboratoire non valide — rien ne doit laisser croire qu'elle est opposable.
  */
 export async function documentOrdonnance(user: JwtPayload, idOrdonnance: string): Promise<string> {
+  refuserAdministrationPlateforme(user.role);
   const ordonnance = await prisma.ordonnance.findUnique({
     where: { id: idOrdonnance },
     include: ORDONNANCE_INCLUDE,
