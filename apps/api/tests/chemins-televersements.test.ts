@@ -40,7 +40,10 @@ describe('televersements : un chemin, pas une adresse', () => {
   it('avatar : renvoie /uploads/avatars/<fichier>, sans hote', async () => {
     const res = reponse();
     await uploadAvatarController(requete(), res as unknown as Response);
-    expect(res.json.mock.calls[0][0].data.url).toMatch(/^\/uploads\/avatars\/u1-\d+-[0-9a-f]{8}\.webp$/);
+    // Un nom aleatoire seul : ni l'identifiant du compte (u1), ni l'heure.
+    const url: string = res.json.mock.calls[0][0].data.url;
+    expect(url).toMatch(/^\/uploads\/avatars\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/);
+    expect(url).not.toContain('u1');
   });
 
   it('logo : enregistre /uploads/logos/<fichier>, sans hote', async () => {

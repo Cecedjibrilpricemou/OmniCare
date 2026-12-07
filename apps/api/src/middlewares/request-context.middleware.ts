@@ -12,10 +12,13 @@ export function requestContextMiddleware(req: Request, res: Response, next: Next
 
   requestContext.run({ requestId }, () => {
     const start = Date.now();
-    logger.http(`--> ${req.method} ${req.originalUrl}`);
+    // S3 : le chemin sans ce qui suit `?`. Une recherche y porte le nom ou le
+    // telephone tape (`/patients?search=...`) : il n'a rien a faire au journal.
+    const chemin = (req.originalUrl ?? '').split('?')[0];
+    logger.http(`--> ${req.method} ${chemin}`);
 
     res.on('finish', () => {
-      logger.http(`<-- ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`, {
+      logger.http(`<-- ${req.method} ${chemin} ${res.statusCode} ${Date.now() - start}ms`, {
         statusCode: res.statusCode,
         durationMs: Date.now() - start,
       });

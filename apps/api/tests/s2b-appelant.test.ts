@@ -32,6 +32,10 @@ const SANS_APPELANT: Record<string, string> = {
   'messagerie GET /appels/serveurs': 'adresses des serveurs d appel, les memes pour tous',
   'sync GET /config': 'reglages de synchronisation, les memes pour tous',
   'triage POST /evaluer': 'calcul sur les signes envoyes, rien n est lu en base',
+  // S3 : le nom du fichier ne porte plus l'identifiant du compte. La route
+  // enregistre l'image et rend son adresse ; c'est la mise a jour du profil,
+  // qui lit l'appelant, qui la rattache a quelqu'un.
+  'upload POST /avatar': 'enregistre une image sous un nom aleatoire ; le profil la rattache',
   'vaccination GET /stats': 'chiffres agreges par vaccin, aucun nom',
 };
 

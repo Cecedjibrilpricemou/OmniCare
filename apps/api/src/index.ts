@@ -73,6 +73,7 @@ import { auditRequest } from './services/audit.service';
 import { startBackgroundJobs } from './services/job.service';
 import { globalErrorHandler } from './middlewares/error.middleware';
 import { requestContextMiddleware } from './middlewares/request-context.middleware';
+import { sansCache } from './middlewares/sans-cache.middleware';
 import { entetesFichiersPublics, OPTIONS_FICHIERS_PUBLICS } from './middlewares/fichiers-publics.middleware';
 import { createServer } from 'http';
 import { initSocketServer } from './realtime/socket.server';
@@ -323,6 +324,10 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(requestContextMiddleware);
 app.use(cookieParser());
+
+// S3 : aucune reponse de l'API gardee par le navigateur, sauf les listes
+// publiques (middlewares/sans-cache). En tete, pour couvrir toutes les routes.
+app.use('/api/v1', sansCache);
 
 // Les rappels de la passerelle de paiement, **avant l'analyseur JSON global**.
 // Leur signature porte sur les octets exacts du corps : laisser `express.json()`
