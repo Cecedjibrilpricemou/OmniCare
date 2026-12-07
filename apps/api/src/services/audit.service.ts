@@ -3,8 +3,26 @@ import { prisma } from '../config/prisma';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { logger } from '../config/logger';
 import { getRequestId } from '../utils/request-context';
+import { ENCRYPTED_FIELDS } from '../config/prisma-encryption.extension';
+
+/**
+ * S3 (2026-12-07) : **ce qui est chiffre dans sa table ne se recopie pas en
+ * clair ici.** Le journal gardait le corps de chaque ecriture : le motif d'une
+ * consultation, la valeur d'un resultat d'analyse, la posologie d'une
+ * ordonnance dormaient en clair dans `metadonnees`, a cote de leur copie
+ * chiffree. La liste vient de celle du chiffrement : un champ qu'on y ajoute
+ * est masque ici sans y penser.
+ */
+const CHAMPS_CHIFFRES = Object.values(ENCRYPTED_FIELDS).flatMap((f) => [...f.scalar, ...f.array]);
 
 const SENSITIVE_KEYS = new Set([
+  ...CHAMPS_CHIFFRES,
+  // L'assistant IA ne garde rien d'une conversation, sauf un compteur
+  // (decision du 2026-11-22) : les questions ne se gardent pas davantage ici.
+  'messages',
+  // Ce que le patient ecrit d'un probleme a la reception de sa commande : un
+  // texte libre, qui peut nommer un medicament.
+  'detail',
   'motDePasse',
   'motDePasseActuel',
   'nouveauMotDePasse',

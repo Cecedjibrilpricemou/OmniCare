@@ -156,6 +156,55 @@ describe('la ligne ecrite', () => {
     }];
     expect(args.data.metadonnees.body['autorisationTitulaire']).toBe('[REDACTED]');
   });
+
+  // S3 : le journal recopiait en clair ce que la base chiffre.
+  it('ne recopie aucun texte medical que la base chiffre, meme dans une liste', async () => {
+    await journalise('POST', '/api/v1/consultations', {
+      body: {
+        idPatient: 'p1',
+        motifPrincipal: 'douleurs thoraciques',
+        symptomes: ['toux', 'fievre'],
+        notesMedecin: 'suspicion de tuberculose',
+        lignes: [{ idMedicament: 'm1', posologie: '1 cp matin et soir', instructions: 'au repas' }],
+      },
+    });
+    const [args] = prisma.journalAudit.create.mock.calls[0] as [{
+      data: { metadonnees: { body: Record<string, unknown> } };
+    }];
+    const body = args.data.metadonnees.body;
+    expect(body).toEqual({
+      idPatient: 'p1',
+      motifPrincipal: '[REDACTED]',
+      symptomes: '[REDACTED]',
+      notesMedecin: '[REDACTED]',
+      lignes: [{ idMedicament: 'm1', posologie: '[REDACTED]', instructions: '[REDACTED]' }],
+    });
+  });
+
+  it('masque chaque champ de la liste du chiffrement, quel que soit le modele', async () => {
+    const { ENCRYPTED_FIELDS } = jest.requireActual('../src/config/prisma-encryption.extension') as {
+      ENCRYPTED_FIELDS: Record<string, { scalar: string[]; array: string[] }>;
+    };
+    const champs = Object.values(ENCRYPTED_FIELDS).flatMap((f) => [...f.scalar, ...f.array]);
+    expect(champs).toEqual(expect.arrayContaining(['valeur', 'indicationClinique', 'resumeClinique', 'motif']));
+    await journalise('POST', '/api/v1/hopital/demandes', { body: Object.fromEntries(champs.map((c) => [c, 'texte'])) });
+    const [args] = prisma.journalAudit.create.mock.calls[0] as [{
+      data: { metadonnees: { body: Record<string, unknown> } };
+    }];
+    for (const c of champs) expect({ c, v: args.data.metadonnees.body[c] }).toEqual({ c, v: '[REDACTED]' });
+  });
+
+  // L'assistant IA ne garde rien d'une conversation (decision du 2026-11-22).
+  it('ne garde pas les questions posees a l assistant IA', async () => {
+    await journalise('POST', '/api/v1/assistant/questions', {
+      body: { messages: [{ role: 'user', content: 'je suis enceinte, puis-je prendre ce medicament ?' }] },
+    });
+    const [args] = prisma.journalAudit.create.mock.calls[0] as [{
+      data: { metadonnees: { body: Record<string, unknown> } };
+    }];
+    expect(args.data.metadonnees.body['messages']).toBe('[REDACTED]');
+    expect(JSON.stringify(args.data.metadonnees)).not.toContain('enceinte');
+  });
 });
 
 describe('ce que la recherche publique ne laisse pas derriere elle', () => {
