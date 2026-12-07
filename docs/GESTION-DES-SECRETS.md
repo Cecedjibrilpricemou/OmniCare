@@ -134,7 +134,7 @@ Pour engendrer un secret au hasard :
 
 - Écrire un secret dans le dépôt, un ticket, une capture d'écran ou une conversation — **le dépôt est public**.
 - Envoyer `DB_ENCRYPTION_KEY` par messagerie.
-- Engendrer une nouvelle `DB_ENCRYPTION_KEY` « pour faire propre » sur une base qui contient des données.
+- Engendrer une nouvelle `DB_ENCRYPTION_KEY` « pour faire propre » sur une base qui contient des données. Pour la changer vraiment (fuite, départ d'une personne), suivre `PLAN-ROTATION-CLE-CHIFFREMENT.md`.
 - Garder l'unique copie de la clé sur le serveur qu'elle protège : une réinstallation emporte les deux.
 - Réutiliser `JWT_SECRET` comme `JWT_REFRESH_SECRET` : le schéma de configuration le refuse, parce qu'avec un secret commun un jeton de rafraîchissement passait pour un jeton d'accès.
 
