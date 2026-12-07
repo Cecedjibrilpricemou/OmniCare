@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { z } from 'zod';
 import { adresseFacultative } from './adresse-facultative';
+import { problemesDesSecrets } from './secrets-production';
 
 /**
  * Validation des variables d'environnement au démarrage.
@@ -186,6 +187,17 @@ function validateEnv() {
       console.error(`   → ${issue.path.join('.')}: ${issue.message}`);
     }
     process.exit(1);
+  }
+
+  // S3 : en production, aucun secret publie dans le depot, ni faible, ni
+  // partage entre deux usages.
+  if (result.data.NODE_ENV === 'production') {
+    const problemes = problemesDesSecrets(result.data);
+    if (problemes.length) {
+      console.error('❌ Secrets refuses en production :');
+      for (const p of problemes) console.error(`   → ${p}`);
+      process.exit(1);
+    }
   }
 
   return result.data;
