@@ -44,6 +44,24 @@ export const ENCRYPTED_FIELDS: Record<string, FieldMap> = {
   MessageStructure: { scalar: ['message'], array: [] },
   ReponseMessageStructure: { scalar: ['contenu'], array: [] },
   PersonneAssuree: { scalar: ['lieuNaissance', 'nationalite', 'adresse'], array: [] },
+
+  // S3 (decision du 2026-12-07) : les textes medicaux de l'hopital, du
+  // laboratoire, des transferts et des rendez-vous. Aucun n'est cherche, trie
+  // ni regroupe en base. Restent en clair, volontairement : le motif d'un
+  // episode (la recherche de l'accueil le parcourt) et le diagnostic (les
+  // statistiques des epidemies le regroupent).
+  ResultatAnalyse: { scalar: ['valeur', 'commentaire'], array: [] },
+  DemandeAnalyse: { scalar: ['indicationClinique', 'commentaireLaboratoire', 'commentaireMedecin'], array: [] },
+  LigneDemandeAnalyse: { scalar: ['commentaire'], array: [] },
+  Echantillon: { scalar: ['commentaire'], array: [] },
+  EpisodeSoins: { scalar: ['notes'], array: [] },
+  ReleveSoins: { scalar: ['texte'], array: [] },
+  Sejour: { scalar: ['consigne'], array: [] },
+  LignePlanSoins: { scalar: ['motifArret'], array: [] },
+  AdministrationSoin: { scalar: ['motif'], array: [] },
+  Referencement: { scalar: ['resumeClinique'], array: [] },
+  RendezVous: { scalar: ['motif'], array: [] },
+  DemandeRendezVous: { scalar: ['motif'], array: [] },
 };
 
 /**
