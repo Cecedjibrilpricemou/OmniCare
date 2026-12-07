@@ -1093,7 +1093,8 @@ export async function documentDemandeAnalyse(user: JwtPayload, idDemande: string
   return rendreBonExamen(await getDemandeAnalyse(user, idDemande));
 }
 
-async function rendreBonExamen(d: DemandeAnalyseView): Promise<string> {
+/** Exportee pour les tests (S4) : chaque texte saisi y est echappe. */
+export async function rendreBonExamen(d: DemandeAnalyseView): Promise<string> {
   // L'en-tete : l'hopital qui prescrit, pas la plateforme.
   const identite = await identiteDocument(await structureDeDemandeAnalyse(d.id));
   const patient = await prisma.patientProfile.findUnique({ where: { id: d.patient.id }, select: { sexe: true, dateNaissance: true, qrCode: true, utilisateur: { select: { telephone: true } } } });
