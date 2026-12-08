@@ -78,7 +78,11 @@ if [ -n "$DOSSIERS" ]; then
   # shellcheck disable=SC2086
   NB_FICHIERS="$(cd "$DONNEES" && find $DOSSIERS -type f | wc -l | tr -d ' ')"
 else
-  tar -czf "$TMP/fichiers.tar.gz" -T /dev/null
+  # Aucun dossier (installation neuve) : une archive vide, faite d'un dossier
+  # vide. Le tar de busybox refuse « -T /dev/null » (« empty archive ») et
+  # faisait echouer toute la sauvegarde.
+  mkdir "$TMP/vide"
+  tar -C "$TMP/vide" -czf "$TMP/fichiers.tar.gz" .
   NB_FICHIERS=0
 fi
 
