@@ -68,22 +68,100 @@ script `scripts/sauvegarder-cle.ps1` existe déjà.
 ## Vérifier que ça marche
 
 - Dans Dokploy, le service `sauvegarde` est **sain** quand la dernière
-  sauvegarde a réussi il y a moins de 26 heures, et **en erreur** sinon.
+  sauvegarde a réussi il y a moins de 26 heures **et** que la dernière copie
+  hors du serveur n'a pas échoué. Il est **en erreur** sinon.
 - Sur le serveur, le fichier `/var/backups/omnicare/DERNIERE_SAUVEGARDE` dit
   `OK <date> <taille> <fichiers>` ou `ECHEC <date> <étape>`.
+- À côté, `DERNIERE_COPIE_DISTANTE` dit `OK <date> <archive>`,
+  `ECHEC <date> <étape>`, ou `INACTIVE <date>` si la copie n'est pas réglée.
 
-## Copier les sauvegardes hors du serveur
+## Copie hors du serveur (Backblaze B2)
 
-**Une sauvegarde qui reste sur le serveur disparaît avec lui.** Au moins une
-fois par semaine, copiez la dernière archive ailleurs. Depuis Windows
-(PowerShell), en remplaçant l'adresse du serveur :
+**Une sauvegarde qui reste sur le serveur disparaît avec lui** : panne, VPS
+expiré, ou pirate qui chiffre tout et efface les archives au passage. Chaque
+nuit, juste après la sauvegarde, l'archive part donc vers **Backblaze B2**
+(stockage en ligne, région Europe).
+
+Trois protections :
+
+- **L'archive est déjà chiffrée** avant de partir : Backblaze ne voit jamais
+  une donnée lisible, et `BACKUP_ENCRYPTION_KEY` ne quitte pas le serveur.
+- **Le compartiment est verrouillé** (Object Lock, mode *Compliance*) : un
+  fichier déposé ne peut être ni effacé ni remplacé pendant 30 jours, par
+  personne, pas même par vous.
+- **La clé posée sur le serveur ne sait qu'écrire** (*Write Only*) : elle ne
+  peut ni lire, ni lister, ni effacer. Un pirate maître du serveur ne peut
+  donc pas détruire les copies.
+
+Chaque envoi porte l'empreinte du fichier : Backblaze la recalcule et refuse
+un envoi tronqué ou altéré en route. Un échec rend le service `sauvegarde`
+« en erreur » dans Dokploy, sans toucher la sauvegarde locale.
+
+### Mettre la copie en service (une seule fois)
+
+1. **Créez le compte** sur backblaze.com (offre B2 Cloud Storage). À
+   l'inscription, choisissez la région **EU Central** : elle ne se change
+   plus ensuite. Activez la double authentification du compte.
+2. **Créez le compartiment** (*Buckets* → *Create a Bucket*) :
+   - nom : unique chez Backblaze, par exemple `omnicare-sauvegardes-<suffixe>` ;
+   - fichiers : **Private** ;
+   - **Object Lock : Enable**. Ce choix ne se fait **qu'à la création**.
+3. Sur le compartiment créé :
+   - **Object Lock** → rétention par défaut **Compliance**, **30 jours** ;
+   - **Lifecycle Settings** → règle personnalisée : cacher les fichiers
+     **60 jours** après leur envoi, puis les supprimer 1 jour après. Sans
+     cela, les archives s'accumulent (et se paient) sans fin.
+   - Notez l'**Endpoint** affiché, de la forme
+     `s3.eu-central-003.backblazeb2.com`.
+4. **Créez la clé du serveur** (*Application Keys* → *Add a New Application
+   Key*) :
+   - nom : `omnicare-serveur` ;
+   - accès : **ce compartiment seulement** ;
+   - type d'accès : **Write Only**.
+
+   Backblaze affiche alors `keyID` et `applicationKey`. **La seconde n'est
+   montrée qu'une fois** : rangez-la tout de suite dans le gestionnaire de mots
+   de passe.
+5. Dans **Dokploy**, variables d'environnement de l'application, ajoutez :
+   ```
+   SAUVEGARDE_DISTANT_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+   SAUVEGARDE_DISTANT_BUCKET=<nom du compartiment>
+   SAUVEGARDE_DISTANT_CLE_ID=<keyID>
+   SAUVEGARDE_DISTANT_CLE_SECRETE=<applicationKey>
+   ```
+   L'adresse commence par `https://` : une adresse en `http://` est refusée.
+6. **Redéployez**, puis vérifiez dans les journaux du service `sauvegarde` :
+   ```
+   [copie distante] omnicare_….tar.enc -> <compartiment> (eu-central-003)
+   [copie distante] terminee et verifiee - omnicare_….tar.enc
+   ```
+   Dans Backblaze (*Browse Files*), le dossier `omnicare/` contient l'archive
+   et son fichier `.sha256`.
+
+Il faut **les quatre** variables, ou aucune. Sans aucune, la copie est
+simplement inactive. Avec une partie seulement, le journal nomme celles qui
+manquent et le service passe en erreur.
+
+### Récupérer une copie
+
+La clé du serveur ne sait pas lire : on récupère une copie **depuis le site
+de Backblaze**, connecté à votre compte. *Browse Files* → le compartiment →
+`omnicare/` → cliquez l'archive → *Download*. Prenez aussi son fichier
+`.sha256`.
+
+Puis remettez les deux fichiers sur le serveur, depuis Windows (PowerShell) :
+
+```
+scp D:\Sauvegardes\OmniCare\omnicare_<date>.tar.enc* utilisateur@adresse-du-serveur:/var/backups/omnicare/
+```
+
+et suivez « Restaurer » ci-dessous.
+
+Une copie de temps en temps sur un disque à vous reste utile, en plus :
 
 ```
 scp utilisateur@adresse-du-serveur:/var/backups/omnicare/omnicare_*.tar.enc* D:\Sauvegardes\OmniCare\
 ```
-
-L'archive est chiffrée : elle peut voyager sur une clé USB ou un stockage en
-ligne sans exposer les données. C'est la clé qui doit, elle, rester à l'abri.
 
 ## Restaurer
 
@@ -132,6 +210,11 @@ son fichier `.sha256`) dans `/var/backups/omnicare/`.
 | `SAUVEGARDE_DIR` | volume Docker `sauvegardes` | Où ranger les archives |
 | `SAUVEGARDE_CRON` | `0 2 * * *` | Quand (format cron, heure UTC = heure de Conakry) |
 | `SAUVEGARDE_RETENTION_JOURS` | `14` | Combien de jours garder (les 3 dernières restent toujours) |
+| `SAUVEGARDE_DISTANT_ENDPOINT` | — | Adresse `https://` du stockage (Backblaze B2) |
+| `SAUVEGARDE_DISTANT_BUCKET` | — | Nom du compartiment |
+| `SAUVEGARDE_DISTANT_CLE_ID` | — | `keyID` de la clé *Write Only* |
+| `SAUVEGARDE_DISTANT_CLE_SECRETE` | — | `applicationKey` de cette clé (jamais affichée) |
+| `SAUVEGARDE_DISTANT_REGION` | déduite de l'adresse | À régler seulement pour un autre stockage compatible S3 |
 
 ## Vérifié le 2026-11-21
 
@@ -147,3 +230,20 @@ Sur un poste de développement, avec l'image du service :
   chaque cas est refusé avec un message clair, sans rien écrire ;
 - déclenchement automatique par la planification, et suppression des
   anciennes archives en gardant les 3 dernières.
+
+## Copie hors du serveur vérifiée le 2026-12-08
+
+Sur un poste de développement, avec l'image du service et un stockage
+compatible S3 en HTTPS qui vérifie les signatures :
+
+- sauvegarde puis copie : l'archive distante est **identique octet pour
+  octet**, et se restaure ;
+- mauvaise clé secrète : refusée, état `ECHEC`, service en erreur ;
+- empreinte fausse : l'envoi est refusé par le stockage ;
+- réglages incomplets, adresse en `http://` : refusés en nommant la cause ;
+- sans réglage : copie inactive, service sain ;
+- la clé secrète n'apparaît jamais dans la liste des processus ;
+- les réglages passent bien à la tâche de nuit.
+
+Le verrouillage (Object Lock) est une fonction de Backblaze : il se vérifie
+sur le vrai compartiment, en tentant d'effacer un fichier.
