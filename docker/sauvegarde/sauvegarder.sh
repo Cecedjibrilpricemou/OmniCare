@@ -128,3 +128,8 @@ fi
 
 ecrire_etat OK "$TAILLE $NB_FICHIERS-fichiers"
 echo "[sauvegarde] $TS : terminee et relue - $(basename "$ARCHIVE") ($TAILLE, $NB_FICHIERS fichiers)"
+
+# S6a : la copie hors du serveur. Son echec ne defait pas la sauvegarde
+# locale, deja rangee : il est note a part (DERNIERE_COPIE_DISTANTE) et rend
+# le service « unhealthy ».
+/usr/local/bin/copier-distant.sh "$ARCHIVE" || echo "[sauvegarde] la copie hors du serveur a echoue, voir ci-dessus" >&2

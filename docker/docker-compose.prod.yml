@@ -303,6 +303,12 @@ services:
       BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
       SAUVEGARDE_CRON: ${SAUVEGARDE_CRON:-0 2 * * *}
       SAUVEGARDE_RETENTION_JOURS: ${SAUVEGARDE_RETENTION_JOURS:-14}
+      # S6a : la copie hors du serveur (Backblaze B2, compartiment verrouille).
+      # Vides : copie inactive, rien ne change. Voir docs/SAUVEGARDES.md.
+      SAUVEGARDE_DISTANT_ENDPOINT: ${SAUVEGARDE_DISTANT_ENDPOINT:-}
+      SAUVEGARDE_DISTANT_BUCKET: ${SAUVEGARDE_DISTANT_BUCKET:-}
+      SAUVEGARDE_DISTANT_CLE_ID: ${SAUVEGARDE_DISTANT_CLE_ID:-}
+      SAUVEGARDE_DISTANT_CLE_SECRETE: ${SAUVEGARDE_DISTANT_CLE_SECRETE:-}
     volumes:
       - api_stockage_prive:/donnees/stockage-prive:ro
       - api_uploads:/donnees/uploads:ro
