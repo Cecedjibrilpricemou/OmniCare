@@ -307,6 +307,28 @@ const assistantLimiter = rateLimit({
   }),
 });
 
+/**
+ * Lot T1 (2026-12-11) : le test de la connexion avant une consultation en
+ * ligne. Chaque appel envoie 256 Ko : on retient les rafales, pas le patient
+ * qui relance son test quelques fois.
+ */
+const testDebitLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'Trop de tests en peu de temps. Patientez quelques minutes.',
+  },
+  ...(redisClient && {
+    store: new RedisStore({
+      prefix: 'rl:test-debit:',
+      sendCommand: async (...args: string[]) => redisClient!.call(args[0], ...args.slice(1)) as any,
+    }),
+  }),
+});
+
 // S3 (transport) : HSTS ecrit en clair plutot que laisse au defaut de helmet,
 // pour qu'une mise a jour ne le change pas sans qu'on le voie. Un an, avec les
 // sous-domaines (pro., admin.) ; pas de `preload`, qui ne se retire pas.
@@ -412,6 +434,7 @@ for (const route of ROUTES_SENSIBLES) {
 }
 
 app.use('/api/v1/auth', authRoutes);
+app.get('/api/v1/patients/me/teleconsultation/test-debit', testDebitLimiter);
 app.use('/api/v1/patients', patientRoutes);
 app.use('/api/v1/consultations', consultationRoutes);
 app.use('/api/v1/ordonnances', ordonnanceRoutes);

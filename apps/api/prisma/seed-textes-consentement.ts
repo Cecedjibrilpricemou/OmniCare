@@ -20,15 +20,16 @@
 //
 // ## Les traductions
 //
-// Seul le francais existe. En Guinee, beaucoup de patients lisent le pular ou
-// le malinke : un texte en francais qui leur est montre n'est pas un
+// Seul le francais existe, et l'anglais pour la teleconsultation (lot T1).
+// En Guinee, beaucoup de patients lisent le pular ou le malinke : un texte en francais qui leur est montre n'est pas un
 // consentement eclaire. La plateforme l'enregistre honnetement — la trace dit
 // dans quelle langue le texte a ete presente — et l'ecran du patient le lui
 // signale. Le manque se voit, au lieu de se cacher.
 import { prisma } from '../src/config/prisma';
 import { ConsentScope } from '../src/config/generated/client/client';
 
-type Texte = { scope: ConsentScope; titre: string; corps: string };
+/** `langue` : le francais par defaut. */
+type Texte = { scope: ConsentScope; titre: string; corps: string; langue?: string };
 
 const TEXTES: Texte[] = [
   {
@@ -110,6 +111,66 @@ const TEXTES: Texte[] = [
       "pour les suivants.",
     ].join('\n'),
   },
+  // Lot T1 (2026-12-11) : les conditions de la consultation en ligne. Elles
+  // ne s'acceptent pas une fois pour toutes : le patient les lit et les
+  // accepte a chaque demande en ligne, et la demande garde la version vue.
+  // Version 1, a relire comme les autres ; en francais et en anglais, comme
+  // l'ecran de la demande.
+  {
+    scope: ConsentScope.TELECONSULTATION,
+    titre: 'Conditions de la consultation en ligne',
+    corps: [
+      "Vous demandez une consultation en ligne : vous verrez le médecin par",
+      "vidéo, depuis votre téléphone ou votre ordinateur.",
+      '',
+      "Rien n’est enregistré. Ni l’image ni le son de la consultation ne sont",
+      "gardés, ni par la plateforme, ni par le médecin. Le médecin écrit ses",
+      "notes dans votre dossier, comme au cabinet.",
+      '',
+      "Si le médecin vous prescrit des médicaments, l’ordonnance est numérique :",
+      "elle arrive dans votre compte, et vous pouvez l’envoyer à une pharmacie",
+      "de la plateforme. Certains médicaments ne se prescrivent pas à distance.",
+      '',
+      "Une consultation en ligne a des limites : le médecin ne peut pas vous",
+      "toucher ni vous examiner comme au cabinet. S’il le juge nécessaire, il",
+      "vous demandera de venir. En cas d’urgence, n’attendez pas la",
+      "consultation : rendez-vous aux urgences.",
+      '',
+      "Pour que la consultation se passe bien, installez-vous seul, dans un",
+      "endroit calme, avec une bonne connexion.",
+      '',
+      "Si vous refusez ces conditions, vous pouvez toujours demander un",
+      "rendez-vous au cabinet.",
+    ].join('\n'),
+  },
+  {
+    scope: ConsentScope.TELECONSULTATION,
+    langue: 'en',
+    titre: 'Terms of the online consultation',
+    corps: [
+      "You are asking for an online consultation: you will see the doctor by",
+      "video, from your phone or your computer.",
+      '',
+      "Nothing is recorded. Neither the picture nor the sound of the",
+      "consultation is kept, by the platform or by the doctor. The doctor",
+      "writes notes in your record, as in the practice.",
+      '',
+      "If the doctor prescribes medicines, the prescription is digital: it",
+      "arrives in your account, and you can send it to a pharmacy on the",
+      "platform. Some medicines cannot be prescribed remotely.",
+      '',
+      "An online consultation has limits: the doctor cannot touch or examine",
+      "you as in the practice. If needed, the doctor will ask you to come in.",
+      "In an emergency, do not wait for the consultation: go to the emergency",
+      "department.",
+      '',
+      "For the consultation to go well, sit alone, in a quiet place, with a",
+      "good connection.",
+      '',
+      "If you refuse these terms, you can still ask for an appointment at the",
+      "practice.",
+    ].join('\n'),
+  },
 ];
 
 async function main() {
@@ -121,8 +182,9 @@ async function main() {
   console.log(`publie par ${auteur.prenom} ${auteur.nom}\n`);
 
   for (const t of TEXTES) {
+    const langue = t.langue ?? 'fr';
     const deja = await prisma.texteConsentement.findFirst({
-      where: { scope: t.scope, langue: 'fr' },
+      where: { scope: t.scope, langue },
       orderBy: { version: 'desc' },
       select: { version: true, corps: true, publieLe: true },
     });
@@ -131,14 +193,14 @@ async function main() {
     // changement ferait croire a tous les patients que le texte a evolue, et
     // leur demanderait de renouveler un accord pour rien.
     if (deja && deja.corps.trim() === t.corps.trim()) {
-      console.log(`${t.scope.padEnd(22)} inchange (version ${deja.version})`);
+      console.log(`${t.scope.padEnd(22)} ${langue} inchange (version ${deja.version})`);
       continue;
     }
 
     const cree = await prisma.texteConsentement.create({
       data: {
         scope: t.scope,
-        langue: 'fr',
+        langue,
         version: (deja?.version ?? 0) + 1,
         titre: t.titre,
         corps: t.corps,
@@ -147,13 +209,13 @@ async function main() {
       },
       select: { version: true, corps: true },
     });
-    console.log(`${t.scope.padEnd(22)} version ${cree.version} publiee `
+    console.log(`${t.scope.padEnd(22)} ${langue} version ${cree.version} publiee `
       + `(${cree.corps.length} caracteres)`);
   }
 
   const n = await prisma.texteConsentement.count({ where: { publieLe: { not: null } } });
   console.log(`\n${n} texte(s) publie(s) au total.`);
-  console.log('Langues disponibles : fr seulement. Le pular et le malinke manquent,');
+  console.log('Langues disponibles : fr (et en pour la teleconsultation). Le pular et le malinke manquent,');
   console.log("et l'ecran du patient le dit plutot que de le taire.");
 }
 

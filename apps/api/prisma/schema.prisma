@@ -284,6 +284,10 @@ enum ConsentScope {
   FHIR_EXPORT
   RAPPELS_SMS
   RECHERCHE_ANONYMISEE
+  /// Lot T1 (2026-12-11) : les conditions de la consultation en ligne,
+  /// acceptees a chaque demande (PreparationTeleconsultation), jamais comme
+  /// un accord durable dans ConsentementPatient.
+  TELECONSULTATION
 }
 
 // Miroir de TypeNotification dans @baobaoheath/shared-types
@@ -2059,12 +2063,83 @@ model DemandeRendezVous {
   idEpisode String?       @unique
   episode   EpisodeSoins? @relation(fields: [idEpisode], references: [id])
 
+  /// Lot T1 (2026-12-11) : au cabinet ou en ligne. Les demandes d'avant
+  /// sont au cabinet.
+  mode        ModeConsultation             @default(CABINET)
+  /// Lot T1 : pour une demande en ligne seulement.
+  preparation PreparationTeleconsultation?
+
   @@index([idPatient, creeLe(sort: Desc)])
   /// File du medecin : les demandes qui le visent et attendent.
   @@index([idMedecin, statut])
   /// File de l'accueil : celles de sa structure que personne ne vise.
   @@index([idStructure, statut])
   @@map("demandes_rendez_vous")
+}
+
+/// Lot T1 (2026-12-11) : ou se passe la consultation demandee.
+enum ModeConsultation {
+  CABINET
+  EN_LIGNE
+}
+
+/// Lot T1 : l'appareil que le patient utilisera.
+enum AppareilTeleconsultation {
+  ANDROID
+  IPHONE
+  ORDINATEUR_CAMERA
+  AUTRE
+}
+
+/// Lot T1 : sa connexion, telle qu'il la decrit.
+enum ConnexionTeleconsultation {
+  WIFI
+  RESEAU_4G
+  FAIBLE_OU_INCONNUE
+}
+
+/// Lot T1 : peut-il montrer la partie du corps concernee ?
+enum PeutMontrer {
+  OUI
+  NON
+  SANS_OBJET
+}
+
+/// Lot T1 : le premier point du test de l'appareil en echec, ou OK.
+enum ResultatTestAppareil {
+  OK
+  CAMERA_KO
+  MICRO_KO
+  CONNEXION_FAIBLE
+  NON_FAIT
+}
+
+/// Lot T1 : ce que le patient a repondu avant de demander une consultation
+/// en ligne, et les conditions qu'il a acceptees.
+///
+/// Des choix fermes, pas de texte libre. Ne sont gardes ni les signes
+/// d'urgence (une demande arretee n'existe pas), ni l'image, ni le son, ni
+/// les mesures du test. Le journal d'audit masque la cle `preparation`.
+model PreparationTeleconsultation {
+  id        String            @id @default(cuid())
+  idDemande String            @unique
+  demande   DemandeRendezVous @relation(fields: [idDemande], references: [id], onDelete: Cascade)
+
+  appareil     AppareilTeleconsultation
+  connexion    ConnexionTeleconsultation
+  endroitCalme Boolean
+  peutMontrer  PeutMontrer
+  testAppareil ResultatTestAppareil
+  /// Calcule par le serveur (raisonsConseilCabinet) : un conseil, pas un refus.
+  conseilCabinet Boolean
+
+  /// La version des conditions que le patient avait sous les yeux.
+  idTexteConsentement String
+  texteConsentement   TexteConsentement @relation(fields: [idTexteConsentement], references: [id], onDelete: Restrict)
+  consentiLe          DateTime          @default(now())
+
+  @@index([idTexteConsentement])
+  @@map("preparations_teleconsultation")
 }
 
 /// Le cycle d'un rendez-vous, de la prise au depart du patient.
@@ -2591,6 +2666,8 @@ model TexteConsentement {
 
   consentements ConsentementPatient[]
   evenements    EvenementConsentement[]
+  /// Lot T1 : les demandes en ligne qui ont accepte cette version.
+  preparationsTeleconsultation PreparationTeleconsultation[]
 
   @@unique([scope, langue, version])
   @@index([scope, langue, publieLe])

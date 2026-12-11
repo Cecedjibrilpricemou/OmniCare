@@ -113,7 +113,13 @@ export type ConsentScope =
   | 'DOSSIER_MEDICAL'
   | 'FHIR_EXPORT'
   | 'RAPPELS_SMS'
-  | 'RECHERCHE_ANONYMISEE';
+  | 'RECHERCHE_ANONYMISEE'
+  /**
+   * Lot T1 (2026-12-11) : les conditions de la consultation en ligne. Ce
+   * n'est pas un accord durable : il se donne a chaque demande en ligne, et
+   * n'apparait pas dans l'ecran « Mes consentements ».
+   */
+  | 'TELECONSULTATION';
 
 export type TypeNotification =
   | 'RAPPEL_RENDEZ_VOUS'
@@ -2949,6 +2955,7 @@ export interface ParametresSystemeValeurs {
   zones: ParametresZonesView;
   pays: ParametresPaysView;
   visuels: ParametresVisuelsView;
+  teleconsultation: ParametresTeleconsultationView;
 }
 
 /** GET/PUT /admin-structure/parametres */
@@ -2980,6 +2987,7 @@ export interface UpdateParametresSystemeDto {
   pharmacie?: Partial<ParametresPharmacieView>;
   zones?: Partial<ParametresZonesView>;
   pays?: Partial<ParametresPaysView>;
+  teleconsultation?: Partial<ParametresTeleconsultationView>;
 }
 
 /** POST /admin-structure/parametres/logo — reponse. */
@@ -3137,6 +3145,106 @@ export interface CreerDemandeRendezVousDto {
   idStructure?: string;
   /** S'il connait un medecin ; sinon l'accueil oriente la demande. */
   idMedecin?: string;
+  /** Lot T1 : « Au cabinet » par defaut. */
+  mode?: ModeConsultation;
+  /** Lot T1, en ligne seulement : les reponses aux questions et le test. */
+  preparation?: PreparationTeleconsultationDto;
+  /** Lot T1, en ligne seulement : la version des conditions acceptee. */
+  idTexteConsentement?: string;
+  /** Lot T1, en ligne seulement : le patient a dit n'avoir aucun signe d'urgence. */
+  aucunSigneUrgence?: true;
+}
+
+// ── Lot T1 (2026-12-11) : la demande de teleconsultation ─────────────
+
+/** Ou se passe la consultation demandee. */
+export type ModeConsultation = 'CABINET' | 'EN_LIGNE';
+export const MODES_CONSULTATION: readonly ModeConsultation[] = ['CABINET', 'EN_LIGNE'];
+
+export type AppareilTeleconsultation = 'ANDROID' | 'IPHONE' | 'ORDINATEUR_CAMERA' | 'AUTRE';
+export const APPAREILS_TELECONSULTATION: readonly AppareilTeleconsultation[] = ['ANDROID', 'IPHONE', 'ORDINATEUR_CAMERA', 'AUTRE'];
+
+export type ConnexionTeleconsultation = 'WIFI' | 'RESEAU_4G' | 'FAIBLE_OU_INCONNUE';
+export const CONNEXIONS_TELECONSULTATION: readonly ConnexionTeleconsultation[] = ['WIFI', 'RESEAU_4G', 'FAIBLE_OU_INCONNUE'];
+
+/** Peut-il montrer la partie du corps concernee ? */
+export type PeutMontrer = 'OUI' | 'NON' | 'SANS_OBJET';
+export const REPONSES_PEUT_MONTRER: readonly PeutMontrer[] = ['OUI', 'NON', 'SANS_OBJET'];
+
+/** Le resultat du test de l'appareil : le premier point en echec, ou OK. */
+export type ResultatTestAppareil = 'OK' | 'CAMERA_KO' | 'MICRO_KO' | 'CONNEXION_FAIBLE' | 'NON_FAIT';
+export const RESULTATS_TEST_APPAREIL: readonly ResultatTestAppareil[] = ['OK', 'CAMERA_KO', 'MICRO_KO', 'CONNEXION_FAIBLE', 'NON_FAIT'];
+
+/**
+ * Les signes d'urgence qui arretent une demande en ligne. Ils ne sont jamais
+ * envoyes ni enregistres : la demande s'arrete sur l'appareil du patient.
+ */
+export const SIGNES_URGENCE = [
+  'DOULEUR_POITRINE',
+  'DIFFICULTE_RESPIRER',
+  'SAIGNEMENT_IMPORTANT',
+  'PERTE_CONNAISSANCE',
+  'PARALYSIE_OU_PAROLE',
+  'CONVULSIONS',
+] as const;
+export type SigneUrgence = (typeof SIGNES_URGENCE)[number];
+
+export interface PreparationTeleconsultationDto {
+  appareil: AppareilTeleconsultation;
+  connexion: ConnexionTeleconsultation;
+  /** Un endroit calme, ou il sera seul. */
+  endroitCalme: boolean;
+  peutMontrer: PeutMontrer;
+  testAppareil: ResultatTestAppareil;
+}
+
+/** Pourquoi on conseille le cabinet. Un conseil, jamais un blocage. */
+export type RaisonConseilCabinet =
+  | 'APPAREIL_INADAPTE'
+  | 'CONNEXION_FAIBLE'
+  | 'PAS_D_ENDROIT_CALME'
+  | 'NE_PEUT_PAS_MONTRER'
+  | 'TEST_CAMERA_KO'
+  | 'TEST_MICRO_KO'
+  | 'TEST_NON_FAIT';
+
+/**
+ * Les raisons de conseiller le cabinet. Fonction pure, partagee : l'ecran
+ * affiche exactement ce que le serveur enregistre.
+ */
+export function raisonsConseilCabinet(p: PreparationTeleconsultationDto): RaisonConseilCabinet[] {
+  const r: RaisonConseilCabinet[] = [];
+  if (p.appareil === 'AUTRE') r.push('APPAREIL_INADAPTE');
+  if (p.connexion === 'FAIBLE_OU_INCONNUE' || p.testAppareil === 'CONNEXION_FAIBLE') r.push('CONNEXION_FAIBLE');
+  if (!p.endroitCalme) r.push('PAS_D_ENDROIT_CALME');
+  if (p.peutMontrer === 'NON') r.push('NE_PEUT_PAS_MONTRER');
+  if (p.testAppareil === 'CAMERA_KO') r.push('TEST_CAMERA_KO');
+  if (p.testAppareil === 'MICRO_KO') r.push('TEST_MICRO_KO');
+  if (p.testAppareil === 'NON_FAIT') r.push('TEST_NON_FAIT');
+  return r;
+}
+
+export interface PreparationTeleconsultationView extends PreparationTeleconsultationDto {
+  conseilCabinet: boolean;
+  raisonsConseil: RaisonConseilCabinet[];
+  consentiLe: HorodatageApi;
+  versionConsentement: number;
+}
+
+/** GET /patients/me/teleconsultation */
+export interface TeleconsultationInfoView {
+  /** Fermee tant que l'administration ne l'a pas ouverte. */
+  ouverte: boolean;
+  /** Le numero d'urgence a afficher ; vide s'il n'est pas renseigne. */
+  numeroUrgence: string;
+  /** Les conditions en vigueur ; `null` sans texte publie (le mode en ligne reste alors ferme). */
+  texteConsentement: TexteConsentementView | null;
+}
+
+/** Reglages de la teleconsultation (Parametres du super-admin). */
+export interface ParametresTeleconsultationView {
+  ouverte: boolean;
+  numeroUrgence: string;
 }
 
 /** POST /medecin/demandes/:id/accepter — accepter, c'est fixer l'heure. */
@@ -3170,6 +3278,10 @@ export interface DemandeRendezVousView {
   /** Rempli a l'acceptation : la demande est devenue une visite. */
   idEpisode?: string | null;
   numeroEpisode?: string | null;
+  /** Lot T1 : au cabinet ou en ligne. */
+  mode?: ModeConsultation;
+  /** Lot T1 : pour une demande en ligne, les reponses et le conseil. */
+  preparation?: PreparationTeleconsultationView | null;
 }
 
 /** Le cycle d'un rendez-vous, de la prise au depart du patient. */

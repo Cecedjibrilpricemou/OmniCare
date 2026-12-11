@@ -32,6 +32,16 @@ import type {
 /** La langue de repli quand la portee n'est pas traduite. */
 export const LANGUE_DE_REPLI = 'fr';
 
+/**
+ * Les portees d'un accord durable, celles de l'ecran « Mes consentements ».
+ *
+ * Lot T1 (2026-12-11) : TELECONSULTATION n'en est pas une. Ses conditions
+ * s'acceptent a chaque demande en ligne et se gardent avec elle ; les
+ * montrer ici ferait croire a un accord donne une fois pour toutes.
+ */
+export const PORTEES_DURABLES: readonly ConsentScope[] = Object.values(ConsentScope)
+  .filter((s) => s !== ConsentScope.TELECONSULTATION);
+
 type TexteBrut = {
   id: string;
   scope: ConsentScope;
@@ -180,7 +190,7 @@ export async function mesConsentements(
       select: CHAMPS_CONSENTEMENT,
     }),
     Promise.all(
-      Object.values(ConsentScope).map(async (scope) => ({
+      PORTEES_DURABLES.map(async (scope) => ({
         scope,
         trouve: await texteEnVigueur(scope, langue),
       }))
@@ -190,7 +200,7 @@ export async function mesConsentements(
   const parScope = new Map(poses.map((c) => [c.scope, c]));
   const textes = new Map(enVigueur.map((e) => [e.scope, e.trouve]));
 
-  return Object.values(ConsentScope).map((scope) => {
+  return PORTEES_DURABLES.map((scope) => {
     const c = parScope.get(scope);
     const vigueur = textes.get(scope) ?? null;
 
