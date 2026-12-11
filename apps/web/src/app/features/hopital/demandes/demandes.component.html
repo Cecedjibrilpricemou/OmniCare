@@ -26,6 +26,9 @@
         <div class="bb-hdem__head">
           <div>
             <span class="bb-hdem__patient">{{ d.patient.prenom }} {{ d.patient.nom }}</span>
+            @if (d.mode === 'EN_LIGNE') {
+              <span class="bb-hdem__ligne"><i class="pi pi-video" aria-hidden="true"></i> {{ 'HOPITAL.DEMANDES.EN_LIGNE' | translate }}</span>
+            }
             <span class="bb-hdem__meta">{{ d.patient.sexe }} · {{ d.patient.telephone }}</span>
           </div>
           <span class="bb-hdem__attente">
@@ -38,6 +41,11 @@
 
         <p class="bb-hdem__motif">{{ d.motif }}</p>
 
+        <!-- Lot T1 : une demande en ligne se traitera dans l'onglet
+             « Téléconsultations » (lot T2) ; ici, on ne l'oriente pas. -->
+        @if (d.mode === 'EN_LIGNE') {
+          <p class="bb-hdem__note">{{ 'HOPITAL.DEMANDES.EN_LIGNE_AIDE' | translate }}</p>
+        } @else {
         <!-- L'accueil désigne le médecin ; c'est lui qui fixera l'heure. -->
         <div class="bb-hdem__actions">
           <div class="bb-hdem__select">
@@ -53,6 +61,7 @@
             {{ (enCours() === d.id ? 'COMMON.LOADING' : 'HOPITAL.DEMANDES.ORIENTER') | translate }}
           </button>
         </div>
+        }
       </article>
     }
   }

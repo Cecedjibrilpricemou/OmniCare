@@ -15,7 +15,11 @@ import {
 } from '../controllers/patient.controller';
 import { getMesConsultationsController } from '../controllers/consultation.controller';
 import * as demandeRdv from '../services/demande-rendez-vous.service';
-import type { DemandeRendezVousView, PartieDossier } from '@baobaoheath/shared-types';
+import * as teleconsultation from '../services/teleconsultation.service';
+import { serveursAppel } from '../services/appels.service';
+import type {
+  DemandeRendezVousView, PartieDossier, ServeursAppelView, TeleconsultationInfoView,
+} from '@baobaoheath/shared-types';
 import { creerDemandeRendezVousSchema, partiesDossierSchema } from '../validators/api.schemas';
 import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
@@ -98,6 +102,32 @@ router.get('/me/demandes-rendez-vous', authenticate, requireRole('PATIENT'), asy
 router.post('/me/demandes-rendez-vous/:id/annuler', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
   const data: DemandeRendezVousView = await demandeRdv.annulerDemande(req.user!.userId, req.params['id'] as string);
   res.json({ success: true, data });
+});
+
+// ── Lot T1 (2026-12-11) : la demande de teleconsultation ─────────────
+// Ce que l'ecran doit savoir avant de proposer « En ligne » : ouverte ou
+// non, le numero d'urgence, et les conditions en vigueur.
+router.get('/me/teleconsultation', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data: TeleconsultationInfoView = await teleconsultation.infoTeleconsultation(req.user!.userId);
+  res.json({ success: true, data });
+});
+
+// Le test de l'appareil : les serveurs du relais, ceux des appels du lot M7.
+// Le mot de passe du relais expire ; jamais en cache.
+router.get('/me/teleconsultation/serveurs', authenticate, requireRole('PATIENT'), async (_req: AuthRequest, res: Response) => {
+  await teleconsultation.exigerOuverte();
+  const data: ServeursAppelView = serveursAppel();
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.json({ success: true, data });
+});
+
+// Le test de l'appareil : 256 Ko au hasard, chronometres par le navigateur.
+// Limite en nombre d'appels dans index.ts.
+router.get('/me/teleconsultation/test-debit', authenticate, requireRole('PATIENT'), async (_req: AuthRequest, res: Response) => {
+  const bloc = await teleconsultation.blocTestDebit();
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.send(bloc);
 });
 router.get('/me/consultations', authenticate, requireRole('PATIENT'), getMesConsultationsController);
 

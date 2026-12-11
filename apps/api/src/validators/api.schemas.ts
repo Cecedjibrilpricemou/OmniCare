@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { MESSAGE_INTERNE_LONGUEUR_MAX, MESSAGE_STRUCTURE_LONGUEUR_MAX, PALETTES_STRUCTURE, PARTIES_DOSSIER, SPECIALITES_MEDICALES } from '@baobaoheath/shared-types';
+import {
+  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, MESSAGE_INTERNE_LONGUEUR_MAX, MESSAGE_STRUCTURE_LONGUEUR_MAX,
+  PALETTES_STRUCTURE, PARTIES_DOSSIER, REPONSES_PEUT_MONTRER, RESULTATS_TEST_APPAREIL, SPECIALITES_MEDICALES,
+} from '@baobaoheath/shared-types';
 import {
   CategorieProduit, ConsentScope, MotifBrisDeGlace, NiveauIdentite, Role, StatutDemandeRgpd, TypeDemandeRgpd, TypePieceIdentite,
 } from '../config/generated/client/client';
@@ -341,11 +344,34 @@ export const modifierProduitOfficineSchema = z.object({
   unite: z.string().trim().min(1).max(40).optional(),
 }).strict().refine((dto) => Object.keys(dto).length > 0, 'Au moins un champ doit etre modifie');
 
+/** Lot T1 (2026-12-11) : les reponses du patient avant une consultation en ligne. */
+export const preparationTeleconsultationSchema = z.object({
+  appareil: z.enum(APPAREILS_TELECONSULTATION),
+  connexion: z.enum(CONNEXIONS_TELECONSULTATION),
+  endroitCalme: z.boolean(),
+  peutMontrer: z.enum(REPONSES_PEUT_MONTRER),
+  testAppareil: z.enum(RESULTATS_TEST_APPAREIL),
+}).strict();
+
 export const creerDemandeRendezVousSchema = z.object({
   motif: z.string().trim().min(5).max(1000),
   idStructure: id.optional(),
   idMedecin: id.optional(),
-}).strict();
+  mode: z.enum(['CABINET', 'EN_LIGNE']).optional(),
+  preparation: preparationTeleconsultationSchema.optional(),
+  idTexteConsentement: id.optional(),
+  aucunSigneUrgence: z.literal(true).optional(),
+}).strict().superRefine((dto, ctx) => {
+  if (dto.mode === 'EN_LIGNE') {
+    // En ligne : les reponses, les conditions acceptees, et aucun signe
+    // d'urgence. Sans l'un des trois, la demande ne part pas.
+    if (!dto.preparation) ctx.addIssue({ code: 'custom', path: ['preparation'], message: 'Repondez aux questions de la consultation en ligne' });
+    if (!dto.idTexteConsentement) ctx.addIssue({ code: 'custom', path: ['idTexteConsentement'], message: 'Acceptez les conditions de la consultation en ligne' });
+    if (dto.aucunSigneUrgence !== true) ctx.addIssue({ code: 'custom', path: ['aucunSigneUrgence'], message: "En cas de signe d'urgence, rendez-vous aux urgences" });
+  } else if (dto.preparation || dto.idTexteConsentement || dto.aucunSigneUrgence !== undefined) {
+    ctx.addIssue({ code: 'custom', path: ['mode'], message: 'Ces champs ne valent que pour une consultation en ligne' });
+  }
+});
 
 export const accepterDemandeRendezVousSchema = z.object({
   prevuLe: z.string().min(1),
@@ -1251,6 +1277,12 @@ export const updateParametresSystemeSchema = z.object({
     // R1 : au-dela, l'appel s'arrete (sans pharmacie, sans motard).
     delaiFinalCommandeMinutes: z.coerce.number().int().min(3).max(4320),
     delaiFinalCourseMinutes: z.coerce.number().int().min(3).max(4320),
+  }).partial().strict().optional(),
+
+  // Lot T1 : la consultation en ligne, et le numero d'urgence affiche.
+  teleconsultation: z.object({
+    ouverte: z.boolean(),
+    numeroUrgence: z.string().trim().max(20).regex(/^[0-9+ ]*$/, 'Chiffres, espaces et + seulement'),
   }).partial().strict().optional(),
 
   // M1 : le pays de l'installation et son decoupage administratif. La

@@ -1,0 +1,52 @@
+<section class="bb-test" [attr.aria-busy]="enCours()">
+  <p class="bb-test__aide">{{ 'TEST_APPAREIL.AIDE' | translate }}</p>
+
+  @if (apercuVisible()) {
+    <!-- L'image reste sur cet écran : elle n'est ni envoyée ni enregistrée. -->
+    <video #apercu class="bb-test__apercu" autoplay muted playsinline
+           [attr.aria-label]="'TEST_APPAREIL.APERCU' | translate"></video>
+  }
+
+  <ul class="bb-test__points">
+    <li class="bb-test__point" [attr.data-etat]="camera()">
+      <i class="pi pi-camera" aria-hidden="true"></i>
+      <span class="bb-test__nom">{{ 'TEST_APPAREIL.CAMERA' | translate }}</span>
+      <span class="bb-test__etat">{{ 'TEST_APPAREIL.ETAT.' + camera() | translate }}</span>
+    </li>
+    <li class="bb-test__point" [attr.data-etat]="micro()">
+      <i class="pi pi-microphone" aria-hidden="true"></i>
+      <span class="bb-test__nom">
+        {{ 'TEST_APPAREIL.MICRO' | translate }}
+        @if (micro() === 'en_cours') {
+          <small>{{ 'TEST_APPAREIL.PARLEZ' | translate }}</small>
+          <span class="bb-test__jauge" role="meter" aria-valuemin="0" aria-valuemax="100"
+                [attr.aria-valuenow]="jauge()"
+                [attr.aria-label]="'TEST_APPAREIL.NIVEAU' | translate">
+            <span class="bb-test__jauge-barre" [style.width.%]="jauge()"></span>
+          </span>
+        }
+      </span>
+      <span class="bb-test__etat">{{ 'TEST_APPAREIL.ETAT.' + micro() | translate }}</span>
+    </li>
+    <li class="bb-test__point" [attr.data-etat]="connexion()">
+      <i class="pi pi-wifi" aria-hidden="true"></i>
+      <span class="bb-test__nom">{{ 'TEST_APPAREIL.CONNEXION' | translate }}</span>
+      <span class="bb-test__etat">{{ 'TEST_APPAREIL.ETAT.' + connexion() | translate }}</span>
+    </li>
+  </ul>
+
+  @if (resultat(); as r) {
+    <p class="bb-test__resultat" [attr.data-resultat]="r" role="status">
+      {{ 'TEST_APPAREIL.RESULTAT.' + r | translate }}
+    </p>
+  }
+
+  @if (!possible) {
+    <p class="bb-test__resultat" data-resultat="CAMERA_KO" role="status">{{ 'TEST_APPAREIL.IMPOSSIBLE' | translate }}</p>
+  }
+
+  <button matButton="filled" type="button" [disabled]="enCours()" (click)="lancer()">
+    <i class="pi pi-refresh" aria-hidden="true"></i>
+    {{ (enCours() ? 'TEST_APPAREIL.EN_COURS' : (resultat() ? 'TEST_APPAREIL.RELANCER' : 'TEST_APPAREIL.LANCER')) | translate }}
+  </button>
+</section>

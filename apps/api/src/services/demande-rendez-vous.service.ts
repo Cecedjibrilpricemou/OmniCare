@@ -30,6 +30,7 @@ import type {
   AccepterDemandeRendezVousDto,
 } from '@baobaoheath/shared-types';
 import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
+import { preparationPourDemande, vuePreparation } from './teleconsultation.service';
 
 /**
  * Les structures ou l'on peut etre recu en consultation.
@@ -55,6 +56,8 @@ const DEMANDE_INCLUDE = {
     },
   },
   episode: { select: { id: true, numero: true } },
+  // Lot T1 : les reponses d'une demande en ligne, et la version acceptee.
+  preparation: { include: { texteConsentement: { select: { version: true } } } },
 } satisfies Prisma.DemandeRendezVousInclude;
 
 type DemandeRow = Prisma.DemandeRendezVousGetPayload<{ include: typeof DEMANDE_INCLUDE }>;
@@ -87,7 +90,20 @@ function versVue(d: DemandeRow): DemandeRendezVousView {
       : null,
     idEpisode: d.episode?.id ?? null,
     numeroEpisode: d.episode?.numero ?? null,
+    mode: d.mode,
+    preparation: d.preparation ? vuePreparation(d.preparation) : null,
   };
+}
+
+/**
+ * Lot T1 : en attendant l'onglet « Teleconsultations » de l'accueil (lot T2),
+ * une demande en ligne ne s'oriente ni ne s'accepte ici. L'accepter creerait
+ * un rendez-vous au cabinet, que le patient n'a pas demande.
+ */
+function refuserSiEnLigne(mode: string | undefined): void {
+  if (mode === 'EN_LIGNE') {
+    throw new ConflictError("Les demandes de consultation en ligne se traiteront depuis l'onglet Teleconsultations");
+  }
 }
 
 /** Le profil patient de l'utilisateur connecte. */
@@ -114,6 +130,20 @@ async function structureDuProfessionnel(userId: string): Promise<string> {
 
 export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDto): Promise<DemandeRendezVousView> {
   const patient = await patientDe(userId);
+  const enLigne = dto.mode === 'EN_LIGNE';
+
+  // Lot T1 : en ligne, tout est verifie avant d'ecrire quoi que ce soit.
+  // Le schema exige deja les trois champs ; le service ne s'y fie pas seul.
+  let preparation: Awaited<ReturnType<typeof preparationPourDemande>> | null = null;
+  if (enLigne) {
+    if (dto.aucunSigneUrgence !== true || !dto.preparation || !dto.idTexteConsentement) {
+      throw new ValidationError('Demande en ligne incomplete');
+    }
+    preparation = await preparationPourDemande(userId, dto.preparation, dto.idTexteConsentement);
+  }
+  // En ligne, c'est l'accueil qui choisira le medecin (lot T2) : le medecin
+  // souhaite n'est pas retenu.
+  const idMedecinSouhaite = enLigne ? undefined : dto.idMedecin;
 
   const idStructure = dto.idStructure ?? patient.idStructurePreferee;
   if (!idStructure) throw new ValidationError('Choisissez un etablissement');
@@ -133,10 +163,10 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
 
   // Le medecin souhaite, s'il y en a un, doit appartenir a cet etablissement :
   // sinon la demande partirait vers quelqu'un qui n'y consulte pas.
-  if (dto.idMedecin) {
+  if (idMedecinSouhaite) {
     const m = await prisma.utilisateur.findFirst({
       where: {
-        id: dto.idMedecin, role: { in: [...ROLES_PRATICIENS] }, estActif: true,
+        id: idMedecinSouhaite, role: { in: [...ROLES_PRATICIENS] }, estActif: true,
         OR: [{ idStructure }, { medecinProfile: { idStructure } }],
       },
       select: { id: true },
@@ -156,16 +186,18 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
     data: {
       idPatient: patient.id,
       idStructure,
-      idMedecin: dto.idMedecin ?? null,
+      idMedecin: idMedecinSouhaite ?? null,
       motif: dto.motif.trim(),
+      mode: enLigne ? 'EN_LIGNE' : 'CABINET',
+      ...(preparation && { preparation: { create: preparation } }),
     },
     include: DEMANDE_INCLUDE,
   });
 
   // Prevenir qui de droit, sinon la demande dort.
-  if (dto.idMedecin) {
+  if (idMedecinSouhaite) {
     await notifierSansBloquer({
-      idUtilisateur: dto.idMedecin,
+      idUtilisateur: idMedecinSouhaite,
       type: 'RAPPEL_RENDEZ_VOUS',
       titre: 'Demande de rendez-vous',
       contenu: `${creee.patient.utilisateur.prenom} ${creee.patient.utilisateur.nom} demande un rendez-vous.`,
@@ -183,8 +215,10 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
       await notifierSansBloquer({
         idUtilisateur: a.id,
         type: 'RAPPEL_RENDEZ_VOUS',
-        titre: 'Demande de rendez-vous a orienter',
-        contenu: `${creee.patient.utilisateur.prenom} ${creee.patient.utilisateur.nom} demande un rendez-vous, sans medecin designe.`,
+        titre: enLigne ? 'Demande de consultation en ligne' : 'Demande de rendez-vous a orienter',
+        contenu: enLigne
+          ? `${creee.patient.utilisateur.prenom} ${creee.patient.utilisateur.nom} demande une consultation en ligne.`
+          : `${creee.patient.utilisateur.prenom} ${creee.patient.utilisateur.nom} demande un rendez-vous, sans medecin designe.`,
         lienAction: '/hopital/demandes',
         metadonnees: { idDemande: creee.id },
       });
@@ -251,6 +285,7 @@ export async function orienterDemande(user: JwtPayload, idDemande: string, idMed
   });
   if (!d) throw new NotFoundError('Demande introuvable');
   if (d.statut !== 'EN_ATTENTE') throw new ConflictError('Cette demande a deja ete traitee');
+  refuserSiEnLigne(d.mode);
   // Lot O2 (2026-12-05) : une demande deja orientee est dans la file de son
   // medecin ; on ne la confie pas a un second.
   if (d.medecin) throw new ConflictError(`Cette demande est deja orientee vers ${nomDuPraticien(d.medecin)}`);
@@ -321,6 +356,7 @@ export async function accepterDemande(
   });
   if (!d) throw new NotFoundError('Aucune demande de ce patient ne vous est adressee');
   if (d.statut !== 'EN_ATTENTE') throw new ConflictError('Cette demande a deja ete traitee');
+  refuserSiEnLigne(d.mode);
 
   const maintenant = new Date();
 

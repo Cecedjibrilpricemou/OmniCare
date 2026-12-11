@@ -128,6 +128,14 @@ export const PARAMETRES_PAR_DEFAUT: ParametresSystemeValeurs = {
     niveauBase: 'commune',
     niveauElargissement: 'prefecture',
   },
+  // Lot T1 (2026-12-11) : la consultation en ligne. Fermee par defaut, tant
+  // que le relais TURN n'est pas en service. Le numero d'urgence est celui
+  // que l'ecran montre quand le patient coche un signe d'urgence ; vide, il
+  // n'en affiche aucun plutot que d'en inventer un.
+  teleconsultation: {
+    ouverte: false,
+    numeroUrgence: '',
+  },
   // Les images des pages publiques : vides, c'est l'image d'origine livree
   // avec le site. Le super-admin les remplace depuis Parametres > Images.
   visuels: Object.fromEntries(

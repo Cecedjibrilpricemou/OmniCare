@@ -146,7 +146,96 @@
     &::placeholder { color: var(--bb-text-muted); }
   }
 
-  &__actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+  &__actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+
+  // ── Lot T1 : la consultation en ligne ───────────────────────────────
+  // Couleurs par variables : le mode sombre les redefinit.
+
+  &__ligne {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: var(--bb-radius-pill);
+    background: var(--rdv-accent-soft); color: var(--rdv-accent);
+    font-size: 11px; font-weight: 700;
+    i { font-size: 11px; }
+  }
+
+  &__modes {
+    border: 0; padding: 0; margin: 0 0 14px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+    legend { margin-bottom: 8px; }
+  }
+
+  &__mode {
+    display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+    padding: 12px 14px; border-radius: var(--bb-radius);
+    border: 1px solid var(--bb-border); background: var(--bb-surface-0);
+    color: var(--bb-text-primary);
+    input { margin-top: 3px; accent-color: var(--rdv-accent); }
+    > i { margin-top: 2px; color: var(--rdv-accent); }
+    span { display: flex; flex-direction: column; gap: 2px; }
+    small { color: var(--bb-text-muted); font-size: 12px; line-height: 1.45; }
+
+    &--choisi { border-color: var(--rdv-accent); box-shadow: 0 0 0 3px var(--rdv-accent-soft); }
+    &--ferme { cursor: not-allowed; opacity: .6; }
+  }
+
+  &__etape { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--bb-text-muted); text-transform: uppercase; letter-spacing: .05em; }
+
+  &__titre-etape {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 10px; font-family: var(--bb-font-display);
+    font-size: 17px; font-weight: 800; color: var(--bb-text-primary);
+  }
+
+  &__signes, &__raisons {
+    margin: 0 0 12px; padding: 0; list-style: none;
+    display: flex; flex-direction: column; gap: 6px;
+    li { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.5; color: var(--bb-text-primary); }
+  }
+  &__signes li i { color: var(--bb-danger); margin-top: 3px; }
+  &__raisons li::before { content: '•'; color: var(--bb-warning); font-weight: 800; }
+
+  &__carte--urgence { border-left-color: var(--bb-danger); }
+
+  &__carte--stop {
+    border-left-color: var(--bb-danger);
+    background: var(--bb-danger-bg);
+    p { color: var(--bb-text-primary); line-height: 1.55; }
+    .bb-rdvp__titre-etape { color: var(--bb-danger); }
+  }
+
+  &__numero {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin: 4px 0 10px; padding: 10px 16px; border-radius: var(--bb-radius-pill);
+    background: var(--bb-danger); color: #fff; font-weight: 800; font-size: 15px;
+    text-decoration: none;
+  }
+
+  &__question {
+    border: 0; padding: 0; margin: 0 0 14px;
+    display: flex; flex-direction: column; gap: 6px;
+    legend { margin-bottom: 6px; }
+  }
+
+  &__choix {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    font-size: 13.5px; color: var(--bb-text-primary);
+    input { accent-color: var(--rdv-accent); }
+  }
+
+  &__conditions {
+    max-height: 280px; overflow-y: auto;
+    margin: 0 0 12px; padding: 12px 14px; border-radius: var(--bb-radius);
+    background: var(--rdv-encart); border: 1px solid var(--bb-border-light);
+    font-size: 13.5px; line-height: 1.6; color: var(--bb-text-primary);
+    white-space: pre-wrap;
+  }
+
+  &__accepte-case {
+    display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+    font-size: 13.5px; font-weight: 600; color: var(--bb-text-primary);
+    input { margin-top: 3px; accent-color: var(--rdv-accent); }
+  }
 }
 
 // ✦ Refonte UI : couleurs sombres codees en dur retirees — --bb-warning et

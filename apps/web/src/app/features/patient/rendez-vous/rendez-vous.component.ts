@@ -3,12 +3,25 @@
 // Addendum du 2026-09-28, point 6. Le patient n'ouvre pas un dossier : il
 // demande. C'est le médecin qui répond en fixant l'heure, et c'est à ce
 // moment-là seulement qu'une visite existe.
+//
+// Lot T1 (2026-12-11) : le patient choisit « Au cabinet » ou « En ligne ».
+// En ligne, la demande passe par des étapes :
+//   urgence -> questions -> test de l'appareil -> conseil -> conditions.
+// Un signe d'urgence arrête tout, sur cet écran : rien n'est envoyé. Les
+// questions et le test conseillent le cabinet, ils n'interdisent rien.
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import type { DemandeRendezVousView, StatutDemandeRendezVous, StructurePubliqueView } from '@baobaoheath/shared-types';
+import {
+  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, REPONSES_PEUT_MONTRER, SIGNES_URGENCE, raisonsConseilCabinet,
+} from '@baobaoheath/shared-types';
+import type {
+  AppareilTeleconsultation, ConnexionTeleconsultation, CreerDemandeRendezVousDto, DemandeRendezVousView, ModeConsultation,
+  PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, StatutDemandeRendezVous, StructurePubliqueView,
+  TeleconsultationInfoView,
+} from '@baobaoheath/shared-types';
 import { AdminService } from '../../../core/services/admin.service';
 
 import { PatientService } from '../../../core/services/patient.service';
@@ -18,11 +31,18 @@ import { I18nService } from '../../../shared/services/i18n.service';
 import { DicteeComponent } from '../../../shared/components/dictee/dictee.component';
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { NomPraticienPipe } from '../../../shared/pipes/nom-praticien.pipe';
+import { TestAppareilComponent } from '../../../shared/components/test-appareil/test-appareil.component';
+
+/** Lot T1 : les étapes d'une demande en ligne, après le formulaire. */
+export type EtapeDemande = 'formulaire' | 'urgence' | 'urgence_stop' | 'questions' | 'test' | 'conseil' | 'consentement';
 
 @Component({
   selector: 'app-patient-rendez-vous',
   standalone: true,
-  imports: [NomPraticienPipe, DicteeComponent, ListeRechercheComponent, DatePipe, FormsModule, MatButtonModule, TranslatePipe, ExportListeComponent],
+  imports: [
+    NomPraticienPipe, DicteeComponent, ListeRechercheComponent, DatePipe, FormsModule, MatButtonModule, TranslatePipe,
+    ExportListeComponent, TestAppareilComponent,
+  ],
   templateUrl: './rendez-vous.component.html',
   styleUrl: './rendez-vous.component.scss',
 })
@@ -74,6 +94,47 @@ export class RendezVousComponent implements OnInit {
   /** L'etablissement choisi ; celui du dossier par defaut. */
   readonly idStructure = signal('');
 
+  // ── Lot T1 : la consultation en ligne ──────────────────────────────
+
+  /** Ouverte ou non, le numero d'urgence, les conditions en vigueur. */
+  readonly info = signal<TeleconsultationInfoView | null>(null);
+  readonly mode = signal<ModeConsultation>('CABINET');
+  readonly etape = signal<EtapeDemande>('formulaire');
+
+  readonly signesUrgence = SIGNES_URGENCE;
+  readonly appareils = APPAREILS_TELECONSULTATION;
+  readonly connexions = CONNEXIONS_TELECONSULTATION;
+  readonly reponsesMontrer = REPONSES_PEUT_MONTRER;
+
+  readonly appareil = signal<AppareilTeleconsultation | null>(null);
+  readonly connexion = signal<ConnexionTeleconsultation | null>(null);
+  readonly endroitCalme = signal<boolean | null>(null);
+  readonly peutMontrer = signal<PeutMontrer | null>(null);
+  /** « Non fait » tant que le patient n'a pas lance le test. */
+  readonly testAppareil = signal<ResultatTestAppareil>('NON_FAIT');
+  readonly accepte = signal(false);
+
+  /** « En ligne » ne se propose que si l'administration l'a ouvert et qu'un texte est publie. */
+  readonly enLigneOuverte = computed(() => {
+    const i = this.info();
+    return !!i && i.ouverte && !!i.texteConsentement;
+  });
+
+  readonly preparation = computed<PreparationTeleconsultationDto | null>(() => {
+    const appareil = this.appareil();
+    const connexion = this.connexion();
+    const endroitCalme = this.endroitCalme();
+    const peutMontrer = this.peutMontrer();
+    if (!appareil || !connexion || endroitCalme === null || !peutMontrer) return null;
+    return { appareil, connexion, endroitCalme, peutMontrer, testAppareil: this.testAppareil() };
+  });
+
+  /** Les raisons de conseiller le cabinet : les memes que celles que le serveur enregistre. */
+  readonly raisons = computed(() => {
+    const p = this.preparation();
+    return p ? raisonsConseilCabinet(p) : [];
+  });
+
   /** L'etablissement du dossier, s'il existe et recoit encore des consultations. */
   private readonly idDuDossier = signal<string | null>(null);
   readonly etablissementDuDossier = computed(() =>
@@ -104,6 +165,75 @@ export class RendezVousComponent implements OnInit {
     this.patient.getMe().subscribe({
       next: (r) => this.idDuDossier.set(r.data?.idStructurePreferee ?? null),
     });
+    // Sans reponse, « En ligne » reste simplement ferme : le cabinet marche toujours.
+    this.patient.infoTeleconsultation().subscribe({
+      next: (r) => this.info.set(r.data ?? null),
+      error: () => this.info.set(null),
+    });
+  }
+
+  /** Le formulaire de base est-il rempli ? */
+  formulaireValide(): boolean {
+    return this.motif.trim().length >= 5 && !!this.idStructure();
+  }
+
+  choisirMode(m: ModeConsultation) {
+    if (m === 'EN_LIGNE' && !this.enLigneOuverte()) return;
+    this.mode.set(m);
+  }
+
+  /** En ligne : du formulaire aux etapes, en commencant par les signes d'urgence. */
+  continuer() {
+    if (!this.formulaireValide() || this.mode() !== 'EN_LIGNE') return;
+    this.etape.set('urgence');
+  }
+
+  /** Un signe d'urgence : la demande s'arrete ici, rien n'est envoye. */
+  signalerUrgence() {
+    this.etape.set('urgence_stop');
+  }
+
+  aucunSigne() {
+    this.etape.set('questions');
+  }
+
+  /** Apres le test (ou sans lui) : le conseil s'il y a lieu, sinon les conditions. */
+  apresTest() {
+    if (!this.preparation()) return;
+    this.etape.set(this.raisons().length ? 'conseil' : 'consentement');
+  }
+
+  /** Le conseil est suivi : on garde le motif et l'etablissement, au cabinet. */
+  passerAuCabinet() {
+    this.reinitialiserEnLigne();
+    this.mode.set('CABINET');
+    this.etape.set('formulaire');
+  }
+
+  precedent() {
+    const avant: Partial<Record<EtapeDemande, EtapeDemande>> = {
+      urgence: 'formulaire', questions: 'urgence', test: 'questions',
+      conseil: 'test', consentement: this.raisons().length ? 'conseil' : 'test',
+    };
+    this.etape.set(avant[this.etape()] ?? 'formulaire');
+  }
+
+  fermer() {
+    this.formulaireOuvert.set(false);
+    this.motif = '';
+    this.idStructure.set(this.etablissementDuDossier()?.id ?? '');
+    this.mode.set('CABINET');
+    this.etape.set('formulaire');
+    this.reinitialiserEnLigne();
+  }
+
+  private reinitialiserEnLigne() {
+    this.appareil.set(null);
+    this.connexion.set(null);
+    this.endroitCalme.set(null);
+    this.peutMontrer.set(null);
+    this.testAppareil.set('NON_FAIT');
+    this.accepte.set(false);
   }
 
   private charger() {
@@ -135,23 +265,32 @@ export class RendezVousComponent implements OnInit {
     const idStructure = this.idStructure();
     // L'etablissement est toujours envoye : le patient voit ou part sa demande.
     if (this.enCours() || motif.length < 5 || !idStructure) return;
+
+    let dto: CreerDemandeRendezVousDto = { motif, idStructure };
+    if (this.mode() === 'EN_LIGNE') {
+      const preparation = this.preparation();
+      const idTexteConsentement = this.info()?.texteConsentement?.id;
+      if (!preparation || !idTexteConsentement || !this.accepte()) return;
+      dto = { ...dto, mode: 'EN_LIGNE', preparation, idTexteConsentement, aucunSigneUrgence: true };
+    }
     this.enCours.set(true);
 
-    this.patient.creerDemandeRendezVous({
-      motif,
-      idStructure,
-    }).subscribe({
+    this.patient.creerDemandeRendezVous(dto).subscribe({
       next: () => {
         this.enCours.set(false);
-        this.formulaireOuvert.set(false);
-        this.motif = '';
-        this.idStructure.set(this.etablissementDuDossier()?.id ?? '');
+        this.fermer();
         this.toastr.success(this.i18n.t('PATIENT.RDV.OK'), this.i18n.t('COMMON.SUCCESS'));
         this.charger();
       },
       error: (err) => {
         this.enCours.set(false);
         this.erreur(err, 'PATIENT.RDV.ERR_ENVOI');
+        // Les conditions ont pu changer pendant la demande : on recharge le
+        // texte, et le patient le relit avant de renvoyer.
+        if (this.mode() === 'EN_LIGNE' && (err as { status?: number })?.status === 409) {
+          this.accepte.set(false);
+          this.patient.infoTeleconsultation().subscribe({ next: (r) => this.info.set(r.data ?? null) });
+        }
       },
     });
   }

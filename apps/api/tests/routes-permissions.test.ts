@@ -670,3 +670,19 @@ describe('les services de l etablissement', () => {
   });
 });
 
+
+// Lot T1 (2026-12-11) : la demande de teleconsultation est l'affaire du seul
+// patient. Ni un medecin, ni l'accueil, ni l'administration n'ouvrent ces
+// routes : elles parlent de l'appareil et de la demande du patient connecte.
+const patients = require('../src/routes/patient.routes').default as { stack: Couche[] };
+
+describe('demande de teleconsultation (lot T1)', () => {
+  it.each([
+    ['post', '/me/demandes-rendez-vous'],
+    ['get', '/me/teleconsultation'],
+    ['get', '/me/teleconsultation/serveurs'],
+    ['get', '/me/teleconsultation/test-debit'],
+  ])('%s %s est reservee au patient', (methode, chemin) => {
+    expect(rolesPour(patients, methode, chemin)).toEqual(['PATIENT']);
+  });
+});

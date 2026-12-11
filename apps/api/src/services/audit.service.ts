@@ -42,14 +42,29 @@ export const SENSITIVE_KEYS = new Set([
   'contenu',
 ]);
 
-function sanitize(value: unknown): unknown {
+/**
+ * Des cles masquees qui n'ont jamais existe en clair dans le journal : elles
+ * sont apparues apres le nettoyage du 2026-12-07, donc la migration de
+ * nettoyage n'a pas a les connaitre (tests/s3-journal-audit-nettoyage).
+ *
+ * Lot T1 (2026-12-11) : les reponses du patient avant une consultation en
+ * ligne, et sa declaration de n'avoir aucun signe d'urgence. Le journal garde
+ * qui a demande quoi et quand, jamais ces reponses.
+ */
+export const CLES_MASQUEES_RECENTES = new Set([
+  'preparation',
+  'aucunSigneUrgence',
+]);
+
+/** Exportee pour les tests : ce que le journal garde d'un corps de requete. */
+export function sanitize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sanitize);
   if (!value || typeof value !== 'object') return value;
 
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, item]) => [
       key,
-      SENSITIVE_KEYS.has(key) ? '[REDACTED]' : sanitize(item),
+      SENSITIVE_KEYS.has(key) || CLES_MASQUEES_RECENTES.has(key) ? '[REDACTED]' : sanitize(item),
     ])
   );
 }

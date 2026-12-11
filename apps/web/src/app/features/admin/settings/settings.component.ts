@@ -23,6 +23,7 @@ import type {
   ParametresSystemeView,
   ParametresPaysView,
   ParametresZonesView,
+  ParametresTeleconsultationView,
   ParametresVisuelsView,
   UpdateParametresSystemeDto,
 } from '@baobaoheath/shared-types';
@@ -81,6 +82,7 @@ export class SettingsComponent implements OnInit {
       { id: 'pharmacie',   label: this.i18n.t('ADMIN.SETTINGS.TAB_PHARMACIE'),    icon: 'pi pi-shopping-cart' },
       { id: 'zones',       label: this.i18n.t('ADMIN.SETTINGS.TAB_ZONES'),        icon: 'pi pi-map-marker' },
       { id: 'pays',        label: this.i18n.t('ADMIN.SETTINGS.TAB_PAYS'),         icon: 'pi pi-globe' },
+      { id: 'teleconsultation', label: this.i18n.t('ADMIN.SETTINGS.TAB_TELECONSULTATION'), icon: 'pi pi-video' },
       { id: 'visuels',     label: this.i18n.t('ADMIN.SETTINGS.TAB_VISUELS'),      icon: 'pi pi-images' }
     ];
   }
@@ -151,6 +153,13 @@ export class SettingsComponent implements OnInit {
   };
 
   readonly maxNiveaux = 6;
+
+  // Lot T1 (2026-12-11) : la consultation en ligne, fermee par defaut tant
+  // que le relais video n'est pas en service, et le numero d'urgence affiche.
+  teleconsultation: ParametresTeleconsultationView = {
+    ouverte: false,
+    numeroUrgence: ''
+  };
 
   /**
    * R6 : des adresses sont enregistrees selon ce decoupage. Codes, ordre,
@@ -353,6 +362,7 @@ export class SettingsComponent implements OnInit {
     // La liste est copiee, pas partagee : ngModel mute les tableaux.
     this.pharmacie = { ...vue.pharmacie, categoriesExigeantOrdonnance: [...vue.pharmacie.categoriesExigeantOrdonnance] };
     this.zones = { ...vue.zones };
+    this.teleconsultation = { ...vue.teleconsultation };
     this.pays = { ...vue.pays, niveaux: vue.pays.niveaux.map((n) => ({ ...n, libelles: { ...n.libelles } })) };
     this.modifieLe.set(vue.modifieLe);
     this.visuelsCharges.set(vue.visuels);

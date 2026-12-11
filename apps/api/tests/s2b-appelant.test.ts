@@ -30,6 +30,9 @@ const SANS_APPELANT: Record<string, string> = {
   'hopital GET /examens': 'catalogue national des examens',
   'medicament GET /': 'catalogue national des medicaments',
   'messagerie GET /appels/serveurs': 'adresses des serveurs d appel, les memes pour tous',
+  // Lot T1 : le test de l'appareil avant une consultation en ligne.
+  'patient GET /me/teleconsultation/serveurs': 'adresses des serveurs d appel, les memes pour tous',
+  'patient GET /me/teleconsultation/test-debit': 'octets au hasard pour mesurer la connexion, rien n est lu',
   'sync GET /config': 'reglages de synchronisation, les memes pour tous',
   'triage POST /evaluer': 'calcul sur les signes envoyes, rien n est lu en base',
   // S3 : le nom du fichier ne porte plus l'identifiant du compte. La route

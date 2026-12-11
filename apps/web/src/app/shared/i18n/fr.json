@@ -927,7 +927,77 @@
       "ETABLISSEMENT_CHOISIR": "Choisissez un établissement",
       "MON_ETABLISSEMENT": "Mon établissement",
       "ETABLISSEMENT_AIDE_DOSSIER": "Votre demande ira à votre établissement, {{nom}}. Choisissez-en un autre si besoin.",
-      "ETABLISSEMENT_AIDE_CHOISIR": "Votre dossier n’indique pas d’établissement : choisissez où vous souhaitez être vu(e)."
+      "ETABLISSEMENT_AIDE_CHOISIR": "Votre dossier n’indique pas d’établissement : choisissez où vous souhaitez être vu(e).",
+      "TELE": {
+        "BADGE": "En ligne",
+        "ATTENTE_AIDE": "Consultation en ligne : l’accueil vous proposera un horaire. Testez de nouveau votre appareil juste avant la séance.",
+        "MODE": "Où voulez-vous être vu ?",
+        "MODE_CABINET": "Au cabinet",
+        "MODE_CABINET_AIDE": "Vous vous rendez à l’établissement.",
+        "MODE_EN_LIGNE": "En ligne",
+        "MODE_EN_LIGNE_AIDE": "Le médecin vous reçoit par vidéo, depuis votre téléphone ou votre ordinateur.",
+        "MODE_EN_LIGNE_FERME": "Pas encore disponible.",
+        "CONTINUER": "Continuer",
+        "RETOUR": "Retour",
+        "FERMER": "Fermer",
+        "ETAPE": "Étape {{n}} sur {{total}}",
+        "URGENCE_TITRE": "Avez-vous en ce moment l’un de ces signes ?",
+        "URGENCE_AIDE": "Une consultation en ligne ne convient pas à une urgence.",
+        "SIGNE": {
+          "DOULEUR_POITRINE": "Une douleur forte dans la poitrine",
+          "DIFFICULTE_RESPIRER": "Une difficulté à respirer",
+          "SAIGNEMENT_IMPORTANT": "Un saignement important",
+          "PERTE_CONNAISSANCE": "Une perte de connaissance ou un malaise",
+          "PARALYSIE_OU_PAROLE": "Un bras, une jambe ou le visage qui ne bouge plus, ou une parole soudain difficile",
+          "CONVULSIONS": "Des convulsions"
+        },
+        "URGENCE_OUI": "Oui, j’ai l’un de ces signes",
+        "URGENCE_NON": "Non, aucun de ces signes",
+        "STOP_TITRE": "Allez tout de suite aux urgences",
+        "STOP_TEXTE": "Ces signes demandent des soins immédiats. N’attendez pas une consultation en ligne : rendez-vous aux urgences les plus proches, ou faites-vous accompagner.",
+        "STOP_APPELER": "Appeler le {{numero}}",
+        "STOP_RIEN_ENVOYE": "Votre demande n’a pas été envoyée et rien n’a été enregistré.",
+        "QUESTIONS_TITRE": "Quelques questions",
+        "Q_APPAREIL": "Avec quel appareil ferez-vous la consultation ?",
+        "APPAREIL": {
+          "ANDROID": "Un téléphone Android",
+          "IPHONE": "Un iPhone",
+          "ORDINATEUR_CAMERA": "Un ordinateur avec une caméra",
+          "AUTRE": "Autre, ou je ne sais pas"
+        },
+        "Q_CONNEXION": "Votre connexion internet",
+        "CONNEXION": {
+          "WIFI": "Wi-Fi",
+          "RESEAU_4G": "4G",
+          "FAIBLE_OU_INCONNUE": "Faible, ou je ne sais pas"
+        },
+        "Q_CALME": "Serez-vous seul, dans un endroit calme ?",
+        "Q_MONTRER": "Pourrez-vous montrer au médecin la partie du corps concernée ?",
+        "MONTRER": {
+          "OUI": "Oui",
+          "NON": "Non",
+          "SANS_OBJET": "Ce n’est pas utile pour ma demande"
+        },
+        "OUI": "Oui",
+        "NON": "Non",
+        "TEST_TITRE": "Tester mon appareil",
+        "TEST_PASSER": "Passer le test",
+        "CONSEIL_TITRE": "Nous vous conseillons plutôt le cabinet",
+        "CONSEIL_AIDE": "C’est un conseil : vous pouvez tout de même demander une consultation en ligne.",
+        "RAISON": {
+          "APPAREIL_INADAPTE": "Votre appareil ne convient peut-être pas à la vidéo.",
+          "CONNEXION_FAIBLE": "Votre connexion semble faible : l’image et le son risquent de couper.",
+          "PAS_D_ENDROIT_CALME": "Vous ne serez pas seul dans un endroit calme.",
+          "NE_PEUT_PAS_MONTRER": "Vous ne pourrez pas montrer la partie du corps concernée.",
+          "TEST_CAMERA_KO": "Votre caméra n’a pas fonctionné pendant le test.",
+          "TEST_MICRO_KO": "Votre micro n’a pas fonctionné pendant le test.",
+          "TEST_NON_FAIT": "Vous n’avez pas testé votre appareil."
+        },
+        "CONTINUER_EN_LIGNE": "Continuer en ligne",
+        "PASSER_CABINET": "Passer au cabinet",
+        "AUTRE_LANGUE": "Ces conditions ne sont pas encore traduites dans votre langue.",
+        "ACCEPTE": "J’ai lu et j’accepte ces conditions"
+      }
     },
     "PAIEMENTS": {
       "PAIEMENT_TELEPHONE": "Une demande de paiement a été envoyée au {{numero}}. Confirmez-la avec votre code secret, dans le menu Orange Money ou MTN de votre téléphone.",
@@ -2982,6 +3052,13 @@
       "ZONES_FINAL_COMMANDE_HINT": "Passé ce délai depuis l'envoi de l'ordonnance, l'appel s'arrête : le patient et le médecin sont avertis qu'aucune pharmacie n'a confirmé. Doit dépasser deux fois le délai d'élargissement.",
       "ZONES_FINAL_COURSE_LABEL": "Délai maximum d'attente d'un livreur (minutes)",
       "ZONES_FINAL_COURSE_HINT": "Passé ce délai sans aucune offre, la course passe « sans livreur » : le patient choisit de relancer ou d'aller chercher sa commande. Doit dépasser deux fois le délai d'élargissement.",
+      "TAB_TELECONSULTATION": "Téléconsultation",
+      "TELE_TITLE": "Consultation en ligne",
+      "TELE_DESC": "Le patient peut demander une consultation en ligne au lieu d’un rendez-vous au cabinet. À n’ouvrir qu’une fois le relais vidéo (TURN) en service.",
+      "TELE_OUVERTE_TITLE": "Ouvrir la consultation en ligne",
+      "TELE_OUVERTE_SUB": "Il faut aussi un texte de conditions « Téléconsultation » publié, en français au moins. Sans lui, le choix « En ligne » reste fermé pour les patients.",
+      "TELE_NUMERO_LABEL": "Numéro d’urgence affiché",
+      "TELE_NUMERO_HINT": "Montré au patient qui signale un signe d’urgence. Laissé vide, aucun numéro n’est affiché : l’écran l’envoie seulement aux urgences les plus proches.",
       "PAYS_DECOUPAGE_FIGE": "Des adresses sont déjà enregistrées selon ce découpage : les codes, l'ordre des niveaux, le niveau de base et le niveau d'élargissement ne se modifient plus. Le nom du pays, l'indicatif et les noms affichés des niveaux restent modifiables.",
       "IDENTITY_PAYS_HINT": "Le pays de l'installation. Il se change dans l'onglet « Pays ».",
       "IDENTITY_DEVISE_FIGEE": "Des prix et des montants sont déjà enregistrés dans cette devise. La changer les réétiquetterait sans les convertir : elle ne se modifie plus.",
@@ -4550,7 +4627,9 @@
       "ORIENTER": "Orienter",
       "OK": "Demande de {{patient}} orientée : le médecin est prévenu.",
       "ERR_LOAD": "Impossible de charger les demandes.",
-      "ERR_ORIENTER": "L'orientation a échoué."
+      "ERR_ORIENTER": "L'orientation a échoué.",
+      "EN_LIGNE": "En ligne",
+      "EN_LIGNE_AIDE": "Demande de consultation en ligne. Elle se traitera depuis l’onglet « Téléconsultations », bientôt disponible."
     },
     "IDENTITES": {
       "ALL_LEVELS": "Toutes",
@@ -6548,5 +6627,31 @@
     "REGENERER": "Créer de nouveaux codes de secours",
     "REGENERER_AIDE": "Tapez le code affiché par votre application. Les anciens codes de secours ne fonctionneront plus.",
     "PROFIL_PERDU": "Téléphone perdu ou changé ? Demandez à un super administrateur de réinitialiser votre code d’application : vous referez la mise en place à votre prochaine connexion."
+  },
+  "TEST_APPAREIL": {
+    "AIDE": "Nous vérifions votre caméra, votre micro et votre connexion. L’image et le son restent sur votre appareil : rien n’est envoyé ni enregistré.",
+    "APERCU": "Votre caméra",
+    "CAMERA": "Caméra",
+    "MICRO": "Micro",
+    "PARLEZ": "Dites quelques mots…",
+    "NIVEAU": "Niveau du micro",
+    "CONNEXION": "Connexion",
+    "ETAT": {
+      "attente": "À tester",
+      "en_cours": "Test en cours…",
+      "ok": "Fonctionne",
+      "ko": "Ne fonctionne pas"
+    },
+    "RESULTAT": {
+      "OK": "Tout fonctionne : vous êtes prêt pour une consultation en ligne.",
+      "CAMERA_KO": "Votre caméra ne fonctionne pas, ou son accès a été refusé. Autorisez-la dans votre navigateur, puis relancez le test.",
+      "MICRO_KO": "Nous ne vous avons pas entendu. Vérifiez que le micro est autorisé et parlez plus fort, puis relancez le test.",
+      "CONNEXION_FAIBLE": "Votre connexion semble trop faible pour la vidéo. Rapprochez-vous du Wi-Fi ou d’une meilleure couverture, puis relancez le test.",
+      "NON_FAIT": "Le test n’a pas été fait."
+    },
+    "IMPOSSIBLE": "Ce navigateur ne permet pas d’utiliser la caméra. Essayez avec un navigateur récent, comme Chrome.",
+    "LANCER": "Tester mon appareil",
+    "RELANCER": "Relancer le test",
+    "EN_COURS": "Test en cours…"
   }
 }

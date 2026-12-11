@@ -927,7 +927,77 @@
       "ETABLISSEMENT_CHOISIR": "Choose a facility",
       "MON_ETABLISSEMENT": "My facility",
       "ETABLISSEMENT_AIDE_DOSSIER": "Your request will go to your facility, {{nom}}. Choose another one if needed.",
-      "ETABLISSEMENT_AIDE_CHOISIR": "Your record has no facility: choose where you would like to be seen."
+      "ETABLISSEMENT_AIDE_CHOISIR": "Your record has no facility: choose where you would like to be seen.",
+      "TELE": {
+        "BADGE": "Online",
+        "ATTENTE_AIDE": "Online consultation: the front desk will offer you a time. Test your device again just before the session.",
+        "MODE": "Where do you want to be seen?",
+        "MODE_CABINET": "At the practice",
+        "MODE_CABINET_AIDE": "You go to the facility.",
+        "MODE_EN_LIGNE": "Online",
+        "MODE_EN_LIGNE_AIDE": "The doctor sees you by video, from your phone or your computer.",
+        "MODE_EN_LIGNE_FERME": "Not available yet.",
+        "CONTINUER": "Continue",
+        "RETOUR": "Back",
+        "FERMER": "Close",
+        "ETAPE": "Step {{n}} of {{total}}",
+        "URGENCE_TITRE": "Do you have any of these signs right now?",
+        "URGENCE_AIDE": "An online consultation is not suited to an emergency.",
+        "SIGNE": {
+          "DOULEUR_POITRINE": "Severe chest pain",
+          "DIFFICULTE_RESPIRER": "Difficulty breathing",
+          "SAIGNEMENT_IMPORTANT": "Heavy bleeding",
+          "PERTE_CONNAISSANCE": "Loss of consciousness or fainting",
+          "PARALYSIE_OU_PAROLE": "An arm, a leg or the face that no longer moves, or sudden difficulty speaking",
+          "CONVULSIONS": "Seizures"
+        },
+        "URGENCE_OUI": "Yes, I have one of these signs",
+        "URGENCE_NON": "No, none of these signs",
+        "STOP_TITRE": "Go to the emergency department now",
+        "STOP_TEXTE": "These signs need immediate care. Do not wait for an online consultation: go to the nearest emergency department, or have someone take you.",
+        "STOP_APPELER": "Call {{numero}}",
+        "STOP_RIEN_ENVOYE": "Your request was not sent and nothing was recorded.",
+        "QUESTIONS_TITRE": "A few questions",
+        "Q_APPAREIL": "Which device will you use for the consultation?",
+        "APPAREIL": {
+          "ANDROID": "An Android phone",
+          "IPHONE": "An iPhone",
+          "ORDINATEUR_CAMERA": "A computer with a camera",
+          "AUTRE": "Other, or I don’t know"
+        },
+        "Q_CONNEXION": "Your internet connection",
+        "CONNEXION": {
+          "WIFI": "Wi-Fi",
+          "RESEAU_4G": "4G",
+          "FAIBLE_OU_INCONNUE": "Weak, or I don’t know"
+        },
+        "Q_CALME": "Will you be alone, in a quiet place?",
+        "Q_MONTRER": "Will you be able to show the doctor the part of the body concerned?",
+        "MONTRER": {
+          "OUI": "Yes",
+          "NON": "No",
+          "SANS_OBJET": "Not relevant to my request"
+        },
+        "OUI": "Yes",
+        "NON": "No",
+        "TEST_TITRE": "Test my device",
+        "TEST_PASSER": "Skip the test",
+        "CONSEIL_TITRE": "We rather advise the practice",
+        "CONSEIL_AIDE": "This is advice: you can still ask for an online consultation.",
+        "RAISON": {
+          "APPAREIL_INADAPTE": "Your device may not be suited to video.",
+          "CONNEXION_FAIBLE": "Your connection seems weak: picture and sound may cut out.",
+          "PAS_D_ENDROIT_CALME": "You will not be alone in a quiet place.",
+          "NE_PEUT_PAS_MONTRER": "You will not be able to show the part of the body concerned.",
+          "TEST_CAMERA_KO": "Your camera did not work during the test.",
+          "TEST_MICRO_KO": "Your microphone did not work during the test.",
+          "TEST_NON_FAIT": "You did not test your device."
+        },
+        "CONTINUER_EN_LIGNE": "Continue online",
+        "PASSER_CABINET": "Switch to the practice",
+        "AUTRE_LANGUE": "These terms are not translated into your language yet.",
+        "ACCEPTE": "I have read and accept these terms"
+      }
     },
     "PAIEMENTS": {
       "PAIEMENT_TELEPHONE": "A payment request was sent to {{numero}}. Confirm it with your PIN, in the Orange Money or MTN menu of your phone.",
@@ -2158,6 +2228,13 @@
       "ZONES_FINAL_COMMANDE_HINT": "After this delay since the prescription was sent, the request stops: the patient and the doctor are told that no pharmacy confirmed. Must exceed twice the widening delay.",
       "ZONES_FINAL_COURSE_LABEL": "Maximum wait for a courier (minutes)",
       "ZONES_FINAL_COURSE_HINT": "After this delay without any offer, the delivery becomes \"no courier\": the patient chooses to search again or to collect the order. Must exceed twice the widening delay.",
+      "TAB_TELECONSULTATION": "Teleconsultation",
+      "TELE_TITLE": "Online consultation",
+      "TELE_DESC": "Patients can ask for an online consultation instead of an appointment at the practice. Only open it once the video relay (TURN) is running.",
+      "TELE_OUVERTE_TITLE": "Open online consultation",
+      "TELE_OUVERTE_SUB": "A published “Teleconsultation” terms text is also needed, in French at least. Without it, the “Online” choice stays closed for patients.",
+      "TELE_NUMERO_LABEL": "Emergency number shown",
+      "TELE_NUMERO_HINT": "Shown to a patient who reports an emergency sign. Left empty, no number is shown: the screen only sends them to the nearest emergency department.",
       "PAYS_DECOUPAGE_FIGE": "Addresses are already recorded under this division: level codes, their order, the base level and the widening level can no longer be changed. The country name, dialling code and displayed level names can still be edited.",
       "IDENTITY_PAYS_HINT": "The country of this installation. Change it in the \"Country\" tab.",
       "IDENTITY_DEVISE_FIGEE": "Prices and amounts are already recorded in this currency. Changing it would relabel them without converting them: it can no longer be changed.",
@@ -4550,7 +4627,9 @@
       "ORIENTER": "Route",
       "OK": "{{patient}}'s request routed: the doctor has been notified.",
       "ERR_LOAD": "Could not load the requests.",
-      "ERR_ORIENTER": "Routing failed."
+      "ERR_ORIENTER": "Routing failed.",
+      "EN_LIGNE": "Online",
+      "EN_LIGNE_AIDE": "Online consultation request. It will be handled from the “Teleconsultations” tab, coming soon."
     },
     "IDENTITES": {
       "ALL_LEVELS": "All",
@@ -6548,5 +6627,31 @@
     "REGENERER": "Create new backup codes",
     "REGENERER_AIDE": "Type the code shown by your app. Your old backup codes will stop working.",
     "PROFIL_PERDU": "Lost or changed your phone? Ask a super administrator to reset your authenticator app code: you will set it up again at your next sign-in."
+  },
+  "TEST_APPAREIL": {
+    "AIDE": "We check your camera, your microphone and your connection. Picture and sound stay on your device: nothing is sent or recorded.",
+    "APERCU": "Your camera",
+    "CAMERA": "Camera",
+    "MICRO": "Microphone",
+    "PARLEZ": "Say a few words…",
+    "NIVEAU": "Microphone level",
+    "CONNEXION": "Connection",
+    "ETAT": {
+      "attente": "To test",
+      "en_cours": "Testing…",
+      "ok": "Works",
+      "ko": "Does not work"
+    },
+    "RESULTAT": {
+      "OK": "Everything works: you are ready for an online consultation.",
+      "CAMERA_KO": "Your camera does not work, or access was refused. Allow it in your browser, then run the test again.",
+      "MICRO_KO": "We could not hear you. Check that the microphone is allowed and speak louder, then run the test again.",
+      "CONNEXION_FAIBLE": "Your connection seems too weak for video. Move closer to the Wi-Fi or to better coverage, then run the test again.",
+      "NON_FAIT": "The test was not done."
+    },
+    "IMPOSSIBLE": "This browser cannot use the camera. Try a recent browser, such as Chrome.",
+    "LANCER": "Test my device",
+    "RELANCER": "Run the test again",
+    "EN_COURS": "Testing…"
   }
 }

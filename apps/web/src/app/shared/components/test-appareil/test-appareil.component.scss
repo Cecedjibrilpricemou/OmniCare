@@ -1,0 +1,47 @@
+// shared/components/test-appareil — lot T1. Couleurs par variables : le mode
+// sombre les redefinit (styles.scss).
+:host { display: block; }
+
+.bb-test {
+  display: flex; flex-direction: column; gap: 12px;
+
+  &__aide { margin: 0; font-size: 13px; color: var(--bb-text-secondary); line-height: 1.55; }
+
+  &__apercu {
+    width: 100%; max-width: 320px; aspect-ratio: 4 / 3; align-self: center;
+    border-radius: var(--bb-radius-lg, 12px); background: #000;
+    object-fit: cover; transform: scaleX(-1); // comme un miroir
+  }
+
+  &__points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+
+  &__point {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: var(--bb-radius);
+    border: 1px solid var(--bb-border-light); background: var(--bb-surface-0);
+    color: var(--bb-text-primary); font-size: 13.5px;
+
+    > i { width: 18px; text-align: center; color: var(--bb-text-secondary); }
+
+    &[data-etat='ok'] { border-color: var(--bb-success-border); background: var(--bb-success-bg); > i { color: var(--bb-success); } }
+    &[data-etat='ko'] { border-color: var(--bb-danger-border);  background: var(--bb-danger-bg);  > i { color: var(--bb-danger); } }
+    &[data-etat='en_cours'] > i { color: var(--bb-primary); }
+  }
+
+  &__nom { flex: 1; display: flex; flex-direction: column; gap: 4px; small { color: var(--bb-text-muted); font-size: 12px; } }
+  &__etat { font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+  &__jauge {
+    display: block; height: 6px; max-width: 220px; border-radius: 999px;
+    background: var(--bb-surface-2); overflow: hidden;
+  }
+  &__jauge-barre { display: block; height: 100%; background: var(--bb-primary); transition: width 100ms linear; }
+
+  &__resultat {
+    margin: 0; padding: 10px 12px; border-radius: var(--bb-radius); font-size: 13px; line-height: 1.5;
+    background: var(--bb-warning-bg); color: var(--bb-text-primary);
+    &[data-resultat='OK'] { background: var(--bb-success-bg); }
+  }
+
+  button { align-self: flex-start; }
+}
