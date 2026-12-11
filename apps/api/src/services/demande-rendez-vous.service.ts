@@ -24,13 +24,15 @@ import { envoyerSmsSimule, notifierSansBloquer } from './notification.service';
 import { getIdentitePlateforme } from './parametres.service';
 import { demanderAccesDossier } from './acces-dossier.service';
 import type {
-
   DemandeRendezVousView,
   CreerDemandeRendezVousDto,
   AccepterDemandeRendezVousDto,
+  SeanceTeleconsultationView,
 } from '@baobaoheath/shared-types';
 import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 import { preparationPourDemande, vuePreparation } from './teleconsultation.service';
+import { exigerProposee } from './regles-teleconsultation.service';
+import { resteAPayer } from './part-assureur';
 
 /**
  * Les structures ou l'on peut etre recu en consultation.
@@ -40,7 +42,7 @@ import { preparationPourDemande, vuePreparation } from './teleconsultation.servi
  */
 const TYPES_DE_SOIN = ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE'] as const;
 
-const DEMANDE_INCLUDE = {
+export const DEMANDE_INCLUDE = {
   patient: {
     select: {
       id: true, dateNaissance: true, sexe: true,
@@ -55,14 +57,47 @@ const DEMANDE_INCLUDE = {
       medecinProfile: { select: { bureau: true } },
     },
   },
-  episode: { select: { id: true, numero: true } },
+  episode: {
+    select: {
+      id: true, numero: true,
+      // Lot T2 : la seance en ligne fixee, et ce qui reste a payer.
+      rendezVous: {
+        where: { mode: 'EN_LIGNE' },
+        select: {
+          id: true, prevuLe: true, dureeMinutes: true,
+          medecin: { select: { id: true, prenom: true, nom: true, role: true } },
+        },
+        orderBy: { creeLe: 'desc' },
+        take: 1,
+      },
+      factureVisite: { select: { id: true, statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true } },
+    },
+  },
   // Lot T1 : les reponses d'une demande en ligne, et la version acceptee.
   preparation: { include: { texteConsentement: { select: { version: true } } } },
 } satisfies Prisma.DemandeRendezVousInclude;
 
 type DemandeRow = Prisma.DemandeRendezVousGetPayload<{ include: typeof DEMANDE_INCLUDE }>;
 
-function versVue(d: DemandeRow): DemandeRendezVousView {
+/** Lot T2 : la seance en ligne d'une demande acceptee, prix fige compris. */
+function vueSeance(episode: DemandeRow['episode']): SeanceTeleconsultationView | null {
+  const rdv = episode?.rendezVous[0];
+  if (!episode || !rdv || !rdv.medecin) return null;
+  const f = episode.factureVisite;
+  const reste = f && f.statut !== 'ANNULEE' ? resteAPayer(f) : 0;
+  return {
+    idRendezVous: rdv.id,
+    prevuLe: rdv.prevuLe.toISOString(),
+    dureeMinutes: rdv.dureeMinutes ?? 0,
+    medecin: rdv.medecin,
+    montantGnf: f?.totalGnf ?? 0,
+    resteGnf: reste,
+    idFacture: f?.id ?? null,
+    payee: reste === 0,
+  };
+}
+
+export function versVue(d: DemandeRow): DemandeRendezVousView {
   return {
     id: d.id,
     motif: d.motif,
@@ -92,17 +127,18 @@ function versVue(d: DemandeRow): DemandeRendezVousView {
     numeroEpisode: d.episode?.numero ?? null,
     mode: d.mode,
     preparation: d.preparation ? vuePreparation(d.preparation) : null,
+    seance: vueSeance(d.episode),
   };
 }
 
 /**
- * Lot T1 : en attendant l'onglet « Teleconsultations » de l'accueil (lot T2),
- * une demande en ligne ne s'oriente ni ne s'accepte ici. L'accepter creerait
- * un rendez-vous au cabinet, que le patient n'a pas demande.
+ * Une demande en ligne ne s'oriente ni ne s'accepte ici : elle se traite
+ * depuis l'onglet « Teleconsultations » de l'accueil (lot T2). L'accepter ici
+ * creerait un rendez-vous au cabinet, que le patient n'a pas demande.
  */
 function refuserSiEnLigne(mode: string | undefined): void {
   if (mode === 'EN_LIGNE') {
-    throw new ConflictError("Les demandes de consultation en ligne se traiteront depuis l'onglet Teleconsultations");
+    throw new ConflictError("Les demandes de consultation en ligne se traitent depuis l'onglet Teleconsultations");
   }
 }
 
@@ -116,7 +152,7 @@ async function patientDe(userId: string): Promise<{ id: string; idStructurePrefe
   return p;
 }
 
-async function structureDuProfessionnel(userId: string): Promise<string> {
+export async function structureDuProfessionnel(userId: string): Promise<string> {
   const u = await prisma.utilisateur.findUnique({
     where: { id: userId },
     select: { idStructure: true, medecinProfile: { select: { idStructure: true } } },
@@ -160,6 +196,8 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
       "Etablissement introuvable, inactif, ou ne recevant pas de consultation.",
     );
   }
+  // Lot T2 : en ligne, seulement dans un etablissement qui la propose.
+  if (enLigne) await exigerProposee(idStructure);
 
   // Le medecin souhaite, s'il y en a un, doit appartenir a cet etablissement :
   // sinon la demande partirait vers quelqu'un qui n'y consulte pas.
@@ -219,7 +257,7 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
         contenu: enLigne
           ? `${creee.patient.utilisateur.prenom} ${creee.patient.utilisateur.nom} demande une consultation en ligne.`
           : `${creee.patient.utilisateur.prenom} ${creee.patient.utilisateur.nom} demande un rendez-vous, sans medecin designe.`,
-        lienAction: '/hopital/demandes',
+        lienAction: enLigne ? '/hopital/teleconsultations' : '/hopital/demandes',
         metadonnees: { idDemande: creee.id },
       });
     }
@@ -264,7 +302,8 @@ export async function demandesAOrienter(user: JwtPayload): Promise<DemandeRendez
   const rows = await prisma.demandeRendezVous.findMany({
     // Celles qui visent deja un medecin ne le concernent pas : elles sont
     // dans la file de ce medecin.
-    where: { idStructure, statut: 'EN_ATTENTE', idMedecin: null },
+    // Lot T2 : les demandes en ligne sont dans l'onglet Teleconsultations.
+    where: { idStructure, statut: 'EN_ATTENTE', idMedecin: null, mode: 'CABINET' },
     include: DEMANDE_INCLUDE,
     // La plus ancienne d'abord : c'est le patient qui attend depuis le plus longtemps.
     orderBy: { creeLe: 'asc' },
@@ -320,6 +359,60 @@ export async function orienterDemande(user: JwtPayload, idDemande: string, idMed
   return versVue(maj);
 }
 
+/** La transaction du client Prisma etendu du projet. */
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * L'episode et le rendez-vous d'une demande acceptee, dans la transaction de
+ * l'appelant, et la demande rattachee a sa visite.
+ *
+ * `idAuteur` ouvre la visite (le medecin au cabinet, l'accueil en ligne) ;
+ * `idMedecin` en est responsable. `rendezVous` complete le rendez-vous (lot
+ * T2 : le mode en ligne, la duree, les rappels deja couverts).
+ */
+export async function ouvrirVisite(
+  tx: Tx,
+  v: {
+    idDemande: string; motif: string; idStructure: string; idPatient: string;
+    idMedecin: string; idAuteur: string; prevuLe: Date;
+    rendezVous?: Pick<Prisma.RendezVousUncheckedCreateInput, 'mode' | 'dureeMinutes' | 'rappel24h' | 'rappel1h'>;
+  },
+): Promise<{ idEpisode: string; idRendezVous: string }> {
+  const numero = await prochainNumero('EP', tx);
+  const episode = await tx.episodeSoins.create({
+    data: {
+      numero,
+      motif: v.motif,
+      statut: 'EN_COURS',
+      idStructure: v.idStructure,
+      idPatient: v.idPatient,
+      idOuvertPar: v.idAuteur,
+      idResponsable: v.idMedecin,
+      // Lot O2 : la fiche garde le chemin des la premiere ligne.
+      orientations: { create: { type: 'ORIENTEE', idMedecin: v.idMedecin, idAuteur: v.idAuteur } },
+    },
+  });
+
+  const rdv = await tx.rendezVous.create({
+    data: {
+      idPatient: v.idPatient,
+      idMedecin: v.idMedecin,
+      idEpisode: episode.id,
+      prevuLe: v.prevuLe,
+      motif: v.motif,
+      statut: 'PLANIFIE',
+      ...v.rendezVous,
+    },
+    select: { id: true },
+  });
+
+  await tx.demandeRendezVous.update({
+    where: { id: v.idDemande },
+    data: { idEpisode: episode.id },
+  });
+  return { idEpisode: episode.id, idRendezVous: rdv.id };
+}
+
 // ── Cote medecin : accepter en fixant l'heure, ou refuser ────────────
 
 export async function mesDemandesRecues(userId: string): Promise<DemandeRendezVousView[]> {
@@ -369,40 +462,12 @@ export async function accepterDemande(
     });
     if (prise.count === 0) throw new ConflictError('Cette demande vient d etre traitee');
 
-    const numero = await prochainNumero('EP', tx);
-    const episode = await tx.episodeSoins.create({
-      data: {
-        numero,
-        motif: d.motif,
-        statut: 'EN_COURS',
-        idStructure: d.structure.id,
-        idPatient: d.patient.id,
-        // La demande vient du patient : c'est le medecin qui l'ouvre en
-        // l'acceptant, et il en est d'emblee responsable.
-        idOuvertPar: userId,
-        idResponsable: userId,
-        // Lot O2 : la fiche garde le chemin des la premiere ligne.
-        orientations: { create: { type: 'ORIENTEE', idMedecin: userId, idAuteur: userId } },
-      },
+    // La demande vient du patient : c'est le medecin qui l'ouvre en
+    // l'acceptant, et il en est d'emblee responsable.
+    return ouvrirVisite(tx, {
+      idDemande, motif: d.motif, idStructure: d.structure.id, idPatient: d.patient.id,
+      idMedecin: userId, idAuteur: userId, prevuLe,
     });
-
-    const rdv = await tx.rendezVous.create({
-      data: {
-        idPatient: d.patient.id,
-        idMedecin: userId,
-        idEpisode: episode.id,
-        prevuLe,
-        motif: d.motif,
-        statut: 'PLANIFIE',
-      },
-      select: { id: true },
-    });
-
-    await tx.demandeRendezVous.update({
-      where: { id: idDemande },
-      data: { idEpisode: episode.id },
-    });
-    return { idEpisode: episode.id, idRendezVous: rdv.id };
   });
 
   // L'historique, au-dela de cette visite, demande l'accord du patient.

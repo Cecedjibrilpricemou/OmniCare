@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, MESSAGE_INTERNE_LONGUEUR_MAX, MESSAGE_STRUCTURE_LONGUEUR_MAX,
+  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, DUREE_SEANCE_MAX, DUREE_SEANCE_MIN, MESSAGE_INTERNE_LONGUEUR_MAX, MESSAGE_STRUCTURE_LONGUEUR_MAX,
   PALETTES_STRUCTURE, PARTIES_DOSSIER, REPONSES_PEUT_MONTRER, RESULTATS_TEST_APPAREIL, SPECIALITES_MEDICALES,
 } from '@baobaoheath/shared-types';
 import {
@@ -384,6 +384,12 @@ export const refuserDemandeRendezVousSchema = z.object({
 
 export const orienterDemandeRendezVousSchema = z.object({
   idMedecin: id,
+}).strict();
+
+/** Lot T2 : l'accueil accepte une demande en ligne en fixant medecin et heure. */
+export const accepterTeleconsultationSchema = z.object({
+  idMedecin: id,
+  prevuLe: z.string().min(1),
 }).strict();
 
 export const fixerRendezVousSchema = z.object({
@@ -2126,6 +2132,13 @@ export const modifierActeTarifeSchema = z.object({
   prixGnf: champsActeTarife.prixGnf.optional(),
   actif: z.boolean().optional(),
 }).strict().refine((dto) => Object.keys(dto).length > 0, 'Au moins un champ doit etre modifie');
+/** Lot T2 : les regles de la consultation en ligne d'une clinique. */
+export const reglesTeleconsultationSchema = z.object({
+  proposee: z.boolean(),
+  idActe: id.nullable(),
+  dureeMinutes: z.number().int().min(DUREE_SEANCE_MIN).max(DUREE_SEANCE_MAX),
+}).strict();
+
 export const reglesCaisseSchema = z.object({
   paiementAvantConsultation: z.boolean(),
   modesAcceptes: z.array(z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'])).min(1).max(3),

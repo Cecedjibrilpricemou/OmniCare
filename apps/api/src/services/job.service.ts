@@ -9,6 +9,7 @@ import { getValeursParametres } from './parametres.service';
 import { purgerEnvois, relancerEnvois } from './relance-envois.service';
 import { envoyerReplisSms } from './repli-sms.service';
 import { rapprocherJoursManquants } from './rapprochement.service';
+import { envoyerRappelsTeleconsultation } from './teleconsultation-accueil.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -171,4 +172,14 @@ export function startBackgroundJobs() {
     }).catch((error: unknown) => logger.error('[JOB] rapprochement failed', { error }));
   };
   setInterval(runRapprochement, 60 * 60 * 1000).unref();
+
+  // Lot T2 : les rappels des consultations en ligne, la veille et une heure
+  // avant. Par e-mail et dans l'espace du patient, jamais par SMS.
+  const runRappelsTeleconsultation = () => {
+    void withOptionalRedisLock('rappels-teleconsultation', async () => {
+      const r = await envoyerRappelsTeleconsultation();
+      if (r.veille > 0 || r.uneHeure > 0 || isVerboseJobsEnabled()) logger.info('[JOB] rappels de teleconsultation', r);
+    }).catch((error: unknown) => logger.error('[JOB] rappels de teleconsultation failed', { error }));
+  };
+  setInterval(runRappelsTeleconsultation, 5 * 60 * 1000).unref();
 }

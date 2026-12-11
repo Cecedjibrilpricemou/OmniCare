@@ -16,6 +16,7 @@ import type { StructureConseilleeView, StructureRefView } from '@baobaoheath/sha
 import * as service from '../services/admin-structure.service';
 import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
+import * as reglesTele from '../services/regles-teleconsultation.service';
 import * as finances from '../services/finances-clinique.service';
 import * as chambres from '../services/chambres.service';
 import * as metiers from '../services/metiers.service';
@@ -30,6 +31,7 @@ import type {
   DemandePharmacieView,
   DepotDemandeView,
   ParametresSystemeView,
+  ReglesTeleconsultationView,
   ParametresVisuelsView,
   ReinitialisationMotDePasseView,
   ServiceHospitalierView,
@@ -58,6 +60,7 @@ import {
   creerActeTarifeSchema,
   modifierActeTarifeSchema,
   reglesCaisseSchema,
+  reglesTeleconsultationSchema,
   financesQuerySchema,
   creerCategorieChambreSchema,
   modifierCategorieChambreSchema,
@@ -267,6 +270,18 @@ router.get('/regles-caisse', gardeGestion('GESTION_TARIFS'), async (req: AuthReq
 router.put('/regles-caisse', gardeGestion('GESTION_TARIFS'), validateBody(reglesCaisseSchema), async (req: AuthRequest, res: Response) => {
   const data = await tarifs.definirReglesCaisse(req.user!.userId, req.body);
   res.json({ success: true, data, message: 'Regles enregistrees' });
+});
+
+// Lot T2 : la consultation en ligne de la clinique. Le responsable seul, sans
+// delegation ; chaque changement va au journal d'audit.
+router.get('/teleconsultation', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  const data: ReglesTeleconsultationView = await reglesTele.lireReglesTeleconsultation(req.user!.userId);
+  res.json({ success: true, data });
+});
+
+router.put('/teleconsultation', requireRole('ADMIN_STRUCTURE'), validateBody(reglesTeleconsultationSchema), async (req: AuthRequest, res: Response) => {
+  const data: ReglesTeleconsultationView = await reglesTele.definirReglesTeleconsultation(req.user!.userId, req.body);
+  res.json({ success: true, data, message: 'Réglages de la consultation en ligne enregistrés' });
 });
 
 // Lot 4 (2026-12-04) : l argent de l etablissement, sur une periode. Lui seul le voit.

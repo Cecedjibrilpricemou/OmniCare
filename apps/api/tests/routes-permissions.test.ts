@@ -686,3 +686,25 @@ describe('demande de teleconsultation (lot T1)', () => {
     expect(rolesPour(patients, methode, chemin)).toEqual(['PATIENT']);
   });
 });
+
+// Lot T2 (2026-12-11) : l'accueil ou le responsable de la clinique accepte une
+// consultation en ligne, jamais le medecin seul. Les reglages de la clinique
+// sont au seul responsable, sans delegation.
+describe('teleconsultation cote clinique (lot T2)', () => {
+  it.each([
+    ['get', '/teleconsultations/demandes'],
+    ['post', '/teleconsultations/demandes/:id/accepter'],
+    ['post', '/teleconsultations/demandes/:id/refuser'],
+    ['get', '/teleconsultations/seances'],
+  ])('%s %s : accueil et responsable, pas le medecin', (methode, chemin) => {
+    const roles = rolesPour(hopital, methode, chemin);
+    expect([...(roles ?? [])].sort()).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL']);
+  });
+
+  it.each([
+    ['get', '/teleconsultation'],
+    ['put', '/teleconsultation'],
+  ])('%s %s : le responsable seul', (methode, chemin) => {
+    expect(rolesPour(adminStructure, methode, chemin)).toEqual(['ADMIN_STRUCTURE']);
+  });
+});
