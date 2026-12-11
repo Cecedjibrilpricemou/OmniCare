@@ -497,6 +497,33 @@
         </div>
       }
 
+      <!-- ONGLET : TELECONSULTATION (lot T1) - ouvrir la consultation en ligne -->
+      @if (activeTab() === 'teleconsultation') {
+        <div class="settings-panel">
+          <h2>{{ 'ADMIN.SETTINGS.TELE_TITLE' | translate }}</h2>
+          <p class="panel-desc">{{ 'ADMIN.SETTINGS.TELE_DESC' | translate }}</p>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title" id="setting-tele-ouverte-label">{{ 'ADMIN.SETTINGS.TELE_OUVERTE_TITLE' | translate }}</span>
+              <span class="setting-sub">{{ 'ADMIN.SETTINGS.TELE_OUVERTE_SUB' | translate }}</span>
+            </div>
+            <mat-slide-toggle aria-labelledby="setting-tele-ouverte-label" [(ngModel)]="teleconsultation.ouverte"></mat-slide-toggle>
+          </div>
+
+          <div class="field mt-4">
+            <label for="tele-numero-urgence">{{ 'ADMIN.SETTINGS.TELE_NUMERO_LABEL' | translate }}</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+              <input matInput id="tele-numero-urgence" type="tel" maxlength="20" inputmode="tel"
+                     [(ngModel)]="teleconsultation.numeroUrgence" />
+            </mat-form-field>
+            <small class="text-secondary mt-1 block">{{ 'ADMIN.SETTINGS.TELE_NUMERO_HINT' | translate }}</small>
+          </div>
+
+          <ng-container *ngTemplateOutlet="footer; context: { section: 'teleconsultation' }"></ng-container>
+        </div>
+      }
+
       <!-- ONGLET : PAYS (M1) - une installation par pays, son decoupage administratif -->
       @if (activeTab() === 'pays') {
         <div class="settings-panel">

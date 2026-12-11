@@ -26,6 +26,7 @@ import { ApiService } from '../../core/services/api.service';
 import { SocketService } from '../../core/services/socket.service';
 import { ApiResponse } from '../../core/models/api.model';
 import { I18nService } from './i18n.service';
+import { AUDIO_APPEL, VIDEO_APPEL } from './medias-appel';
 
 /** appel : on prepare (micro) ; sonne : ca sonne ; connexion : decroche, on se joint ; en_cours : on se parle. */
 export type EtatAppel = 'appel' | 'sonne' | 'connexion' | 'en_cours';
@@ -43,10 +44,9 @@ export interface AppelActif {
 /** Decroche, mais toujours pas joint au bout de 30 secondes : ca n'aboutira pas. */
 const DELAI_CONNEXION_MS = 30_000;
 
-/** La voix, nettoyee par le navigateur. */
-const AUDIO: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-/** Une image modeste : les forfaits sont chers et les reseaux lents. */
-const VIDEO: MediaTrackConstraints = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } };
+/** La voix et l'image : les memes reglages que le test de l'appareil (lot T1). */
+const AUDIO = AUDIO_APPEL;
+const VIDEO = VIDEO_APPEL;
 
 interface Sonnerie { arreter(): void }
 

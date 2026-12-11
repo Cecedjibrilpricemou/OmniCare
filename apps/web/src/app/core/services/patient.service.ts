@@ -13,7 +13,8 @@ import type {
   ReponsePartielle,
   PayerCommandeDto,
   CreerDemandeRendezVousDto, DemandeRendezVousView, CarteAssuranceView,
-  PartieDossier, AutorisationAccesDossierView } from '@baobaoheath/shared-types';
+  PartieDossier, AutorisationAccesDossierView,
+  ServeursAppelView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 import { Patient, PatientCreatePayload, PatientUpdatePayload, Consultation } from '../models/patient.model';
 import { ApiResponse, PaginatedData } from '../models/api.model';
@@ -43,6 +44,21 @@ export class PatientService {
 
   creerDemandeRendezVous(dto: CreerDemandeRendezVousDto): Observable<ApiResponse<DemandeRendezVousView>> {
     return this.api.post<ApiResponse<DemandeRendezVousView>>('/patients/me/demandes-rendez-vous', dto);
+  }
+
+  /** Lot T1 : la consultation en ligne est-elle ouverte, et a quelles conditions. */
+  infoTeleconsultation(): Observable<ApiResponse<TeleconsultationInfoView>> {
+    return this.api.get<ApiResponse<TeleconsultationInfoView>>('/patients/me/teleconsultation');
+  }
+
+  /** Lot T1 : les serveurs du relais, pour le test de l'appareil. */
+  serveursTeleconsultation(): Observable<ApiResponse<ServeursAppelView>> {
+    return this.api.get<ApiResponse<ServeursAppelView>>('/patients/me/teleconsultation/serveurs');
+  }
+
+  /** Lot T1 : 256 Ko a chronometrer, pour mesurer la connexion. */
+  testDebitTeleconsultation(): Observable<Blob> {
+    return this.api.getBlob('/patients/me/teleconsultation/test-debit');
   }
 
   annulerDemandeRendezVous(id: string): Observable<ApiResponse<DemandeRendezVousView>> {
