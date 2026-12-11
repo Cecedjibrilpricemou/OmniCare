@@ -996,7 +996,14 @@
         "CONTINUER_EN_LIGNE": "Continuer en ligne",
         "PASSER_CABINET": "Passer au cabinet",
         "AUTRE_LANGUE": "Ces conditions ne sont pas encore traduites dans votre langue.",
-        "ACCEPTE": "J’ai lu et j’accepte ces conditions"
+        "ACCEPTE": "J’ai lu et j’accepte ces conditions",
+        "MODE_EN_LIGNE_PAS_ICI": "Cet établissement ne la propose pas.",
+        "SANS_EMAIL": "Ajoutez une adresse e-mail pour recevoir aussi la confirmation et les rappels par e-mail.",
+        "AJOUTER_EMAIL": "Ajouter mon e-mail",
+        "SEANCE_LE": "Consultation en ligne le {{quand}} avec {{medecin}}",
+        "PAYEE": "Payée",
+        "A_PAYER": "À payer avant l’heure de la séance :",
+        "PAYER": "Payer maintenant"
       }
     },
     "PAIEMENTS": {
@@ -3869,6 +3876,21 @@
       "CAUTION": "Caution à l’hospitalisation",
       "CAUTION_AIDE": "Demandée dès que le médecin décide d’hospitaliser, en avance sur les nuits. 0 : pas de caution. Avec l’accord de son assureur, le patient n’en verse que sa part."
     },
+    "TELE": {
+      "TITRE": "Consultation en ligne",
+      "AIDE": "Proposez la consultation en ligne à vos patients. Seul le responsable de l’établissement change ces réglages ; chaque changement est noté au journal d’audit.",
+      "FERMEE_PAYS": "L’administration n’a pas encore ouvert la consultation en ligne. Vos réglages s’appliqueront dès son ouverture.",
+      "PROPOSER": "Proposer la téléconsultation",
+      "ACTE": "Acte facturé pour une séance",
+      "ACTE_CHOISIR": "Choisir une consultation",
+      "AUCUN_ACTE": "Aucune consultation active : ajoutez d’abord un acte de catégorie Consultation dans vos tarifs.",
+      "DUREE": "Durée d’une séance, en minutes ({{min}} à {{max}})",
+      "ERR_ACTE": "Choisissez l’acte facturé avant de proposer la téléconsultation.",
+      "ERR_DUREE": "La durée va de {{min}} à {{max}} minutes.",
+      "NOTE": "Le prix est figé à l’acceptation de chaque demande : le changer ensuite ne touche pas aux séances déjà fixées.",
+      "ENREGISTRER": "Enregistrer",
+      "OK": "Réglages de la consultation en ligne enregistrés."
+    },
     "NAV_HORAIRES": "Horaires d’ouverture",
     "HORAIRES": {
       "SUB": "Définissez les jours et les heures d’ouverture de votre établissement.",
@@ -3916,6 +3938,7 @@
     "NAV_ACCUEIL_ACTIVITE": "Activité de l'accueil",
     "NAV_ADMISSIONS": "Admissions",
     "NAV_RDV": "Rendez-vous à orienter",
+    "NAV_TELECONSULTATIONS": "Téléconsultations",
     "NAV_PRESENCES": "Présences du jour",
     "NAV_EPISODES": "Épisodes de soins",
     "NAV_LABO_ACTIVITE": "Activité du laboratoire",
@@ -4618,6 +4641,7 @@
       "ERR_POINTER": "Le pointage a échoué."
     },
     "NAV_DEMANDES": "Demandes à orienter",
+    "NAV_TELECONSULTATIONS": "Téléconsultations",
     "DEMANDES": {
       "TITLE": "Demandes à orienter",
       "SUB": "Des patients ont demandé un rendez-vous sans désigner de médecin. Choisissez-en un ; c'est lui qui fixera l'heure.",
@@ -4627,9 +4651,38 @@
       "ORIENTER": "Orienter",
       "OK": "Demande de {{patient}} orientée : le médecin est prévenu.",
       "ERR_LOAD": "Impossible de charger les demandes.",
-      "ERR_ORIENTER": "L'orientation a échoué.",
-      "EN_LIGNE": "En ligne",
-      "EN_LIGNE_AIDE": "Demande de consultation en ligne. Elle se traitera depuis l’onglet « Téléconsultations », bientôt disponible."
+      "ERR_ORIENTER": "L'orientation a échoué."
+    },
+    "TELE": {
+      "TITLE": "Téléconsultations",
+      "SUB": "Des patients demandent une consultation en ligne. Choisissez le médecin et l’heure, ou refusez avec un motif. Le patient paie en ligne avant l’heure de la séance.",
+      "A_TRAITER": "Demandes à traiter",
+      "EMPTY": "Aucune demande de consultation en ligne.",
+      "TEST": {
+        "OK": "Test de l’appareil réussi",
+        "CAMERA_KO": "Caméra en échec au test",
+        "MICRO_KO": "Micro en échec au test",
+        "CONNEXION_FAIBLE": "Connexion faible au test",
+        "NON_FAIT": "Appareil non testé"
+      },
+      "CONSEIL_CABINET": "Le cabinet a été conseillé à ce patient ; il a choisi de continuer en ligne.",
+      "CHOISIR_MEDECIN": "Choisir le médecin",
+      "HEURE": "Date et heure de la séance",
+      "ACCEPTER": "Accepter",
+      "REFUSER": "Refuser",
+      "MOTIF_REFUS": "Motif du refus",
+      "MOTIF_REFUS_AIDE": "Le patient le lira dans son espace. N’écrivez aucun détail médical.",
+      "CONFIRMER_REFUS": "Confirmer le refus",
+      "OK_ACCEPTEE": "Séance fixée pour {{patient}} : le patient et le médecin sont prévenus.",
+      "OK_REFUSEE": "Demande refusée : le patient est prévenu.",
+      "ERR_LOAD": "Impossible de charger les téléconsultations.",
+      "ERR_ACCEPTER": "L’acceptation a échoué.",
+      "ERR_REFUSER": "Le refus a échoué.",
+      "SEANCES": "Séances à venir",
+      "SEANCES_VIDE": "Aucune séance en ligne à venir.",
+      "DUREE": "{{n}} min",
+      "PAYEE": "Payée",
+      "A_PAYER": "À payer"
     },
     "IDENTITES": {
       "ALL_LEVELS": "Toutes",

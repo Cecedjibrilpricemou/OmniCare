@@ -96,6 +96,8 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
       { labelKey: 'ADMIN_STRUCTURE.NAV_ACCUEIL_ACTIVITE', icon: 'pi-chart-bar', route: '/hopital/tableau-de-bord' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_ADMISSIONS', icon: 'pi-user-plus', route: '/hopital/admission' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_RDV', icon: 'pi-inbox', route: '/hopital/demandes' },
+      // Lot T2 : les consultations en ligne, a cote des demandes.
+      { labelKey: 'ADMIN_STRUCTURE.NAV_TELECONSULTATIONS', icon: 'pi-video', route: '/hopital/teleconsultations' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_PRESENCES', icon: 'pi-check-square', route: '/hopital/presences' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_EPISODES', icon: 'pi-folder', route: '/hopital/episodes' },
     );

@@ -46,7 +46,7 @@ describe('l espace de l etablissement', () => {
     const c = monter('AGENT_ACCUEIL', { '/metiers/moi': () => of({ success: true, data: { metier: null, permissions: null, idServices: null, typeStructure: 'LABORATOIRE' } }) });
     expect(routes(c)).toContain('/hopital/laboratoire/demandes');
     expect(routes(c)).toContain('/hopital/messagerie');
-    for (const r of ['/hopital/admission', '/hopital/episodes', '/hopital/plan-lits', '/hopital/hospitalisations', '/hopital/presences', '/hopital/demandes']) {
+    for (const r of ['/hopital/admission', '/hopital/episodes', '/hopital/plan-lits', '/hopital/hospitalisations', '/hopital/presences', '/hopital/demandes', '/hopital/teleconsultations']) {
       expect(routes(c)).not.toContain(r);
     }
   });

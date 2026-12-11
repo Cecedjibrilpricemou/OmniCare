@@ -139,4 +139,10 @@
       <p class="bb-tarifs__note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TARIFS.NOTE_FIGE' | translate }}</p>
     }
   </section>
+
+  <!-- Lot T2 : la consultation en ligne. Le responsable seul : un metier qui
+       gere les tarifs par delegation ne la voit pas. -->
+  @if (estResponsable()) {
+    <app-reglages-teleconsultation />
+  }
 </div>

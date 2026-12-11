@@ -9,6 +9,7 @@ import { sansValeursDAnalysePour } from '../middlewares/secret-medical.middlewar
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import * as hopital from '../services/hopital.service';
 import * as demandeRdv from '../services/demande-rendez-vous.service';
+import * as teleAccueil from '../services/teleconsultation-accueil.service';
 import * as plateau from '../services/plateau-technique.service';
 import * as infirmier from '../services/infirmier.service';
 import * as facture from '../services/facture-visite.service';
@@ -24,6 +25,8 @@ import {
   changerMedecinSchema,
   annulerOrientationSchema,
   orienterDemandeRendezVousSchema,
+  accepterTeleconsultationSchema,
+  refuserDemandeRendezVousSchema,
   updateEpisodeSchema,
   creerPatientComptoirSchema,
   ajouterActeFactureSchema,
@@ -33,6 +36,7 @@ import type {
   ChoixLaboratoiresView,
   DemandeRendezVousView,
   PresenceDuJourView,
+  SeanceAccueilView,
   DemandeAnalyseView,
   EpisodeSoinsView,
   ExamenView,
@@ -84,6 +88,31 @@ router.get('/demandes', RENDEZ_VOUS, async (req: AuthRequest, res: Response) => 
 router.post('/demandes/:id/orienter', RENDEZ_VOUS, validateBody(orienterDemandeRendezVousSchema), async (req: AuthRequest, res: Response) => {
   const data: DemandeRendezVousView = await demandeRdv.orienterDemande(req.user!, req.params['id'] as string, req.body.idMedecin);
   res.json({ success: true, data, message: 'Demande orientée : le médecin est prévenu' });
+});
+
+// ── Lot T2 : l'onglet « Teleconsultations » ──────────────────────────
+// L'accueil ou le responsable accepte en choisissant le medecin et l'heure,
+// ou refuse avec un motif. Jamais le medecin seul.
+const TELECONSULTATIONS = [requireRole('AGENT_ACCUEIL', 'ADMIN_STRUCTURE'), RENDEZ_VOUS];
+
+router.get('/teleconsultations/demandes', ...TELECONSULTATIONS, async (req: AuthRequest, res: Response) => {
+  const data: DemandeRendezVousView[] = await teleAccueil.demandesEnLigne(req.user!);
+  res.json({ success: true, data });
+});
+
+router.post('/teleconsultations/demandes/:id/accepter', ...TELECONSULTATIONS, validateBody(accepterTeleconsultationSchema), async (req: AuthRequest, res: Response) => {
+  const data: DemandeRendezVousView = await teleAccueil.accepterEnLigne(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Séance fixée : le patient et le médecin sont prévenus' });
+});
+
+router.post('/teleconsultations/demandes/:id/refuser', ...TELECONSULTATIONS, validateBody(refuserDemandeRendezVousSchema), async (req: AuthRequest, res: Response) => {
+  const data: DemandeRendezVousView = await teleAccueil.refuserEnLigne(req.user!, req.params['id'] as string, req.body.motif);
+  res.json({ success: true, data, message: 'Demande refusée : le patient est prévenu' });
+});
+
+router.get('/teleconsultations/seances', ...TELECONSULTATIONS, async (req: AuthRequest, res: Response) => {
+  const data: SeanceAccueilView[] = await teleAccueil.seancesAVenir(req.user!);
+  res.json({ success: true, data });
 });
 
 // ── Pointage de présence (addendum du 2026-09-28, point 2) ───────────

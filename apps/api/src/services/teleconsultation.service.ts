@@ -24,13 +24,18 @@ import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError } from '../utils/app-error';
 import { LANGUE_DE_REPLI, texteEnVigueur, vueTexte } from './consentement.service';
 import { getValeursParametres } from './parametres.service';
+import { structuresProposant } from './regles-teleconsultation.service';
 
 /** La taille du bloc qui mesure la connexion : 256 Ko. */
 export const OCTETS_TEST_DEBIT = 256 * 1024;
 
+async function compte(userId: string): Promise<{ langue: string; aUnEmail: boolean }> {
+  const u = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { langue: true, email: true } });
+  return { langue: u?.langue ?? LANGUE_DE_REPLI, aUnEmail: Boolean(u?.email) };
+}
+
 async function langueDuCompte(userId: string): Promise<string> {
-  const u = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { langue: true } });
-  return u?.langue ?? LANGUE_DE_REPLI;
+  return (await compte(userId)).langue;
 }
 
 /**
@@ -41,12 +46,16 @@ async function langueDuCompte(userId: string): Promise<string> {
  * pas.
  */
 export async function infoTeleconsultation(userId: string): Promise<TeleconsultationInfoView> {
-  const [{ teleconsultation }, langue] = await Promise.all([getValeursParametres(), langueDuCompte(userId)]);
+  const [{ teleconsultation }, { langue, aUnEmail }] = await Promise.all([getValeursParametres(), compte(userId)]);
   const trouve = await texteEnVigueur(ConsentScope.TELECONSULTATION, langue);
+  const ouverte = teleconsultation.ouverte && trouve !== null;
   return {
-    ouverte: teleconsultation.ouverte && trouve !== null,
+    ouverte,
     numeroUrgence: teleconsultation.numeroUrgence,
     texteConsentement: trouve ? vueTexte(trouve.texte, trouve.langueDemandee) : null,
+    // Lot T2 : fermee pour le pays, elle l'est partout.
+    etablissements: ouverte ? await structuresProposant() : [],
+    aUnEmail,
   };
 }
 

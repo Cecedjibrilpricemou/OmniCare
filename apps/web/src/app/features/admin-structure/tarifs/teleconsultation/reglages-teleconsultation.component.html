@@ -1,0 +1,50 @@
+<section class="bb-tele-reg" aria-labelledby="tele-reg-titre">
+  <h2 id="tele-reg-titre" class="bb-tele-reg__titre"><i class="pi pi-video" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TELE.TITRE' | translate }}</h2>
+  <p class="bb-tele-reg__aide">{{ 'ADMIN_STRUCTURE.TELE.AIDE' | translate }}</p>
+
+  @if (chargement()) {
+    <p class="bb-tele-reg__aide">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else {
+    @if (!ouverteNationalement()) {
+      <p class="bb-tele-reg__alerte" role="note">{{ 'ADMIN_STRUCTURE.TELE.FERMEE_PAYS' | translate }}</p>
+    }
+
+    <label class="bb-tele-reg__case">
+      <input type="checkbox" data-role="proposee" [checked]="proposee()" (change)="proposee.set($any($event.target).checked)" />
+      <span><strong>{{ 'ADMIN_STRUCTURE.TELE.PROPOSER' | translate }}</strong></span>
+    </label>
+
+    <label class="bb-tele-reg__champ">
+      <span>{{ 'ADMIN_STRUCTURE.TELE.ACTE' | translate }}</span>
+      <select data-role="acte" [ngModel]="idActe()" (ngModelChange)="idActe.set($event || null)">
+        <option [ngValue]="null">{{ 'ADMIN_STRUCTURE.TELE.ACTE_CHOISIR' | translate }}</option>
+        @for (a of actes(); track a.id) {
+          <option [ngValue]="a.id">{{ a.libelle }} — {{ a.prixGnf | number }} GNF</option>
+        }
+      </select>
+    </label>
+    @if (actes().length === 0) {
+      <p class="bb-tele-reg__aide">{{ 'ADMIN_STRUCTURE.TELE.AUCUN_ACTE' | translate }}</p>
+    }
+
+    <label class="bb-tele-reg__champ bb-tele-reg__champ--court">
+      <span>{{ 'ADMIN_STRUCTURE.TELE.DUREE' | translate: { min: dureeMin, max: dureeMax } }}</span>
+      <input type="number" data-role="duree" [min]="dureeMin" [max]="dureeMax" step="5" [ngModel]="duree()" (ngModelChange)="duree.set($event)" />
+    </label>
+
+    @if (proposee() && !idActe()) {
+      <p class="bb-tele-reg__erreur">{{ 'ADMIN_STRUCTURE.TELE.ERR_ACTE' | translate }}</p>
+    }
+    @if (!dureeValide()) {
+      <p class="bb-tele-reg__erreur">{{ 'ADMIN_STRUCTURE.TELE.ERR_DUREE' | translate: { min: dureeMin, max: dureeMax } }}</p>
+    }
+
+    <p class="bb-tele-reg__aide"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TELE.NOTE' | translate }}</p>
+
+    <div>
+      <button matButton="filled" type="button" data-action="enregistrer-tele" [disabled]="!valide() || enCours()" (click)="enregistrer()">
+        {{ (enCours() ? 'COMMON.LOADING' : 'ADMIN_STRUCTURE.TELE.ENREGISTRER') | translate }}
+      </button>
+    </div>
+  }
+</section>

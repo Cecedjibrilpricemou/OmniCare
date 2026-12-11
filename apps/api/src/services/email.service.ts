@@ -1462,3 +1462,120 @@ export async function envoyerAlerteCodeApplication(dto: {
         sensible: true,
     });
 }
+
+/**
+ * Lot T2 (2026-12-11) : les courriels de la consultation en ligne.
+ *
+ * - `FIXEE` : l'accueil a accepte, la seance a une heure et un prix.
+ * - `RAPPEL_VEILLE` et `RAPPEL_1H` : les rappels avant la seance.
+ * - `REFUSEE` : la demande n'a pas abouti.
+ *
+ * **Ni etablissement, ni motif de la demande, ni motif du refus** : un
+ * courriel se lit parfois par-dessus une epaule. Le refus renvoie a
+ * l'espace du patient, ou le motif est ecrit. Jamais de SMS.
+ */
+export type CourrielTeleconsultation = 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE';
+
+export async function envoyerCourrielTeleconsultation(dto: {
+    type: CourrielTeleconsultation;
+    destinataire: string;
+    prenomNom: string;
+    /** Le praticien, deja mis en forme (« Dr Diallo »). Absent pour un refus. */
+    medecin?: string;
+    /** La date et l'heure, deja ecrites dans la langue du patient. */
+    quand?: string;
+    /** Ce qui reste a payer ; 0 ou absent quand c'est paye. */
+    resteGnf?: number;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const base = env.FRONTEND_URL.replace(/\/+$/, '');
+    const aPayer = (dto.resteGnf ?? 0) > 0;
+    const lien = `${base}${aPayer ? '/patient/paiements' : '/patient/rendez-vous'}`;
+    const montant = aPayer
+        ? `${(dto.resteGnf ?? 0).toLocaleString(en ? 'en-GB' : 'fr-FR')} GNF`
+        : '';
+    const quand = echapperHtml(dto.quand ?? '');
+    const medecin = echapperHtml(dto.medecin ?? '');
+
+    const textes = en
+        ? {
+            FIXEE: {
+                sujet: `${nom}: your online consultation is booked`,
+                titre: 'Your online consultation is booked',
+                p1: `Your online consultation is on <strong>${quand}</strong> with <strong>${medecin}</strong>.`,
+            },
+            RAPPEL_VEILLE: {
+                sujet: `${nom}: your online consultation is tomorrow`,
+                titre: 'Reminder: online consultation tomorrow',
+                p1: `Reminder: your online consultation is on <strong>${quand}</strong> with <strong>${medecin}</strong>.`,
+            },
+            RAPPEL_1H: {
+                sujet: `${nom}: your online consultation starts in one hour`,
+                titre: 'Your online consultation starts soon',
+                p1: `Your online consultation starts at <strong>${quand}</strong> with <strong>${medecin}</strong>. Find a quiet place and charge your device.`,
+            },
+            REFUSEE: {
+                sujet: `${nom}: your online consultation request`,
+                titre: 'Your online consultation request',
+                p1: 'Your request could not be accepted. The reason is in your space.',
+            },
+            payer: `To pay before the time of the session: <strong>${montant}</strong>.`,
+            bouton: aPayer ? 'Pay now' : 'Open my space',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+        }
+        : {
+            FIXEE: {
+                sujet: `${nom} : votre consultation en ligne est fixée`,
+                titre: 'Votre consultation en ligne est fixée',
+                p1: `Votre consultation en ligne a lieu le <strong>${quand}</strong> avec <strong>${medecin}</strong>.`,
+            },
+            RAPPEL_VEILLE: {
+                sujet: `${nom} : votre consultation en ligne a lieu demain`,
+                titre: 'Rappel : consultation en ligne demain',
+                p1: `Rappel : votre consultation en ligne a lieu le <strong>${quand}</strong> avec <strong>${medecin}</strong>.`,
+            },
+            RAPPEL_1H: {
+                sujet: `${nom} : votre consultation en ligne commence dans une heure`,
+                titre: 'Votre consultation en ligne approche',
+                p1: `Votre consultation en ligne commence à <strong>${quand}</strong> avec <strong>${medecin}</strong>. Installez-vous dans un endroit calme et chargez votre appareil.`,
+            },
+            REFUSEE: {
+                sujet: `${nom} : votre demande de consultation en ligne`,
+                titre: 'Votre demande de consultation en ligne',
+                p1: 'Votre demande n’a pas pu être acceptée. Le motif est dans votre espace.',
+            },
+            payer: `À payer avant l’heure de la séance : <strong>${montant}</strong>.`,
+            bouton: aPayer ? 'Payer maintenant' : 'Ouvrir mon espace',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        };
+    const t = textes[dto.type];
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+    const corps = paragraphe(t.p1)
+        + (aPayer && dto.type !== 'REFUSEE' ? paragraphe(textes.payer) : '')
+        + `<div style="text-align:center;margin:8px 0;">
+                <a href="${lien}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  ${textes.bouton}
+                </a>
+              </div>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: textes.salutation,
+        corps,
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+    });
+}

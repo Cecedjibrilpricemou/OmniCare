@@ -37,6 +37,9 @@ jest.mock('../src/services/rapprochement.service', () => ({
 jest.mock('../src/services/repli-sms.service', () => ({
   envoyerReplisSms: jest.fn().mockResolvedValue({ sms: 0, couvertes: 0 }),
 }));
+jest.mock('../src/services/teleconsultation-accueil.service', () => ({
+  envoyerRappelsTeleconsultation: jest.fn().mockResolvedValue({ veille: 0, uneHeure: 0 }),
+}));
 jest.mock('../src/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
@@ -49,7 +52,7 @@ import { envoyerReplisSms } from '../src/services/repli-sms.service';
 
 describe('startBackgroundJobs', () => {
   it('unrefs all recurring timers so they do not keep Jest alive', async () => {
-    const timers = Array.from({ length: 9 }, () => ({
+    const timers = Array.from({ length: 10 }, () => ({
       unref: jest.fn(),
     } as unknown as NodeJS.Timeout));
     let nextTimer = 0;
@@ -65,7 +68,8 @@ describe('startBackgroundJobs', () => {
       startBackgroundJobs();
 
       // Neuf depuis le 2026-11-29 : le rapprochement quotidien des paiements.
-      expect(setIntervalSpy).toHaveBeenCalledTimes(9);
+      // Dix depuis le lot T2 : les rappels des consultations en ligne.
+      expect(setIntervalSpy).toHaveBeenCalledTimes(10);
       for (const timer of timers) expect(timer.unref).toHaveBeenCalledTimes(1);
 
       // M5 : l'elargissement tourne des le demarrage, avec les delais
@@ -80,6 +84,8 @@ describe('startBackgroundJobs', () => {
       expect(relancerEnvois).toHaveBeenCalled();
       expect(purgerEnvois).toHaveBeenCalled();
       expect(envoyerReplisSms).toHaveBeenCalled();
+      // Lot T2 : les rappels de teleconsultation tournent toutes les 5 minutes.
+      expect(setIntervalSpy).toHaveBeenCalledWith(expect.any(Function), 5 * 60 * 1000);
     } finally {
       if (previousEnableJobs === undefined) delete process.env.ENABLE_JOBS;
       else process.env.ENABLE_JOBS = previousEnableJobs;

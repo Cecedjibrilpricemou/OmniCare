@@ -3239,6 +3239,64 @@ export interface TeleconsultationInfoView {
   numeroUrgence: string;
   /** Les conditions en vigueur ; `null` sans texte publie (le mode en ligne reste alors ferme). */
   texteConsentement: TexteConsentementView | null;
+  /**
+   * Lot T2 : les etablissements qui proposent la consultation en ligne. Le
+   * patient ne voit « En ligne » que pour eux.
+   */
+  etablissements: string[];
+  /** Lot T2 : sans adresse e-mail, le patient est invite a en ajouter une. */
+  aUnEmail: boolean;
+}
+
+/** Lot T2 : les regles d'une clinique, posees par son responsable. */
+export interface ReglesTeleconsultationView {
+  /** La clinique propose la consultation en ligne. */
+  proposee: boolean;
+  /** L'acte facture a l'acceptation (categorie CONSULTATION). */
+  idActe: string | null;
+  /** La duree d'une seance, de 10 a 60 minutes. */
+  dureeMinutes: number;
+  /** L'ouverture nationale, posee par l'administration. */
+  ouverteNationalement: boolean;
+  /** Les actes de consultation actifs de la clinique, a choisir. */
+  actes: { id: string; libelle: string; prixGnf: number }[];
+}
+
+export interface ReglesTeleconsultationDto {
+  proposee: boolean;
+  idActe: string | null;
+  dureeMinutes: number;
+}
+
+/** Les bornes de la duree d'une seance en ligne, en minutes. */
+export const DUREE_SEANCE_MIN = 10;
+export const DUREE_SEANCE_MAX = 60;
+export const DUREE_SEANCE_DEFAUT = 20;
+
+/** Lot T2 : l'accueil accepte une demande en ligne en fixant medecin et heure. */
+export interface AccepterTeleconsultationDto {
+  idMedecin: string;
+  prevuLe: HorodatageApi;
+}
+
+/** Lot T2 : la seance fixee, vue par le patient et par l'accueil. */
+export interface SeanceTeleconsultationView {
+  idRendezVous: string;
+  prevuLe: HorodatageApi;
+  dureeMinutes: number;
+  medecin: { id: string; prenom: string; nom: string; role?: Role };
+  /** Le prix fige a l'acceptation. */
+  montantGnf: number;
+  /** Ce qui reste a payer ; 0 quand c'est paye. */
+  resteGnf: number;
+  idFacture: string | null;
+  payee: boolean;
+}
+
+/** Lot T2 : une seance a venir, dans l'onglet de l'accueil. */
+export interface SeanceAccueilView extends SeanceTeleconsultationView {
+  patient: { id: string; prenom: string; nom: string };
+  statut: StatutRendezVous;
 }
 
 /** Reglages de la teleconsultation (Parametres du super-admin). */
@@ -3282,6 +3340,8 @@ export interface DemandeRendezVousView {
   mode?: ModeConsultation;
   /** Lot T1 : pour une demande en ligne, les reponses et le conseil. */
   preparation?: PreparationTeleconsultationView | null;
+  /** Lot T2 : la seance fixee d'une demande en ligne acceptee. */
+  seance?: SeanceTeleconsultationView | null;
 }
 
 /** Le cycle d'un rendez-vous, de la prise au depart du patient. */

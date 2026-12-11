@@ -151,6 +151,26 @@
   // ── Lot T1 : la consultation en ligne ───────────────────────────────
   // Couleurs par variables : le mode sombre les redefinit.
 
+  // Lot T2 : la seance fixee, son paiement, l'invitation a ajouter un e-mail.
+  &__seance {
+    display: grid; gap: 8px; justify-items: start;
+    margin: 8px 0 0; padding: 12px 14px; border-radius: var(--bb-radius);
+    background: var(--rdv-encart); border-left: 3px solid var(--rdv-accent);
+    font-size: 13px; line-height: 1.55; color: var(--bb-text-primary);
+    p { margin: 0; }
+  }
+  &__seance-quand { font-weight: 700; i { color: var(--rdv-accent); margin-right: 4px; } }
+  &__paye { color: var(--bb-success); font-weight: 700; }
+  &__a-payer {
+    padding: 4px 10px; border-radius: var(--bb-radius);
+    color: var(--bb-warning); background: var(--bb-warning-bg);
+    strong { font-weight: 800; }
+  }
+  &__email {
+    font-size: 12.5px; color: var(--bb-text-secondary);
+    a { color: var(--rdv-accent); font-weight: 700; }
+  }
+
   &__ligne {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 3px 10px; border-radius: var(--bb-radius-pill);

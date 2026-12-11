@@ -1,0 +1,98 @@
+<div class="bb-htele">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-video" aria-hidden="true"></i> {{ 'HOPITAL.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'HOPITAL.TELE.TITLE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'HOPITAL.TELE.SUB' | translate }}</p>
+    </div>
+  </header>
+
+  <h2 class="bb-htele__section">{{ 'HOPITAL.TELE.A_TRAITER' | translate }}</h2>
+  @if (isLoading()) {
+    <p class="bb-htele__muted">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (demandes().length === 0) {
+    <div class="bb-htele__empty">
+      <i class="pi pi-check-circle" aria-hidden="true"></i>
+      <p>{{ 'HOPITAL.TELE.EMPTY' | translate }}</p>
+    </div>
+  } @else {
+    @for (d of demandes(); track d.id) {
+      <article class="bb-htele__card">
+        <div class="bb-htele__head">
+          <div>
+            <span class="bb-htele__patient">{{ d.patient.prenom }} {{ d.patient.nom }}</span>
+            <span class="bb-htele__meta">{{ d.patient.sexe }} · {{ d.patient.telephone }}</span>
+          </div>
+          <span class="bb-htele__attente">{{ d.creeLe | date:'short' }}</span>
+        </div>
+
+        <p class="bb-htele__motif">{{ d.motif }}</p>
+
+        @if (d.preparation; as p) {
+          <ul class="bb-htele__prep">
+            <li>{{ ('PATIENT.RDV.TELE.APPAREIL.' + p.appareil) | translate }}</li>
+            <li>{{ ('PATIENT.RDV.TELE.CONNEXION.' + p.connexion) | translate }}</li>
+            <li>{{ ('HOPITAL.TELE.TEST.' + p.testAppareil) | translate }}</li>
+          </ul>
+          @if (p.conseilCabinet) {
+            <p class="bb-htele__conseil" role="note">
+              <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'HOPITAL.TELE.CONSEIL_CABINET' | translate }}
+            </p>
+          }
+        }
+
+        <!-- L'accueil choisit le médecin et l'heure ; le prix est celui de la clinique. -->
+        <div class="bb-htele__actions">
+          <div class="bb-htele__select">
+            <app-liste-recherche [inputId]="'htele-medecin-' + d.id" [options]="optionsMedecins()"
+                                 [(ngModel)]="choix[d.id]"
+                                 [placeholder]="'HOPITAL.TELE.CHOISIR_MEDECIN' | translate"
+                                 [ariaLabel]="'HOPITAL.TELE.CHOISIR_MEDECIN' | translate" />
+          </div>
+          <label class="bb-htele__heure">
+            <span>{{ 'HOPITAL.TELE.HEURE' | translate }}</span>
+            <input type="datetime-local" [id]="'htele-heure-' + d.id" [(ngModel)]="heures[d.id]" />
+          </label>
+          <button matButton="filled" type="button" [disabled]="!peutAccepter(d)" (click)="accepter(d)">
+            {{ (enCours() === d.id ? 'COMMON.LOADING' : 'HOPITAL.TELE.ACCEPTER') | translate }}
+          </button>
+          <button matButton="outlined" type="button" [disabled]="enCours() === d.id" (click)="ouvrirRefus(d)">
+            {{ 'HOPITAL.TELE.REFUSER' | translate }}
+          </button>
+        </div>
+
+        @if (refusOuvert() === d.id) {
+          <div class="bb-htele__refus">
+            <label [for]="'htele-motif-' + d.id">{{ 'HOPITAL.TELE.MOTIF_REFUS' | translate }}</label>
+            <textarea [id]="'htele-motif-' + d.id" rows="2" maxlength="500" [(ngModel)]="motifs[d.id]"></textarea>
+            <small>{{ 'HOPITAL.TELE.MOTIF_REFUS_AIDE' | translate }}</small>
+            <button matButton="filled" type="button" class="bb-htele__danger"
+                    [disabled]="enCours() === d.id || !motifValide(d)" (click)="refuser(d)">
+              {{ 'HOPITAL.TELE.CONFIRMER_REFUS' | translate }}
+            </button>
+          </div>
+        }
+      </article>
+    }
+  }
+
+  <h2 class="bb-htele__section">{{ 'HOPITAL.TELE.SEANCES' | translate }}</h2>
+  @if (seances().length === 0) {
+    <p class="bb-htele__muted">{{ 'HOPITAL.TELE.SEANCES_VIDE' | translate }}</p>
+  } @else {
+    <ul class="bb-htele__seances">
+      @for (s of seances(); track s.idRendezVous) {
+        <li class="bb-htele__seance">
+          <span class="bb-htele__quand">{{ s.prevuLe | date:'short' }} · {{ 'HOPITAL.TELE.DUREE' | translate: { n: s.dureeMinutes } }}</span>
+          <span class="bb-htele__qui">{{ s.patient.prenom }} {{ s.patient.nom }} — {{ nomMedecin(s.medecin) }}</span>
+          <span class="bb-htele__montant">{{ s.montantGnf | number }} GNF</span>
+          @if (s.payee) {
+            <span class="bb-htele__badge bb-htele__badge--ok">{{ 'HOPITAL.TELE.PAYEE' | translate }}</span>
+          } @else {
+            <span class="bb-htele__badge bb-htele__badge--attente">{{ 'HOPITAL.TELE.A_PAYER' | translate }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

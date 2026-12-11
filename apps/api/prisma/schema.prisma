@@ -1054,6 +1054,7 @@ model StructureSante {
   /// Lot 1 de l argent des cliniques (2026-12-02) : ses prix et ses regles de caisse.
   actesTarifes ActeTarife[]
   reglesCaisse ReglesCaisse?
+  reglesTeleconsultation ReglesTeleconsultation?
   /// Lot 8b : les heures des equipes de soins.
   equipesSoins EquipesSoins?
   facturesVisite FactureVisite[]
@@ -2163,6 +2164,12 @@ model RendezVous {
   prevuLe   DateTime
   rappel24h Boolean          @default(false)
   rappel2h  Boolean          @default(false)
+  /// Lot T2 (2026-12-11) : au cabinet ou en ligne. Ceux d'avant sont au cabinet.
+  mode      ModeConsultation @default(CABINET)
+  /// Lot T2 : le rappel d'une heure avant (e-mail et plateforme) est parti.
+  rappel1h  Boolean          @default(false)
+  /// Lot T2 : la duree d'une seance en ligne, figee a l'acceptation. Nulle au cabinet.
+  dureeMinutes Int?
   creeLe    DateTime         @default(now())
   modifieLe DateTime         @updatedAt
 
@@ -4773,6 +4780,8 @@ model ActeTarife {
   creeLe      DateTime       @default(now())
   modifieLe   DateTime       @updatedAt
   lignesFacture LigneFactureVisite[]
+  /// Lot T2 : les etablissements qui facturent leurs teleconsultations avec cet acte.
+  reglesTeleconsultation ReglesTeleconsultation[]
 
   @@unique([idStructure, libelle])
   @@index([idStructure, actif])
@@ -4793,6 +4802,31 @@ model ReglesCaisse {
   modifieLe                 DateTime       @updatedAt
 
   @@map("regles_caisse")
+}
+
+/// Lot T2 (2026-12-11) : la teleconsultation dans un etablissement.
+///
+/// Proposee seulement si l'administration nationale l'a ouverte (Parametres)
+/// ET si l'etablissement la propose ici. Seul son responsable
+/// (ADMIN_STRUCTURE) change ces reglages, et chaque changement va au journal
+/// d'audit avec l'avant et l'apres.
+model ReglesTeleconsultation {
+  idStructure  String         @id
+  structure    StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  proposee     Boolean        @default(false)
+  /// L'acte tarife (categorie consultation) qui fixe le prix. Son montant est
+  /// fige sur la facture a l'acceptation : un changement de tarif ensuite ne
+  /// touche pas une seance deja fixee.
+  idActe       String?
+  acte         ActeTarife?    @relation(fields: [idActe], references: [id], onDelete: SetNull)
+  /// La duree d'une seance, de 10 a 60 minutes : elle sert au controle des
+  /// chevauchements dans l'agenda du medecin, cabinet compris.
+  dureeMinutes Int            @default(20)
+  modifieLe    DateTime       @updatedAt
+  idModifiePar String?
+
+  @@index([idActe])
+  @@map("regles_teleconsultation")
 }
 
 // ── L argent des cliniques, lot 2 : la facture de la visite (2026-12-02) ────

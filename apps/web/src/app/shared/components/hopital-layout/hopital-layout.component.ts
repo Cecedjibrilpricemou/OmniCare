@@ -143,6 +143,8 @@ export class HopitalLayoutComponent {
       { labelKey: 'HOPITAL.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/hopital/hospitalisations' },
       { labelKey: 'HOPITAL.NAV_PRESENCES', icon: 'pi-user-edit', route: '/hopital/presences' },
       { labelKey: 'HOPITAL.NAV_DEMANDES',  icon: 'pi-directions', route: '/hopital/demandes' },
+      // Lot T2 (2026-12-11) : les consultations en ligne, a cote des demandes.
+      { labelKey: 'HOPITAL.NAV_TELECONSULTATIONS', icon: 'pi-video', route: '/hopital/teleconsultations' },
       { labelKey: 'HOPITAL.NAV_IDENTITES', icon: 'pi-id-card',   route: '/hopital/identites' },
       // Lot O1 (2026-12-05) : les demandes d'analyses recues, a confier a un laborantin.
       { labelKey: 'HOPITAL.NAV_ANALYSES_RECUES', icon: 'pi-microchip', route: '/hopital/laboratoire/demandes' },
@@ -155,6 +157,7 @@ export class HopitalLayoutComponent {
     const exige: Record<string, CodePermission> = {
       '/hopital/admission': 'ACCUEIL_ADMISSION',
       '/hopital/demandes': 'ACCUEIL_RENDEZ_VOUS',
+      '/hopital/teleconsultations': 'ACCUEIL_RENDEZ_VOUS',
       '/hopital/presences': 'ACCUEIL_RENDEZ_VOUS',
       '/hopital/caisse': 'CAISSE_ENCAISSER',
       '/hopital/plan-lits': 'LITS_VOIR',
@@ -164,7 +167,7 @@ export class HopitalLayoutComponent {
     items.push({ labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/hopital/messagerie' });
     // L'accueil d'un laboratoire (2026-12-05) : ni admission, ni visites, ni
     // lits, ni rendez-vous de medecin. Il recoit les demandes d'analyses.
-    const horsLaboratoire = new Set(['/hopital/admission', '/hopital/episodes', '/hopital/plan-lits', '/hopital/hospitalisations', '/hopital/presences', '/hopital/demandes']);
+    const horsLaboratoire = new Set(['/hopital/admission', '/hopital/episodes', '/hopital/plan-lits', '/hopital/hospitalisations', '/hopital/presences', '/hopital/demandes', '/hopital/teleconsultations']);
     const laboratoire = p.typeStructure() === 'LABORATOIRE';
     return [
       ...items

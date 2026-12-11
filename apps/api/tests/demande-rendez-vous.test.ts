@@ -194,7 +194,8 @@ describe('l accueil oriente ce que personne ne vise', () => {
     await demandesAOrienter(agent);
 
     const { where, orderBy } = prisma.demandeRendezVous.findMany.mock.calls[0][0];
-    expect(where).toEqual({ idStructure: 'struct-A', statut: 'EN_ATTENTE', idMedecin: null });
+    // Lot T2 : les demandes en ligne sont dans l'onglet Teleconsultations.
+    expect(where).toEqual({ idStructure: 'struct-A', statut: 'EN_ATTENTE', idMedecin: null, mode: 'CABINET' });
     // La plus ancienne d'abord : c'est le patient qui attend depuis le plus longtemps.
     expect(orderBy).toEqual({ creeLe: 'asc' });
   });

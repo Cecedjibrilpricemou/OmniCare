@@ -63,10 +63,14 @@ describe('le menu du directeur', () => {
     expect(titres(null)).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ACCUEIL', 'EQUIPE', 'ETABLISSEMENT']);
   });
 
-  // Tout, sauf le soin.
+  // Tout, sauf le soin. Lot T2 : l'onglet « Teleconsultations » de l'accueil
+  // n'est pas du soin : le responsable y accepte ou refuse les demandes en
+  // ligne, comme il oriente les demandes au cabinet.
   it('aucune entree ne mene au soin', () => {
     for (const type of ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'LABORATOIRE'] as TypeStructure[]) {
-      expect(routes(type, true).filter((r) => /consultation|ordonnance|resultat|dossier-medical|medecin|alertes/.test(r))).toEqual([]);
+      expect(routes(type, true)
+        .filter((r) => r !== '/hopital/teleconsultations')
+        .filter((r) => /consultation|ordonnance|resultat|dossier-medical|medecin|alertes/.test(r))).toEqual([]);
     }
   });
 
@@ -142,7 +146,7 @@ describe('les rubriques depliantes du directeur', () => {
       'MESSAGERIE.NAV': ['messagerie'],
       'BOITE_STRUCTURE.NAV': ['boite'],
       ARGENT: ['finances', 'tarifs', 'assurances'],
-      ACCUEIL: ['tableau-de-bord', 'admission', 'demandes', 'presences', 'episodes', 'identites'],
+      ACCUEIL: ['tableau-de-bord', 'admission', 'demandes', 'teleconsultations', 'presences', 'episodes', 'identites'],
       HOSPITALISATION: ['plan-lits', 'hospitalisations', 'chambres'],
       LABO: ['tableau-de-bord', 'plateau-technique', 'demandes'],
       PHARMACIE: ['pharmacies', 'stock'],
