@@ -1,0 +1,128 @@
+// features/hopital/teleconsultations — l'onglet « Téléconsultations » de
+// l'accueil (lot T2, 2026-12-11).
+//
+// L'accueil ou le responsable de la clinique accepte une demande en ligne en
+// choisissant le médecin et l'heure, ou la refuse avec un motif (montré au
+// patient dans son espace). Jamais le médecin seul. En dessous, les séances à
+// venir, avec leur paiement : le patient paie en ligne avant l'heure.
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { ToastrService } from 'ngx-toastr';
+import type { DemandeRendezVousView, SeanceAccueilView } from '@baobaoheath/shared-types';
+
+import { HopitalService, MedecinRefView } from '../../../core/services/hopital.service';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { I18nService } from '../../../shared/services/i18n.service';
+import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
+import { libelleSpecialite } from '../../../shared/utils/metiers-personnel';
+
+/** Le motif de refus le plus court accepté par l'API. */
+export const MOTIF_REFUS_MIN = 5;
+
+/** La valeur d'un champ « date et heure » en heure locale, ou null. */
+export function versIso(valeur: string | null | undefined): string | null {
+  if (!valeur) return null;
+  const d = new Date(valeur);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+@Component({
+  selector: 'app-hopital-teleconsultations',
+  standalone: true,
+  imports: [ListeRechercheComponent, DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
+  templateUrl: './teleconsultations.component.html',
+  styleUrl: './teleconsultations.component.scss',
+})
+export class TeleconsultationsComponent implements OnInit {
+  private hopital = inject(HopitalService);
+  private toastr = inject(ToastrService);
+  private i18n = inject(I18nService);
+
+  demandes = signal<DemandeRendezVousView[]>([]);
+  seances = signal<SeanceAccueilView[]>([]);
+  medecins = signal<MedecinRefView[]>([]);
+  isLoading = signal(true);
+  enCours = signal<string | null>(null);
+  /** La demande dont on écrit le motif de refus. */
+  refusOuvert = signal<string | null>(null);
+
+  /** Le médecin, l'heure et le motif de refus de chaque demande. */
+  choix: Record<string, string> = {};
+  heures: Record<string, string> = {};
+  motifs: Record<string, string> = {};
+
+  readonly optionsMedecins = computed<OptionListe[]>(() =>
+    this.medecins().map((m) => ({ valeur: m.id, libelle: `Dr ${m.prenom} ${m.nom}`, detail: libelleSpecialite((cle) => this.i18n.t(cle), m.specialite) })));
+
+  ngOnInit() {
+    this.charger();
+    this.hopital.listerMedecins().subscribe({ next: (r) => this.medecins.set(r.data ?? []) });
+  }
+
+  charger() {
+    this.isLoading.set(true);
+    this.hopital.demandesEnLigne().subscribe({
+      next: (r) => { this.demandes.set(r.data ?? []); this.isLoading.set(false); },
+      error: () => { this.isLoading.set(false); this.erreur(null, 'HOPITAL.TELE.ERR_LOAD'); },
+    });
+    this.hopital.seancesEnLigne().subscribe({
+      next: (r) => this.seances.set(r.data ?? []),
+      error: () => this.seances.set([]),
+    });
+  }
+
+  peutAccepter(d: DemandeRendezVousView): boolean {
+    return !this.enCours() && !!this.choix[d.id] && versIso(this.heures[d.id]) !== null;
+  }
+
+  accepter(d: DemandeRendezVousView) {
+    const prevuLe = versIso(this.heures[d.id]);
+    const idMedecin = this.choix[d.id];
+    if (!this.peutAccepter(d) || !prevuLe || !idMedecin) return;
+    this.enCours.set(d.id);
+    this.hopital.accepterEnLigne(d.id, { idMedecin, prevuLe }).subscribe({
+      next: () => {
+        this.enCours.set(null);
+        this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_ACCEPTEE', { patient: `${d.patient.prenom} ${d.patient.nom}` }), this.i18n.t('COMMON.SUCCESS'));
+        this.charger();
+      },
+      error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_ACCEPTER'); this.charger(); },
+    });
+  }
+
+  ouvrirRefus(d: DemandeRendezVousView) {
+    this.refusOuvert.set(this.refusOuvert() === d.id ? null : d.id);
+  }
+
+  motifValide(d: DemandeRendezVousView): boolean {
+    return (this.motifs[d.id] ?? '').trim().length >= MOTIF_REFUS_MIN;
+  }
+
+  refuser(d: DemandeRendezVousView) {
+    if (this.enCours() || !this.motifValide(d)) return;
+    this.enCours.set(d.id);
+    this.hopital.refuserEnLigne(d.id, this.motifs[d.id]!.trim()).subscribe({
+      next: () => {
+        this.enCours.set(null);
+        this.refusOuvert.set(null);
+        this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_REFUSEE'), this.i18n.t('COMMON.SUCCESS'));
+        this.demandes.update((l) => l.filter((x) => x.id !== d.id));
+      },
+      error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_REFUSER'); this.charger(); },
+    });
+  }
+
+  private erreur(err: unknown, cle: string) {
+    const e = err as { status?: number; error?: { error?: string } } | null;
+    this.toastr.error(
+      e?.status === 0 ? this.i18n.t('AUTH.LOGIN.ERR_SERVEUR_INJOIGNABLE') : e?.error?.error ?? this.i18n.t(cle),
+      this.i18n.t('COMMON.ERROR_TITLE'),
+    );
+  }
+
+  nomMedecin(m: { prenom: string; nom: string; role?: string }): string {
+    return m.role === 'SAGE_FEMME' ? `${m.prenom} ${m.nom}` : `Dr ${m.prenom} ${m.nom}`;
+  }
+}

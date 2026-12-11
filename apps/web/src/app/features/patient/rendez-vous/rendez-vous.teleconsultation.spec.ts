@@ -6,9 +6,10 @@
 // conditions acceptees, rien ne part.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
-import type { CreerDemandeRendezVousDto, TeleconsultationInfoView } from '@baobaoheath/shared-types';
+import type { CreerDemandeRendezVousDto, DemandeRendezVousView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 
 import { RendezVousComponent } from './rendez-vous.component';
 import { PatientService } from '../../../core/services/patient.service';
@@ -20,10 +21,10 @@ const TEXTE = {
   dansUneAutreLangue: false,
 };
 
-function monter(info: TeleconsultationInfoView) {
+function monter(info: TeleconsultationInfoView, demandes: DemandeRendezVousView[] = []) {
   const envois: CreerDemandeRendezVousDto[] = [];
   const patient = {
-    mesDemandesRendezVous: () => of({ success: true, data: [] }),
+    mesDemandesRendezVous: () => of({ success: true, data: demandes }),
     getMe: () => of({ success: true, data: { idStructurePreferee: 'chu' } }),
     creerDemandeRendezVous: (dto: CreerDemandeRendezVousDto) => { envois.push(dto); return of({ success: true, data: {} }); },
     infoTeleconsultation: () => of({ success: true, data: info }),
@@ -34,6 +35,7 @@ function monter(info: TeleconsultationInfoView) {
     imports: [RendezVousComponent],
     providers: [
       provideZonelessChangeDetection(),
+      provideRouter([]),
       { provide: PatientService, useValue: patient },
       { provide: AdminService, useValue: { getPublicStructures: () => of({ success: true, data: [{ id: 'chu', nom: 'Hôpital Donka', prefecture: 'Conakry', type: 'CHU' }] }) } },
       { provide: ToastrService, useValue: { success() {}, error() {}, warning() {}, info() {} } },
@@ -65,13 +67,15 @@ function monter(info: TeleconsultationInfoView) {
   return { el, rendre, bouton, cliquer, radioEnLigne, preparerFormulaire, repondre, envois, c: fixture.componentInstance };
 }
 
-const OUVERTE: TeleconsultationInfoView = { ouverte: true, numeroUrgence: '117', texteConsentement: TEXTE };
+const OUVERTE: TeleconsultationInfoView = {
+  ouverte: true, numeroUrgence: '117', texteConsentement: TEXTE, etablissements: ['chu'], aUnEmail: true,
+};
 
 describe('demande de consultation en ligne', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
   it('« En ligne » est grisé tant que la consultation en ligne est fermée', async () => {
-    const { cliquer, radioEnLigne, rendre, el } = monter({ ouverte: false, numeroUrgence: '', texteConsentement: null });
+    const { cliquer, radioEnLigne, rendre, el } = monter({ ouverte: false, numeroUrgence: '', texteConsentement: null, etablissements: [], aUnEmail: true });
     await cliquer('Demander');
     await rendre();
     expect(radioEnLigne().disabled).toBe(true);
@@ -151,5 +155,70 @@ describe('demande de consultation en ligne', () => {
     await cliquer('Non, aucun de ces signes');
     const continuer = [...el.querySelectorAll<HTMLButtonElement>('.bb-rdvp__actions button')].at(-1)!;
     expect(continuer.disabled).toBe(true);
+  });
+
+  // Demande de l'utilisateur (2026-12-11) : sans numéro d'urgence, l'écran dit
+  // clairement d'aller aux urgences les plus proches, sans lien d'appel.
+  it('sans numéro d’urgence : aller aux urgences les plus proches, aucun lien d’appel', async () => {
+    const { preparerFormulaire, cliquer, el, envois } = monter({ ...OUVERTE, numeroUrgence: '' });
+    await preparerFormulaire();
+    await cliquer('Continuer');
+    await cliquer('Oui, j’ai l’un de ces signes');
+    expect(el.textContent).toContain('Allez tout de suite aux urgences');
+    expect(el.textContent).toContain('rendez-vous aux urgences les plus proches');
+    expect(el.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(el.textContent).not.toContain('Appeler le');
+    expect(envois).toEqual([]);
+  });
+
+  // Lot T2 : l'ouverture à deux niveaux, le pays et l'établissement.
+  it('« En ligne » est grisé pour un établissement qui ne la propose pas', async () => {
+    const { cliquer, radioEnLigne, rendre, el } = monter({ ...OUVERTE, etablissements: ['autre-clinique'] });
+    await cliquer('Demander');
+    await rendre();
+    expect(radioEnLigne().disabled).toBe(true);
+    expect(el.textContent).toContain('Cet établissement ne la propose pas.');
+  });
+});
+
+// Lot T2 : la séance fixée, son paiement et l'invitation à ajouter un e-mail.
+describe('la séance en ligne fixée', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+
+  const acceptee = (payee: boolean): DemandeRendezVousView => ({
+    id: 'd-1', motif: 'Toux', statut: 'ACCEPTEE', creeLe: '2026-12-11T08:00:00Z', mode: 'EN_LIGNE',
+    patient: { id: 'p', prenom: 'A', nom: 'B', dateNaissance: '1990-01-01', sexe: 'F', telephone: '620' },
+    structure: { id: 'chu', nom: 'Hôpital Donka', prefecture: 'Conakry' },
+    seance: {
+      idRendezVous: 'rdv-1', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20,
+      medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
+      montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv-1', payee,
+    },
+  });
+
+  it('non payée : « À payer avant l’heure de la séance » et un lien vers les paiements', async () => {
+    const { el, rendre } = monter(OUVERTE, [acceptee(false)]);
+    await rendre();
+    const seance = el.querySelector('[data-role="seance"]')!;
+    expect(seance.textContent).toContain('Consultation en ligne le');
+    expect(seance.textContent).toContain('Dr Mamadou Diallo');
+    expect(seance.querySelector('[data-role="a-payer"]')!.textContent).toContain('À payer avant l’heure de la séance');
+    expect(seance.querySelector('a[href="/patient/paiements"]')).not.toBeNull();
+    expect(seance.querySelector('[data-role="sans-email"]')).toBeNull();
+  });
+
+  it('payée : plus rien à payer', async () => {
+    const { el, rendre } = monter(OUVERTE, [acceptee(true)]);
+    await rendre();
+    expect(el.querySelector('[data-role="payee"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="a-payer"]')).toBeNull();
+  });
+
+  it('sans e-mail : l’invitation à en ajouter un, vers le profil', async () => {
+    const { el, rendre } = monter({ ...OUVERTE, aUnEmail: false }, [acceptee(false)]);
+    await rendre();
+    const invitation = el.querySelector('[data-role="sans-email"]')!;
+    expect(invitation.textContent).toContain('Ajoutez une adresse e-mail');
+    expect(invitation.querySelector('a[href="/patient/profil"]')).not.toBeNull();
   });
 });

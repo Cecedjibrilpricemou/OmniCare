@@ -19,6 +19,8 @@ import {
 } from '@baobaoheath/shared-types';
 
 import { ApiService } from '../../../core/services/api.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { ReglagesTeleconsultationComponent } from './teleconsultation/reglages-teleconsultation.component';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
@@ -43,7 +45,7 @@ type LigneActe = ActeTarifeView & { prixSaisi: number | null };
 @Component({
   selector: 'app-admin-tarifs',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, TranslatePipe],
+  imports: [FormsModule, MatButtonModule, TranslatePipe, ReglagesTeleconsultationComponent],
   templateUrl: './tarifs.component.html',
   styleUrl: './tarifs.component.scss',
 })
@@ -51,6 +53,10 @@ export class TarifsComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+
+  /** Lot T2 : la consultation en ligne se regle par le responsable seul. */
+  readonly estResponsable = computed(() => this.auth.currentUser()?.role === 'ADMIN_STRUCTURE');
 
   readonly categories = CATEGORIES_ACTE;
   readonly specialites = SPECIALITES_MEDICALES;

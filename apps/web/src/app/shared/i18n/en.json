@@ -996,7 +996,14 @@
         "CONTINUER_EN_LIGNE": "Continue online",
         "PASSER_CABINET": "Switch to the practice",
         "AUTRE_LANGUE": "These terms are not translated into your language yet.",
-        "ACCEPTE": "I have read and accept these terms"
+        "ACCEPTE": "I have read and accept these terms",
+        "MODE_EN_LIGNE_PAS_ICI": "This facility does not offer it.",
+        "SANS_EMAIL": "Add an email address to also receive the confirmation and reminders by email.",
+        "AJOUTER_EMAIL": "Add my email",
+        "SEANCE_LE": "Online consultation on {{quand}} with {{medecin}}",
+        "PAYEE": "Paid",
+        "A_PAYER": "To pay before the time of the session:",
+        "PAYER": "Pay now"
       }
     },
     "PAIEMENTS": {
@@ -3869,6 +3876,21 @@
       "CAUTION": "Inpatient deposit",
       "CAUTION_AIDE": "Requested as soon as the doctor decides to admit, as an advance on the nights. 0: no deposit. With their insurer’s approval, the patient only pays their share."
     },
+    "TELE": {
+      "TITRE": "Online consultation",
+      "AIDE": "Offer online consultations to your patients. Only the head of the facility changes these settings; every change is recorded in the audit log.",
+      "FERMEE_PAYS": "The administration has not opened online consultations yet. Your settings will apply as soon as they open.",
+      "PROPOSER": "Offer teleconsultation",
+      "ACTE": "Service billed for a session",
+      "ACTE_CHOISIR": "Choose a consultation",
+      "AUCUN_ACTE": "No active consultation: first add a service in the Consultation category to your prices.",
+      "DUREE": "Length of a session, in minutes ({{min}} to {{max}})",
+      "ERR_ACTE": "Choose the billed service before offering teleconsultation.",
+      "ERR_DUREE": "The length is between {{min}} and {{max}} minutes.",
+      "NOTE": "The price is fixed when each request is accepted: changing it later does not affect sessions already booked.",
+      "ENREGISTRER": "Save",
+      "OK": "Online consultation settings saved."
+    },
     "NAV_HORAIRES": "Opening hours",
     "HORAIRES": {
       "SUB": "Set the opening days and hours of your facility.",
@@ -3916,6 +3938,7 @@
     "NAV_ACCUEIL_ACTIVITE": "Reception activity",
     "NAV_ADMISSIONS": "Admissions",
     "NAV_RDV": "Appointments to route",
+    "NAV_TELECONSULTATIONS": "Teleconsultations",
     "NAV_PRESENCES": "Today's check-ins",
     "NAV_EPISODES": "Care episodes",
     "NAV_LABO_ACTIVITE": "Laboratory activity",
@@ -4618,6 +4641,7 @@
       "ERR_POINTER": "Check-in failed."
     },
     "NAV_DEMANDES": "Requests to route",
+    "NAV_TELECONSULTATIONS": "Teleconsultations",
     "DEMANDES": {
       "TITLE": "Requests to route",
       "SUB": "Patients requested an appointment without naming a doctor. Pick one; they will set the time.",
@@ -4627,9 +4651,38 @@
       "ORIENTER": "Route",
       "OK": "{{patient}}'s request routed: the doctor has been notified.",
       "ERR_LOAD": "Could not load the requests.",
-      "ERR_ORIENTER": "Routing failed.",
-      "EN_LIGNE": "Online",
-      "EN_LIGNE_AIDE": "Online consultation request. It will be handled from the “Teleconsultations” tab, coming soon."
+      "ERR_ORIENTER": "Routing failed."
+    },
+    "TELE": {
+      "TITLE": "Teleconsultations",
+      "SUB": "Patients are asking for an online consultation. Choose the doctor and the time, or decline with a reason. The patient pays online before the time of the session.",
+      "A_TRAITER": "Requests to handle",
+      "EMPTY": "No online consultation requests.",
+      "TEST": {
+        "OK": "Device test passed",
+        "CAMERA_KO": "Camera failed the test",
+        "MICRO_KO": "Microphone failed the test",
+        "CONNEXION_FAIBLE": "Weak connection during the test",
+        "NON_FAIT": "Device not tested"
+      },
+      "CONSEIL_CABINET": "An in-person visit was advised to this patient; they chose to continue online.",
+      "CHOISIR_MEDECIN": "Choose the doctor",
+      "HEURE": "Session date and time",
+      "ACCEPTER": "Accept",
+      "REFUSER": "Decline",
+      "MOTIF_REFUS": "Reason for declining",
+      "MOTIF_REFUS_AIDE": "The patient will read it in their space. Do not write any medical detail.",
+      "CONFIRMER_REFUS": "Confirm",
+      "OK_ACCEPTEE": "Session booked for {{patient}}: the patient and the doctor have been notified.",
+      "OK_REFUSEE": "Request declined: the patient has been notified.",
+      "ERR_LOAD": "Could not load teleconsultations.",
+      "ERR_ACCEPTER": "Could not accept the request.",
+      "ERR_REFUSER": "Could not decline the request.",
+      "SEANCES": "Upcoming sessions",
+      "SEANCES_VIDE": "No upcoming online sessions.",
+      "DUREE": "{{n}} min",
+      "PAYEE": "Paid",
+      "A_PAYER": "To pay"
     },
     "IDENTITES": {
       "ALL_LEVELS": "All",

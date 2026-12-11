@@ -1,0 +1,37 @@
+// La consultation en ligne de la clinique : meme bloc que les regles de caisse.
+// Couleurs par variables, redefinies en mode sombre.
+.bb-tele-reg {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+
+  &__titre {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--bb-text-primary);
+  }
+  &__aide { margin: 0; color: var(--bb-text-secondary); font-size: 0.875rem; line-height: 1.5; }
+  &__erreur { margin: 0; color: var(--bb-danger); font-size: 0.875rem; }
+  &__alerte {
+    margin: 0; padding: 0.6rem 0.8rem; border-radius: var(--bb-radius);
+    color: var(--bb-warning); background: var(--bb-warning-bg); font-size: 0.875rem;
+  }
+
+  &__case {
+    display: flex; gap: 0.6rem; align-items: center; color: var(--bb-text-primary);
+    input { width: 18px; height: 18px; accent-color: var(--bb-primary); }
+  }
+
+  &__champ {
+    display: grid; gap: 0.3rem; max-width: 520px;
+    span { font-weight: 700; color: var(--bb-text-primary); font-size: 0.9rem; }
+    select, input {
+      padding: 0.5rem 0.6rem; border-radius: var(--bb-radius);
+      border: 1px solid var(--bb-border); background: var(--bb-surface-card);
+      color: var(--bb-text-primary); font: inherit;
+    }
+    &--court { max-width: 260px; }
+  }
+}

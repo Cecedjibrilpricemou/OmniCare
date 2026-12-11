@@ -10,7 +10,8 @@
 // Un signe d'urgence arrête tout, sur cet écran : rien n'est envoyé. Les
 // questions et le test conseillent le cabinet, ils n'interdisent rien.
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
@@ -40,8 +41,8 @@ export type EtapeDemande = 'formulaire' | 'urgence' | 'urgence_stop' | 'question
   selector: 'app-patient-rendez-vous',
   standalone: true,
   imports: [
-    NomPraticienPipe, DicteeComponent, ListeRechercheComponent, DatePipe, FormsModule, MatButtonModule, TranslatePipe,
-    ExportListeComponent, TestAppareilComponent,
+    NomPraticienPipe, DicteeComponent, ListeRechercheComponent, DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe,
+    ExportListeComponent, TestAppareilComponent, RouterLink,
   ],
   templateUrl: './rendez-vous.component.html',
   styleUrl: './rendez-vous.component.scss',
@@ -114,11 +115,25 @@ export class RendezVousComponent implements OnInit {
   readonly testAppareil = signal<ResultatTestAppareil>('NON_FAIT');
   readonly accepte = signal(false);
 
-  /** « En ligne » ne se propose que si l'administration l'a ouvert et qu'un texte est publie. */
-  readonly enLigneOuverte = computed(() => {
+  /** L'administration l'a ouverte pour le pays, et un texte de conditions est publie. */
+  readonly enLigneNationale = computed(() => {
     const i = this.info();
     return !!i && i.ouverte && !!i.texteConsentement;
   });
+
+  /** Lot T2 : « En ligne » seulement si, en plus, l'etablissement choisi la propose. */
+  readonly enLigneOuverte = computed(() =>
+    this.enLigneNationale() && (this.info()?.etablissements ?? []).includes(this.idStructure()));
+
+  /** Pourquoi « En ligne » est grise, ou ce qu'il offre. */
+  readonly aideEnLigne = computed(() => {
+    if (!this.enLigneNationale()) return 'PATIENT.RDV.TELE.MODE_EN_LIGNE_FERME';
+    if (!this.enLigneOuverte()) return 'PATIENT.RDV.TELE.MODE_EN_LIGNE_PAS_ICI';
+    return 'PATIENT.RDV.TELE.MODE_EN_LIGNE_AIDE';
+  });
+
+  /** Lot T2 : sans adresse e-mail, le patient est invite a en ajouter une pour les rappels. */
+  readonly sansEmail = computed(() => this.info()?.aUnEmail === false);
 
   readonly preparation = computed<PreparationTeleconsultationDto | null>(() => {
     const appareil = this.appareil();
@@ -147,6 +162,12 @@ export class RendezVousComponent implements OnInit {
     effect(() => {
       const defaut = this.etablissementDuDossier()?.id;
       if (defaut && !untracked(this.idStructure)) this.idStructure.set(defaut);
+    });
+    // Lot T2 : un etablissement qui ne propose pas la consultation en ligne
+    // ramene au cabinet, tant que le patient est sur le formulaire.
+    effect(() => {
+      const ouverte = this.enLigneOuverte();
+      if (!ouverte && untracked(this.mode) === 'EN_LIGNE' && untracked(this.etape) === 'formulaire') this.mode.set('CABINET');
     });
   }
 

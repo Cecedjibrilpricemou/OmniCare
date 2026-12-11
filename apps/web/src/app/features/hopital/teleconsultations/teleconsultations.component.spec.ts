@@ -1,0 +1,101 @@
+// Lot T2 (2026-12-11) : l'onglet « Téléconsultations » de l'accueil.
+import { TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { ToastrService } from 'ngx-toastr';
+import type { DemandeRendezVousView, SeanceAccueilView } from '@baobaoheath/shared-types';
+
+import { TeleconsultationsComponent, versIso } from './teleconsultations.component';
+import { HopitalService } from '../../../core/services/hopital.service';
+import { I18nService } from '../../../shared/services/i18n.service';
+
+class I18nMaquette {
+  readonly lang = signal<'fr' | 'en'>('fr');
+  t(cle: string): string { return cle; }
+}
+
+const DEMANDE: DemandeRendezVousView = {
+  id: 'd-1', motif: 'Toux depuis une semaine', statut: 'EN_ATTENTE', creeLe: '2026-12-11T08:00:00Z', mode: 'EN_LIGNE',
+  patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah', dateNaissance: '1990-01-01', sexe: 'F', telephone: '620' },
+  structure: { id: 's', nom: 'Clinique A', prefecture: 'Conakry' },
+  preparation: {
+    appareil: 'ANDROID', connexion: 'WIFI', endroitCalme: false, peutMontrer: 'OUI', testAppareil: 'NON_FAIT',
+    conseilCabinet: true, raisonsConseil: ['PAS_D_ENDROIT_CALME', 'TEST_NON_FAIT'], consentiLe: '2026-12-11T08:00:00Z', versionConsentement: 1,
+  },
+};
+
+const SEANCE = (payee: boolean): SeanceAccueilView => ({
+  idRendezVous: payee ? 'r-2' : 'r-1', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20, statut: 'PLANIFIE',
+  medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
+  patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah' },
+  montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv', payee,
+});
+
+function monter() {
+  const hopital = {
+    demandesEnLigne: vi.fn(() => of({ success: true, data: [DEMANDE] })),
+    seancesEnLigne: vi.fn(() => of({ success: true, data: [SEANCE(false), SEANCE(true)] })),
+    listerMedecins: vi.fn(() => of({ success: true, data: [{ id: 'm', prenom: 'Mamadou', nom: 'Diallo', specialite: null }] })),
+    accepterEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
+    refuserEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
+  };
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    imports: [TeleconsultationsComponent],
+    providers: [
+      provideZonelessChangeDetection(),
+      { provide: HopitalService, useValue: hopital },
+      { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
+      { provide: I18nService, useClass: I18nMaquette },
+    ],
+  });
+  const fixture = TestBed.createComponent(TeleconsultationsComponent);
+  fixture.detectChanges();
+  return { fixture, c: fixture.componentInstance, el: fixture.nativeElement as HTMLElement, hopital };
+}
+
+describe('onglet Téléconsultations', () => {
+  it('montre la demande, ses réponses et le conseil donné au patient', () => {
+    const { el } = monter();
+    expect(el.textContent).toContain('Aissatou Bah');
+    expect(el.textContent).toContain('PATIENT.RDV.TELE.APPAREIL.ANDROID');
+    expect(el.textContent).toContain('HOPITAL.TELE.TEST.NON_FAIT');
+    expect(el.textContent).toContain('HOPITAL.TELE.CONSEIL_CABINET');
+  });
+
+  it('accepte seulement avec un médecin et une heure', () => {
+    const { c, hopital } = monter();
+    expect(c.peutAccepter(DEMANDE)).toBe(false);
+    c.choix['d-1'] = 'm';
+    expect(c.peutAccepter(DEMANDE)).toBe(false);
+    c.heures['d-1'] = '2026-12-20T10:00';
+    expect(c.peutAccepter(DEMANDE)).toBe(true);
+    c.accepter(DEMANDE);
+    expect(hopital.accepterEnLigne).toHaveBeenCalledWith('d-1', { idMedecin: 'm', prevuLe: new Date('2026-12-20T10:00').toISOString() });
+  });
+
+  it('refuse seulement avec un motif', () => {
+    const { c, hopital } = monter();
+    c.motifs['d-1'] = 'non';
+    c.refuser(DEMANDE);
+    expect(hopital.refuserEnLigne).not.toHaveBeenCalled();
+    c.motifs['d-1'] = '  Aucun médecin disponible  ';
+    c.refuser(DEMANDE);
+    expect(hopital.refuserEnLigne).toHaveBeenCalledWith('d-1', 'Aucun médecin disponible');
+  });
+
+  it('les séances à venir disent payée ou à payer', () => {
+    const { el } = monter();
+    expect(el.querySelectorAll('.bb-htele__seance')).toHaveLength(2);
+    expect(el.querySelector('.bb-htele__badge--attente')!.textContent).toContain('HOPITAL.TELE.A_PAYER');
+    expect(el.querySelector('.bb-htele__badge--ok')!.textContent).toContain('HOPITAL.TELE.PAYEE');
+    expect(el.textContent).toContain('Dr Mamadou Diallo');
+  });
+
+  it('versIso refuse une valeur vide ou fausse', () => {
+    expect(versIso('')).toBeNull();
+    expect(versIso('pas une date')).toBeNull();
+    expect(versIso('2026-12-20T10:00')).toBe(new Date('2026-12-20T10:00').toISOString());
+  });
+});

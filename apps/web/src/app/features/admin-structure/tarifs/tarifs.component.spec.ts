@@ -8,6 +8,7 @@ import type { ActeTarifeView } from '@baobaoheath/shared-types';
 
 import { TarifsComponent } from './tarifs.component';
 import { ApiService } from '../../../core/services/api.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 
 class I18nMaquette {
@@ -20,11 +21,17 @@ const ACTES: ActeTarifeView[] = [
   { id: 'a-2', libelle: 'Pansement simple', categorie: 'SOIN', specialite: null, prixGnf: 15000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z' },
 ];
 
-function monter() {
+/** Lot T2 : les reglages de la consultation en ligne de la clinique. */
+const REGLES_TELE = {
+  proposee: false, idActe: null, dureeMinutes: 20, ouverteNationalement: true,
+  actes: [{ id: 'a-1', libelle: 'Consultation de médecine générale', prixGnf: 50000 }],
+};
+
+function monter(role = 'ADMIN_STRUCTURE') {
   const api = {
     get: vi.fn((url: string) => of({ success: true, data: url.endsWith('regles-caisse')
       ? { paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], plafondRemisePourcent: 0, cautionHospitalisationGnf: 0 }
-      : ACTES })),
+      : url.endsWith('/teleconsultation') ? REGLES_TELE : ACTES })),
     post: vi.fn((_url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...dto, id: 'a-3', actif: true, modifieLe: '' } })),
     patch: vi.fn((url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...ACTES[0], ...dto } })),
     put: vi.fn((_url: string, dto: unknown) => of({ success: true, data: dto })),
@@ -37,6 +44,7 @@ function monter() {
       { provide: ApiService, useValue: api },
       { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },
+      { provide: AuthService, useValue: { currentUser: signal({ role }) } },
     ],
   });
   const fixture = TestBed.createComponent(TarifsComponent);
@@ -103,5 +111,41 @@ describe('tarifs et paiement', () => {
     c.basculerMode('ESPECES', false);
     c.basculerMode('ORANGE_MONEY', false);
     expect(c.reglesValides()).toBe(false);
+  });
+});
+
+// Lot T2 (2026-12-11) : la consultation en ligne, reglee par le responsable seul.
+describe('la consultation en ligne de la clinique', () => {
+  it('le responsable voit le reglage', () => {
+    const { el, fixture } = monter('ADMIN_STRUCTURE');
+    fixture.detectChanges();
+    expect(el.querySelector('app-reglages-teleconsultation')).not.toBeNull();
+    expect(el.querySelector('[data-role="proposee"]')).not.toBeNull();
+  });
+
+  it('un metier qui gere les tarifs par delegation ne le voit pas', () => {
+    const { el, fixture, api } = monter('AGENT_ACCUEIL');
+    fixture.detectChanges();
+    expect(el.querySelector('app-reglages-teleconsultation')).toBeNull();
+    expect(api.get).not.toHaveBeenCalledWith('/admin-structure/teleconsultation');
+  });
+
+  it('refuse de proposer sans acte, puis enregistre l acte et la duree', () => {
+    const { el, fixture, api } = monter('ADMIN_STRUCTURE');
+    fixture.detectChanges();
+    const case_ = el.querySelector('[data-role="proposee"]') as HTMLInputElement;
+    case_.checked = true;
+    case_.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const bouton = el.querySelector('[data-action="enregistrer-tele"]') as HTMLButtonElement;
+    expect(bouton.disabled).toBe(true);
+
+    const select = el.querySelector('[data-role="acte"]') as HTMLSelectElement;
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(bouton.disabled).toBe(false);
+    bouton.click();
+    expect(api.put).toHaveBeenCalledWith('/admin-structure/teleconsultation', { proposee: true, idActe: 'a-1', dureeMinutes: 20 });
   });
 });

@@ -8,6 +8,8 @@ import { ApiResponse } from '../models/api.model';
 import { environment } from '../../../environments/environment';
 import type {
   DemandeRendezVousView,
+  AccepterTeleconsultationDto,
+  SeanceAccueilView,
   AnnulerFusionDto,
   CandidatDoublonView,
   FusionnerDto,
@@ -114,6 +116,27 @@ export class HopitalService {
 
   orienterDemande(id: string, idMedecin: string): Observable<ApiResponse<DemandeRendezVousView>> {
     return this.api.post<ApiResponse<DemandeRendezVousView>>(`/hopital/demandes/${id}/orienter`, { idMedecin });
+  }
+
+  // ── Lot T2 : l'onglet « Téléconsultations » ──
+  /** Les demandes de consultation en ligne en attente. */
+  demandesEnLigne(): Observable<ApiResponse<DemandeRendezVousView[]>> {
+    return this.api.get<ApiResponse<DemandeRendezVousView[]>>('/hopital/teleconsultations/demandes');
+  }
+
+  /** Accepter en choisissant le médecin et l'heure. */
+  accepterEnLigne(id: string, dto: AccepterTeleconsultationDto): Observable<ApiResponse<DemandeRendezVousView>> {
+    return this.api.post<ApiResponse<DemandeRendezVousView>>(`/hopital/teleconsultations/demandes/${id}/accepter`, dto);
+  }
+
+  /** Refuser avec un motif, montré au patient dans son espace. */
+  refuserEnLigne(id: string, motif: string): Observable<ApiResponse<DemandeRendezVousView>> {
+    return this.api.post<ApiResponse<DemandeRendezVousView>>(`/hopital/teleconsultations/demandes/${id}/refuser`, { motif });
+  }
+
+  /** Les séances en ligne à venir, avec leur paiement. */
+  seancesEnLigne(): Observable<ApiResponse<SeanceAccueilView[]>> {
+    return this.api.get<ApiResponse<SeanceAccueilView[]>>('/hopital/teleconsultations/seances');
   }
 
   /** Les patients attendus aujourd'hui (addendum, point 2). */

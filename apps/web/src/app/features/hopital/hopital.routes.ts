@@ -18,6 +18,12 @@ export const HOPITAL_ROUTES: Routes = [
         loadComponent: () =>
           import('./demandes/demandes.component').then(m => m.DemandesComponent)
       },
+      // Lot T2 (2026-12-11) : les demandes de consultation en ligne.
+      {
+        path: 'teleconsultations',
+        loadComponent: () =>
+          import('./teleconsultations/teleconsultations.component').then(m => m.TeleconsultationsComponent)
+      },
       {
         path: 'presences',
         loadComponent: () =>

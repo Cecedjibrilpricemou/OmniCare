@@ -42,6 +42,12 @@
         <p class="bb-rdvp__attente">{{ 'PATIENT.RDV.EN_COURS_AIDE' | translate }}</p>
         @if (d.mode === 'EN_LIGNE') {
           <p class="bb-rdvp__attente">{{ 'PATIENT.RDV.TELE.ATTENTE_AIDE' | translate }}</p>
+          @if (sansEmail()) {
+            <p class="bb-rdvp__email" data-role="sans-email">
+              <i class="pi pi-envelope" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.SANS_EMAIL' | translate }}
+              <a routerLink="/patient/profil">{{ 'PATIENT.RDV.TELE.AJOUTER_EMAIL' | translate }}</a>
+            </p>
+          }
         }
         <button matButton type="button" [disabled]="enCours()" (click)="annuler(d)">
           {{ 'PATIENT.RDV.ANNULER' | translate }}
@@ -78,7 +84,7 @@
               <i class="pi pi-video" aria-hidden="true"></i>
               <span>
                 <strong>{{ 'PATIENT.RDV.TELE.MODE_EN_LIGNE' | translate }}</strong>
-                <small>{{ (enLigneOuverte() ? 'PATIENT.RDV.TELE.MODE_EN_LIGNE_AIDE' : 'PATIENT.RDV.TELE.MODE_EN_LIGNE_FERME') | translate }}</small>
+                <small>{{ aideEnLigne() | translate }}</small>
               </span>
             </label>
           </fieldset>
@@ -290,7 +296,29 @@
               {{ d.motifRefus }}
             </p>
           }
-          @if (d.statut === 'ACCEPTEE') {
+          <!-- Lot T2 : la seance en ligne, son heure et son paiement. -->
+          @if (d.statut === 'ACCEPTEE' && d.seance; as s) {
+            <div class="bb-rdvp__seance" data-role="seance">
+              <p class="bb-rdvp__seance-quand">
+                <i class="pi pi-video" aria-hidden="true"></i>
+                {{ 'PATIENT.RDV.TELE.SEANCE_LE' | translate: { quand: (s.prevuLe | date:'medium') ?? '', medecin: (s.medecin | nomPraticien) } }}
+              </p>
+              @if (s.payee) {
+                <p class="bb-rdvp__paye" data-role="payee"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.PAYEE' | translate }}</p>
+              } @else {
+                <p class="bb-rdvp__a-payer" data-role="a-payer">
+                  <strong>{{ 'PATIENT.RDV.TELE.A_PAYER' | translate }}</strong> {{ s.resteGnf | number }} GNF
+                </p>
+                <a matButton="filled" routerLink="/patient/paiements">{{ 'PATIENT.RDV.TELE.PAYER' | translate }}</a>
+              }
+              @if (sansEmail()) {
+                <p class="bb-rdvp__email" data-role="sans-email">
+                  <i class="pi pi-envelope" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.SANS_EMAIL' | translate }}
+                  <a routerLink="/patient/profil">{{ 'PATIENT.RDV.TELE.AJOUTER_EMAIL' | translate }}</a>
+                </p>
+              }
+            </div>
+          } @else if (d.statut === 'ACCEPTEE') {
             <p class="bb-rdvp__accepte">
               <i class="pi pi-check-circle" aria-hidden="true"></i>
               {{ 'PATIENT.RDV.ACCEPTEE_AIDE' | translate }}
