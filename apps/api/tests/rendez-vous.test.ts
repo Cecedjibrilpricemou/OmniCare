@@ -24,7 +24,9 @@ jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
 jest.mock('../src/services/acces-dossier.service', () => ({ demanderAccesDossier: jest.fn() }));
 jest.mock('../src/services/notification.service', () => ({
   notifierSansBloquer: jest.fn().mockResolvedValue(undefined),
-  envoyerSmsSimule: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../src/services/email.service', () => ({
+  envoyerCourrielRendezVousCabinet: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../src/services/parametres.service', () => ({
   getIdentitePlateforme: jest.fn().mockResolvedValue({ nomCourt: 'KENEYA' }),
@@ -47,10 +49,10 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     $transaction: M;
   };
 };
-const { notifierSansBloquer, envoyerSmsSimule } = jest.requireMock('../src/services/notification.service') as {
-  notifierSansBloquer: M; envoyerSmsSimule: M;
+const { notifierSansBloquer } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M };
+const { envoyerCourrielRendezVousCabinet } = jest.requireMock('../src/services/email.service') as {
+  envoyerCourrielRendezVousCabinet: M;
 };
-const { getIdentitePlateforme } = jest.requireMock('../src/services/parametres.service') as { getIdentitePlateforme: M };
 const { diffuserRendezVous } = jest.requireMock('../src/realtime/rendez-vous.events') as { diffuserRendezVous: M };
 const { demanderAccesDossier } = jest.requireMock('../src/services/acces-dossier.service') as { demanderAccesDossier: M };
 
@@ -61,6 +63,8 @@ const episodeRow = {
   id: 'ep-1', numero: 'EP-2026-000001', motif: 'Maux de tete', statut: 'EN_COURS',
   idPatient: 'pat-1', structure: { nom: 'Hopital Donka' },
 };
+
+const patientAvecEmail = { id: 'pat-u', prenom: 'Maomou', nom: 'Conde', email: 'maomou@exemple.gn', langue: 'fr' };
 
 const rdvRow = {
   id: 'rdv-1', prevuLe: new Date('2026-10-01T09:00:00Z'), statut: 'PLANIFIE',
@@ -79,8 +83,7 @@ beforeEach(() => {
   prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'struct-A', medecinProfile: null });
   // `resetAllMocks` efface aussi les implementations posees a la declaration.
   notifierSansBloquer.mockResolvedValue(undefined);
-  envoyerSmsSimule.mockResolvedValue(undefined);
-  getIdentitePlateforme.mockResolvedValue({ nomCourt: 'KENEYA' });
+  envoyerCourrielRendezVousCabinet.mockResolvedValue(undefined);
 });
 
 describe('fixerRendezVous — le medecin pose le creneau', () => {
@@ -108,7 +111,8 @@ describe('fixerRendezVous — le medecin pose le creneau', () => {
     prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
     prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
     prisma.rendezVous.create.mockResolvedValue(rdvRow);
-    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620100010' });
+    prisma.utilisateur.findFirst.mockResolvedValue(patientAvecEmail);
+    prisma.utilisateur.findUnique.mockResolvedValue({ prenom: 'David', nom: 'Camara', role: 'MEDECIN' });
 
     const vue = await fixerRendezVous('med-1', 'ep-1', { prevuLe: '2026-10-01T09:00:00Z' });
 
@@ -117,10 +121,51 @@ describe('fixerRendezVous — le medecin pose le creneau', () => {
     });
     // C'est seulement ici que le patient apprend une heure : elle est confirmee.
     expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'pat-u' }));
-    expect(envoyerSmsSimule).toHaveBeenCalledTimes(1);
-    // Le SMS ne porte aucun detail medical.
-    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/Maux de tete/i);
     expect(vue.patient.prenom).toBe('Maomou');
+  });
+
+  // Jamais de SMS (regle du projet) : un e-mail, sans etablissement ni motif.
+  it('previent le patient par e-mail, sans etablissement ni motif', async () => {
+    prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
+    prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
+    prisma.rendezVous.create.mockResolvedValue(rdvRow);
+    prisma.utilisateur.findFirst.mockResolvedValue(patientAvecEmail);
+    prisma.utilisateur.findUnique.mockResolvedValue({ prenom: 'David', nom: 'Camara', role: 'MEDECIN' });
+
+    await fixerRendezVous('med-1', 'ep-1', { prevuLe: '2026-10-01T09:00:00Z' });
+
+    expect(envoyerCourrielRendezVousCabinet).toHaveBeenCalledTimes(1);
+    const dto = envoyerCourrielRendezVousCabinet.mock.calls[0][0];
+    expect(dto).toMatchObject({ destinataire: 'maomou@exemple.gn', prenomNom: 'Maomou Conde', medecin: 'Dr David Camara' });
+    expect(JSON.stringify(dto)).not.toMatch(/Donka|Maux de tete/i);
+    // La notification reste dans l'espace : pas d'invitation a ajouter un e-mail.
+    expect(notifierSansBloquer.mock.calls[0][0].contenu).not.toMatch(/Ajoutez une adresse e-mail/);
+  });
+
+  it('sans e-mail : rien n est envoye, la notification invite a en ajouter un', async () => {
+    prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
+    prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
+    prisma.rendezVous.create.mockResolvedValue(rdvRow);
+    prisma.utilisateur.findFirst.mockResolvedValue({ ...patientAvecEmail, email: null });
+
+    await fixerRendezVous('med-1', 'ep-1', { prevuLe: '2026-10-01T09:00:00Z' });
+
+    expect(envoyerCourrielRendezVousCabinet).not.toHaveBeenCalled();
+    expect(notifierSansBloquer.mock.calls[0][0].contenu).toMatch(/Ajoutez une adresse e-mail dans votre profil/);
+  });
+
+  it('un e-mail en echec n annule pas le rendez-vous', async () => {
+    prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
+    prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
+    prisma.rendezVous.create.mockResolvedValue(rdvRow);
+    prisma.utilisateur.findFirst.mockResolvedValue(patientAvecEmail);
+    prisma.utilisateur.findUnique.mockResolvedValue({ prenom: 'David', nom: 'Camara', role: 'MEDECIN' });
+    envoyerCourrielRendezVousCabinet.mockRejectedValue(new Error('serveur de courriel indisponible'));
+
+    const vue = await fixerRendezVous('med-1', 'ep-1', { prevuLe: '2026-10-01T09:00:00Z' });
+
+    expect(vue.id).toBe('rdv-1');
+    expect(demanderAccesDossier).toHaveBeenCalled();
   });
 
   // L'historique, au-dela de cette visite, suit l'accord du patient : la
@@ -129,7 +174,7 @@ describe('fixerRendezVous — le medecin pose le creneau', () => {
     prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
     prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
     prisma.rendezVous.create.mockResolvedValue(rdvRow);
-    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620100010' });
+    prisma.utilisateur.findFirst.mockResolvedValue({ ...patientAvecEmail, email: null });
 
     await fixerRendezVous('med-1', 'ep-1', { prevuLe: '2026-10-01T09:00:00Z' });
 
