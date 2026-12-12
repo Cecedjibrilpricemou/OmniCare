@@ -1,4 +1,5 @@
 import { EncounterStatus, Prisma, SyncOperation } from '../config/generated/client/client';
+import { exigerPrescriptibleADistance, raisonInterditADistance } from './prescription-distance.service';
 import { prisma } from '../config/prisma';
 import { JwtPayload } from '../types/auth.types';
 import {
@@ -17,7 +18,7 @@ import {
 import { appliquerReglesDocument, avecExpirationEtAlertes, ordonnanceEnRedaction } from './ordonnance.service';
 import { analyserPrescription } from './prescription-securite.service';
 import { recordSyncEvent } from './sync.service';
-import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { estPraticien } from '../utils/praticien.util';
 
 async function getAscForUser(userId: string) {
@@ -298,7 +299,33 @@ export async function alertesPrescription(
   } else {
     await assertCanModifyAsAsc(user, idConsultation);
   }
-  return analyserPrescription(idConsultation, idMedicament);
+  const analyse = await analyserPrescription(idConsultation, idMedicament);
+  // Lot T5 : sur une fiche en ligne, l'ecran sait tout de suite qu'un produit
+  // est interdit a distance. L'ajout est refuse de toute facon plus bas.
+  const fiche = await prisma.consultation.findUnique({ where: { id: idConsultation }, select: { enLigne: true } });
+  if (!fiche?.enLigne) return analyse;
+  return { ...analyse, interditADistance: await raisonInterditADistance(idMedicament) };
+}
+
+/**
+ * Lot T5 : une fiche en ligne ne recoit d'ordonnance que du medecin de la
+ * seance, pendant la seance, jusqu'a « Terminer ». Apres, il faut une
+ * nouvelle consultation. Les produits reglementes et ceux de la liste
+ * nationale sont refuses.
+ */
+async function exigerPrescriptionEnLigne(user: JwtPayload, idConsultation: string, idMedicament: string): Promise<void> {
+  const fiche = await prisma.consultation.findUnique({
+    where: { id: idConsultation },
+    select: { enLigne: true, rendezVous: { select: { statut: true, idMedecin: true } } },
+  });
+  if (!fiche?.enLigne) return;
+  if (!estPraticien(user.role) || fiche.rendezVous?.idMedecin !== user.userId) {
+    throw new ForbiddenError('Seul le medecin de la seance prescrit en ligne');
+  }
+  if (fiche.rendezVous?.statut !== 'EN_CONSULTATION') {
+    throw new ConflictError("La seance en ligne n'est pas en cours : apres « Terminer », il faut une nouvelle consultation");
+  }
+  await exigerPrescriptibleADistance(idMedicament);
 }
 
 export async function addOrdonnance(
@@ -317,6 +344,8 @@ export async function addOrdonnance(
   });
 
   if (!medicament) throw new NotFoundError('Medicament non trouve');
+
+  await exigerPrescriptionEnLigne(user, idConsultation, dto.idMedicament);
 
   // EF-05-05/06 : les alertes sont recalculees ici, jamais reprises du
   // client. Les reprendre reviendrait a laisser le prescripteur decider s'il

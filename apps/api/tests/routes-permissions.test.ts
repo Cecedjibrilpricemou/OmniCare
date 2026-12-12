@@ -471,6 +471,19 @@ describe('l import des referentiels est reserve a l administration nationale', (
   });
 });
 
+// Lot T5 : la liste des interdits a distance et la case « reglemente ».
+describe('la prescription a distance se regle a l administration nationale (lot T5)', () => {
+  it.each([
+    ['get', '/medicaments/interdits-distance'],
+    ['get', '/medicaments/prescription-distance'],
+    ['post', '/medicaments/:id/interdit-distance'],
+    ['post', '/medicaments/:id/interdit-distance/retirer'],
+    ['put', '/medicaments/:id/reglemente'],
+  ])('%s %s : ADMIN_NATIONAL et SUPER_ADMIN seulement', (methode, chemin) => {
+    expect(rolesPour(referentiels, methode, chemin)).toEqual(['ADMIN_NATIONAL', 'SUPER_ADMIN']);
+  });
+});
+
 // -- M1 : referentiel geographique. Lire est public, ecrire est national. --
 describe('referentiel geographique', () => {
   const geographie = require('../src/routes/geographie.routes').default as { stack: Couche[] };

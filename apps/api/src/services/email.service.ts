@@ -1776,3 +1776,51 @@ export async function envoyerCourrielLaboratoire(dto: {
         html,
     });
 }
+
+/**
+ * Lot T5 (2026-12-12) : une ordonnance redigee pendant une consultation en
+ * ligne est disponible dans l'espace du patient. L'e-mail le dit, et rien
+ * d'autre : ni numero, ni code de verification, ni etablissement, ni
+ * medicament. Le patient lit l'ordonnance une fois connecte.
+ */
+export async function envoyerCourrielOrdonnanceDisponible(dto: {
+    destinataire: string;
+    prenomNom: string;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const lien = `${env.FRONTEND_URL.replace(/\/+$/, '')}/patient/ordonnances`;
+    const t = en
+        ? {
+            sujet: `${nom}: a prescription is available in your space`,
+            titre: 'A prescription is available',
+            p1: 'A prescription is available in your space. Please sign in to read it.',
+            bouton: 'Open my space',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+        }
+        : {
+            sujet: `${nom} : une ordonnance est disponible dans votre espace`,
+            titre: 'Une ordonnance est disponible',
+            p1: 'Une ordonnance est disponible dans votre espace. Connectez-vous pour la lire.',
+            bouton: 'Ouvrir mon espace',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        };
+    const corps = `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${t.p1}</p>`
+        + `<div style="text-align:center;margin:8px 0;">
+                <a href="${lien}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  ${t.bouton}
+                </a>
+              </div>`;
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: t.salutation,
+        corps,
+        langue: dto.langue,
+    });
+    await envoyerCourriel({ destinataire: dto.destinataire, nomDestinataire: dto.prenomNom, sujet: t.sujet, html });
+}
