@@ -1,6 +1,6 @@
 import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
-import { formaterQuand, langueDe, messageRendezVous } from './message-sortant.service';
+import { formaterQuand, langueDe } from './message-sortant.service';
 import {
     ValiderConsultationDto,
     RepondreReferencementDto,
@@ -9,17 +9,18 @@ import {
 import { JwtPayload } from '../types/auth.types';
 import { assertCanAccessConsultation, buildConsultationWhereForUser } from './access-control.service';
 import { avecExpirationEtAlertes } from './ordonnance.service';
-import { getIdentitePlateforme, getValeursParametres } from './parametres.service';
+import { getValeursParametres } from './parametres.service';
 import type { OrientationMedecinView, RendezVousMedecinView } from '@baobaoheath/shared-types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { withCache, cacheDel } from '../utils/cache';
 import { emitToUser } from '../realtime/socket.server';
 import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import { demanderAccesDossier } from './acces-dossier.service';
-import { envoyerSmsSimule, notifierSansBloquer } from './notification.service';
+import { notifierSansBloquer } from './notification.service';
+import { envoyerCourrielRendezVousCabinet } from './email.service';
 import { lancerRecherchePharmacie } from './commande.service';
 import { logger } from '../config/logger';
-import { estPraticien } from '../utils/praticien.util';
+import { estPraticien, nomDuPraticien } from '../utils/praticien.util';
 import { resteAPayer } from './part-assureur';
 
 const ADMIN_ROLES = new Set(['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN']);
@@ -554,26 +555,46 @@ export async function fixerRendezVous(
     });
 
     // Maintenant seulement le patient apprend une heure : elle est confirmee.
+    // Dans son espace, et par e-mail s'il en a un. Jamais de SMS (regle du
+    // projet) : l'ancien SMS simule portait meme le nom de l'etablissement.
     const patientUser = await prisma.utilisateur.findFirst({
         where: { patientProfile: { id: episode.idPatient } },
-        select: { id: true, telephone: true, langue: true },
+        select: { id: true, prenom: true, nom: true, email: true, langue: true },
     });
     if (patientUser) {
         const quand = prevuLe.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+        let contenu = `Rendez-vous a ${episode.structure.nom} le ${quand}. Presentez-vous a l'accueil.`;
+        if (!patientUser.email) contenu += ' Ajoutez une adresse e-mail dans votre profil pour recevoir aussi ces messages par e-mail.';
         await notifierSansBloquer({
             idUtilisateur: patientUser.id,
             type: 'RAPPEL_RENDEZ_VOUS',
             titre: 'Votre rendez-vous est fixe',
-            contenu: `Rendez-vous a ${episode.structure.nom} le ${quand}. Presentez-vous a l'accueil.`,
+            contenu,
             lienAction: '/patient/parcours',
             metadonnees: { idEpisode, idRendezVous: rdv.id },
         });
-        const { nomCourt } = await getIdentitePlateforme();
-        // Par le constructeur : un nom d'etablissement revelateur est retire,
-        // et le patient le retrouve dans son espace.
-        // P9 : dans la langue du patient, date comprise.
-        const langue = langueDe(patientUser);
-        await envoyerSmsSimule(patientUser.telephone, messageRendezVous(nomCourt, formaterQuand(prevuLe, langue), episode.structure.nom, langue));
+        if (patientUser.email) {
+            const medecin = await prisma.utilisateur.findUnique({
+                where: { id: userId },
+                select: { prenom: true, nom: true, role: true },
+            });
+            // Ni etablissement ni motif : un courriel se lit parfois par-dessus
+            // une epaule. Le lieu est dans l'espace du patient.
+            // P9 : dans la langue du patient, date comprise.
+            const langue = langueDe(patientUser);
+            try {
+                await envoyerCourrielRendezVousCabinet({
+                    destinataire: patientUser.email,
+                    prenomNom: `${patientUser.prenom} ${patientUser.nom}`,
+                    medecin: medecin ? nomDuPraticien(medecin) : '',
+                    quand: formaterQuand(prevuLe, langue),
+                    langue,
+                });
+            } catch (e) {
+                // Le rendez-vous est pris : un courriel en echec ne l'annule pas.
+                logger.error('[RENDEZ_VOUS] courriel non envoye', { erreur: e instanceof Error ? e.message : String(e) });
+            }
+        }
     }
 
     // L'historique, au-dela de cette visite, demande l'accord du patient : la
