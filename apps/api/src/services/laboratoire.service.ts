@@ -6,14 +6,7 @@
 import { InterpretationResultat, Prisma, StatutDemandeAnalyse } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { logger } from '../config/logger';
-import {
-  formaterQuand,
-  langueDe,
-  messagePatientInformation,
-  messageProfessionnelIntervention,
-  messageProfessionnelUrgent,
-  messageRendezVous,
-} from './message-sortant.service';
+import { formaterQuand, langueDe } from './message-sortant.service';
 import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { buildPatientWhereForUser } from './access-control.service';
@@ -27,8 +20,9 @@ import {
   versDemandeViewPatient,
 } from './hopital.service';
 import { prochainNumero } from './numero.service';
-import { envoyerSmsSimule, notifierSansBloquer } from './notification.service';
+import { notifierSansBloquer } from './notification.service';
 import { getIdentitePlateforme } from './parametres.service';
+import { envoyerCourrielLaboratoire, type CourrielLaboratoire } from './email.service';
 import { TYPES_RECEVEURS, laboratoiresPour } from './plateau-technique.service';
 import { mentionUrgence, notifierArriveeDemande } from './arrivee-labo.service';
 import type {
@@ -115,7 +109,41 @@ function exigerStatut(d: { statut: StatutDemandeAnalyse; numero: string }, atten
 }
 
 async function patientDeLaDemande(idPatient: string) {
-  return prisma.utilisateur.findFirst({ where: { patientProfile: { id: idPatient } }, select: { id: true, telephone: true, langue: true } });
+  return prisma.utilisateur.findFirst({ where: { patientProfile: { id: idPatient } }, select: DESTINATAIRE_SELECT });
+}
+
+// ── Prevenir par e-mail : jamais de SMS (regle du projet) ──────────────
+const DESTINATAIRE_SELECT = { id: true, prenom: true, nom: true, email: true, langue: true } as const;
+type Destinataire = { id: string; prenom: string; nom: string; email: string | null; langue: string | null };
+
+/** Sans adresse e-mail, la notification invite le patient a en ajouter une. */
+function avecInvitationEmail(contenu: string, patient: Destinataire): string {
+  return patient.email
+    ? contenu
+    : `${contenu} Ajoutez une adresse e-mail dans votre profil pour recevoir aussi ces messages par e-mail.`;
+}
+
+/**
+ * Le courriel suit la notification, s'il y a une adresse. Ni etablissement
+ * ni texte medical. Un courriel en echec n'arrete pas le travail du laboratoire.
+ */
+async function courrielLabo(
+  personne: Destinataire,
+  type: CourrielLaboratoire,
+  details: { quand?: string; aDomicile?: boolean; numero?: string } = {},
+): Promise<void> {
+  if (!personne.email) return;
+  try {
+    await envoyerCourrielLaboratoire({
+      type,
+      destinataire: personne.email,
+      prenomNom: `${personne.prenom} ${personne.nom}`,
+      langue: langueDe(personne),
+      ...details,
+    });
+  } catch (e) {
+    logger.error('[LABORATOIRE] courriel non envoye', { type, erreur: e instanceof Error ? e.message : String(e) });
+  }
 }
 
 // ── EF-04-01 : file des demandes ───────────────────────────────────────
@@ -300,8 +328,8 @@ export async function redirigerDemande(user: JwtPayload, idDemande: string, dto:
     metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
   });
 
-  // Le patient sait ou se rendre ; le SMS ne dit pas qu'il s'agit d'analyses
-  // (EF-11-02), le detail se lit dans son espace.
+  // Le patient sait ou se rendre ; le courriel ne dit pas qu'il s'agit
+  // d'analyses (EF-11-02), le detail se lit dans son espace.
   const patientUser = await patientDeLaDemande(d.idPatient);
   if (patientUser) {
     const lieu = [cible.nom, cible.adresse, cible.prefecture].filter(Boolean).join(', ');
@@ -309,12 +337,11 @@ export async function redirigerDemande(user: JwtPayload, idDemande: string, dto:
       idUtilisateur: patientUser.id,
       type: 'DEMANDE_ANALYSE',
       titre: "Changement de laboratoire",
-      contenu: `Votre demande d'analyses ${d.numero} est maintenant suivie par le laboratoire ${lieu}${cible.telephone ? ` (tel. ${cible.telephone})` : ''}. Consignes dans votre espace.`,
+      contenu: avecInvitationEmail(`Votre demande d'analyses ${d.numero} est maintenant suivie par le laboratoire ${lieu}${cible.telephone ? ` (tel. ${cible.telephone})` : ''}. Consignes dans votre espace.`, patientUser),
       lienAction: '/patient/parcours',
       metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
     });
-    const { nomCourt } = await getIdentitePlateforme();
-    await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
+    await courrielLabo(patientUser, 'INFORMATION');
   }
 
   return versDemandeView(maj);
@@ -341,28 +368,22 @@ export async function planifierPrelevement(user: JwtPayload, idDemande: string, 
       idUtilisateur: patientUser.id,
       type: 'PRELEVEMENT_PLANIFIE',
       titre: 'Prelevement planifie',
-      contenu: `Votre prelevement pour la demande ${d.numero} aura lieu ${ou}${quand}.`,
+      contenu: avecInvitationEmail(`Votre prelevement pour la demande ${d.numero} aura lieu ${ou}${quand}.`, patientUser),
       lienAction: '/patient/parcours',
       metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
     });
-    const { nomCourt } = await getIdentitePlateforme();
-    // EF-11-02 : un rendez-vous, sans dire pour quoi. La date et le lieu
-    // restent, le patient devant pouvoir se presenter.
-    //
-    // P9 : dans la langue du patient. Le texte est bati a part de celui de la
-    // notification : il disait « rendez-vous le le 12 novembre a a votre
-    // domicile », la date et le lieu portant deja leur preposition. Sans
-    // creneau, il n'y a pas de date a donner : l'information seule.
-    const langue = langueDe(patientUser);
-    const lieuSms = dto.lieu === 'DOMICILE'
-      ? (langue === 'en' ? 'your home' : 'votre domicile')
-      : d.laboratoire.nom;
-    await envoyerSmsSimule(
-      patientUser.telephone,
-      creneau
-        ? messageRendezVous(nomCourt, formaterQuand(creneau, langue), lieuSms, langue)
-        : messagePatientInformation(nomCourt, langue),
-    );
+    // EF-11-02 : un rendez-vous, sans dire pour quoi ni chez quel
+    // laboratoire. La date reste, et « a votre domicile » le cas echeant ;
+    // le lieu se lit dans l'espace du patient. Sans creneau, il n'y a pas de
+    // date a donner : l'information seule.
+    if (creneau) {
+      await courrielLabo(patientUser, 'RENDEZ_VOUS', {
+        quand: formaterQuand(creneau, langueDe(patientUser)),
+        aDomicile: dto.lieu === 'DOMICILE',
+      });
+    } else {
+      await courrielLabo(patientUser, 'INFORMATION');
+    }
   }
   return versDemandeView(maj);
 }
@@ -483,8 +504,7 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
     });
   });
 
-  const { nomCourt } = await getIdentitePlateforme();
-  const prescripteur = await prisma.utilisateur.findUnique({ where: { id: d.idPrescripteur }, select: { id: true, telephone: true, langue: true } });
+  const prescripteur = await prisma.utilisateur.findUnique({ where: { id: d.idPrescripteur }, select: DESTINATAIRE_SELECT });
   if (prescripteur) {
     if (critiques.length) {
       await notifierSansBloquer({
@@ -495,11 +515,10 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
         lienAction: '/hopital/alertes',
         metadonnees: { idDemande: d.id, idEpisode: d.idEpisode, critique: true },
       });
-      // EF-11-02 : meme vers un professionnel, un SMS s'affiche sur un ecran
-      // verrouille. Le numero de demande est opaque et suffit a retrouver le
-      // dossier ; l'urgence passe, la nature du resultat non.
-      // Alerte critique : part meme si le prescripteur a coupe les SMS (P9).
-      await envoyerSmsSimule(prescripteur.telephone, messageProfessionnelUrgent(nomCourt, d.numero, langueDe(prescripteur)), { obligatoire: true });
+      // EF-11-02 : meme vers un professionnel, un courriel se lit parfois
+      // par-dessus une epaule. Le numero de demande est opaque et suffit a
+      // retrouver le dossier ; l'urgence passe, la nature du resultat non.
+      await courrielLabo(prescripteur, 'URGENT', { numero: d.numero });
     } else {
       await notifierSansBloquer({
         idUtilisateur: prescripteur.id,
@@ -517,7 +536,7 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
   return versDemandeView(maj);
 }
 
-/** Diffusion au patient : notification neutre, sans valeur medicale dans le SMS. */
+/** Diffusion au patient : notification neutre, sans valeur medicale dans le courriel. */
 async function informerPatient(idPatient: string, idDemande: string, numero: string, idEpisode: string): Promise<void> {
   const patientUser = await patientDeLaDemande(idPatient);
   if (!patientUser) return;
@@ -525,13 +544,12 @@ async function informerPatient(idPatient: string, idDemande: string, numero: str
     idUtilisateur: patientUser.id,
     type: 'RESULTATS_DISPONIBLES',
     titre: 'Vos resultats sont disponibles',
-    contenu: `Les resultats de vos analyses (${numero}) sont consultables dans votre espace.`,
+    contenu: avecInvitationEmail(`Les resultats de vos analyses (${numero}) sont consultables dans votre espace.`, patientUser),
     lienAction: '/patient/parcours',
     metadonnees: { idDemande, idEpisode },
   });
-  const { nomCourt } = await getIdentitePlateforme();
   // EF-11-02 : le patient apprend qu'une information l'attend, pas laquelle.
-  await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
+  await courrielLabo(patientUser, 'INFORMATION');
 }
 
 // ── Liberation des resultats par le medecin (addendum du 2026-09-28) ───
@@ -645,12 +663,11 @@ export async function traiterAlertesCritiques(maintenant = new Date()): Promise<
   });
 
   let escaladees = 0;
-  const { nomCourt } = await getIdentitePlateforme();
   for (const a of aEscalader) {
     // Escalade vers l'administrateur de la structure du prescripteur (EF-04-08).
     const idStructure = a.destinataire.idStructure ?? a.destinataire.medecinProfile?.idStructure;
     const admin = idStructure
-      ? await prisma.utilisateur.findFirst({ where: { idStructure, role: 'ADMIN_STRUCTURE', estActif: true }, select: { id: true, telephone: true, langue: true } })
+      ? await prisma.utilisateur.findFirst({ where: { idStructure, role: 'ADMIN_STRUCTURE', estActif: true }, select: DESTINATAIRE_SELECT })
       : null;
     await prisma.alerteResultatCritique.update({ where: { id: a.id }, data: { escaladeeLe: maintenant, idEscaladeVers: admin?.id ?? null } });
     escaladees++;
@@ -663,7 +680,7 @@ export async function traiterAlertesCritiques(maintenant = new Date()): Promise<
       lienAction: '/hopital/alertes',
       metadonnees: { idAlerte: a.id, idDemande: a.idDemande, critique: true },
     });
-    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, a.demande.numero, langueDe(admin)), { obligatoire: true });
+    await courrielLabo(admin, 'INTERVENTION', { numero: a.demande.numero });
   }
 
   // Garde-fou de la liberation (addendum du 2026-09-28). Aucune branche de ce
@@ -714,12 +731,11 @@ async function escaladerLiberations(maintenant: Date): Promise<number> {
     take: 200,
   });
 
-  const { nomCourt } = await getIdentitePlateforme();
   for (const d of enAttente) {
     await prisma.demandeAnalyse.update({ where: { id: d.id }, data: { escaladeLiberationLe: maintenant } });
     const admin = await prisma.utilisateur.findFirst({
       where: { idStructure: d.episode.idStructure, role: 'ADMIN_STRUCTURE', estActif: true },
-      select: { id: true, telephone: true, langue: true },
+      select: DESTINATAIRE_SELECT,
     });
     if (!admin) continue;
     await notifierSansBloquer({
@@ -730,7 +746,7 @@ async function escaladerLiberations(maintenant: Date): Promise<number> {
       lienAction: '/hopital/alertes',
       metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
     });
-    await envoyerSmsSimule(admin.telephone, messageProfessionnelIntervention(nomCourt, d.numero, langueDe(admin)), { obligatoire: true });
+    await courrielLabo(admin, 'INTERVENTION', { numero: d.numero });
   }
   return enAttente.length;
 }

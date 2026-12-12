@@ -9,7 +9,7 @@
 import { Prisma, Role, StatutEpisode, Urgence } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { TYPES_RECEVEURS } from './plateau-technique.service';
-import { langueDe, messagePatientInformation } from './message-sortant.service';
+import { langueDe } from './message-sortant.service';
 import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { prochainNumero } from './numero.service';
@@ -17,8 +17,8 @@ import { randomBytes } from 'node:crypto';
 import { logger } from '../config/logger';
 import { hashPassword } from '../utils/password.utils';
 import { initialiserConsentementsParDefaut } from './privacy.service';
-import { envoyerSmsSimule, notifierSansBloquer } from './notification.service';
-import { getIdentitePlateforme } from './parametres.service';
+import { notifierSansBloquer } from './notification.service';
+import { envoyerCourrielLaboratoire } from './email.service';
 import { identiteDocument, structureDeDemandeAnalyse } from './document-emetteur.service';
 import { normaliserSpecialite } from '../utils/specialite.util';
 import { servicesOuverts } from './services-hospitaliers.service';
@@ -1025,9 +1025,9 @@ async function creerDemandes(
   });
 
   // Le patient est informe du lieu et des conditions (EF-03-04), sans detail
-  // medical dans le SMS. Une notification par laboratoire, car chacun est un
-  // lieu ou se rendre ; un seul SMS.
-  const patientUser = await prisma.utilisateur.findFirst({ where: { patientProfile: { id: episode.idPatient } }, select: { id: true, telephone: true, langue: true } });
+  // medical dans le courriel. Une notification par laboratoire, car chacun est
+  // un lieu ou se rendre ; un seul courriel. Jamais de SMS (regle du projet).
+  const patientUser = await prisma.utilisateur.findFirst({ where: { patientProfile: { id: episode.idPatient } }, select: { id: true, prenom: true, nom: true, email: true, langue: true } });
   if (patientUser) {
     for (const [i, { labo }] of prepares.entries()) {
       const demande = demandes[i];
@@ -1036,15 +1036,26 @@ async function creerDemandes(
         idUtilisateur: patientUser.id,
         type: 'DEMANDE_ANALYSE',
         titre: 'Analyses a realiser',
-        contenu: `Une demande d'analyses ${demande.numero} vous attend au laboratoire ${lieu}${labo.telephone ? ` (tel. ${labo.telephone})` : ''}. Consignes dans votre espace.`,
+        contenu: `Une demande d'analyses ${demande.numero} vous attend au laboratoire ${lieu}${labo.telephone ? ` (tel. ${labo.telephone})` : ''}. Consignes dans votre espace.`
+          + (patientUser.email ? '' : ' Ajoutez une adresse e-mail dans votre profil pour recevoir aussi ces messages par e-mail.'),
         lienAction: '/patient/parcours',
         metadonnees: { idDemande: demande.id, idEpisode },
       });
     }
-    const { nomCourt } = await getIdentitePlateforme();
-    // EF-11-02 : le SMS ne dit pas qu'il s'agit d'analyses. Le detail, les
+    // EF-11-02 : le courriel ne dit pas qu'il s'agit d'analyses. Le detail, les
     // consignes et le laboratoire se lisent dans l'espace du patient.
-    await envoyerSmsSimule(patientUser.telephone, messagePatientInformation(nomCourt, langueDe(patientUser)));
+    if (patientUser.email) {
+      try {
+        await envoyerCourrielLaboratoire({
+          type: 'INFORMATION',
+          destinataire: patientUser.email,
+          prenomNom: `${patientUser.prenom} ${patientUser.nom}`,
+          langue: langueDe(patientUser),
+        });
+      } catch (e) {
+        logger.error('[ANALYSES] courriel non envoye', { erreur: e instanceof Error ? e.message : String(e) });
+      }
+    }
   }
 
   // Lot O1 (2026-12-05) : le laboratoire qui recoit le sait aussitot.

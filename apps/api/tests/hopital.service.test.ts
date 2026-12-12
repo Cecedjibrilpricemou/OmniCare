@@ -42,6 +42,7 @@ jest.mock('../src/services/notification.service', () => ({
 jest.mock('../src/services/parametres.service', () => ({
   getIdentitePlateforme: jest.fn().mockResolvedValue({ nom: 'KÈNÈYA', nomCourt: 'KENEYA', copyright: '©', logoUrl: '', telephone: '', emailContact: '' }),
 }));
+jest.mock('../src/services/email.service', () => ({ envoyerCourrielLaboratoire: jest.fn().mockResolvedValue(undefined) }));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
@@ -61,6 +62,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
   };
 };
 const { notifierSansBloquer, envoyerSmsSimule } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M; envoyerSmsSimule: M };
+const { envoyerCourrielLaboratoire } = jest.requireMock('../src/services/email.service') as { envoyerCourrielLaboratoire: M };
 const { getIdentitePlateforme } = jest.requireMock('../src/services/parametres.service') as { getIdentitePlateforme: M };
 
 const agent: JwtPayload = { userId: 'agent-1', role: 'AGENT_ACCUEIL', sessionId: 's' } as JwtPayload;
@@ -370,7 +372,7 @@ describe('creerDemandeAnalyse (EF-03-03 / EF-03-04)', () => {
     prisma.demandeAnalyse.create.mockResolvedValue({ id: 'da-1' });
     prisma.demandeAnalyse.findUniqueOrThrow.mockResolvedValue(demandeRow);
     prisma.episodeSoins.update.mockResolvedValue(episodeRow);
-    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620000000' });
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', prenom: 'Awa', nom: 'Diallo', email: 'awa@exemple.gn', langue: 'fr' });
 
     await creerDemandeAnalyse(agent, 'ep-1', { idLaboratoire: 'labo-1', urgence: 'URGENT', examens: [{ idExamen: 'e-gly' }, { idExamen: 'e-ecbu', commentaire: 'controle' }] });
 
@@ -393,7 +395,28 @@ describe('creerDemandeAnalyse (EF-03-03 / EF-03-04)', () => {
     const notif = notifierSansBloquer.mock.calls[0][0];
     expect(notif.contenu).toContain('Labo Kindia');
     expect(notif.contenu).not.toMatch(/glyc/i);
-    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/ECBU|glyc/i);
+    // Jamais de SMS : un courriel qui ne dit pas qu'il s'agit d'analyses.
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerCourrielLaboratoire).toHaveBeenCalledTimes(1);
+    expect(envoyerCourrielLaboratoire.mock.calls[0][0]).toEqual({
+      type: 'INFORMATION', destinataire: 'awa@exemple.gn', prenomNom: 'Awa Diallo', langue: 'fr',
+    });
+  });
+
+  it('sans e-mail : la notification invite le patient a en ajouter une, aucun courriel', async () => {
+    prisma.episodeSoins.findFirst.mockResolvedValue(episodeRow);
+    prisma.structureSante.findFirst.mockResolvedValue({ id: 'labo-1', nom: 'Labo Kindia', adresse: null, prefecture: 'Kindia', telephone: null });
+    prisma.examen.findMany.mockResolvedValue([{ id: 'e-gly', aJeun: true, consignes: null, specimen: 'SANG' }]);
+    prisma.demandeAnalyse.create.mockResolvedValue({ id: 'da-1' });
+    prisma.demandeAnalyse.findUniqueOrThrow.mockResolvedValue(demandeRow);
+    prisma.episodeSoins.update.mockResolvedValue(episodeRow);
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', prenom: 'Awa', nom: 'Diallo', email: null, langue: 'fr' });
+
+    await creerDemandeAnalyse(agent, 'ep-1', { idLaboratoire: 'labo-1', urgence: 'ROUTINE', examens: [{ idExamen: 'e-gly' }] });
+
+    expect(notifierSansBloquer.mock.calls[0][0].contenu).toMatch(/adresse e-mail/);
+    expect(envoyerCourrielLaboratoire).not.toHaveBeenCalled();
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
   });
 });
 
@@ -432,7 +455,7 @@ describe('creerDemandesReparties : une prescription, plusieurs laboratoires', ()
     prisma.demandeAnalyse.create.mockResolvedValueOnce({ id: 'da-1' }).mockResolvedValueOnce({ id: 'da-2' });
     prisma.demandeAnalyse.findUniqueOrThrow.mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(lues[where.id]));
     prisma.episodeSoins.update.mockResolvedValue(episodeRow);
-    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620000000' });
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', prenom: 'Awa', nom: 'Diallo', email: 'awa@exemple.gn', langue: 'fr' });
   });
 
   it('une demande par laboratoire, chacune avec ses examens, dans le meme episode', async () => {
@@ -466,13 +489,14 @@ describe('creerDemandesReparties : une prescription, plusieurs laboratoires', ()
     expect(notifierArriveeDemande.mock.calls.map((c) => c[0])).toEqual(crees);
   });
 
-  it('le patient apprend ou aller pour chaque laboratoire, et recoit un seul SMS', async () => {
+  it('le patient apprend ou aller pour chaque laboratoire, et recoit un seul courriel', async () => {
     await creerDemandesReparties(docteur, 'ep-1', DTO);
     const lieux = notifierSansBloquer.mock.calls.map((c) => c[0].contenu as string);
     expect(lieux).toHaveLength(2);
     expect(lieux[0]).toContain('CHU Donka');
     expect(lieux[1]).toContain('Labo Prive Ratoma');
-    expect(envoyerSmsSimule).toHaveBeenCalledTimes(1);
+    expect(envoyerCourrielLaboratoire).toHaveBeenCalledTimes(1);
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
   });
 
   it("un laboratoire hors plateforme ou inactif : rien n'est cree", async () => {
