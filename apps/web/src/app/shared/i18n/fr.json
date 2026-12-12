@@ -881,7 +881,8 @@
       "CODE_HIDE": "Masquer",
       "CODE_HINT": "Ne montrez ce code qu'au comptoir de la pharmacie : il permet de retirer votre traitement.",
       "PRINT": "Imprimer l'ordonnance",
-      "ERR_LOAD": "Impossible de charger vos ordonnances."
+      "ERR_LOAD": "Impossible de charger vos ordonnances.",
+      "A_DISTANCE": "Téléconsultation"
     },
     "NAV_RESULTATS": "Mes résultats",
     "RESULTATS": {
@@ -3304,6 +3305,40 @@
       "CHAMP_estReglemente": "Sur ordonnance (réglementé)",
       "CHAMP_contreIndications": "Contre-indications"
     },
+    "PRESC_DISTANCE": {
+      "TITRE": "Prescription à distance",
+      "SOUS_TITRE": "Ce qui ne se prescrit pas en consultation en ligne.",
+      "REGLE_REGLEMENTE": "Les produits réglementés (stupéfiants, psychotropes) sont refusés à distance d’office.",
+      "REGLE_LISTE": "La liste nationale ci-dessous est vide au départ. Ajouter un produit ne touche pas aux ordonnances déjà signées.",
+      "REGLE_DECOCHER": "L’import du catalogue et l’acceptation d’une demande de produit peuvent cocher « réglementé » ; seule cette page peut le décocher. Chaque geste demande un motif et va au journal d’audit.",
+      "BADGE_REGLEMENTE": "Réglementé",
+      "BADGE_LISTE": "Interdit à distance",
+      "MOTIF_AJOUT": "Motif : {{motif}} · ajouté le {{quand}} par {{qui}}",
+      "INTERDIRE": "Interdire à distance",
+      "RETIRER": "Retirer de la liste",
+      "COCHER": "Cocher « réglementé »",
+      "DECOCHER": "Décocher « réglementé »",
+      "QUESTION_INTERDIRE": "Pourquoi interdire ce produit en consultation en ligne ?",
+      "QUESTION_RETIRER": "Pourquoi le retirer de la liste ?",
+      "QUESTION_COCHER": "Pourquoi le marquer « réglementé » ?",
+      "QUESTION_DECOCHER": "Pourquoi le retirer des produits réglementés ? Il pourra de nouveau être prescrit à distance.",
+      "MOTIF_PH": "Le motif, en une phrase",
+      "MOTIF_AIDE": "5 caractères au moins. Le motif va au journal d’audit, avec votre nom.",
+      "CONFIRMER": "Confirmer",
+      "CHERCHER_TITRE": "Chercher un produit du catalogue national",
+      "CHERCHER_PH": "Nom, DCI ou numéro d’AMM",
+      "CHERCHER": "Chercher",
+      "AUCUN_RESULTAT": "Aucun produit trouvé.",
+      "REFUSES_TITRE": "Refusés en consultation en ligne",
+      "REFUSES_VIDE": "Aucun produit pour le moment : la liste est vide et aucun produit n’est marqué « réglementé ».",
+      "OK_INTERDIRE": "Produit interdit à distance.",
+      "OK_RETIRER": "Produit retiré de la liste.",
+      "OK_COCHER": "Produit marqué « réglementé ».",
+      "OK_DECOCHER": "Produit retiré des produits réglementés.",
+      "ERR_CHARGER": "Impossible de charger la liste.",
+      "ERR_CHERCHER": "La recherche a échoué.",
+      "ERR_GESTE": "L’opération a échoué."
+    },
     "RAPPROCHEMENT": {
       "TITLE": "Rapprochement des paiements",
       "SUB": "Chaque nuit, chaque paiement de la veille est relu auprès de Chap Chap Pay. Ce qui diffère de notre base est à vérifier ici.",
@@ -3441,6 +3476,7 @@
     "NAV_MESSAGES": "Messages de contact",
     "NAV_CATALOGUE": "Catalogue national",
     "NAV_DEMANDES_PRODUIT": "Demandes de produits",
+    "NAV_PRESCRIPTION_DISTANCE": "Prescription à distance",
     "NAV_ENVOIS": "Envois SMS et e-mails",
     "NAV_RAPPROCHEMENT": "Rapprochement des paiements",
     "COMPTES": {
@@ -6789,13 +6825,18 @@
     "TERMINER": "Terminer la séance",
     "INTERROMPRE_VIDEO": "Interrompre : l’examen demande la vidéo",
     "INTERROMPRE_COUPURE": "Interrompre : coupure",
-    "CONFIRMER_TERMINER": "Terminer la séance ? L’appel s’arrête et la fiche est rangée dans le dossier du patient.",
+    "CONFIRMER_TERMINER": "Terminer la séance ? L’appel s’arrête, la fiche est rangée dans le dossier du patient et les ordonnances sont signées puis envoyées dans son espace. Vous ne pourrez plus prescrire dans cette séance.",
     "CONFIRMER_INTERROMPRE": "Interrompre la séance ? L’accueil la reprogrammera sans nouveau paiement et le patient sera prévenu.",
     "INTERROMPRE": "Interrompre la séance",
     "OK_TERMINEE": "Séance terminée.",
     "OK_INTERROMPUE": "Séance interrompue. L’accueil et le patient sont prévenus.",
     "ERR_TERMINER": "Impossible de terminer la séance.",
     "ERR_INTERROMPRE": "Impossible d’interrompre la séance.",
-    "DECLARE_PATIENT": "Déclaré par le patient"
+    "DECLARE_PATIENT": "Déclaré par le patient",
+    "PRESCRIRE_PENDANT": "L’ordonnance se rédige pendant la séance, une fois l’appel commencé, jusqu’à « Terminer ».",
+    "PRESCRIPTION_REGLES": "Téléconsultation : les produits réglementés et ceux de la liste nationale ne se prescrivent pas à distance. L’ordonnance est signée quand vous terminez la séance.",
+    "INTERDIT_TITRE": "À prescrire en consultation au cabinet",
+    "INTERDIT_REGLEMENTE": "Ce produit est réglementé : il ne se prescrit jamais en ligne.",
+    "INTERDIT_LISTE": "Ce produit figure sur la liste nationale des médicaments interdits à distance."
   }
 }

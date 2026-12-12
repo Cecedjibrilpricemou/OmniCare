@@ -30,10 +30,14 @@ import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import type { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { estPraticien, nomDuPraticien } from '../utils/praticien.util';
+import { cacheDel } from '../utils/cache';
 import { relaisDisponible } from '../utils/relais-turn.util';
 import * as appels from './appels.service';
 import { formaterQuand } from './message-sortant.service';
 import { notifierSansBloquer } from './notification.service';
+import { lancerRecherchePharmacie } from './commande.service';
+import { envoyerCourrielOrdonnanceDisponible } from './email.service';
+import { getValeursParametres } from './parametres.service';
 import { CHAMPS_DECLARES_PATIENT, CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, argentSeance, vueSeancePatient } from './seance-teleconsultation';
 import { prevenirInterruption } from './teleconsultation-accueil.service';
 import { exigerOuverte } from './teleconsultation.service';
@@ -44,7 +48,7 @@ const SELECTION = {
   ...CHAMPS_DECLARES_PATIENT,
   mode: true, idConsultation: true, idEpisode: true, idMedecin: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true, photoUrl: true } },
-  patient: { select: { id: true, idUtilisateur: true, utilisateur: { select: { id: true, prenom: true, nom: true, photoUrl: true } } } },
+  patient: { select: { id: true, idUtilisateur: true, utilisateur: { select: { id: true, prenom: true, nom: true, photoUrl: true, email: true, langue: true } } } },
   episode: { select: { idStructure: true, motif: true, factureVisite: { select: SELECTION_FACTURE_SEANCE } } },
 } as const;
 
@@ -229,12 +233,13 @@ export async function terminerSeance(user: JwtPayload, idRendezVous: string, mai
   if (rdv.statut !== 'EN_CONSULTATION' || !rdv.seanceDebutLe) {
     throw new ConflictError("La seance n'a pas commence : si elle ne peut pas se faire, interrompez-la");
   }
-  const prise = await prisma.rendezVous.updateMany({
-    where: { id: idRendezVous, statut: 'EN_CONSULTATION' },
-    data: { statut: 'TERMINE', seanceFinLe: maintenant, dansLaSalle: false },
-  });
-  if (prise.count === 0) throw new ConflictError('La seance vient de changer : rechargez');
+  // Lot T5 : « Terminer », c'est aussi signer la fiche et ses ordonnances.
+  // Le passage a TERMINE et la signature se font d'un seul coup : si la
+  // signature echoue, la seance reste EN_CONSULTATION et « Terminer » reste
+  // possible (sinon la fiche en ligne ne pourrait plus etre signee).
+  const signees = await terminerEtSigner(rdv, user, maintenant);
   appels.terminerAppelsDeLaSeance(idRendezVous);
+  await cacheDel(`medecin:dashboard:${user.userId}`);
 
   const dureeSecondes = Math.max(0, Math.round((maintenant.getTime() - rdv.seanceDebutLe.getTime()) / 1000));
   await prisma.journalAudit.create({
@@ -254,8 +259,95 @@ export async function terminerSeance(user: JwtPayload, idRendezVous: string, mai
       metadonnees: { idRendezVous },
     });
   }
+  await apresSignature(rdv, user, signees);
   await diffuserRendezVous(idRendezVous);
   return vue(await lire(idRendezVous));
+}
+
+type OrdonnanceSignee = { id: string; numero: string; nombreLignes: number };
+
+/**
+ * Lot T5 : a « Terminer », la seance passe TERMINE et la fiche en ligne est
+ * signee comme le « Valider et signer » du cabinet, dans la MEME transaction :
+ * la consultation passe TERMINEE, et chaque ordonnance redigee pendant la
+ * seance est signee par le medecin, avec la meme validite qu'au cabinet
+ * (parametre prescription.dureeValiditeJours). Apres, plus aucune ligne ne
+ * s'ajoute : il faut une nouvelle consultation.
+ */
+async function terminerEtSigner(rdv: Seance, user: JwtPayload, maintenant: Date): Promise<OrdonnanceSignee[]> {
+  const idConsultation = rdv.idConsultation;
+  const { prescription } = await getValeursParametres();
+  const valideJusquau = new Date(maintenant);
+  valideJusquau.setDate(valideJusquau.getDate() + prescription.dureeValiditeJours);
+  return prisma.$transaction(async (tx) => {
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: rdv.id, statut: 'EN_CONSULTATION' },
+      data: { statut: 'TERMINE', seanceFinLe: maintenant, dansLaSalle: false },
+    });
+    if (prise.count === 0) throw new ConflictError('La seance vient de changer : rechargez');
+    if (!idConsultation) return [];
+    await tx.consultation.update({ where: { id: idConsultation }, data: { statut: 'TERMINEE', signeLe: maintenant } });
+    const aSigner = await tx.ordonnance.findMany({
+      where: { idConsultation, signePar: null, lignes: { some: {} } },
+      select: { id: true, numero: true, _count: { select: { lignes: true } } },
+    });
+    if (aSigner.length === 0) return [];
+    await tx.ordonnance.updateMany({
+      where: { id: { in: aSigner.map((o) => o.id) }, signePar: null },
+      data: { signePar: user.userId, signeLe: maintenant, valideJusquau },
+    });
+    return aSigner.map((o) => ({ id: o.id, numero: o.numero, nombreLignes: o._count.lignes }));
+  });
+}
+
+/**
+ * Lot T5 : apres la signature. Le journal garde le numero, le medecin,
+ * l'heure et le nombre de lignes, jamais un nom de medicament. Le patient est
+ * prevenu dans son espace et par e-mail (« une ordonnance est disponible »,
+ * rien d'autre), ou invite a ajouter une adresse. Puis le meme circuit
+ * qu'au cabinet : l'appel aux pharmacies.
+ */
+async function apresSignature(rdv: Seance, user: JwtPayload, signees: OrdonnanceSignee[]): Promise<void> {
+  if (signees.length === 0) return;
+  for (const o of signees) {
+    await prisma.journalAudit.create({
+      data: {
+        action: 'TELECONSULTATION_ORDONNANCE_SIGNEE', ressource: 'ordonnances', idRessource: o.id, idUtilisateur: user.userId,
+        metadonnees: { numero: o.numero, idRendezVous: rdv.id, nombreLignes: o.nombreLignes },
+      },
+    });
+  }
+  const patient = rdv.patient.utilisateur;
+  if (rdv.patient.idUtilisateur && patient) {
+    await notifierSansBloquer({
+      idUtilisateur: rdv.patient.idUtilisateur,
+      type: 'ORDONNANCE_SIGNEE',
+      titre: 'Ordonnance disponible',
+      contenu: patient.email
+        ? 'Une ordonnance est disponible dans votre espace.'
+        : 'Une ordonnance est disponible dans votre espace. Ajoutez une adresse e-mail dans votre profil pour recevoir aussi ces messages par e-mail.',
+      lienAction: '/patient/ordonnances',
+      metadonnees: { idOrdonnances: signees.map((o) => o.id) },
+    });
+    if (patient.email) {
+      try {
+        await envoyerCourrielOrdonnanceDisponible({
+          destinataire: patient.email,
+          prenomNom: `${patient.prenom} ${patient.nom}`,
+          langue: patient.langue === 'en' ? 'en' : 'fr',
+        });
+      } catch (e) {
+        logger.warn('[TELECONSULTATION] e-mail d ordonnance non envoye', { erreur: (e as Error).message });
+      }
+    }
+  }
+  for (const o of signees) {
+    try {
+      await lancerRecherchePharmacie(o.id);
+    } catch (e) {
+      logger.warn('[ORDONNANCE] appel aux pharmacies impossible', { idOrdonnance: o.id, erreur: (e as Error).message });
+    }
+  }
 }
 
 /** Passer la seance en « interrompue » : un seul gagnant, puis on previent. */

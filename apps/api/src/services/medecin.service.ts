@@ -137,6 +137,12 @@ export async function validerConsultation(
         throw new NotFoundError('Consultation non trouvée');
     }
 
+    // Lot T5 : une fiche en ligne se signe par « Terminer la seance », qui
+    // signe aussi ses ordonnances.
+    if (consultation.enLigne) {
+        throw new ConflictError('Consultation en ligne : terminez la seance pour signer la fiche et ses ordonnances');
+    }
+
     if (consultation.idMedecinValideur) {
         throw new ValidationError('Consultation déjà validée par un médecin');
     }

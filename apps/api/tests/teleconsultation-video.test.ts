@@ -25,7 +25,8 @@ jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn() },
     rendezVous: { findFirst: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
-    consultation: { create: jest.fn() },
+    consultation: { create: jest.fn(), update: jest.fn() },
+    ordonnance: { findMany: jest.fn(), updateMany: jest.fn() },
     constantesVitales: { findUnique: jest.fn(), create: jest.fn() },
     episodeSoins: { updateMany: jest.fn() },
     journalAudit: { create: jest.fn() },
@@ -36,7 +37,8 @@ jest.mock('../src/config/prisma', () => {
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
 jest.mock('../src/realtime/rendez-vous.events', () => ({ diffuserRendezVous: jest.fn() }));
 jest.mock('../src/services/notification.service', () => ({ notifierSansBloquer: jest.fn(), envoyerSmsSimule: jest.fn() }));
-jest.mock('../src/services/email.service', () => ({ envoyerCourrielTeleconsultation: jest.fn() }));
+jest.mock('../src/services/email.service', () => ({ envoyerCourrielTeleconsultation: jest.fn(), envoyerCourrielOrdonnanceDisponible: jest.fn() }));
+jest.mock('../src/services/commande.service', () => ({ lancerRecherchePharmacie: jest.fn() }));
 jest.mock('../src/services/appels.service', () => ({ lancerSeance: jest.fn(), terminerAppelsDeLaSeance: jest.fn() }));
 jest.mock('../src/utils/relais-turn.util', () => ({ relaisDisponible: jest.fn() }));
 jest.mock('../src/services/parametres.service', () => {
@@ -49,7 +51,8 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: {
     utilisateur: { findUnique: M; findFirst: M; findMany: M };
     rendezVous: { findFirst: M; findUnique: M; findMany: M; update: M; updateMany: M };
-    consultation: { create: M };
+    consultation: { create: M; update: M };
+    ordonnance: { findMany: M; updateMany: M };
     constantesVitales: { findUnique: M; create: M };
     episodeSoins: { updateMany: M };
     journalAudit: { create: M };
@@ -88,7 +91,8 @@ const seance = (extra: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   jest.resetAllMocks();
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
-  getValeursParametres.mockResolvedValue({ teleconsultation: { ouverte: true, numeroUrgence: '' } });
+  getValeursParametres.mockResolvedValue({ teleconsultation: { ouverte: true, numeroUrgence: '' }, prescription: { dureeValiditeJours: 30 } });
+  prisma.ordonnance.findMany.mockResolvedValue([]);
   relaisDisponible.mockReturnValue(true);
   prisma.rendezVous.findUnique.mockResolvedValue(seance());
   prisma.rendezVous.updateMany.mockResolvedValue({ count: 1 });

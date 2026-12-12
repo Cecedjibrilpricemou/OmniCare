@@ -26,13 +26,14 @@ const MEDICAMENTS = [
   { id: 'morph', libelle: 'Morphine 10 mg', estReglemente: true },
 ];
 
-function monter(options: { role?: string; alertes?: 'ok' | 'motif' | 'panne'; consultation?: Record<string, unknown> } = {}) {
+function monter(options: { role?: string; alertes?: 'ok' | 'motif' | 'panne' | 'liste'; consultation?: Record<string, unknown> } = {}) {
   const appels: Record<string, unknown[]> = { ordonnance: [], diagnostic: [], referral: [], cloture: [], signature: [], alertes: [] };
   const consultations = {
     getConsultationById: () => of({ success: true, data: { ...structuredClone(CONSULTATION), ...(options.consultation ?? {}) } }),
     alertesPrescription: (id: string, idMed: string) => {
       appels['alertes'].push(idMed);
       if (options.alertes === 'panne') return throwError(() => ({ status: 500 }));
+      if (options.alertes === 'liste') return of({ success: true, data: { alertes: [], motifRequis: false, interditADistance: 'LISTE' } });
       return of({ success: true, data: options.alertes === 'motif'
         ? { alertes: [{ niveau: 'CONTRE_INDICATION', message: 'Allergie connue' }], motifRequis: true }
         : { alertes: [], motifRequis: false } });
@@ -198,5 +199,56 @@ describe('consultation : séance en ligne', () => {
     expect(monter({ role: 'MEDECIN', consultation: { rendezVous: { ...SEANCE, mode: 'CABINET' } } }).c.seanceEnLigne()).toBeNull();
     TestBed.resetTestingModule();
     expect(monter({ role: 'ASC', consultation: { enLigne: true, rendezVous: SEANCE } }).c.seanceEnLigne()).toBeNull();
+  });
+});
+
+// Lot T5 (2026-12-12) : ordonnance pendant la séance en ligne seulement, et
+// jamais un produit réglementé ou de la liste nationale.
+describe('consultation : ordonnance à distance', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+  const SEANCE = { id: 'rdv-1', mode: 'EN_LIGNE', statut: 'EN_CONSULTATION', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20, seanceDebutLe: null, seanceFinLe: null };
+
+  it('au cabinet, rien ne change : on prescrit tant que la fiche est ouverte', () => {
+    const { c } = monter({ role: 'MEDECIN' });
+    expect(c.peutPrescrire()).toBe(true);
+    c.ordonnanceForm.idMedicament = 'morph';
+    c.analyserMedicament();
+    expect(c.interditADistance()).toBeNull();
+  });
+
+  it('en ligne, on prescrit pendant la séance seulement', () => {
+    expect(monter({ role: 'MEDECIN', consultation: { enLigne: true, rendezVous: SEANCE } }).c.peutPrescrire()).toBe(true);
+    TestBed.resetTestingModule();
+    expect(monter({ role: 'MEDECIN', consultation: { enLigne: true, rendezVous: { ...SEANCE, statut: 'CONFIRME' } } }).c.peutPrescrire()).toBe(false);
+    TestBed.resetTestingModule();
+    expect(monter({ role: 'MEDECIN', consultation: { enLigne: true, statut: 'TERMINEE', rendezVous: { ...SEANCE, statut: 'TERMINE' } } }).c.peutPrescrire()).toBe(false);
+  });
+
+  it('un produit réglementé est refusé en ligne et l’ordonnance ne part pas', () => {
+    const { c, appels } = monter({ role: 'MEDECIN', consultation: { enLigne: true, rendezVous: SEANCE } });
+    c.ordonnanceForm.idMedicament = 'morph';
+    c.analyserMedicament();
+    expect(c.interditADistance()).toBe('REGLEMENTE');
+    c.ordonnanceForm.posologie = '1 cp';
+    c.saveOrdonnance();
+    expect(appels['ordonnance']).toEqual([]);
+  });
+
+  it('la liste nationale vient de l’API', () => {
+    const { c, appels } = monter({ role: 'MEDECIN', alertes: 'liste', consultation: { enLigne: true, rendezVous: SEANCE } });
+    c.ordonnanceForm.idMedicament = 'para';
+    c.analyserMedicament();
+    expect(c.interditADistance()).toBe('LISTE');
+    c.saveOrdonnance();
+    expect(appels['ordonnance']).toEqual([]);
+  });
+
+  it('un produit autorisé se prescrit en ligne pendant la séance', () => {
+    const { c, appels } = monter({ role: 'MEDECIN', consultation: { enLigne: true, rendezVous: SEANCE } });
+    c.ordonnanceForm.idMedicament = 'para';
+    c.analyserMedicament();
+    expect(c.interditADistance()).toBeNull();
+    c.saveOrdonnance();
+    expect(appels['ordonnance']).toEqual([expect.objectContaining({ idMedicament: 'para' })]);
   });
 });

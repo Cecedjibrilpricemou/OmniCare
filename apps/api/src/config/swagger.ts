@@ -1654,6 +1654,57 @@ export const swaggerDocument = {
         },
       },
     },
+    // ── Lot T5 : la prescription a distance (administration nationale) ──
+    '/api/v1/referentiels/medicaments/interdits-distance': {
+      get: {
+        tags: ['Referentiels'],
+        summary: 'Les produits refuses en consultation en ligne',
+        description: "La liste nationale des medicaments interdits a distance (vide au depart, aucune liste n'est pre-remplie dans le code) et les produits reglementes, refuses a distance d'office.",
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Produits, avec motif et auteur de l ajout' }, 403: { description: 'Reserve a ADMIN_NATIONAL et SUPER_ADMIN' } },
+      },
+    },
+    '/api/v1/referentiels/medicaments/prescription-distance': {
+      get: {
+        tags: ['Referentiels'],
+        summary: 'Chercher un produit du catalogue national',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'q', in: 'query', required: false, schema: { type: 'string', maxLength: 100 } }],
+        responses: { 200: { description: 'Au plus 30 produits' }, 403: { description: 'Reserve a ADMIN_NATIONAL et SUPER_ADMIN' } },
+      },
+    },
+    '/api/v1/referentiels/medicaments/{id}/interdit-distance': {
+      post: {
+        tags: ['Referentiels'],
+        summary: 'Interdire un produit en consultation en ligne',
+        description: "Toujours motive, au journal d'audit (identifiant du produit et motif, jamais de contenu medical). Ne touche pas aux ordonnances deja signees.",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['motif'], properties: { motif: { type: 'string', minLength: 5, maxLength: 500 } } } } } },
+        responses: { 200: { description: 'Le produit' }, 404: { description: 'Pas au catalogue national' }, 409: { description: 'Deja interdit' } },
+      },
+    },
+    '/api/v1/referentiels/medicaments/{id}/interdit-distance/retirer': {
+      post: {
+        tags: ['Referentiels'],
+        summary: 'Retirer un produit de la liste des interdits a distance',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['motif'], properties: { motif: { type: 'string', minLength: 5, maxLength: 500 } } } } } },
+        responses: { 200: { description: 'Le produit' }, 404: { description: 'Pas dans la liste' } },
+      },
+    },
+    '/api/v1/referentiels/medicaments/{id}/reglemente': {
+      put: {
+        tags: ['Referentiels'],
+        summary: 'Cocher ou decocher « reglemente »',
+        description: "Le seul chemin qui puisse **decocher** : l'import du catalogue et l'acceptation d'une demande de produit ne peuvent que cocher. Chaque changement va au journal d'audit avec sa source (IMPORT, ACCEPTATION, ADMIN).",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['reglemente', 'motif'], properties: { reglemente: { type: 'boolean' }, motif: { type: 'string', minLength: 5, maxLength: 500 } } } } } },
+        responses: { 200: { description: 'Le produit' }, 404: { description: 'Pas au catalogue national' }, 409: { description: 'Le produit vient de changer' } },
+      },
+    },
     // ── P4 Bris de glace (EF-02-06) ───────────────────────────────────
     '/api/v1/bris-de-glace': {
       post: {

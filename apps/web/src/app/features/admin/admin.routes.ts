@@ -132,6 +132,16 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./catalogue/catalogue.component').then(m => m.CatalogueNationalComponent)
       },
+      // Lot T5 : ce qui se prescrit, ou non, en consultation en ligne. La
+      // liste nationale et la case « reglemente » : l'administration
+      // nationale et le super admin, comme l'API.
+      {
+        path: 'prescription-distance',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./prescription-distance/prescription-distance.component').then(m => m.PrescriptionDistanceComponent)
+      },
       // Les demandes d'ajout au catalogue venues des pharmacies : le super
       // admin seul decide, comme l'API.
       {

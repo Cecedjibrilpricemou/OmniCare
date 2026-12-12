@@ -12,6 +12,7 @@
 //     ressemblent lui sont montres, pour eviter les doublons) ;
 //   - ou la refuse, toujours avec un motif.
 // La pharmacie est prevenue de la decision dans l'application.
+import { tracerReglemente } from './prescription-distance.service';
 import type {
   AccepterDemandeProduitDto,
   CreerDemandeProduitDto,
@@ -205,10 +206,15 @@ export async function accepter(admin: JwtPayload, id: string, dto: AccepterDeman
     if (dto.idMedicamentExistant) {
       const existant = await tx.medicament.findFirst({
         where: { id: dto.idMedicamentExistant, idStructure: null, estActif: true },
-        select: { id: true },
+        select: { id: true, estReglemente: true },
       });
       if (!existant) throw new ValidationError("Ce produit n'est pas au catalogue national");
       idMedicament = existant.id;
+      // Lot T5 : l'acceptation peut cocher « reglemente », jamais le decocher.
+      if (dto.estReglemente === true && !existant.estReglemente) {
+        await tx.medicament.update({ where: { id: existant.id }, data: { estReglemente: true } });
+        await tracerReglemente(tx, { idUtilisateur: admin.userId, idMedicament, avant: false, apres: true, source: 'ACCEPTATION' });
+      }
     } else {
       // Les champs de la demande, corriges par le super admin au besoin.
       const libelle = (dto.libelle ?? d.libelle).trim();
@@ -235,6 +241,9 @@ export async function accepter(admin: JwtPayload, id: string, dto: AccepterDeman
         select: { id: true },
       });
       idMedicament = cree.id;
+      if (dto.estReglemente === true) {
+        await tracerReglemente(tx, { idUtilisateur: admin.userId, idMedicament, avant: false, apres: true, source: 'ACCEPTATION' });
+      }
     }
     const maj = await tx.demandeProduit.updateMany({
       where: { id, statut: 'EN_ATTENTE' },

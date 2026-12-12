@@ -2085,6 +2085,22 @@ export const importerReferentielSchema = z.object({
   simulation: z.boolean().optional(),
 }).strict();
 
+/** Lot T5 : un geste de l'administration nationale sur le catalogue, toujours motive. */
+export const motifAdministrationSchema = z.object({
+  motif: z.string().trim().min(5).max(500),
+}).strict();
+
+/** Lot T5 : la case « reglemente » de l'administration nationale. */
+export const definirReglementeSchema = z.object({
+  reglemente: z.boolean(),
+  motif: z.string().trim().min(5).max(500),
+}).strict();
+
+/** Lot T5 : chercher un produit du catalogue national. */
+export const rechercheProduitDistanceSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+}).strict();
+
 // M4 : disponibilite et zone du motard. La limite de 5 communes est appliquee
 // par le service, apres retrait des doublons et de la commune du motard.
 export const definirEnServiceSchema = z.object({ enService: z.boolean() }).strict();

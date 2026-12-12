@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import type {
-  EtatCatalogueView, RapportImportView,
+  EtatCatalogueView, ProduitPrescriptionDistanceView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
   AnomalieView, AudienceView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
@@ -386,6 +386,29 @@ export class AdminService {
   /** Import du registre : `simulation` verifie tout sans rien ecrire. */
   importerCatalogue(contenu: string, simulation: boolean): Observable<ApiResponse<RapportImportView>> {
     return this.api.post<ApiResponse<RapportImportView>>('/referentiels/medicaments/import', { contenu, simulation });
+  }
+
+  /** Lot T5 : la liste nationale des interdits a distance, et les produits reglementes. */
+  interditsADistance(): Observable<ApiResponse<ProduitPrescriptionDistanceView[]>> {
+    return this.api.get<ApiResponse<ProduitPrescriptionDistanceView[]>>('/referentiels/medicaments/interdits-distance');
+  }
+
+  /** Lot T5 : chercher un produit du catalogue national. */
+  rechercherProduitsDistance(q: string): Observable<ApiResponse<ProduitPrescriptionDistanceView[]>> {
+    return this.api.get<ApiResponse<ProduitPrescriptionDistanceView[]>>('/referentiels/medicaments/prescription-distance', { q });
+  }
+
+  interdireADistance(idMedicament: string, motif: string): Observable<ApiResponse<ProduitPrescriptionDistanceView>> {
+    return this.api.post<ApiResponse<ProduitPrescriptionDistanceView>>(`/referentiels/medicaments/${encodeURIComponent(idMedicament)}/interdit-distance`, { motif });
+  }
+
+  retirerInterditADistance(idMedicament: string, motif: string): Observable<ApiResponse<ProduitPrescriptionDistanceView>> {
+    return this.api.post<ApiResponse<ProduitPrescriptionDistanceView>>(`/referentiels/medicaments/${encodeURIComponent(idMedicament)}/interdit-distance/retirer`, { motif });
+  }
+
+  /** Lot T5 : cocher ou decocher « reglemente », toujours avec un motif. */
+  definirReglemente(idMedicament: string, reglemente: boolean, motif: string): Observable<ApiResponse<ProduitPrescriptionDistanceView>> {
+    return this.api.put<ApiResponse<ProduitPrescriptionDistanceView>>(`/referentiels/medicaments/${encodeURIComponent(idMedicament)}/reglemente`, { reglemente, motif });
   }
 
   rechercherJournal(filtres: FiltreJournalDto): Observable<ApiResponse<PageJournalView>> {

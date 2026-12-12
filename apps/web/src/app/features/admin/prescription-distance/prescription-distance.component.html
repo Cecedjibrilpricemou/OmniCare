@@ -1,0 +1,101 @@
+<div class="bb-pdist">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-video" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN.PRESC_DISTANCE.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.PRESC_DISTANCE.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <ul class="bb-pdist__regles">
+    <li>{{ 'ADMIN.PRESC_DISTANCE.REGLE_REGLEMENTE' | translate }}</li>
+    <li>{{ 'ADMIN.PRESC_DISTANCE.REGLE_LISTE' | translate }}</li>
+    <li>{{ 'ADMIN.PRESC_DISTANCE.REGLE_DECOCHER' | translate }}</li>
+  </ul>
+
+  <ng-template #carteProduit let-p>
+    <div class="bb-pdist__produit" [attr.data-produit]="p.id">
+      <div class="bb-pdist__nom">
+        <strong>{{ p.libelle }}</strong>
+        @if (description(p)) { <span class="bb-pdist__desc">{{ description(p) }}</span> }
+        @if (p.numeroAmm) { <span class="bb-pdist__desc">AMM {{ p.numeroAmm }}</span> }
+      </div>
+      <div class="bb-pdist__badges">
+        @if (p.estReglemente) {
+          <span class="bb-pdist__badge bb-pdist__badge--reglemente" data-role="reglemente">{{ 'ADMIN.PRESC_DISTANCE.BADGE_REGLEMENTE' | translate }}</span>
+        }
+        @if (p.interditADistance; as i) {
+          <span class="bb-pdist__badge bb-pdist__badge--liste" data-role="liste">{{ 'ADMIN.PRESC_DISTANCE.BADGE_LISTE' | translate }}</span>
+        }
+      </div>
+      @if (p.interditADistance; as i) {
+        <p class="bb-pdist__motif">
+          {{ 'ADMIN.PRESC_DISTANCE.MOTIF_AJOUT' | translate: { motif: i.motif, quand: (i.ajouteLe | date:'mediumDate') ?? '', qui: i.ajoutePar ? i.ajoutePar.prenom + ' ' + i.ajoutePar.nom : '—' } }}
+        </p>
+      }
+      <div class="bb-pdist__actions">
+        @if (p.interditADistance) {
+          <button matButton="outlined" type="button" data-geste="RETIRER" (click)="ouvrir(p, 'RETIRER')">{{ 'ADMIN.PRESC_DISTANCE.RETIRER' | translate }}</button>
+        } @else {
+          <button matButton="outlined" type="button" data-geste="INTERDIRE" (click)="ouvrir(p, 'INTERDIRE')">{{ 'ADMIN.PRESC_DISTANCE.INTERDIRE' | translate }}</button>
+        }
+        @if (p.estReglemente) {
+          <button matButton type="button" data-geste="DECOCHER" (click)="ouvrir(p, 'DECOCHER')">{{ 'ADMIN.PRESC_DISTANCE.DECOCHER' | translate }}</button>
+        } @else {
+          <button matButton type="button" data-geste="COCHER" (click)="ouvrir(p, 'COCHER')">{{ 'ADMIN.PRESC_DISTANCE.COCHER' | translate }}</button>
+        }
+      </div>
+      @for (g of ['INTERDIRE', 'RETIRER', 'COCHER', 'DECOCHER']; track g) {
+        @if (estOuvert(p, $any(g))) {
+          <div class="bb-pdist__confirmer" role="group" data-role="motif">
+            <label [for]="'pdist-motif-' + p.id">{{ ('ADMIN.PRESC_DISTANCE.QUESTION_' + g) | translate }}</label>
+            <textarea [id]="'pdist-motif-' + p.id" rows="2" maxlength="500" [(ngModel)]="motif"
+                      [placeholder]="'ADMIN.PRESC_DISTANCE.MOTIF_PH' | translate"></textarea>
+            <small>{{ 'ADMIN.PRESC_DISTANCE.MOTIF_AIDE' | translate }}</small>
+            <div class="bb-pdist__actions">
+              <button matButton type="button" (click)="geste.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button matButton="filled" type="button" data-action="confirmer" [disabled]="enCours() || !motifValide()" (click)="confirmer(p)">
+                {{ 'ADMIN.PRESC_DISTANCE.CONFIRMER' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </ng-template>
+
+  <section class="bb-pdist__carte" aria-labelledby="pdist-chercher">
+    <h2 id="pdist-chercher">{{ 'ADMIN.PRESC_DISTANCE.CHERCHER_TITRE' | translate }}</h2>
+    <form class="bb-pdist__recherche" (ngSubmit)="chercher()">
+      <input type="search" name="q" [(ngModel)]="recherche" maxlength="100"
+             [placeholder]="'ADMIN.PRESC_DISTANCE.CHERCHER_PH' | translate" [attr.aria-label]="'ADMIN.PRESC_DISTANCE.CHERCHER_TITRE' | translate">
+      <button matButton="filled" type="submit">{{ 'ADMIN.PRESC_DISTANCE.CHERCHER' | translate }}</button>
+    </form>
+    @if (resultats(); as r) {
+      @if (r.length === 0) {
+        <p class="bb-pdist__vide">{{ 'ADMIN.PRESC_DISTANCE.AUCUN_RESULTAT' | translate }}</p>
+      } @else {
+        <div class="bb-pdist__liste" data-role="resultats">
+          @for (p of r; track p.id) {
+            <ng-container *ngTemplateOutlet="carteProduit; context: { $implicit: p }" />
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <section class="bb-pdist__carte" aria-labelledby="pdist-refuses">
+    <h2 id="pdist-refuses">{{ 'ADMIN.PRESC_DISTANCE.REFUSES_TITRE' | translate }}</h2>
+    @if (chargement()) {
+      <p class="bb-pdist__vide">{{ 'COMMON.LOADING' | translate }}</p>
+    } @else if (refuses().length === 0) {
+      <p class="bb-pdist__vide" data-role="vide">{{ 'ADMIN.PRESC_DISTANCE.REFUSES_VIDE' | translate }}</p>
+    } @else {
+      <div class="bb-pdist__liste" data-role="refuses">
+        @for (p of refuses(); track p.id) {
+          <ng-container *ngTemplateOutlet="carteProduit; context: { $implicit: p }" />
+        }
+      </div>
+    }
+  </section>
+</div>

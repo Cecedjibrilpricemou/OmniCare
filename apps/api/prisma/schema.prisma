@@ -1823,6 +1823,8 @@ model Medicament {
   structure   StructureSante? @relation(fields: [idStructure], references: [id], onDelete: Restrict)
 
   lignesOrdonnance LigneOrdonnance[]
+  /// Lot T5 : le produit ne se prescrit pas en consultation en ligne.
+  interditADistance MedicamentInterditADistance?
   lignesCommande   LigneCommande[]
   actesDelivrance  ActeDelivrance[]  @relation("ActeDelivranceMedicament")
   stocks           Stock[]
@@ -1876,6 +1878,26 @@ model InteractionMedicament {
 // remis au patient, une date de fin de validite. C'est lui que la pharmacie
 // controle avant de delivrer quoi que ce soit (EF-05-07/08, EF-07-01). Les
 // medicaments prescrits sont ses lignes.
+/// Lot T5 (2026-12-12) : la liste nationale des medicaments qui ne se
+/// prescrivent pas en consultation en ligne. Tenue par l'administration
+/// nationale, vide au depart : aucune liste n'est pre-remplie dans le code.
+/// Les produits reglementes (Medicament.estReglemente) sont refuses a distance
+/// d'office, qu'ils soient ici ou non. Ajouter un produit ne touche pas aux
+/// ordonnances deja signees. Chaque ajout et chaque retrait, avec son motif,
+/// va au journal d'audit.
+model MedicamentInterditADistance {
+  idMedicament String     @id
+  medicament   Medicament @relation(fields: [idMedicament], references: [id], onDelete: Cascade)
+  /// Pourquoi l'administration l'interdit a distance : un texte
+  /// d'administration, jamais un contenu medical d'un patient.
+  motif        String
+  /// L'administrateur national qui l'a ajoute (son nom se lit dans Utilisateur).
+  idAjoutePar  String
+  ajouteLe     DateTime   @default(now())
+
+  @@map("medicaments_interdits_distance")
+}
+
 model Ordonnance {
   id     String           @id @default(cuid())
   numero String           @unique // OR-2026-000123

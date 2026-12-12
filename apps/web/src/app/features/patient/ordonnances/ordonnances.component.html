@@ -68,6 +68,14 @@
       }
     </p>
 
+    <!-- Lot T5 : redigee pendant une consultation en ligne. -->
+    @if (o.aDistance) {
+      <p class="bb-pord__distance" data-role="a-distance">
+        <i class="pi pi-video" aria-hidden="true"></i>
+        {{ 'PATIENT.ORDONNANCES.A_DISTANCE' | translate }}
+      </p>
+    }
+
     <!-- EF-05-12 : le patient doit savoir qu'il devra presenter une piece
          d'identite au comptoir. -->
     @if (o.contientProduitReglemente) {

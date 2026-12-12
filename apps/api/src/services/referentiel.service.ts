@@ -12,6 +12,7 @@
 // **« un import qui echoue en silence sur trois lignes est pire que pas
 // d'import »**. Chaque ligne recoit donc un verdict, et l'appelant peut
 // demander une **simulation** qui valide sans rien ecrire.
+import { tracerReglemente } from './prescription-distance.service';
 import { CategorieProduit, NiveauInteraction } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { ValidationError } from '../utils/app-error';
@@ -211,7 +212,9 @@ function booleen(v: string | undefined): boolean {
 export async function importerReferentiel(
   type: TypeReferentiel,
   contenu: string,
-  simulation = false
+  simulation = false,
+  /** Lot T5 : l'administrateur qui importe, pour tracer la case « reglemente ». */
+  idUtilisateur?: string,
 ): Promise<RapportImportView> {
   const csv = analyserCsv(contenu);
   verifierColonnes(type, csv.entetes);
@@ -232,7 +235,7 @@ export async function importerReferentiel(
     const ligne = enregistrement.champs;
 
     try {
-      const resultat = await importerUneLigne(type, ligne, simulation, { vues, numero });
+      const resultat = await importerUneLigne(type, ligne, simulation, { vues, numero, idUtilisateur });
       lignes.push({ ligne: numero, cle: resultat.cle, statut: resultat.statut });
       if (resultat.statut === 'CREEE') creees++;
       if (resultat.statut === 'MISE_A_JOUR') misesAJour++;
@@ -267,7 +270,7 @@ function cleLisible(type: TypeReferentiel, ligne: LigneCsv): string {
 type Resultat = { cle: string; statut: 'CREEE' | 'MISE_A_JOUR' };
 
 /** Ce qu'une ligne sait du reste du fichier : les produits deja vus, et son rang. */
-type ContexteImport = { vues: Map<string, number>; numero: number };
+type ContexteImport = { vues: Map<string, number>; numero: number; idUtilisateur?: string | undefined };
 
 async function importerUneLigne(
   type: TypeReferentiel,
@@ -442,7 +445,6 @@ async function importerMedicament(ligne: LigneCsv, simulation: boolean, contexte
     classeTherapeutique: (ligne['classetherapeutique'] ?? '').trim() || null,
     codeAtc: (ligne['codeatc'] ?? '').trim().toUpperCase() || null,
     prixUnitaireGnf: prix ?? 0,
-    estReglemente: booleen(ligne['estreglemente']),
     listeEssentielle: booleen(ligne['listeessentielle']),
     contreIndications: (ligne['contreindications'] ?? '')
       .split('|')
@@ -462,13 +464,29 @@ async function importerMedicament(ligne: LigneCsv, simulation: boolean, contexte
   const cle = numeroAmm ? `${libelle} (AMM ${numeroAmm})` : libelle;
   if (simulation) return { cle, statut: existant ? 'MISE_A_JOUR' : 'CREEE' };
 
+  // Lot T5 : l'import peut COCHER « reglemente », jamais le decocher. Seule
+  // l'administration nationale decoche, avec un motif : sinon un re-import
+  // reautoriserait a distance un produit reglemente.
+  const reglementeFichier = booleen(ligne['estreglemente']);
   const avecAmm = { ...avecRecherche, ...(numeroAmm ? { numeroAmm } : {}) };
   if (existant) {
-    await prisma.medicament.update({ where: { id: existant.id }, data: { libelle, ...avecAmm } });
+    const coche = reglementeFichier && !existant.estReglemente;
+    await prisma.medicament.update({
+      where: { id: existant.id },
+      data: { libelle, ...avecAmm, ...(coche ? { estReglemente: true } : {}) },
+    });
+    if (coche) await tracerImport(contexte, existant.id);
     return { cle, statut: 'MISE_A_JOUR' };
   }
-  await prisma.medicament.create({ data: { libelle, ...avecAmm } });
+  const cree = await prisma.medicament.create({ data: { libelle, ...avecAmm, estReglemente: reglementeFichier }, select: { id: true } });
+  if (reglementeFichier) await tracerImport(contexte, cree.id);
   return { cle, statut: 'CREEE' };
+}
+
+/** Lot T5 : la case « reglemente » cochee par un import, au journal (source IMPORT). */
+async function tracerImport(contexte: ContexteImport, idMedicament: string): Promise<void> {
+  if (!contexte.idUtilisateur) return;
+  await tracerReglemente(prisma, { idUtilisateur: contexte.idUtilisateur, idMedicament, avant: false, apres: true, source: 'IMPORT' });
 }
 
 /**
@@ -482,12 +500,12 @@ async function importerMedicament(ligne: LigneCsv, simulation: boolean, contexte
  * 2026-11-22 la recherche portait sur tout le catalogue, et un import pouvait
  * reecrire l'article d'une pharmacie en produit national.
  */
-async function produitNationalExistant(libelle: string, numeroAmm: string | null): Promise<{ id: string } | null> {
+async function produitNationalExistant(libelle: string, numeroAmm: string | null): Promise<{ id: string; estReglemente: boolean } | null> {
   if (numeroAmm) {
-    const parAmm = await prisma.medicament.findFirst({ where: { numeroAmm }, select: { id: true, idStructure: true } });
+    const parAmm = await prisma.medicament.findFirst({ where: { numeroAmm }, select: { id: true, idStructure: true, estReglemente: true } });
     if (parAmm) {
       if (parAmm.idStructure !== null) throw new ValidationError(`l'AMM ${numeroAmm} est deja portee par un article d'officine`);
-      return { id: parAmm.id };
+      return { id: parAmm.id, estReglemente: parAmm.estReglemente };
     }
   }
   return prisma.medicament.findFirst({
@@ -497,7 +515,7 @@ async function produitNationalExistant(libelle: string, numeroAmm: string | null
       // Un produit qui a deja une autre AMM est un autre produit.
       ...(numeroAmm ? { numeroAmm: null } : {}),
     },
-    select: { id: true },
+    select: { id: true, estReglemente: true },
   });
 }
 

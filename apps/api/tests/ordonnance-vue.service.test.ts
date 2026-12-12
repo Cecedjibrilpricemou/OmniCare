@@ -211,6 +211,15 @@ describe('documentOrdonnance', () => {
     expect(html).toContain('NON SIGNEE');
   });
 
+  // Lot T5 : redigee pendant une consultation en ligne.
+  it('porte la mention « Teleconsultation » quand la consultation etait en ligne, et seulement alors', async () => {
+    const base = ordonnance();
+    prisma.ordonnance.findUnique.mockResolvedValue({ ...base, consultation: { ...base.consultation, enLigne: true } });
+    expect(await documentOrdonnance(PATIENT, 'ord-1')).toContain('T&eacute;l&eacute;consultation');
+    prisma.ordonnance.findUnique.mockResolvedValue({ ...base, consultation: { ...base.consultation, enLigne: false } });
+    expect(await documentOrdonnance(PATIENT, 'ord-1')).not.toContain('T&eacute;l&eacute;consultation');
+  });
+
   it('marque EXPIREE une ordonnance dont la validite est passee', async () => {
     prisma.ordonnance.findUnique.mockResolvedValue(ordonnance({ valideJusquau: HIER }));
 

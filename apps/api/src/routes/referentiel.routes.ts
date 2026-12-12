@@ -1,9 +1,12 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
-import { validateBody } from '../middlewares/validate.middleware';
+import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import * as referentiel from '../services/referentiel.service';
-import { importerReferentielSchema } from '../validators/api.schemas';
+import * as distance from '../services/prescription-distance.service';
+import {
+  definirReglementeSchema, importerReferentielSchema, motifAdministrationSchema, rechercheProduitDistanceSchema,
+} from '../validators/api.schemas';
 import { ValidationError } from '../utils/app-error';
 import type {
   ColonnesReferentielView,
@@ -42,6 +45,36 @@ router.get('/medicaments/etat', async (_req: AuthRequest, res: Response) => {
   res.json({ success: true, data });
 });
 
+// ── Lot T5 : la prescription a distance ─────────────────────────────
+// La liste nationale des medicaments interdits en consultation en ligne
+// (vide au depart) et la case « reglemente ». Chaque geste est motive et va
+// au journal d'audit.
+
+router.get('/medicaments/interdits-distance', async (req: AuthRequest, res: Response) => {
+  const data = await distance.listerInterdits(req.user!);
+  res.json({ success: true, data });
+});
+
+router.get('/medicaments/prescription-distance', validateQuery(rechercheProduitDistanceSchema), async (req: AuthRequest, res: Response) => {
+  const data = await distance.rechercherProduits(req.user!, String(req.query['q'] ?? ''));
+  res.json({ success: true, data });
+});
+
+router.post('/medicaments/:id/interdit-distance', validateBody(motifAdministrationSchema), async (req: AuthRequest, res: Response) => {
+  const data = await distance.ajouterInterdit(req.user!, req.params['id'] as string, req.body.motif);
+  res.json({ success: true, data });
+});
+
+router.post('/medicaments/:id/interdit-distance/retirer', validateBody(motifAdministrationSchema), async (req: AuthRequest, res: Response) => {
+  const data = await distance.retirerInterdit(req.user!, req.params['id'] as string, req.body.motif);
+  res.json({ success: true, data });
+});
+
+router.put('/medicaments/:id/reglemente', validateBody(definirReglementeSchema), async (req: AuthRequest, res: Response) => {
+  const data = await distance.definirReglemente(req.user!, req.params['id'] as string, req.body.reglemente, req.body.motif);
+  res.json({ success: true, data });
+});
+
 router.get('/:type/colonnes', async (req: AuthRequest, res: Response) => {
   const type = typeValide(req.params['type'] as string);
   const { obligatoires, facultatives } = referentiel.colonnesAttendues(type);
@@ -62,7 +95,8 @@ router.post('/:type/import', validateBody(importerReferentielSchema), async (req
   const data: RapportImportView = await referentiel.importerReferentiel(
     type,
     req.body.contenu,
-    req.body.simulation === true
+    req.body.simulation === true,
+    req.user!.userId,
   );
   const resume = data.simulation
     ? `Simulation : ${data.creees} a creer, ${data.misesAJour} a mettre a jour, ${data.refusees} refusee(s)`
