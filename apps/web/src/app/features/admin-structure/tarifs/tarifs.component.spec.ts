@@ -24,6 +24,7 @@ const ACTES: ActeTarifeView[] = [
 /** Lot T2 : les reglages de la consultation en ligne de la clinique. */
 const REGLES_TELE = {
   proposee: false, idActe: null, dureeMinutes: 20, ouverteNationalement: true,
+  delaiAnnulationHeures: 2, remboursementTardifPourcent: 0,
   actes: [{ id: 'a-1', libelle: 'Consultation de médecine générale', prixGnf: 50000 }],
 };
 
@@ -146,6 +147,31 @@ describe('la consultation en ligne de la clinique', () => {
     fixture.detectChanges();
     expect(bouton.disabled).toBe(false);
     bouton.click();
-    expect(api.put).toHaveBeenCalledWith('/admin-structure/teleconsultation', { proposee: true, idActe: 'a-1', dureeMinutes: 20 });
+    expect(api.put).toHaveBeenCalledWith('/admin-structure/teleconsultation', {
+      proposee: true, idActe: 'a-1', dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0,
+    });
+  });
+
+  // Lot T6 : la regle d'annulation, 2 h et 0 % par defaut, reglable.
+  it('regle d annulation : bornes verifiees, valeurs envoyees', async () => {
+    const { el, fixture, api } = monter('ADMIN_STRUCTURE');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const bouton = el.querySelector('[data-action="enregistrer-tele"]') as HTMLButtonElement;
+    const delai = el.querySelector('[data-role="delai"]') as HTMLInputElement;
+    const pourcent = el.querySelector('[data-role="pourcent"]') as HTMLInputElement;
+    expect(delai.value).toBe('2');
+    expect(pourcent.value).toBe('0');
+
+    delai.value = '80'; delai.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(bouton.disabled).toBe(true);
+
+    delai.value = '6'; delai.dispatchEvent(new Event('input'));
+    pourcent.value = '25'; pourcent.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(bouton.disabled).toBe(false);
+    bouton.click();
+    expect(api.put).toHaveBeenCalledWith('/admin-structure/teleconsultation', expect.objectContaining({ delaiAnnulationHeures: 6, remboursementTardifPourcent: 25 }));
   });
 });

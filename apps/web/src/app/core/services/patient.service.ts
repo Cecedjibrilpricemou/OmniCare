@@ -2,6 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type {
+  ChoixApresAnnulation, SeanceTeleconsultationView,
   AdressePatientView,
   DefinirAdresseDto,
   DemandeCorrectionIdentiteView,
@@ -64,6 +65,21 @@ export class PatientService {
   /** Lot T4 : la temperature et le poids que le patient declare lui-meme. */
   declarerConstantes(idRendezVous: string, dto: DeclarerConstantesDto): Observable<ApiResponse<SeancePatientView>> {
     return this.api.post<ApiResponse<SeancePatientView>>(`/patients/me/teleconsultations/${idRendezVous}/constantes`, dto);
+  }
+
+  /** Lot T6 : annuler sa séance (selon la règle figée de la clinique). */
+  annulerSeance(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/annuler`, {});
+  }
+
+  /** Lot T6 : demander une autre heure, avant le délai ; l'accueil reprogramme. */
+  demanderAutreHeure(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/autre-heure`, {});
+  }
+
+  /** Lot T6 : après une annulation par la clinique, remboursement ou nouvelle heure. */
+  choisirApresAnnulation(idRendezVous: string, choix: ChoixApresAnnulation): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/choix`, { choix });
   }
 
   /** Lot T1 : les serveurs du relais, pour le test de l'appareil. */

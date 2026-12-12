@@ -328,7 +328,15 @@
                   <div class="bb-rdvp__salle" data-salle="dedans" role="status">
                     <p class="bb-rdvp__salle-titre"><i class="pi pi-users" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.DEDANS_TITRE' | translate }}</p>
                     <p>{{ 'PATIENT.RDV.SALLE.DEPUIS' | translate: { heure: (s.entreSalleLe | date:'shortTime') ?? '' } }}</p>
-                    <p>{{ 'PATIENT.RDV.SALLE.ATTENTE_MEDECIN' | translate }}</p>
+                    @if (enRetard(s)) {
+                      <!-- Lot T6 : l'heure est passée sans appel. La règle du T4 tient. -->
+                      <p class="bb-rdvp__retard" data-salle="retard" role="status">
+                        <i class="pi pi-clock" aria-hidden="true"></i>
+                        {{ 'PATIENT.RDV.ANNUL.MEDECIN_RETARD' | translate: { heure: (s.relanceJusquA | date:'shortTime') ?? '' } }}
+                      </p>
+                    } @else {
+                      <p>{{ 'PATIENT.RDV.SALLE.ATTENTE_MEDECIN' | translate }}</p>
+                    }
                     @if (s.presenceConfirmeeLe) {
                       <p class="bb-rdvp__paye" data-salle="confirmee"><i class="pi pi-check" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.CONFIRMEE' | translate }}</p>
                     }
@@ -397,14 +405,96 @@
                     <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.SEANCE.INTERROMPUE' | translate }}
                   </p>
                 }
+                <!-- Lot T6 : annulée (par le patient ou la clinique), absent. -->
+                @case ('ANNULEE') {
+                  <p class="bb-rdvp__salle-info" data-salle="annulee">
+                    <i class="pi pi-times-circle" aria-hidden="true"></i>
+                    {{ (s.origineAnnulation === 'CLINIQUE' ? 'PATIENT.RDV.ANNUL.ANNULEE_CLINIQUE' : 'PATIENT.RDV.ANNUL.ANNULEE_PATIENT') | translate }}
+                  </p>
+                  @if (doitChoisir(s)) {
+                    <div class="bb-rdvp__choix" data-salle="choix" role="group" [attr.aria-label]="'PATIENT.RDV.ANNUL.CHOISIR' | translate">
+                      <p>{{ 'PATIENT.RDV.ANNUL.CHOISIR' | translate }}</p>
+                      <button matButton="filled" type="button" data-choix="REMBOURSEMENT" [disabled]="salleEnCours()" (click)="choisir(s, 'REMBOURSEMENT')">
+                        {{ 'PATIENT.RDV.ANNUL.CHOIX_REMBOURSEMENT' | translate: { montant: (s.montantGnf | number) ?? '' } }}
+                      </button>
+                      <button matButton="outlined" type="button" data-choix="REPROGRAMMATION" [disabled]="salleEnCours()" (click)="choisir(s, 'REPROGRAMMATION')">
+                        {{ 'PATIENT.RDV.ANNUL.CHOIX_REPROGRAMMATION' | translate }}
+                      </button>
+                    </div>
+                  } @else if (s.choixPatient === 'REPROGRAMMATION') {
+                    <p class="bb-rdvp__salle-info" data-salle="report">{{ 'PATIENT.RDV.ANNUL.REPORT_CHOISI' | translate }}</p>
+                  }
+                }
+                @case ('ABSENT') {
+                  <p class="bb-rdvp__salle-info" data-salle="absent">
+                    <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.ANNUL.ABSENT' | translate }}
+                  </p>
+                }
               }
-              @if (s.payee) {
-                <p class="bb-rdvp__paye" data-role="payee"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.PAYEE' | translate }}</p>
-              } @else {
-                <p class="bb-rdvp__a-payer" data-role="a-payer">
-                  <strong>{{ 'PATIENT.RDV.TELE.A_PAYER' | translate }}</strong> {{ s.resteGnf | number }} GNF
+              <!-- Lot T6 : l'état du remboursement, fait par la plateforme. -->
+              @if (s.remboursement; as r) {
+                <p class="bb-rdvp__remboursement" data-role="remboursement" [attr.data-statut]="r.statut">
+                  <i class="pi pi-wallet" aria-hidden="true"></i>
+                  @if (r.statut === 'REMBOURSE') {
+                    {{ 'PATIENT.RDV.ANNUL.REMBOURSE' | translate: { montant: (r.montantGnf | number) ?? '', quand: (r.rembourseLe | date:'mediumDate') ?? '' } }}
+                  } @else {
+                    {{ 'PATIENT.RDV.ANNUL.REMBOURSEMENT_A_FAIRE' | translate: { montant: (r.montantGnf | number) ?? '' } }}
+                  }
                 </p>
-                <a matButton="filled" routerLink="/patient/paiements">{{ 'PATIENT.RDV.TELE.PAYER' | translate }}</a>
+              }
+              @if (s.autreHeureDemandeeLe && s.statut === 'PLANIFIE') {
+                <p class="bb-rdvp__salle-info" data-role="autre-heure-demandee">
+                  <i class="pi pi-calendar" aria-hidden="true"></i> {{ 'PATIENT.RDV.ANNUL.AUTRE_HEURE_DEMANDEE' | translate }}
+                </p>
+              }
+              @if (s.statut !== 'ANNULE' && s.statut !== 'ABSENT') {
+                @if (s.payee) {
+                  <p class="bb-rdvp__paye" data-role="payee"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.PAYEE' | translate }}</p>
+                } @else {
+                  <p class="bb-rdvp__a-payer" data-role="a-payer">
+                    <strong>{{ 'PATIENT.RDV.TELE.A_PAYER' | translate }}</strong> {{ s.resteGnf | number }} GNF
+                  </p>
+                }
+                <!-- Lot T6 : la règle de la clinique, figée sur la séance, montrée AVANT de payer. -->
+                @if (s.statut === 'PLANIFIE' || s.statut === 'PRESENT') {
+                  <p class="bb-rdvp__regle" data-role="regle-annulation">
+                    <i class="pi pi-info-circle" aria-hidden="true"></i>
+                    {{ 'PATIENT.RDV.ANNUL.REGLE' | translate: {
+                      limite: (s.limiteAnnulationLe | date:'medium') ?? '',
+                      pourcent: s.regleAnnulation.remboursementTardifPourcent } }}
+                  </p>
+                }
+                @if (!s.payee) {
+                  <a matButton="filled" routerLink="/patient/paiements">{{ 'PATIENT.RDV.TELE.PAYER' | translate }}</a>
+                }
+              }
+              <!-- Lot T6 : annuler (jusqu'à l'heure), demander une autre heure (avant le délai). -->
+              @if (peutAnnuler(s)) {
+                <div class="bb-rdvp__annuler" data-role="actions-seance">
+                  @if (peutAutreHeure(s)) {
+                    <button matButton="outlined" type="button" data-action="autre-heure" [disabled]="salleEnCours()" (click)="demanderAutreHeure(s)">
+                      {{ 'PATIENT.RDV.ANNUL.DEMANDER_AUTRE_HEURE' | translate }}
+                    </button>
+                  }
+                  <button matButton type="button" data-action="ouvrir-annulation" (click)="ouvrirAnnulation(s)">{{ 'PATIENT.RDV.ANNUL.ANNULER' | translate }}</button>
+                  @if (annulationOuverte() === s.idRendezVous) {
+                    <div class="bb-rdvp__confirmer" data-role="confirmer-annulation" role="alertdialog" [attr.aria-label]="'PATIENT.RDV.ANNUL.ANNULER' | translate">
+                      <p>
+                        @if (!s.payee) {
+                          {{ 'PATIENT.RDV.ANNUL.CONSEQUENCE_NON_PAYEE' | translate }}
+                        } @else if (sansFrais(s)) {
+                          {{ 'PATIENT.RDV.ANNUL.CONSEQUENCE_SANS_FRAIS' | translate }}
+                        } @else {
+                          {{ 'PATIENT.RDV.ANNUL.CONSEQUENCE_TARDIVE' | translate: { pourcent: s.regleAnnulation.remboursementTardifPourcent } }}
+                        }
+                      </p>
+                      <button matButton="filled" type="button" class="bb-rdvp__danger" data-action="confirmer-annulation" [disabled]="salleEnCours()" (click)="annulerSeance(s)">
+                        {{ 'PATIENT.RDV.ANNUL.CONFIRMER' | translate }}
+                      </button>
+                      <button matButton type="button" (click)="annulationOuverte.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                    </div>
+                  }
+                </div>
               }
               @if (sansEmail()) {
                 <p class="bb-rdvp__email" data-role="sans-email">

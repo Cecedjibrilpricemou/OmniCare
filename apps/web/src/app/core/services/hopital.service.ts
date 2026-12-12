@@ -11,6 +11,7 @@ import type {
   AccepterTeleconsultationDto,
   SeanceAccueilView,
   ReprogrammerSeanceDto,
+  AnnulerSeanceCliniqueDto,
   AnnulerFusionDto,
   CandidatDoublonView,
   FusionnerDto,
@@ -148,6 +149,11 @@ export class HopitalService {
   /** Lot T4 : une seance interrompue, reprogrammee sans nouvelle facture. */
   reprogrammerSeanceEnLigne(idRendezVous: string, dto: ReprogrammerSeanceDto): Observable<ApiResponse<SeanceAccueilView>> {
     return this.api.post<ApiResponse<SeanceAccueilView>>(`/hopital/teleconsultations/seances/${idRendezVous}/reprogrammer`, dto);
+  }
+
+  /** Lot T6 : la clinique annule une séance, avec un motif de la liste ; rend les séances à jour. */
+  annulerSeanceEnLigne(idRendezVous: string, dto: AnnulerSeanceCliniqueDto): Observable<ApiResponse<SeanceAccueilView[]>> {
+    return this.api.post<ApiResponse<SeanceAccueilView[]>>(`/hopital/teleconsultations/seances/${idRendezVous}/annuler`, dto);
   }
 
   /** Les séances en ligne à venir, avec leur paiement. */
