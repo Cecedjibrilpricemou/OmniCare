@@ -35,8 +35,9 @@ export async function diffuserRendezVous(idRendezVous: string): Promise<void> {
     const rdv = await prisma.rendezVous.findUnique({
       where: { id: idRendezVous },
       select: {
-        id: true, statut: true, arriveeLe: true, idMedecin: true,
+        id: true, statut: true, arriveeLe: true, idMedecin: true, mode: true,
         episode: { select: { idStructure: true } },
+        patient: { select: { idUtilisateur: true } },
       },
     });
     if (!rdv) return;
@@ -47,11 +48,15 @@ export async function diffuserRendezVous(idRendezVous: string): Promise<void> {
     const idStructure = rdv.episode?.idStructure;
     if (idStructure) {
       const accueil = await prisma.utilisateur.findMany({
-        where: { idStructure, role: 'AGENT_ACCUEIL', estActif: true },
+        // Lot T3 : le responsable accepte et confirme aussi les seances en ligne.
+        where: { idStructure, role: { in: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE'] }, estActif: true },
         select: { id: true },
       });
       for (const a of accueil) destinataires.add(a.id);
     }
+    // Lot T3 : le patient d'une seance en ligne voit sa salle d'attente bouger
+    // (presence confirmee, medecin qui appelle). Que des identifiants et un etat.
+    if (rdv.mode === 'EN_LIGNE' && rdv.patient?.idUtilisateur) destinataires.add(rdv.patient.idUtilisateur);
 
     const evenement: RendezVousMajEvent = {
       idRendezVous: rdv.id,

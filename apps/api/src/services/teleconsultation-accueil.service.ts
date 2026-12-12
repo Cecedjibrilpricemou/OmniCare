@@ -28,8 +28,9 @@ import { envoyerCourrielTeleconsultation, type CourrielTeleconsultation } from '
 import { facturerConsultation } from './facture-visite.service';
 import { formaterQuand, langueDe } from './message-sortant.service';
 import { notifierSansBloquer } from './notification.service';
-import { resteAPayer } from './part-assureur';
+import { SELECTION_FACTURE_SEANCE, argentSeance, vueSeance } from './seance-teleconsultation';
 import { exigerProposee } from './regles-teleconsultation.service';
+import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 
 /** Ceux qui acceptent : l'accueil et le responsable. Jamais le medecin seul. */
 const ROLES_ACCUEIL: string[] = [Role.AGENT_ACCUEIL, Role.ADMIN_STRUCTURE];
@@ -197,10 +198,11 @@ export async function refuserEnLigne(user: JwtPayload, idDemande: string, motif:
 }
 
 const SEANCE_SELECT = {
-  id: true, prevuLe: true, dureeMinutes: true, statut: true,
+  id: true, prevuLe: true, dureeMinutes: true, statut: true, entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true, mode: true,
+  idMedecin: true, idEpisode: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true } },
   patient: { select: { id: true, utilisateur: { select: { id: true, prenom: true, nom: true, email: true, langue: true } } } },
-  episode: { select: { factureVisite: { select: { id: true, statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true } } } },
+  episode: { select: { idStructure: true, factureVisite: { select: SELECTION_FACTURE_SEANCE } } },
 } as const;
 
 type SeanceRow = NonNullable<Awaited<ReturnType<typeof lireSeance>>>;
@@ -210,9 +212,7 @@ function lireSeance(idRendezVous: string) {
 }
 
 function argent(s: SeanceRow): { montantGnf: number; resteGnf: number; idFacture: string | null } {
-  const f = s.episode?.factureVisite;
-  if (!f || f.statut === 'ANNULEE') return { montantGnf: f?.totalGnf ?? 0, resteGnf: 0, idFacture: f?.id ?? null };
-  return { montantGnf: f.totalGnf, resteGnf: resteAPayer(f), idFacture: f.id };
+  return argentSeance(s.episode?.factureVisite);
 }
 
 /** Les seances en ligne a venir de l'etablissement, avec leur paiement. */
@@ -232,19 +232,97 @@ export async function seancesAVenir(user: JwtPayload): Promise<SeanceAccueilView
   });
   return rows
     .filter((s) => s.medecin)
-    .map((s) => {
-      const a = argent(s);
-      return {
-        idRendezVous: s.id,
-        prevuLe: s.prevuLe.toISOString(),
-        dureeMinutes: s.dureeMinutes ?? 0,
-        statut: s.statut,
-        medecin: s.medecin!,
-        patient: { id: s.patient.id, prenom: s.patient.utilisateur.prenom, nom: s.patient.utilisateur.nom },
-        ...a,
-        payee: a.resteGnf === 0,
-      };
+    .map((s) => ({
+      ...vueSeance({ ...s, medecin: s.medecin! }, s.episode?.factureVisite),
+      patient: { id: s.patient.id, prenom: s.patient.utilisateur.prenom, nom: s.patient.utilisateur.nom },
+    }));
+}
+
+async function seanceDeLaStructure(user: JwtPayload, idRendezVous: string) {
+  const idStructure = await structureDeLAccueil(user);
+  const s = await lireSeance(idRendezVous);
+  if (!s || s.mode !== 'EN_LIGNE' || s.episode?.idStructure !== idStructure || !s.medecin) {
+    throw new NotFoundError('Seance en ligne introuvable dans votre etablissement');
+  }
+  return { ...s, medecin: s.medecin };
+}
+
+async function vueAccueil(idRendezVous: string): Promise<SeanceAccueilView> {
+  const maj = (await lireSeance(idRendezVous))!;
+  return {
+    ...vueSeance({ ...maj, medecin: maj.medecin! }, maj.episode?.factureVisite),
+    patient: { id: maj.patient.id, prenom: maj.patient.utilisateur.prenom, nom: maj.patient.utilisateur.nom },
+  };
+}
+
+/**
+ * Lot T3 : l'accueil confirme la presence notee par le clic du patient. Un
+ * seul gagnant ; qui et quand vont au journal d'audit, sans texte medical.
+ */
+export async function confirmerPresence(user: JwtPayload, idRendezVous: string): Promise<SeanceAccueilView> {
+  const s = await seanceDeLaStructure(user, idRendezVous);
+  if (!s.entreSalleLe || !['PRESENT', 'EN_CONSULTATION'].includes(s.statut)) {
+    throw new ConflictError("Le patient n'est pas encore entre dans la salle");
+  }
+  if (s.presenceConfirmeeLe) throw new ConflictError('La presence de ce patient est deja confirmee');
+
+  const maintenant = new Date();
+  await prisma.$transaction(async (tx) => {
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: idRendezVous, presenceConfirmeeLe: null, statut: { in: ['PRESENT', 'EN_CONSULTATION'] } },
+      data: { presenceConfirmeeLe: maintenant, idPresenceConfirmeePar: user.userId },
     });
+    if (prise.count === 0) throw new ConflictError('La presence vient d etre confirmee ou corrigee par quelqu un d autre');
+    await tx.journalAudit.create({
+      data: {
+        action: 'PRESENCE_TELECONSULTATION_CONFIRMEE', ressource: 'rendez_vous', idRessource: idRendezVous,
+        idUtilisateur: user.userId, metadonnees: { confirmeeLe: maintenant.toISOString(), entreSalleLe: s.entreSalleLe!.toISOString() },
+      },
+    });
+  });
+  await diffuserRendezVous(idRendezVous);
+  return vueAccueil(idRendezVous);
+}
+
+/**
+ * Lot T3 : l'accueil corrige une presence (« pas arrive ») : la seance
+ * redevient PLANIFIE et sort de la file du medecin. Si le patient est bien
+ * la, il entre de nouveau dans la salle pendant la fenetre. Qui et quand vont
+ * au journal d'audit.
+ */
+export async function corrigerPresence(user: JwtPayload, idRendezVous: string): Promise<SeanceAccueilView> {
+  const s = await seanceDeLaStructure(user, idRendezVous);
+  if (s.statut !== 'PRESENT') throw new ConflictError('Seule une presence notee, et pas encore appelee, se corrige');
+
+  const maintenant = new Date();
+  await prisma.$transaction(async (tx) => {
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: idRendezVous, statut: 'PRESENT' },
+      data: {
+        statut: 'PLANIFIE', arriveeLe: null, entreSalleLe: null, dansLaSalle: false,
+        presenceConfirmeeLe: null, idPresenceConfirmeePar: null,
+      },
+    });
+    if (prise.count === 0) throw new ConflictError('La seance vient de changer : rechargez la liste');
+    await tx.journalAudit.create({
+      data: {
+        action: 'PRESENCE_TELECONSULTATION_CORRIGEE', ressource: 'rendez_vous', idRessource: idRendezVous,
+        idUtilisateur: user.userId,
+        metadonnees: { corrigeeLe: maintenant.toISOString(), avant: { statut: 'PRESENT', entreSalleLe: s.entreSalleLe?.toISOString() ?? null }, apres: { statut: 'PLANIFIE' } },
+      },
+    });
+  });
+
+  await notifierSansBloquer({
+    idUtilisateur: s.patient.utilisateur.id,
+    type: 'RAPPEL_RENDEZ_VOUS',
+    titre: "Votre presence n'a pas ete confirmee",
+    contenu: "L'accueil n'a pas pu confirmer votre presence. Si vous etes la, entrez de nouveau dans la salle d'attente.",
+    lienAction: '/patient/rendez-vous',
+    metadonnees: { idRendezVous },
+  });
+  await diffuserRendezVous(idRendezVous);
+  return vueAccueil(idRendezVous);
 }
 
 // ── Prevenir le patient ──────────────────────────────────────────────

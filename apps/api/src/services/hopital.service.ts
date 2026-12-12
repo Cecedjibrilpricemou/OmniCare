@@ -1237,6 +1237,7 @@ function versPresence(r: PresenceRow): PresenceDuJourView {
         }
       : null,
     idEpisode: r.episode?.id ?? null,
+    mode: r.mode,
   };
 }
 
@@ -1268,10 +1269,16 @@ export async function pointerPresence(user: JwtPayload, idRendezVous: string): P
 
   const rdv = await prisma.rendezVous.findFirst({
     where: { id: idRendezVous, episode: { idStructure } },
-    select: { id: true, statut: true, idMedecin: true, idEpisode: true, patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } } },
+    select: { id: true, statut: true, mode: true, idMedecin: true, idEpisode: true, patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } } },
   });
   if (!rdv) throw new NotFoundError('Rendez-vous introuvable');
   if (rdv.statut === 'ANNULE') throw new ConflictError('Ce rendez-vous est annule');
+  // Lot T3 : le patient d'une seance en ligne n'arrive pas au comptoir. Il
+  // entre dans la salle d'attente, et l'accueil confirme depuis l'onglet
+  // Teleconsultations.
+  if (rdv.mode === 'EN_LIGNE') {
+    throw new ConflictError("Une seance en ligne se confirme depuis l'onglet Teleconsultations");
+  }
 
   const maintenant = new Date();
   // Attribution atomique : deux agents qui pointent en meme temps donnent un

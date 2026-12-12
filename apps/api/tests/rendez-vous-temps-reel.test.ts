@@ -60,7 +60,8 @@ describe('diffuser un rendez-vous', () => {
     await diffuserRendezVous('rdv-1');
 
     expect(prisma.utilisateur.findMany).toHaveBeenCalledWith({
-      where: { idStructure: 'struct-A', role: 'AGENT_ACCUEIL', estActif: true },
+      // Lot T3 : le responsable recoit aussi les mises a jour.
+      where: { idStructure: 'struct-A', role: { in: ['AGENT_ACCUEIL', 'ADMIN_STRUCTURE'] }, estActif: true },
       select: { id: true },
     });
   });

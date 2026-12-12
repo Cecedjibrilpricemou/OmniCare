@@ -32,7 +32,7 @@ import type {
 import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 import { preparationPourDemande, vuePreparation } from './teleconsultation.service';
 import { exigerProposee } from './regles-teleconsultation.service';
-import { resteAPayer } from './part-assureur';
+import { SELECTION_FACTURE_SEANCE, vueSeance as vueSeanceCommune } from './seance-teleconsultation';
 
 /**
  * Les structures ou l'on peut etre recu en consultation.
@@ -64,13 +64,13 @@ export const DEMANDE_INCLUDE = {
       rendezVous: {
         where: { mode: 'EN_LIGNE' },
         select: {
-          id: true, prevuLe: true, dureeMinutes: true,
+          id: true, prevuLe: true, dureeMinutes: true, statut: true, entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true,
           medecin: { select: { id: true, prenom: true, nom: true, role: true } },
         },
         orderBy: { creeLe: 'desc' },
         take: 1,
       },
-      factureVisite: { select: { id: true, statut: true, totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true } },
+      factureVisite: { select: SELECTION_FACTURE_SEANCE },
     },
   },
   // Lot T1 : les reponses d'une demande en ligne, et la version acceptee.
@@ -83,18 +83,7 @@ type DemandeRow = Prisma.DemandeRendezVousGetPayload<{ include: typeof DEMANDE_I
 function vueSeance(episode: DemandeRow['episode']): SeanceTeleconsultationView | null {
   const rdv = episode?.rendezVous[0];
   if (!episode || !rdv || !rdv.medecin) return null;
-  const f = episode.factureVisite;
-  const reste = f && f.statut !== 'ANNULEE' ? resteAPayer(f) : 0;
-  return {
-    idRendezVous: rdv.id,
-    prevuLe: rdv.prevuLe.toISOString(),
-    dureeMinutes: rdv.dureeMinutes ?? 0,
-    medecin: rdv.medecin,
-    montantGnf: f?.totalGnf ?? 0,
-    resteGnf: reste,
-    idFacture: f?.id ?? null,
-    payee: reste === 0,
-  };
+  return vueSeanceCommune({ ...rdv, medecin: rdv.medecin }, episode.factureVisite);
 }
 
 export function versVue(d: DemandeRow): DemandeRendezVousView {

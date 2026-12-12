@@ -655,6 +655,9 @@ function versRendezVousMedecin(r: RdvMedecinRow): RendezVousMedecinView {
         idEpisode: r.episode?.id ?? null,
         numeroEpisode: r.episode?.numero ?? null,
         paiement: etatPaiement(r.episode?.factureVisite ?? null),
+        // Lot T3 : une seance en ligne, et le patient dans la salle ou non.
+        mode: r.mode,
+        dansLaSalle: r.dansLaSalle,
     };
 }
 

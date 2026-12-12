@@ -16,6 +16,8 @@ import {
 import { getMesConsultationsController } from '../controllers/consultation.controller';
 import * as demandeRdv from '../services/demande-rendez-vous.service';
 import * as teleconsultation from '../services/teleconsultation.service';
+import * as salle from '../services/salle-teleconsultation.service';
+import type { SeanceTeleconsultationView } from '@baobaoheath/shared-types';
 import { serveursAppel } from '../services/appels.service';
 import type {
   DemandeRendezVousView, PartieDossier, ServeursAppelView, TeleconsultationInfoView,
@@ -128,6 +130,16 @@ router.get('/me/teleconsultation/test-debit', authenticate, requireRole('PATIENT
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Content-Type', 'application/octet-stream');
   res.send(bloc);
+});
+// Lot T3 : la salle d'attente de la seance en ligne. Le clic note l'arrivee ;
+// l'accueil confirme la presence.
+router.post('/me/teleconsultations/:id/salle', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await salle.entrerDansLaSalle(req.user!.userId, req.params['id'] as string);
+  res.json({ success: true, data });
+});
+router.post('/me/teleconsultations/:id/salle/quitter', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await salle.quitterLaSalle(req.user!.userId, req.params['id'] as string);
+  res.json({ success: true, data });
 });
 router.get('/me/consultations', authenticate, requireRole('PATIENT'), getMesConsultationsController);
 
