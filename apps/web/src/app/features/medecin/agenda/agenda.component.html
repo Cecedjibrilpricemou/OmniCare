@@ -52,9 +52,16 @@
                   {{ 'MEDECIN.DOSSIER.TITLE' | translate }}
                 </a>
               }
-              <button matButton="filled" type="button" [disabled]="enCours() === c.id" (click)="changer(c, 'TERMINE')">
-                {{ 'MEDECIN.AGENDA.TERMINER' | translate }}
-              </button>
+              <!-- Lot T4 : une séance en ligne se reprend et se termine depuis sa fiche. -->
+              @if (c.mode === 'EN_LIGNE') {
+                <button matButton="filled" type="button" data-action="reprendre" [disabled]="enCours() === c.id" (click)="reprendre(c)">
+                  <i class="pi pi-video" aria-hidden="true"></i> {{ 'MEDECIN.AGENDA.REPRENDRE_SEANCE' | translate }}
+                </button>
+              } @else {
+                <button matButton="filled" type="button" [disabled]="enCours() === c.id" (click)="changer(c, 'TERMINE')">
+                  {{ 'MEDECIN.AGENDA.TERMINER' | translate }}
+                </button>
+              }
             </div>
           </div>
         </article>
@@ -101,11 +108,19 @@
                   {{ 'MEDECIN.DOSSIER.TITLE' | translate }}
                 </a>
               }
-              <button matButton type="button" class="bb-agenda__appeler"
-                      [disabled]="!!enConsultation() || enCours() === r.id"
-                      (click)="changer(r, 'EN_CONSULTATION')">
-                {{ 'MEDECIN.AGENDA.APPELER' | translate }}
-              </button>
+              @if (r.mode === 'EN_LIGNE') {
+                <button matButton="filled" type="button" class="bb-agenda__appeler" data-action="commencer"
+                        [disabled]="!!enConsultation() || enCours() === r.id"
+                        (click)="commencer(r)">
+                  <i class="pi pi-video" aria-hidden="true"></i> {{ 'MEDECIN.AGENDA.COMMENCER_SEANCE' | translate }}
+                </button>
+              } @else {
+                <button matButton type="button" class="bb-agenda__appeler"
+                        [disabled]="!!enConsultation() || enCours() === r.id"
+                        (click)="changer(r, 'EN_CONSULTATION')">
+                  {{ 'MEDECIN.AGENDA.APPELER' | translate }}
+                </button>
+              }
             </div>
           </div>
         </article>
@@ -166,17 +181,31 @@
                   {{ 'MEDECIN.DOSSIER.TITLE' | translate }}
                 </a>
               }
-              @if (r.statut === 'PRESENT') {
-                <button matButton="filled" type="button" [disabled]="enCours() === r.id" (click)="changer(r, 'EN_CONSULTATION')">
-                  {{ 'MEDECIN.AGENDA.PRENDRE' | translate }}
-                </button>
+              @if (r.mode === 'EN_LIGNE') {
+                <!-- Lot T4 : commencer ouvre la fiche et appelle le patient ; la séance se termine depuis la fiche. -->
+                @if (r.statut === 'PRESENT') {
+                  <button matButton="filled" type="button" data-action="commencer" [disabled]="enCours() === r.id" (click)="commencer(r)">
+                    <i class="pi pi-video" aria-hidden="true"></i> {{ 'MEDECIN.AGENDA.COMMENCER_SEANCE' | translate }}
+                  </button>
+                }
+                @if (r.statut === 'EN_CONSULTATION') {
+                  <button matButton="filled" type="button" data-action="reprendre" [disabled]="enCours() === r.id" (click)="reprendre(r)">
+                    <i class="pi pi-video" aria-hidden="true"></i> {{ 'MEDECIN.AGENDA.REPRENDRE_SEANCE' | translate }}
+                  </button>
+                }
+              } @else {
+                @if (r.statut === 'PRESENT') {
+                  <button matButton="filled" type="button" [disabled]="enCours() === r.id" (click)="changer(r, 'EN_CONSULTATION')">
+                    {{ 'MEDECIN.AGENDA.PRENDRE' | translate }}
+                  </button>
+                }
+                @if (r.statut === 'EN_CONSULTATION') {
+                  <button matButton="filled" type="button" [disabled]="enCours() === r.id" (click)="changer(r, 'TERMINE')">
+                    {{ 'MEDECIN.AGENDA.TERMINER' | translate }}
+                  </button>
+                }
               }
-              @if (r.statut === 'EN_CONSULTATION') {
-                <button matButton="filled" type="button" [disabled]="enCours() === r.id" (click)="changer(r, 'TERMINE')">
-                  {{ 'MEDECIN.AGENDA.TERMINER' | translate }}
-                </button>
-              }
-              @if (r.statut === 'PLANIFIE' && enRetard(r)) {
+              @if (r.statut === 'PLANIFIE' && enRetard(r) && r.mode !== 'EN_LIGNE') {
                 <button matButton type="button" [disabled]="enCours() === r.id" (click)="changer(r, 'ABSENT')">
                   {{ 'MEDECIN.AGENDA.ABSENT' | translate }}
                 </button>

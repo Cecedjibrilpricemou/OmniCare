@@ -39,6 +39,7 @@ jest.mock('../src/config/prisma', () => ({
 
 // Pas de Redis en test : withCache/cacheDel doivent passer au travers.
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
+jest.mock('../src/utils/relais-turn.util', () => ({ relaisDisponible: jest.fn().mockReturnValue(false) }));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
@@ -582,5 +583,25 @@ describe('sections de parametres', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { updateParametresSystemeSchema } = require('../src/validators/api.schemas');
     expect(updateParametresSystemeSchema.safeParse({ pharmacie: { remiseMaxPourcent: 100 } }).success).toBe(false);
+  });
+});
+
+// Lot T4 (2026-12-12) : sans relais TURN en service, la consultation en ligne
+// ne s'ouvre pas au niveau national.
+describe('ouvrir la consultation en ligne', () => {
+  const { relaisDisponible } = jest.requireMock('../src/utils/relais-turn.util') as { relaisDisponible: jest.Mock };
+
+  it('refuse sans relais TURN', async () => {
+    relaisDisponible.mockReturnValue(false);
+    prisma.parametresSysteme.findUnique.mockResolvedValue(null);
+    await expect(modifierParametres('admin-1', { teleconsultation: { ouverte: true } } as never)).rejects.toThrow(/relais video/);
+    expect(prisma.parametresSysteme.upsert).not.toHaveBeenCalled();
+  });
+
+  it('accepte quand le relais est en service', async () => {
+    relaisDisponible.mockReturnValue(true);
+    prisma.parametresSysteme.findUnique.mockResolvedValue(null);
+    prisma.parametresSysteme.upsert.mockResolvedValue({ id: 'global', modifieLe: new Date(), idModifiePar: 'admin-1' });
+    await expect(modifierParametres('admin-1', { teleconsultation: { ouverte: true } } as never)).resolves.toBeDefined();
   });
 });

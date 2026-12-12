@@ -288,3 +288,15 @@
 
   i { font-size: 11px; }
 }
+
+// Lot T4 : ce que le patient declare lui-meme avant la seance.
+.bb-rdvp__declare { margin: 0; font-size: 13px; color: var(--bb-text-secondary, #3a5848); }
+.bb-rdvp__constantes {
+  display: grid; gap: 8px; margin: 4px 0; max-width: 320px;
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--bb-text-primary, #0d2b1a); }
+  input {
+    padding: 8px 10px; border-radius: var(--bb-radius, 8px);
+    border: 1px solid var(--bb-border, #dde8e2);
+    background: var(--bb-surface-card, #fff); color: var(--bb-text-primary, #0d2b1a); font: inherit;
+  }
+}

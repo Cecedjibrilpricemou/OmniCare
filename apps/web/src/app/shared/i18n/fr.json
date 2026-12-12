@@ -1022,6 +1022,22 @@
         "FERMEE": "La salle d’attente est fermée.",
         "ERR_ENTRER": "Impossible d’entrer dans la salle.",
         "ERR_QUITTER": "Impossible de quitter la salle."
+      },
+      "SEANCE": {
+        "DECLARER": "Indiquer ma température et mon poids",
+        "CONSTANTES_AIDE": "Facultatif. Le médecin verra ces valeurs marquées « déclaré par le patient ».",
+        "TEMPERATURE": "Température (°C)",
+        "POIDS": "Poids (kg)",
+        "ENVOYER_CONSTANTES": "Envoyer",
+        "DECLARE": "Valeurs envoyées au médecin.",
+        "CONSTANTES_OK": "Merci, le médecin les verra.",
+        "ERR_CONSTANTES": "Impossible d’envoyer ces valeurs.",
+        "EN_COURS": "Votre consultation en ligne a commencé",
+        "APPEL_EN_COURS": "Vous êtes en appel avec le médecin.",
+        "COUPE": "L’appel s’est arrêté. Le médecin peut vous rappeler, ou vous pouvez le rappeler, jusqu’à {{heure}}.",
+        "RAPPELER": "Rappeler le médecin",
+        "RESUME": "Consultation en ligne du {{quand}}, {{minutes}} min, avec {{medecin}}.",
+        "INTERROMPUE": "Votre séance a été interrompue. La clinique va vous proposer une nouvelle heure, sans nouveau paiement. Vous serez prévenu ici et par e-mail."
       }
     },
     "PAIEMENTS": {
@@ -1827,7 +1843,9 @@
       "ERR_STATUT": "Le changement a échoué.",
       "EN_LIGNE": "En ligne",
       "DANS_LA_SALLE": "dans la salle",
-      "HORS_SALLE": "hors de la salle"
+      "HORS_SALLE": "hors de la salle",
+      "COMMENCER_SEANCE": "Commencer la séance",
+      "REPRENDRE_SEANCE": "Reprendre la séance"
     },
     "RDV": {
       "FIXER": "Fixer le rendez-vous",
@@ -1844,7 +1862,8 @@
       "EN_CONSULTATION": "en consultation",
       "TERMINE": "terminé",
       "ABSENT": "absent",
-      "ANNULE": "annulé"
+      "ANNULE": "annulé",
+      "INTERROMPU": "interrompue"
     },
     "NAV_DEMANDES": "Demandes de RDV",
     "DEMANDES": {
@@ -4628,7 +4647,8 @@
       "CONFIRME": "Confirmé",
       "TERMINE": "Terminé",
       "ANNULE": "Annulé",
-      "ABSENT": "Absent"
+      "ABSENT": "Absent",
+      "INTERROMPU": "Interrompue"
     },
     "NAV_ALERTES": "Alertes critiques",
     "ALERTES": {
@@ -4713,7 +4733,15 @@
       "OK_CONFIRMEE": "Présence confirmée.",
       "OK_CORRIGEE": "Présence corrigée : le patient est prévenu.",
       "ERR_CONFIRMER": "La confirmation a échoué.",
-      "ERR_CORRIGER": "La correction a échoué."
+      "ERR_CORRIGER": "La correction a échoué.",
+      "INTERROMPUE_VIDEO_REQUISE": "Interrompue : vidéo demandée par le médecin",
+      "INTERROMPUE_COUPURE": "Interrompue : coupure",
+      "INTERROMPUE_NON_FAITE": "Interrompue : pas faite à temps",
+      "NOUVELLE_HEURE": "Nouvelle heure",
+      "REPROGRAMMER": "Reprogrammer",
+      "SANS_NOUVELLE_FACTURE": "Même facture : le patient ne paie pas une deuxième fois. Il est prévenu dans son espace et par e-mail.",
+      "OK_REPROGRAMMEE": "Séance reprogrammée. Le patient et le médecin sont prévenus.",
+      "ERR_REPROGRAMMER": "Impossible de reprogrammer la séance."
     },
     "IDENTITES": {
       "ALL_LEVELS": "Toutes",
@@ -6737,5 +6765,37 @@
     "LANCER": "Tester mon appareil",
     "RELANCER": "Relancer le test",
     "EN_COURS": "Test en cours…"
+  },
+  "TELE_APPEL": {
+    "SEANCE": "Téléconsultation · rien n’est enregistré",
+    "AUDIO_SEUL": "Passer en audio seul",
+    "AGRANDIR": "Agrandir",
+    "RANGER": "Ranger à côté de la fiche",
+    "SANS_RELAIS": "La téléconsultation n’est pas disponible pour le moment : le relais d’appel n’est pas installé.",
+    "MEDECIN_ABSENT": "Le médecin n’est pas connecté pour le moment. Il vous appellera.",
+    "PATIENT_ABSENT": "Le patient n’a pas la plateforme ouverte : il a reçu une notification. Réessayez dans un instant."
+  },
+  "TELE_SEANCE": {
+    "TITRE": "Séance en ligne",
+    "EN_LIGNE": "En ligne",
+    "TERMINEE": "Séance terminée ({{minutes}} min).",
+    "INTERROMPUE": "Séance interrompue : l’accueil va la reprogrammer, sans nouveau paiement.",
+    "RELANCE_JUSQUA": "Vous pouvez appeler ou rappeler le patient jusqu’à {{heure}}.",
+    "RIEN_ENREGISTRE": "Rien n’est enregistré, ni image ni son. Remplissez la fiche comme pour une consultation au cabinet.",
+    "APPEL_EN_COURS": "Appel en cours",
+    "APPELER_VIDEO": "Appeler en vidéo",
+    "RELANCER_VIDEO": "Rappeler en vidéo",
+    "APPELER_AUDIO": "Appeler en audio seul",
+    "TERMINER": "Terminer la séance",
+    "INTERROMPRE_VIDEO": "Interrompre : l’examen demande la vidéo",
+    "INTERROMPRE_COUPURE": "Interrompre : coupure",
+    "CONFIRMER_TERMINER": "Terminer la séance ? L’appel s’arrête et la fiche est rangée dans le dossier du patient.",
+    "CONFIRMER_INTERROMPRE": "Interrompre la séance ? L’accueil la reprogrammera sans nouveau paiement et le patient sera prévenu.",
+    "INTERROMPRE": "Interrompre la séance",
+    "OK_TERMINEE": "Séance terminée.",
+    "OK_INTERROMPUE": "Séance interrompue. L’accueil et le patient sont prévenus.",
+    "ERR_TERMINER": "Impossible de terminer la séance.",
+    "ERR_INTERROMPRE": "Impossible d’interrompre la séance.",
+    "DECLARE_PATIENT": "Déclaré par le patient"
   }
 }

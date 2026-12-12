@@ -1469,12 +1469,14 @@ export async function envoyerAlerteCodeApplication(dto: {
  * - `FIXEE` : l'accueil a accepte, la seance a une heure et un prix.
  * - `RAPPEL_VEILLE` et `RAPPEL_1H` : les rappels avant la seance.
  * - `REFUSEE` : la demande n'a pas abouti.
+ * - `INTERROMPUE` (lot T4) : la seance n'a pas pu se faire ; la clinique en
+ *   propose une autre, sans nouvelle facture.
  *
  * **Ni etablissement, ni motif de la demande, ni motif du refus** : un
  * courriel se lit parfois par-dessus une epaule. Le refus renvoie a
  * l'espace du patient, ou le motif est ecrit. Jamais de SMS.
  */
-export type CourrielTeleconsultation = 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE';
+export type CourrielTeleconsultation = 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE' | 'INTERROMPUE';
 
 export async function envoyerCourrielTeleconsultation(dto: {
     type: CourrielTeleconsultation;
@@ -1522,6 +1524,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 titre: 'Your online consultation request',
                 p1: 'Your request could not be accepted. The reason is in your space.',
             },
+            INTERROMPUE: {
+                sujet: `${nom}: your online consultation could not take place`,
+                titre: 'Your online consultation could not take place',
+                p1: 'Your online consultation could not take place. The clinic will offer you a new time, at no extra cost: you will not pay again.',
+            },
             payer: `To pay before the time of the session: <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Pay now' : 'Open my space',
             salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
@@ -1547,6 +1554,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 titre: 'Votre demande de consultation en ligne',
                 p1: 'Votre demande n’a pas pu être acceptée. Le motif est dans votre espace.',
             },
+            INTERROMPUE: {
+                sujet: `${nom} : votre consultation en ligne n’a pas pu avoir lieu`,
+                titre: 'Votre consultation en ligne n’a pas pu avoir lieu',
+                p1: 'Votre consultation en ligne n’a pas pu avoir lieu. La clinique va vous proposer une nouvelle heure, sans nouveau paiement.',
+            },
             payer: `À payer avant l’heure de la séance : <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Payer maintenant' : 'Ouvrir mon espace',
             salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
@@ -1555,7 +1567,7 @@ export async function envoyerCourrielTeleconsultation(dto: {
     const paragraphe = (texte: string) =>
         `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
     const corps = paragraphe(t.p1)
-        + (aPayer && dto.type !== 'REFUSEE' ? paragraphe(textes.payer) : '')
+        + (aPayer && dto.type !== 'REFUSEE' && dto.type !== 'INTERROMPUE' ? paragraphe(textes.payer) : '')
         + `<div style="text-align:center;margin:8px 0;">
                 <a href="${lien}"
                    style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">

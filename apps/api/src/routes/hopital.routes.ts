@@ -31,6 +31,7 @@ import {
   creerPatientComptoirSchema,
   ajouterActeFactureSchema,
   annulerLigneFactureSchema,
+  reprogrammerSeanceSchema,
 } from '../validators/api.schemas';
 import type {
   ChoixLaboratoiresView,
@@ -125,6 +126,12 @@ router.post('/teleconsultations/seances/:id/confirmer', ...TELECONSULTATIONS, as
 router.post('/teleconsultations/seances/:id/corriger', ...TELECONSULTATIONS, async (req: AuthRequest, res: Response) => {
   const data: SeanceAccueilView = await teleAccueil.corrigerPresence(req.user!, req.params['id'] as string);
   res.json({ success: true, data, message: 'Présence corrigée : le patient est prévenu' });
+});
+
+// Lot T4 : une seance interrompue, reprogrammee sans nouvelle facture.
+router.post('/teleconsultations/seances/:id/reprogrammer', ...TELECONSULTATIONS, validateBody(reprogrammerSeanceSchema), async (req: AuthRequest, res: Response) => {
+  const data: SeanceAccueilView = await teleAccueil.reprogrammerSeance(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Séance reprogrammée, sans nouvelle facture : le patient est prévenu' });
 });
 
 // ── Pointage de présence (addendum du 2026-09-28, point 2) ───────────

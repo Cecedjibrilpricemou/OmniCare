@@ -392,6 +392,22 @@ export const accepterTeleconsultationSchema = z.object({
   prevuLe: z.string().min(1),
 }).strict();
 
+/** Lot T4 : le medecin interrompt une seance en ligne. Jamais de texte libre. */
+export const interrompreSeanceSchema = z.object({
+  raison: z.enum(['VIDEO_REQUISE', 'COUPURE']),
+}).strict();
+
+/** Lot T4 : l'accueil reprogramme une seance interrompue, sans nouvelle facture. */
+export const reprogrammerSeanceSchema = z.object({
+  prevuLe: z.string().min(1),
+}).strict();
+
+/** Lot T4 : ce que le patient declare lui-meme dans la salle (facultatif). */
+export const declarerConstantesSchema = z.object({
+  temperature: z.number().min(30).max(45).nullable().optional(),
+  poidsKg: z.number().min(0.5).max(400).nullable().optional(),
+}).strict();
+
 export const fixerRendezVousSchema = z.object({
   prevuLe: z.string().min(1),
   motif: z.string().trim().max(500).optional(),

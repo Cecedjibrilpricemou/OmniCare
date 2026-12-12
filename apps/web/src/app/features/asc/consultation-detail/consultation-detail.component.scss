@@ -453,3 +453,12 @@
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }
 }
+
+// Lot T4 : les constantes d'une consultation en ligne sont celles que le
+// patient donne.
+.bb-detail__declare {
+  margin: 0 0 12px; padding: 8px 12px; border-radius: 10px;
+  background: var(--bb-warning-bg, #fef9c3); color: var(--bb-text-primary, #0d2b1a);
+  font-size: 13px; font-weight: 600;
+  i { margin-right: 6px; }
+}

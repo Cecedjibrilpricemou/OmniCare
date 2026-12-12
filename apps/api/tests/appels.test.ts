@@ -15,7 +15,8 @@ jest.mock('../src/services/messagerie.service', () => ({ preparerAppel: jest.fn(
 import { createHmac } from 'crypto';
 import { env } from '../src/config/env';
 import {
-  appelsEnCours, deconnexion, lancer, oublierLesAppels, raccrocher, refuser, relayer, repondre, serveursAppel,
+  appelsEnCours, deconnexion, lancer, lancerSeance, oublierLesAppels, raccrocher, refuser, relayer, repondre, serveursAppel,
+  terminerAppelsDeLaSeance,
 } from '../src/services/appels.service';
 
 type M = jest.Mock;
@@ -207,5 +208,61 @@ describe('le relais', () => {
     e.TURN_URLS = ['turn:turn.exemple.org:3478'];
     e.TURN_SECRET = undefined;
     expect(serveursAppel()).toEqual({ iceServers: [] });
+  });
+});
+
+// Lot T4 (2026-12-12) : l'appel d'une seance en ligne. Strictement entre le
+// medecin et le patient ; pas de trace dans une conversation ; le premier
+// decroche marque le debut de la seance.
+describe('l appel d une seance en ligne (lot T4)', () => {
+  const MEDECIN = { userId: 'u-med', role: 'MEDECIN' } as never;
+  const PATIENT = { userId: 'u-pat', role: 'PATIENT' } as never;
+  const DR = { id: 'u-med', prenom: 'Dr Diallo', nom: '', photoUrl: null };
+
+  async function lancerSeanceTest(surDecroche = jest.fn().mockResolvedValue(undefined)) {
+    const r = await lancerSeance(MEDECIN, 's-med', {
+      idAppele: 'u-pat', appelant: DR, video: true, absent: 'absent', crochets: { idRendezVous: 'rdv-1', surDecroche },
+    });
+    return { r, surDecroche };
+  }
+
+  it('sonne chez le patient seul, avec la seance', async () => {
+    const { r } = await lancerSeanceTest();
+    expect(r.ok).toBe(true);
+    expect(socket.emitToUser).toHaveBeenCalledWith('u-pat', 'appel:entrant', {
+      idAppel: (r as { idAppel: string }).idAppel, idConversation: null, idRendezVous: 'rdv-1', video: true, appelant: DR,
+    });
+  });
+
+  it('le patient decroche : la seance commence ; raccrocher ne laisse aucune trace de conversation', async () => {
+    const { r, surDecroche } = await lancerSeanceTest();
+    const idAppel = (r as { idAppel: string }).idAppel;
+    expect(repondre(PATIENT, 's-pat', idAppel)).toBe(true);
+    expect(surDecroche).toHaveBeenCalledTimes(1);
+    raccrocher(MEDECIN, 's-med', idAppel);
+    expect(messagerie.tracerAppel).not.toHaveBeenCalled();
+    expect(appelsEnCours()).toBe(0);
+  });
+
+  it('personne d autre ne peut decrocher ni passer de signal', async () => {
+    const { r } = await lancerSeanceTest();
+    const idAppel = (r as { idAppel: string }).idAppel;
+    expect(repondre({ userId: 'u-intrus', role: 'MEDECIN' } as never, 's-x', idAppel)).toBe(false);
+    expect(repondre(PATIENT, 's-pat', idAppel)).toBe(true);
+    expect(relayer({ userId: 'u-intrus', role: 'MEDECIN' } as never, 's-x', idAppel, { type: 'offre', sdp: 'v=0' })).toBe(false);
+  });
+
+  it('le patient n a pas la plateforme ouverte : absent, rien ne sonne', async () => {
+    socket.estConnecte.mockResolvedValue(false);
+    const { r } = await lancerSeanceTest();
+    expect(r).toEqual({ ok: false, raison: 'absent', message: 'absent' });
+    expect(socket.emitToUser).not.toHaveBeenCalled();
+  });
+
+  it('terminer la seance arrete son appel', async () => {
+    const { r } = await lancerSeanceTest();
+    terminerAppelsDeLaSeance('rdv-1');
+    expect(appelsEnCours()).toBe(0);
+    expect(socket.emitToSocket).toHaveBeenCalledWith('s-med', 'appel:fin', { idAppel: (r as { idAppel: string }).idAppel, raison: 'raccroche' });
   });
 });

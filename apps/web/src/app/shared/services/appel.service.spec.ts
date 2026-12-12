@@ -21,6 +21,7 @@ import { AppelService } from './appel.service';
 import { I18nService } from './i18n.service';
 import { ApiService } from '../../core/services/api.service';
 import { SocketService } from '../../core/services/socket.service';
+import { AuthService } from '../../core/services/auth.service';
 
 class FausseConnexion {
   static derniere: FausseConnexion | null = null;
@@ -58,6 +59,7 @@ const AWA: ConversationView = {
 };
 const SERVEURS = [{ urls: ['stun:turn.exemple.org:3478'] }];
 
+let role = 'MEDECIN';
 function monter() {
   const sujets: Record<string, Subject<unknown>> = {};
   const sujet = (ev: string) => (sujets[ev] ??= new Subject<unknown>());
@@ -75,6 +77,7 @@ function monter() {
       { provide: ApiService, useValue: { get: vi.fn(() => of({ success: true, data: { iceServers: SERVEURS } })) } },
       { provide: ToastrService, useValue: toastr },
       { provide: I18nService, useValue: { t: (cle: string) => cle, lang: () => 'fr' } },
+      { provide: AuthService, useValue: { userRole: () => role } },
     ],
   });
   const service = TestBed.inject(AppelService);
@@ -252,5 +255,40 @@ describe('recevoir un appel', () => {
     expect(toastr.error).toHaveBeenCalledWith('MESSAGERIE.APPEL.FIN.ECHEC', 'COMMON.ERROR_TITLE');
     expect(socket.emit).toHaveBeenCalledWith('appel:raccrocher', { idAppel: 'a-2' });
     expect(service.appel()).toBeNull();
+  });
+});
+
+// Lot T4 (2026-12-12) : l'appel d'une séance en ligne passe par son propre
+// événement ; le serveur vérifie qui, quelle séance et quand.
+describe('appeler pour une seance en ligne', () => {
+  const PATIENT = { prenom: 'Awa', nom: 'Bah', photoUrl: null };
+  afterEach(() => { role = 'MEDECIN'; });
+
+  it('lance l appel de la seance, sans conversation', async () => {
+    const { service, socket } = monter();
+    socket.emitAvecAccuse.mockResolvedValue({ ok: true, idAppel: 'a-9' });
+    await service.appelerSeance('rdv-1', PATIENT, true);
+    expect(socket.emitAvecAccuse).toHaveBeenCalledWith('appel:seance:lancer', { idRendezVous: 'rdv-1', video: true });
+    expect(service.appel()).toEqual(expect.objectContaining({ idAppel: 'a-9', idConversation: null, idRendezVous: 'rdv-1', etat: 'sonne' }));
+  });
+
+  it('sans relais TURN : refuse, et on le dit', async () => {
+    const { service, socket, toastr } = monter();
+    socket.emitAvecAccuse.mockResolvedValue({ ok: false, raison: 'relais', message: '...' });
+    await service.appelerSeance('rdv-1', PATIENT, true);
+    expect(toastr.error).toHaveBeenCalledWith('TELE_APPEL.SANS_RELAIS', 'COMMON.ERROR_TITLE');
+    expect(service.appel()).toBeNull();
+  });
+
+  it('l autre partie n est pas connectee : le message dit qui', async () => {
+    const { service, socket, toastr } = monter();
+    socket.emitAvecAccuse.mockResolvedValue({ ok: false, raison: 'absent', message: '...' });
+    await service.appelerSeance('rdv-1', PATIENT, false);
+    expect(toastr.info).toHaveBeenCalledWith('TELE_APPEL.PATIENT_ABSENT');
+    role = 'PATIENT';
+    const p = monter();
+    p.socket.emitAvecAccuse.mockResolvedValue({ ok: false, raison: 'absent', message: '...' });
+    await p.service.appelerSeance('rdv-1', { prenom: 'Dr Mamadou Diallo', nom: '', photoUrl: null }, false);
+    expect(p.toastr.info).toHaveBeenCalledWith('TELE_APPEL.MEDECIN_ABSENT');
   });
 });

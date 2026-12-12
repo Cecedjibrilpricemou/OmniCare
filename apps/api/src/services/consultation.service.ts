@@ -137,6 +137,10 @@ export async function getConsultationById(user: JwtPayload, id: string) {
         },
       },
       facture: true,
+      // Lot T4 : la seance en ligne de cette fiche, pour sa barre d'appel.
+      rendezVous: {
+        select: { id: true, mode: true, statut: true, prevuLe: true, dureeMinutes: true, seanceDebutLe: true, seanceFinLe: true },
+      },
     },
   });
 
@@ -180,16 +184,20 @@ export async function saveVitals(user: JwtPayload, idConsultation: string, dto: 
   if (dto.tensionSystolique && dto.tensionSystolique > 180) alertes.push('Tension systolique dangereuse > 180 mmHg');
   if (dto.glycemie && dto.glycemie > 3) alertes.push('Glycemie critique > 3 g/L');
 
+  // Lot T4 : en ligne, rien n'est mesure par un soignant : ce sont les
+  // chiffres que le patient donne, et la fiche le dit.
+  const declareesParPatient = consultation.enLigne;
   const vitals = consultation.constantes
     ? await prisma.constantesVitales.update({
         where: { idConsultation },
-        data: { ...dto, alertes },
+        data: { ...dto, alertes, declareesParPatient },
       })
     : await prisma.constantesVitales.create({
         data: {
           idConsultation,
           ...dto,
           alertes,
+          declareesParPatient,
         },
       });
 

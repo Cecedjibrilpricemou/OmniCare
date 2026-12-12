@@ -1022,6 +1022,22 @@
         "FERMEE": "The waiting room is closed.",
         "ERR_ENTRER": "Could not enter the room.",
         "ERR_QUITTER": "Could not leave the room."
+      },
+      "SEANCE": {
+        "DECLARER": "Enter my temperature and weight",
+        "CONSTANTES_AIDE": "Optional. The doctor will see these values marked “declared by the patient”.",
+        "TEMPERATURE": "Temperature (°C)",
+        "POIDS": "Weight (kg)",
+        "ENVOYER_CONSTANTES": "Send",
+        "DECLARE": "Values sent to the doctor.",
+        "CONSTANTES_OK": "Thank you, the doctor will see them.",
+        "ERR_CONSTANTES": "Could not send these values.",
+        "EN_COURS": "Your online consultation has started",
+        "APPEL_EN_COURS": "You are on a call with the doctor.",
+        "COUPE": "The call stopped. The doctor can call you back, or you can call them back, until {{heure}}.",
+        "RAPPELER": "Call the doctor back",
+        "RESUME": "Online consultation on {{quand}}, {{minutes}} min, with {{medecin}}.",
+        "INTERROMPUE": "Your session was interrupted. The clinic will offer you a new time, with no new payment. You will be told here and by e-mail."
       }
     },
     "PAIEMENTS": {
@@ -1827,7 +1843,9 @@
       "ERR_STATUT": "The change failed.",
       "EN_LIGNE": "Online",
       "DANS_LA_SALLE": "in the room",
-      "HORS_SALLE": "out of the room"
+      "HORS_SALLE": "out of the room",
+      "COMMENCER_SEANCE": "Start the session",
+      "REPRENDRE_SEANCE": "Resume the session"
     },
     "RDV": {
       "FIXER": "Set the appointment",
@@ -1844,7 +1862,8 @@
       "EN_CONSULTATION": "in consultation",
       "TERMINE": "completed",
       "ABSENT": "absent",
-      "ANNULE": "cancelled"
+      "ANNULE": "cancelled",
+      "INTERROMPU": "interrupted"
     },
     "NAV_DEMANDES": "Appointment requests",
     "DEMANDES": {
@@ -4628,7 +4647,8 @@
       "CONFIRME": "Confirmed",
       "TERMINE": "Done",
       "ANNULE": "Cancelled",
-      "ABSENT": "No-show"
+      "ABSENT": "No-show",
+      "INTERROMPU": "Interrupted"
     },
     "NAV_ALERTES": "Critical alerts",
     "ALERTES": {
@@ -4713,7 +4733,15 @@
       "OK_CONFIRMEE": "Presence confirmed.",
       "OK_CORRIGEE": "Presence corrected: the patient has been notified.",
       "ERR_CONFIRMER": "Could not confirm.",
-      "ERR_CORRIGER": "Could not correct."
+      "ERR_CORRIGER": "Could not correct.",
+      "INTERROMPUE_VIDEO_REQUISE": "Interrupted: video requested by the doctor",
+      "INTERROMPUE_COUPURE": "Interrupted: connection lost",
+      "INTERROMPUE_NON_FAITE": "Interrupted: not done in time",
+      "NOUVELLE_HEURE": "New time",
+      "REPROGRAMMER": "Reschedule",
+      "SANS_NOUVELLE_FACTURE": "Same invoice: the patient does not pay twice. They are told in their space and by e-mail.",
+      "OK_REPROGRAMMEE": "Session rescheduled. The patient and the doctor have been told.",
+      "ERR_REPROGRAMMER": "Could not reschedule the session."
     },
     "IDENTITES": {
       "ALL_LEVELS": "All",
@@ -6737,5 +6765,37 @@
     "LANCER": "Test my device",
     "RELANCER": "Run the test again",
     "EN_COURS": "Testing…"
+  },
+  "TELE_APPEL": {
+    "SEANCE": "Online consultation · nothing is recorded",
+    "AUDIO_SEUL": "Switch to audio only",
+    "AGRANDIR": "Enlarge",
+    "RANGER": "Dock next to the record",
+    "SANS_RELAIS": "Online consultation is not available for now: the call relay is not installed.",
+    "MEDECIN_ABSENT": "The doctor is not connected yet. They will call you.",
+    "PATIENT_ABSENT": "The patient does not have the platform open: they received a notification. Try again in a moment."
+  },
+  "TELE_SEANCE": {
+    "TITRE": "Online session",
+    "EN_LIGNE": "Online",
+    "TERMINEE": "Session ended ({{minutes}} min).",
+    "INTERROMPUE": "Session interrupted: the front desk will reschedule it, with no new payment.",
+    "RELANCE_JUSQUA": "You can call or call back the patient until {{heure}}.",
+    "RIEN_ENREGISTRE": "Nothing is recorded, neither image nor sound. Fill in the record as for an in-person consultation.",
+    "APPEL_EN_COURS": "Call in progress",
+    "APPELER_VIDEO": "Video call",
+    "RELANCER_VIDEO": "Call back by video",
+    "APPELER_AUDIO": "Audio-only call",
+    "TERMINER": "End the session",
+    "INTERROMPRE_VIDEO": "Interrupt: the exam needs video",
+    "INTERROMPRE_COUPURE": "Interrupt: connection lost",
+    "CONFIRMER_TERMINER": "End the session? The call stops and the record is filed in the patient’s file.",
+    "CONFIRMER_INTERROMPRE": "Interrupt the session? The front desk will reschedule it with no new payment and the patient will be told.",
+    "INTERROMPRE": "Interrupt the session",
+    "OK_TERMINEE": "Session ended.",
+    "OK_INTERROMPUE": "Session interrupted. The front desk and the patient have been told.",
+    "ERR_TERMINER": "Could not end the session.",
+    "ERR_INTERROMPRE": "Could not interrupt the session.",
+    "DECLARE_PATIENT": "Declared by the patient"
   }
 }

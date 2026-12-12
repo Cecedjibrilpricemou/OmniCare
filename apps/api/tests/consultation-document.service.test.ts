@@ -160,6 +160,22 @@ describe('compte rendu de consultation', () => {
     expect(html).toContain('A voir au CHU');
   });
 
+  // Lot T4 : la fiche d'une consultation en ligne le dit, et ses constantes
+  // sont celles que le patient a donnees.
+  it('marque la consultation en ligne et les constantes declarees par le patient', async () => {
+    const base = consultation() as { constantes: Record<string, unknown> };
+    prisma.consultation.findUnique.mockResolvedValue(consultation({ enLigne: true, constantes: { ...base.constantes, declareesParPatient: true } }));
+    const html = await documentConsultation(PATIENT, 'cons-1');
+    expect(html).toContain('&middot; <strong>en ligne</strong>');
+    expect(html).toContain('D&eacute;clar&eacute;es par le patient.');
+  });
+
+  it('une consultation au cabinet ne porte pas la mention', async () => {
+    const html = await documentConsultation(PATIENT, 'cons-1');
+    expect(html).not.toContain('en ligne');
+    expect(html).not.toContain('D&eacute;clar&eacute;es par le patient');
+  });
+
   it('omet les sections vides', async () => {
     prisma.consultation.findUnique.mockResolvedValue(consultation({
       constantes: null, diagnostics: [], notesAsc: null, notesMedecin: null, ordonnances: [],

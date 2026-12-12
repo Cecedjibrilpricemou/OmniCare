@@ -5,6 +5,7 @@
 // choisissant le médecin et l'heure, ou la refuse avec un motif (montré au
 // patient dans son espace). Jamais le médecin seul. En dessous, les séances à
 // venir, avec leur paiement : le patient paie en ligne avant l'heure.
+// Lot T4 : les séances interrompues y sont reprogrammées sans nouvelle facture.
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,6 +57,8 @@ export class TeleconsultationsComponent implements OnInit {
   choix: Record<string, string> = {};
   heures: Record<string, string> = {};
   motifs: Record<string, string> = {};
+  /** Lot T4 : la nouvelle heure d'une séance interrompue. */
+  nouvellesHeures: Record<string, string> = {};
 
   readonly optionsMedecins = computed<OptionListe[]>(() =>
     this.medecins().map((m) => ({ valeur: m.id, libelle: `Dr ${m.prenom} ${m.nom}`, detail: libelleSpecialite((cle) => this.i18n.t(cle), m.specialite) })));
@@ -101,6 +104,30 @@ export class TeleconsultationsComponent implements OnInit {
     this.hopital.corrigerPresenceEnLigne(s.idRendezVous).subscribe({
       next: () => { this.enCours.set(null); this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_CORRIGEE'), this.i18n.t('COMMON.SUCCESS')); this.chargerSeances(); },
       error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_CORRIGER'); this.chargerSeances(); },
+    });
+  }
+
+  /**
+   * Lot T4 : une séance interrompue (vidéo demandée par le médecin, coupure,
+   * ou pas faite à temps) est reprogrammée sur le même rendez-vous et la même
+   * facture : aucun nouveau paiement.
+   */
+  peutReprogrammer(s: SeanceAccueilView): boolean {
+    return s.statut === 'INTERROMPU' && !this.enCours() && versIso(this.nouvellesHeures[s.idRendezVous]) !== null;
+  }
+
+  reprogrammer(s: SeanceAccueilView) {
+    const prevuLe = versIso(this.nouvellesHeures[s.idRendezVous]);
+    if (!this.peutReprogrammer(s) || !prevuLe) return;
+    this.enCours.set(s.idRendezVous);
+    this.hopital.reprogrammerSeanceEnLigne(s.idRendezVous, { prevuLe }).subscribe({
+      next: () => {
+        this.enCours.set(null);
+        delete this.nouvellesHeures[s.idRendezVous];
+        this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_REPROGRAMMEE'), this.i18n.t('COMMON.SUCCESS'));
+        this.chargerSeances();
+      },
+      error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_REPROGRAMMER'); this.chargerSeances(); },
     });
   }
 

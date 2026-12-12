@@ -15,17 +15,19 @@
 //
 // Rien n'est enregistre : ni image ni son. Le test de l'appareil reste sur
 // l'appareil du patient.
-import { fenetreSalle, type SeanceTeleconsultationView } from '@baobaoheath/shared-types';
+import { fenetreSalle, type SeancePatientView } from '@baobaoheath/shared-types';
 import { prisma } from '../config/prisma';
 import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/app-error';
 import { formaterQuand } from './message-sortant.service';
 import { notifierSansBloquer } from './notification.service';
-import { SELECTION_FACTURE_SEANCE, argentSeance, vueSeance } from './seance-teleconsultation';
+import { CHAMPS_DECLARES_PATIENT, CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, argentSeance, vueSeancePatient } from './seance-teleconsultation';
 import { exigerOuverte } from './teleconsultation.service';
 
 const SELECTION = {
-  id: true, prevuLe: true, dureeMinutes: true, statut: true, entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true,
+  ...CHAMPS_SEANCE,
+  // Le patient revoit ce qu'il a declare ; ces reponses ne vont qu'a lui.
+  ...CHAMPS_DECLARES_PATIENT,
   idEpisode: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true } },
   patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },
@@ -44,9 +46,9 @@ async function seanceDuPatient(idUtilisateur: string, idRendezVous: string) {
   return { ...rdv, medecin: rdv.medecin };
 }
 
-async function relire(idRendezVous: string): Promise<SeanceTeleconsultationView> {
+async function relire(idRendezVous: string): Promise<SeancePatientView> {
   const rdv = await prisma.rendezVous.findUniqueOrThrow({ where: { id: idRendezVous }, select: SELECTION });
-  return vueSeance({ ...rdv, medecin: rdv.medecin! }, rdv.episode?.factureVisite);
+  return vueSeancePatient({ ...rdv, medecin: rdv.medecin! }, rdv.episode?.factureVisite);
 }
 
 /** « Je suis dans la salle ». */
@@ -54,7 +56,7 @@ export async function entrerDansLaSalle(
   idUtilisateur: string,
   idRendezVous: string,
   maintenant = new Date(),
-): Promise<SeanceTeleconsultationView> {
+): Promise<SeancePatientView> {
   await exigerOuverte();
   const rdv = await seanceDuPatient(idUtilisateur, idRendezVous);
   if (!STATUTS_SALLE.includes(rdv.statut)) throw new ConflictError("Cette seance n'est plus ouverte");
@@ -108,7 +110,7 @@ export async function entrerDansLaSalle(
 }
 
 /** Le patient sort de la salle ; il pourra revenir pendant la fenetre. */
-export async function quitterLaSalle(idUtilisateur: string, idRendezVous: string): Promise<SeanceTeleconsultationView> {
+export async function quitterLaSalle(idUtilisateur: string, idRendezVous: string): Promise<SeancePatientView> {
   await seanceDuPatient(idUtilisateur, idRendezVous);
   await prisma.rendezVous.update({ where: { id: idRendezVous }, data: { dansLaSalle: false } });
   await diffuserRendezVous(idRendezVous);

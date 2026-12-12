@@ -1,5 +1,5 @@
 @if (appel(); as a) {
-  <div class="bb-appel" [class.bb-appel--video]="imageDistante()" role="dialog" aria-modal="true"
+  <div class="bb-appel" [class.bb-appel--video]="imageDistante()" [class.bb-appel--rangee]="rangee()" role="dialog" [attr.aria-modal]="!rangee()"
        [attr.aria-label]="(a.video ? 'MESSAGERIE.APPEL.VIDEO' : 'MESSAGERIE.APPEL.AUDIO') | translate" data-role="appel" [attr.data-etat]="a.etat">
     <!-- Le son de l'autre : toujours par cet element, meme en video (l'image est muette). -->
     <audio class="bb-appel__son" autoplay [srcObject]="service.fluxDistant()"></audio>
@@ -13,6 +13,9 @@
     }
 
     <div class="bb-appel__haut">
+      @if (a.idRendezVous) {
+        <p class="bb-appel__seance" data-role="seance"><i class="pi pi-video" aria-hidden="true"></i> {{ 'TELE_APPEL.SEANCE' | translate }}</p>
+      }
       <p class="bb-appel__nom" data-role="nom">{{ a.autre.prenom }} {{ a.autre.nom }}</p>
       <p class="bb-appel__etat" data-role="etat" aria-live="polite">
         @if (a.etat === 'en_cours') { {{ chrono(service.secondes()) }} } @else { {{ libelleEtat() | translate }} }
@@ -40,6 +43,18 @@
           <i [class]="service.microCoupe() ? 'pi pi-microphone bb-appel__barre' : 'pi pi-microphone'" aria-hidden="true"></i>
           <span>{{ (service.microCoupe() ? 'MESSAGERIE.APPEL.MICRO_REMETTRE' : 'MESSAGERIE.APPEL.MICRO_COUPER') | translate }}</span>
         </button>
+        @if (a.idRendezVous && imageLocale()) {
+          <button type="button" class="bb-appel__bouton" data-action="audio-seul" (click)="service.passerEnAudioSeul()">
+            <i class="pi pi-volume-up" aria-hidden="true"></i>
+            <span>{{ 'TELE_APPEL.AUDIO_SEUL' | translate }}</span>
+          </button>
+        }
+        @if (a.idRendezVous && estSoignant()) {
+          <button type="button" class="bb-appel__bouton" data-action="agrandir" (click)="agrandie.set(!agrandie())" [attr.aria-pressed]="agrandie()">
+            <i [class]="agrandie() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'" aria-hidden="true"></i>
+            <span>{{ (agrandie() ? 'TELE_APPEL.RANGER' : 'TELE_APPEL.AGRANDIR') | translate }}</span>
+          </button>
+        }
         @if (imageLocale()) {
           <button type="button" class="bb-appel__bouton" data-action="camera" (click)="service.basculerCamera()"
                   [attr.aria-pressed]="service.cameraCoupee()">

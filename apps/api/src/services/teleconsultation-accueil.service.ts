@@ -14,7 +14,7 @@
 // Le patient est prevenu dans son espace, et par e-mail s'il en a un. Sans
 // adresse, il est invite a en ajouter une. **Jamais de SMS.**
 import type {
-  AccepterTeleconsultationDto, DemandeRendezVousView, SeanceAccueilView,
+  AccepterTeleconsultationDto, DemandeRendezVousView, ReprogrammerSeanceDto, SeanceAccueilView,
 } from '@baobaoheath/shared-types';
 import { Role } from '../config/generated/client/client';
 import { logger } from '../config/logger';
@@ -28,7 +28,7 @@ import { envoyerCourrielTeleconsultation, type CourrielTeleconsultation } from '
 import { facturerConsultation } from './facture-visite.service';
 import { formaterQuand, langueDe } from './message-sortant.service';
 import { notifierSansBloquer } from './notification.service';
-import { SELECTION_FACTURE_SEANCE, argentSeance, vueSeance } from './seance-teleconsultation';
+import { CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, argentSeance, vueSeance } from './seance-teleconsultation';
 import { exigerProposee } from './regles-teleconsultation.service';
 import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 
@@ -198,7 +198,7 @@ export async function refuserEnLigne(user: JwtPayload, idDemande: string, motif:
 }
 
 const SEANCE_SELECT = {
-  id: true, prevuLe: true, dureeMinutes: true, statut: true, entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true, mode: true,
+  ...CHAMPS_SEANCE, mode: true,
   idMedecin: true, idEpisode: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true } },
   patient: { select: { id: true, utilisateur: { select: { id: true, prenom: true, nom: true, email: true, langue: true } } } },
@@ -215,16 +215,22 @@ function argent(s: SeanceRow): { montantGnf: number; resteGnf: number; idFacture
   return argentSeance(s.episode?.factureVisite);
 }
 
-/** Les seances en ligne a venir de l'etablissement, avec leur paiement. */
+/**
+ * Les seances en ligne a venir de l'etablissement, avec leur paiement. Lot
+ * T4 : avec celles qui ont ete interrompues depuis moins de 30 jours, a
+ * reprogrammer.
+ */
 export async function seancesAVenir(user: JwtPayload): Promise<SeanceAccueilView[]> {
   const idStructure = await structureDeLAccueil(user);
   const rows = await prisma.rendezVous.findMany({
     where: {
       mode: 'EN_LIGNE',
-      statut: { in: [...STATUTS_OCCUPES] },
       episode: { idStructure },
-      // Une seance commencee il y a moins d'une heure reste a l'ecran.
-      prevuLe: { gte: new Date(Date.now() - UNE_HEURE) },
+      OR: [
+        // Une seance commencee il y a moins d'une heure reste a l'ecran.
+        { statut: { in: [...STATUTS_OCCUPES] }, prevuLe: { gte: new Date(Date.now() - UNE_HEURE) } },
+        { statut: 'INTERROMPU', interrompueLe: { gte: new Date(Date.now() - 30 * UN_JOUR) } },
+      ],
     },
     select: SEANCE_SELECT,
     orderBy: { prevuLe: 'asc' },
@@ -325,7 +331,106 @@ export async function corrigerPresence(user: JwtPayload, idRendezVous: string): 
   return vueAccueil(idRendezVous);
 }
 
+/**
+ * Lot T4 (2026-12-12) : reprogrammer une seance interrompue. **Sans nouvelle
+ * facture** (regle de la feuille de route) : c'est la meme seance, dans la
+ * meme visite, avec la meme facture deja payee ; seule l'heure change. La
+ * salle, la presence et les rappels repartent de zero. Qui, et l'heure
+ * d'avant et d'apres, vont au journal d'audit.
+ */
+export async function reprogrammerSeance(
+  user: JwtPayload,
+  idRendezVous: string,
+  dto: ReprogrammerSeanceDto,
+): Promise<SeanceAccueilView> {
+  const s = await seanceDeLaStructure(user, idRendezVous);
+  if (s.statut !== 'INTERROMPU') throw new ConflictError('Seule une seance interrompue se reprogramme ici');
+  const prevuLe = new Date(dto.prevuLe);
+  if (Number.isNaN(prevuLe.getTime())) throw new ValidationError('Date de seance invalide');
+  if (prevuLe.getTime() <= Date.now()) throw new ValidationError('Choisissez une heure a venir');
+
+  const occupe = await chevauchement(s.medecin.id, prevuLe, s.dureeMinutes ?? 20);
+  if (occupe) {
+    throw new ConflictError(`Ce medecin a deja un rendez-vous a ${formaterQuand(occupe)} : choisissez une autre heure`);
+  }
+
+  const maintenant = new Date();
+  await prisma.$transaction(async (tx) => {
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: idRendezVous, statut: 'INTERROMPU' },
+      data: {
+        statut: 'PLANIFIE', prevuLe,
+        arriveeLe: null, entreSalleLe: null, dansLaSalle: false, presenceConfirmeeLe: null, idPresenceConfirmeePar: null,
+        seanceDebutLe: null, seanceFinLe: null, interrompueLe: null, raisonInterruption: null,
+        rappel24h: false, rappel2h: false, rappel1h: false,
+      },
+    });
+    if (prise.count === 0) throw new ConflictError('La seance vient d etre reprogrammee par quelqu un d autre');
+    await tx.journalAudit.create({
+      data: {
+        action: 'TELECONSULTATION_REPROGRAMMEE', ressource: 'rendez_vous', idRessource: idRendezVous,
+        idUtilisateur: user.userId,
+        metadonnees: {
+          reprogrammeeLe: maintenant.toISOString(), avant: s.prevuLe.toISOString(), apres: prevuLe.toISOString(),
+          raison: s.raisonInterruption, sansNouvelleFacture: true,
+        },
+      },
+    });
+  });
+
+  await prevenirPatient('FIXEE', idRendezVous);
+  await notifierSansBloquer({
+    idUtilisateur: s.medecin.id,
+    type: 'RAPPEL_RENDEZ_VOUS',
+    titre: 'Consultation en ligne reprogrammee',
+    contenu: `La seance de ${s.patient.utilisateur.prenom} ${s.patient.utilisateur.nom} est reprogrammee le ${formaterQuand(prevuLe)}.`,
+    lienAction: '/medecin/agenda',
+    metadonnees: { idRendezVous },
+  });
+  await diffuserRendezVous(idRendezVous);
+  return vueAccueil(idRendezVous);
+}
+
 // ── Prevenir le patient ──────────────────────────────────────────────
+
+/**
+ * Lot T4 : la seance n'a pas pu se faire. Le patient l'apprend dans son
+ * espace et par e-mail ; l'accueil, qui doit la reprogrammer, dans le sien.
+ * Ni motif ni texte medical.
+ */
+export async function prevenirInterruption(idRendezVous: string): Promise<void> {
+  const s = await lireSeance(idRendezVous);
+  if (!s) return;
+  const patient = s.patient.utilisateur;
+  let contenu = "Votre consultation en ligne n'a pas pu avoir lieu. La clinique va vous proposer une nouvelle heure, sans nouveau paiement.";
+  if (!patient.email) contenu += ' Ajoutez une adresse e-mail dans votre profil pour recevoir aussi ces messages par e-mail.';
+  await notifierSansBloquer({
+    idUtilisateur: patient.id,
+    type: 'RAPPEL_RENDEZ_VOUS',
+    titre: "Votre consultation en ligne n'a pas pu avoir lieu",
+    contenu,
+    lienAction: '/patient/rendez-vous',
+    metadonnees: { idRendezVous },
+  });
+  await courriel('INTERROMPUE', patient, {});
+
+  if (!s.episode?.idStructure) return;
+  const accueil = await prisma.utilisateur.findMany({
+    where: { idStructure: s.episode.idStructure, role: { in: [Role.AGENT_ACCUEIL, Role.ADMIN_STRUCTURE] }, estActif: true },
+    select: { id: true },
+    take: 10,
+  });
+  for (const a of accueil) {
+    await notifierSansBloquer({
+      idUtilisateur: a.id,
+      type: 'RAPPEL_RENDEZ_VOUS',
+      titre: 'Consultation en ligne a reprogrammer',
+      contenu: `La seance de ${patient.prenom} ${patient.nom} a ete interrompue. Proposez une nouvelle heure, sans nouvelle facture.`,
+      lienAction: '/hopital/teleconsultations',
+      metadonnees: { idRendezVous },
+    });
+  }
+}
 
 type Destinataire = { id: string; prenom: string; nom: string; email: string | null; langue: string | null };
 
@@ -348,7 +453,9 @@ async function courriel(
   }
 }
 
-const TITRES: Record<Exclude<CourrielTeleconsultation, 'REFUSEE'>, string> = {
+type CourrielAvecHeure = Exclude<CourrielTeleconsultation, 'REFUSEE' | 'INTERROMPUE'>;
+
+const TITRES: Record<CourrielAvecHeure, string> = {
   FIXEE: 'Votre consultation en ligne est fixee',
   RAPPEL_VEILLE: 'Rappel : consultation en ligne demain',
   RAPPEL_1H: 'Votre consultation en ligne commence dans une heure',
@@ -358,7 +465,7 @@ const TITRES: Record<Exclude<CourrielTeleconsultation, 'REFUSEE'>, string> = {
  * Dans l'espace du patient, et par e-mail s'il en a un. Sans adresse, le
  * message l'invite a en ajouter une. Ni etablissement ni motif.
  */
-async function prevenirPatient(type: Exclude<CourrielTeleconsultation, 'REFUSEE'>, idRendezVous: string): Promise<void> {
+async function prevenirPatient(type: CourrielAvecHeure, idRendezVous: string): Promise<void> {
   const s = await lireSeance(idRendezVous);
   if (!s?.medecin) return;
   const patient = s.patient.utilisateur;

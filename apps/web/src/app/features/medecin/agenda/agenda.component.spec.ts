@@ -9,7 +9,7 @@
 //   - un pointage a l'accueil met la file a jour sans rechargement.
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
@@ -50,6 +50,8 @@ function monter(liste: RendezVousMedecinView[]) {
   const getAgenda = vi.fn(() => of({ success: true, data: donnees }));
   const changerStatutRendezVous = vi.fn((id: string, statut: StatutRendezVous) =>
     of({ success: true, data: { ...donnees.find((r) => r.id === id)!, statut } }));
+  const commencerSeance = vi.fn((id: string) =>
+    of({ success: true, data: { idRendezVous: id, idConsultation: `cons-${id}`, patient: { prenom: 'A', nom: 'B', photoUrl: null }, relanceJusquA: aujourdhui(23) } }));
 
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -57,7 +59,7 @@ function monter(liste: RendezVousMedecinView[]) {
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([]),
-      { provide: MedecinService, useValue: { getAgenda, changerStatutRendezVous } },
+      { provide: MedecinService, useValue: { getAgenda, changerStatutRendezVous, commencerSeance } },
       { provide: SocketService, useValue: { on: vi.fn((nom: string) => (nom === EVENEMENT_RENDEZ_VOUS ? evenements : new Subject())) } },
       { provide: I18nService, useClass: I18nMaquette },
       { provide: ToastrService, useValue: { error: vi.fn(), success: vi.fn() } },
@@ -66,7 +68,7 @@ function monter(liste: RendezVousMedecinView[]) {
   const fixture = TestBed.createComponent(AgendaComponent);
   fixture.detectChanges();
   return {
-    fixture, c: fixture.componentInstance, getAgenda, changerStatutRendezVous, evenements,
+    fixture, c: fixture.componentInstance, getAgenda, changerStatutRendezVous, commencerSeance, evenements,
     remplacer: (l: RendezVousMedecinView[]) => { donnees = l; },
   };
 }
@@ -185,5 +187,36 @@ describe('la file d attente du medecin', () => {
     }
     expect(agenda['ATTENTE_MIN']).toContain('{{n}}');
     expect(agenda['ATTENTE_H']).toContain('{{h}}');
+  });
+});
+
+// Lot T4 (2026-12-12) : une séance en ligne se commence depuis la file ; la
+// fiche s'ouvre, marquée « en ligne », et l'appel part vers le patient.
+describe('les séances en ligne dans la file', () => {
+  const enLigne = (id: string, statut: StatutRendezVous, arrivee: string | null, o: Partial<RendezVousMedecinView> = {}): RendezVousMedecinView =>
+    ({ ...rdv(id, statut, aujourdhui(10), arrivee), mode: 'EN_LIGNE', ...o });
+
+  it('« Commencer la séance » ouvre la fiche et demande l’appel, sans changer le statut à la main', () => {
+    const { fixture, c, commencerSeance, changerStatutRendezVous } = monter([enLigne('a', 'PRESENT', aujourdhui(9, 58))]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('MEDECIN.AGENDA.COMMENCER_SEANCE');
+    c.appelerSuivant();
+    expect(commencerSeance).toHaveBeenCalledWith('a');
+    expect(changerStatutRendezVous).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/medecin/consultations', 'cons-a'], { queryParams: { seance: 'a', appeler: 1 } });
+  });
+
+  it('« Reprendre la séance » revient à la fiche déjà ouverte', () => {
+    const { c, commencerSeance } = monter([]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    c.reprendre(enLigne('b', 'EN_CONSULTATION', aujourdhui(9, 58), { idConsultation: 'cons-b' }));
+    expect(commencerSeance).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/medecin/consultations', 'cons-b'], { queryParams: { seance: 'b' } });
+  });
+
+  it('le statut « interrompue » a son libellé', () => {
+    expect((fr as { MEDECIN: { STATUT_RDV: Record<string, string> } }).MEDECIN.STATUT_RDV['INTERROMPU']).toBe('interrompue');
+    expect((en as { MEDECIN: { STATUT_RDV: Record<string, string> } }).MEDECIN.STATUT_RDV['INTERROMPU']).toBe('interrupted');
   });
 });

@@ -155,6 +155,8 @@ export function rendreCompteRendu(c: ConsultationDocument, identite: Identite): 
     ? '<table class="constantes"><tbody>' +
       constantes.map(([lib, val]) => `<tr><th>${lib}</th><td>${val}</td></tr>`).join('') +
       '</tbody></table>' +
+      // Lot T4 : en ligne, ce sont les chiffres que le patient donne.
+      (c.constantes?.declareesParPatient ? '<p class="meta">D&eacute;clar&eacute;es par le patient.</p>' : '') +
       (alertes.length ? '<div class="alerte">Alertes : ' + alertes.map(echapper).join(' &middot; ') + '</div>' : '')
     : '';
 
@@ -204,7 +206,7 @@ export function rendreCompteRendu(c: ConsultationDocument, identite: Identite): 
     annulee ? '<div class="filigrane">ANNULEE</div>' : signe ? '' : '<div class="filigrane">NON SIGNE</div>',
     '<header><div>',
     identite.logoUrl ? '<img src="' + echapper(identite.logoUrl) + '" alt="" style="height:40px;margin-bottom:6px"><br>' : '',
-    '<h1>', echapper(identite.nom), '</h1><div class="meta">Compte rendu de consultation</div></div>',
+    '<h1>', echapper(identite.nom), '</h1><div class="meta">Compte rendu de consultation', c.enLigne ? ' &middot; <strong>en ligne</strong>' : '', '</div></div>',
     '<div style="text-align:right"><div class="meta">Consultation du <strong>', dateHeure(c.consulteeLE), '</strong></div>',
     '<div class="meta">Statut : ', LIBELLE_STATUT[c.statut] ?? echapper(c.statut), '</div>',
     '<div class="meta">R&eacute;f. ', echapper(c.id), '</div></div></header>',

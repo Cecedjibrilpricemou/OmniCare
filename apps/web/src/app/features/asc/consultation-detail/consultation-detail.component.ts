@@ -16,6 +16,7 @@ import { ConsultationService, VitalsPayload } from '../../../core/services/consu
 import { OrdonnanceService } from '../../../core/services/ordonnance.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { BarreSeanceComponent } from '../../medecin/barre-seance/barre-seance.component';
 import type {
   AlertePrescriptionView,
   ConsultationDetailView,
@@ -36,7 +37,7 @@ import type {
 @Component({
   selector: 'app-consultation-detail',
   standalone: true,
-  imports: [OptionsDePipe, 
+  imports: [BarreSeanceComponent, OptionsDePipe, 
 ListeRechercheComponent,     CommonModule, FormsModule,
     MatFormFieldModule, MatInputModule, MatSelectModule,
     MatIconModule, MatButtonModule,
@@ -303,8 +304,25 @@ export class ConsultationDetailComponent implements OnInit {
     }
   }
 
-  private loadConsultation(id: string) {
-    this.isLoading.set(true);
+  /** Lot T4 : la seance en ligne a change (commencee, terminee, interrompue). */
+  recharger() {
+    const id = this.consultation()?.id;
+    if (id) this.loadConsultation(id, false);
+  }
+
+  /** Lot T4 : la barre de la seance en ligne, chez le medecin. */
+  readonly seanceEnLigne = computed(() => {
+    const c = this.consultation();
+    return this.estMedecin() && c?.rendezVous?.mode === 'EN_LIGNE' ? c.rendezVous : null;
+  });
+
+  readonly patientSeance = computed(() => {
+    const u = this.consultation()?.patient?.utilisateur;
+    return { prenom: u?.prenom ?? '', nom: u?.nom ?? '', photoUrl: u?.photoUrl ?? null };
+  });
+
+  private loadConsultation(id: string, avecChargement = true) {
+    if (avecChargement) this.isLoading.set(true);
     this.consultationService.getConsultationById(id).subscribe({
       next: (response) => {
         if (response.success && response.data) {

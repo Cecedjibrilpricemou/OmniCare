@@ -91,6 +91,21 @@
           } @else {
             <span class="bb-htele__badge bb-htele__badge--attente">{{ 'HOPITAL.TELE.A_PAYER' | translate }}</span>
           }
+          <!-- Lot T4 : séance interrompue, à reprogrammer sans nouvelle facture. -->
+          @if (s.statut === 'INTERROMPU') {
+            <div class="bb-htele__interrompue" data-role="interrompue">
+              <span class="bb-htele__badge bb-htele__badge--interrompue">
+                {{ ('HOPITAL.TELE.INTERROMPUE_' + (s.raisonInterruption ?? 'NON_FAITE')) | translate }}
+              </span>
+              <label [for]="'htele-reprog-' + s.idRendezVous">{{ 'HOPITAL.TELE.NOUVELLE_HEURE' | translate }}</label>
+              <input [id]="'htele-reprog-' + s.idRendezVous" type="datetime-local" [(ngModel)]="nouvellesHeures[s.idRendezVous]">
+              <button matButton="filled" type="button" data-action="reprogrammer"
+                      [disabled]="!peutReprogrammer(s)" (click)="reprogrammer(s)">
+                {{ 'HOPITAL.TELE.REPROGRAMMER' | translate }}
+              </button>
+              <small>{{ 'HOPITAL.TELE.SANS_NOUVELLE_FACTURE' | translate }}</small>
+            </div>
+          }
           <!-- Lot T3 : la salle d'attente. La présence est notée au clic du
                patient ; l'accueil confirme ou corrige (« pas arrivé »). -->
           @if (s.entreSalleLe) {

@@ -1,0 +1,72 @@
+<!-- Lot T4 : la barre de la séance en ligne, en haut de la fiche. Rien n'est enregistré. -->
+<section class="bb-seance" data-role="barre-seance" [attr.data-statut]="seance().statut" aria-labelledby="bb-seance-titre">
+  <div class="bb-seance__tete">
+    <p id="bb-seance-titre" class="bb-seance__titre">
+      <i class="pi pi-video" aria-hidden="true"></i> {{ 'TELE_SEANCE.TITRE' | translate }}
+    </p>
+    @switch (seance().statut) {
+      @case ('TERMINE') {
+        <p class="bb-seance__etat" data-role="terminee">
+          {{ 'TELE_SEANCE.TERMINEE' | translate: { minutes: dureeMinutes() ?? '' } }}
+        </p>
+      }
+      @case ('INTERROMPU') {
+        <p class="bb-seance__etat bb-seance__etat--alerte" data-role="interrompue">{{ 'TELE_SEANCE.INTERROMPUE' | translate }}</p>
+      }
+      @default {
+        @if (ouverte()) {
+          <p class="bb-seance__etat" data-role="limite">
+            {{ 'TELE_SEANCE.RELANCE_JUSQUA' | translate: { heure: (limite() | date:'shortTime') ?? '' } }}
+          </p>
+        }
+      }
+    }
+  </div>
+  <p class="bb-seance__aide">{{ 'TELE_SEANCE.RIEN_ENREGISTRE' | translate }}</p>
+
+  @if (ouverte()) {
+    <div class="bb-seance__actions">
+      @if (appelEnCours()) {
+        <span class="bb-seance__en-cours" data-role="appel-en-cours"><i class="pi pi-circle-fill" aria-hidden="true"></i> {{ 'TELE_SEANCE.APPEL_EN_COURS' | translate }}</span>
+      } @else {
+        <button matButton="filled" type="button" data-action="appeler-video" [disabled]="!peutAppeler()" (click)="appeler(true)">
+          <i class="pi pi-video" aria-hidden="true"></i> {{ (seance().seanceDebutLe ? 'TELE_SEANCE.RELANCER_VIDEO' : 'TELE_SEANCE.APPELER_VIDEO') | translate }}
+        </button>
+        <button matButton="outlined" type="button" data-action="appeler-audio" [disabled]="!peutAppeler()" (click)="appeler(false)">
+          <i class="pi pi-phone" aria-hidden="true"></i> {{ 'TELE_SEANCE.APPELER_AUDIO' | translate }}
+        </button>
+      }
+      @if (seance().statut === 'EN_CONSULTATION') {
+        <button matButton="filled" type="button" class="bb-seance__terminer" data-action="terminer" [disabled]="enCours()" (click)="confirmer('terminer')">
+          <i class="pi pi-check" aria-hidden="true"></i> {{ 'TELE_SEANCE.TERMINER' | translate }}
+        </button>
+      }
+      <button matButton type="button" data-action="interrompre-video" [disabled]="enCours()" (click)="confirmer('VIDEO_REQUISE')">
+        {{ 'TELE_SEANCE.INTERROMPRE_VIDEO' | translate }}
+      </button>
+      <button matButton type="button" data-action="interrompre-coupure" [disabled]="enCours()" (click)="confirmer('COUPURE')">
+        {{ 'TELE_SEANCE.INTERROMPRE_COUPURE' | translate }}
+      </button>
+    </div>
+
+    @if (confirmation(); as c) {
+      <div class="bb-seance__confirmer" role="alert" data-role="confirmer">
+        @if (c === 'terminer') {
+          <p>{{ 'TELE_SEANCE.CONFIRMER_TERMINER' | translate }}</p>
+          <div class="bb-seance__actions">
+            <button matButton type="button" (click)="confirmation.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button matButton="filled" type="button" data-action="confirmer-terminer" [disabled]="enCours()" (click)="terminer()">{{ 'TELE_SEANCE.TERMINER' | translate }}</button>
+          </div>
+        } @else {
+          <p>{{ 'TELE_SEANCE.CONFIRMER_INTERROMPRE' | translate }}</p>
+          <div class="bb-seance__actions">
+            <button matButton type="button" (click)="confirmation.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button matButton="filled" type="button" class="bb-seance__interrompre" data-action="confirmer-interrompre" [disabled]="enCours()" (click)="interrompre(c)">
+              {{ 'TELE_SEANCE.INTERROMPRE' | translate }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>

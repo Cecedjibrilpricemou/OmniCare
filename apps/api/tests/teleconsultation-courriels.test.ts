@@ -60,3 +60,11 @@ it('echappe le nom du patient', async () => {
   await envoyerCourrielTeleconsultation({ ...base, prenomNom: '<a href="x">Bah</a>', type: 'FIXEE' });
   expect(envoye().html).not.toContain('<a href="x">');
 });
+
+it('lot T4 : seance interrompue, sans motif ni montant, la clinique propose une autre heure sans nouveau paiement', async () => {
+  await envoyerCourrielTeleconsultation({ destinataire: 'a@exemple.gn', prenomNom: 'Aissatou Bah', type: 'INTERROMPUE', resteGnf: 5000 });
+  const { html, sujet } = envoye();
+  expect(sujet).toContain('n’a pas pu avoir lieu');
+  expect(html).toContain('sans nouveau paiement');
+  expect(html).not.toContain('À payer');
+});

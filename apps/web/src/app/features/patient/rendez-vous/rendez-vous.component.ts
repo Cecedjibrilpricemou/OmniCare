@@ -20,7 +20,7 @@ import {
 } from '@baobaoheath/shared-types';
 import type {
   AppareilTeleconsultation, ConnexionTeleconsultation, CreerDemandeRendezVousDto, DemandeRendezVousView, ModeConsultation,
-  PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, SeanceTeleconsultationView, StatutDemandeRendezVous,
+  DeclarationsPatientSeance, PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, SeanceTeleconsultationView, StatutDemandeRendezVous,
   StructurePubliqueView, TeleconsultationInfoView,
 } from '@baobaoheath/shared-types';
 import { AdminService } from '../../../core/services/admin.service';
@@ -31,9 +31,10 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { DicteeComponent } from '../../../shared/components/dictee/dictee.component';
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
-import { NomPraticienPipe } from '../../../shared/pipes/nom-praticien.pipe';
+import { NomPraticienPipe, nomPraticien } from '../../../shared/pipes/nom-praticien.pipe';
 import { TestAppareilComponent } from '../../../shared/components/test-appareil/test-appareil.component';
 import { SocketService } from '../../../core/services/socket.service';
+import { AppelService } from '../../../shared/services/appel.service';
 import { SECOURS_MS, suivreRendezVousEnDirect } from '../../../shared/utils/rendez-vous-en-direct';
 
 /**
@@ -42,11 +43,21 @@ import { SECOURS_MS, suivreRendezVousEnDirect } from '../../../shared/utils/rend
  * - A_PAYER : la salle reste fermee tant que la seance n'est pas payee ;
  * - OUVERTE : il peut entrer ; SORTI : il en est sorti et peut revenir ;
  * - DEDANS : il y est ; FERMEE : la fenetre est passee ; AUCUN : seance close.
+ * Lot T4 :
+ * - EN_CONSULTATION : l'appel a abouti ; si il coupe, le patient peut
+ *   rappeler le medecin jusqu'a la fin prevue + 10 min ;
+ * - TERMINEE : le resume, sans contenu medical (date, duree, medecin) ;
+ * - INTERROMPUE : la clinique propose une nouvelle heure, sans nouveau paiement.
  */
-export type EtatSalle = 'BIENTOT' | 'A_PAYER' | 'OUVERTE' | 'SORTI' | 'DEDANS' | 'FERMEE' | 'AUCUN';
+export type EtatSalle =
+  | 'BIENTOT' | 'A_PAYER' | 'OUVERTE' | 'SORTI' | 'DEDANS' | 'FERMEE' | 'AUCUN'
+  | 'EN_CONSULTATION' | 'TERMINEE' | 'INTERROMPUE';
 
 export function etatSalle(s: SeanceTeleconsultationView, maintenant: number): EtatSalle {
-  if (!['PLANIFIE', 'PRESENT', 'EN_CONSULTATION'].includes(s.statut)) return 'AUCUN';
+  if (s.statut === 'TERMINE' && s.seanceDebutLe) return 'TERMINEE';
+  if (s.statut === 'INTERROMPU') return 'INTERROMPUE';
+  if (s.statut === 'EN_CONSULTATION') return 'EN_CONSULTATION';
+  if (!['PLANIFIE', 'PRESENT'].includes(s.statut)) return 'AUCUN';
   if (s.dansLaSalle) return 'DEDANS';
   if (maintenant < new Date(s.salleOuvreLe).getTime()) return 'BIENTOT';
   if (maintenant > new Date(s.salleFermeLe).getTime()) return 'FERMEE';
@@ -88,6 +99,7 @@ export class RendezVousComponent implements OnInit {
   private i18n = inject(I18nService);
   private socket = inject(SocketService);
   private destroyRef = inject(DestroyRef);
+  readonly appels = inject(AppelService);
 
   demandes = signal<DemandeRendezVousView[]>([]);
 
@@ -99,6 +111,50 @@ export class RendezVousComponent implements OnInit {
   readonly salleEnCours = signal(false);
   etat(s: SeanceTeleconsultationView): EtatSalle {
     return etatSalle(s, this.maintenant());
+  }
+
+  // ── Lot T4 : la seance video ───────────────────────────────────────
+  /** Ce que le patient declare lui-meme avant la seance (facultatif). */
+  temperature: number | null = null;
+  poidsKg: number | null = null;
+  readonly constantesOuvertes = signal(false);
+
+  /** On peut rappeler le medecin : seance commencee, avant la fin prevue + 10 min, pas d'appel en cours. */
+  peutRappeler(s: SeanceTeleconsultationView): boolean {
+    return s.statut === 'EN_CONSULTATION' && this.maintenant() <= new Date(s.relanceJusquA).getTime() && !this.appels.appel();
+  }
+
+  /** La duree de la seance terminee, en minutes. */
+  dureeSeance(s: SeanceTeleconsultationView): number {
+    if (!s.seanceDebutLe || !s.seanceFinLe) return 0;
+    return Math.max(1, Math.round((new Date(s.seanceFinLe).getTime() - new Date(s.seanceDebutLe).getTime()) / 60_000));
+  }
+
+  rappelerMedecin(s: SeanceTeleconsultationView) {
+    if (!this.peutRappeler(s)) return;
+    void this.appels.appelerSeance(s.idRendezVous, { prenom: nomPraticien(s.medecin), nom: '', photoUrl: null }, true);
+  }
+
+  /** Lot T4 : les declarations ne viennent que dans les reponses faites au patient lui-meme. */
+  ouvrirConstantes(s: SeanceTeleconsultationView & Partial<DeclarationsPatientSeance>) {
+    this.temperature = s.temperatureDeclaree ?? null;
+    this.poidsKg = s.poidsDeclareKg ?? null;
+    this.constantesOuvertes.set(!this.constantesOuvertes());
+  }
+
+  envoyerConstantes(s: SeanceTeleconsultationView) {
+    if (this.salleEnCours()) return;
+    this.salleEnCours.set(true);
+    const nombre = (v: number | null) => (v === null || (v as unknown) === '' || Number.isNaN(Number(v)) ? null : Number(v));
+    this.patient.declarerConstantes(s.idRendezVous, { temperature: nombre(this.temperature), poidsKg: nombre(this.poidsKg) }).subscribe({
+      next: () => {
+        this.salleEnCours.set(false);
+        this.constantesOuvertes.set(false);
+        this.toastr.success(this.i18n.t('PATIENT.RDV.SEANCE.CONSTANTES_OK'));
+        this.charger(false);
+      },
+      error: (err) => { this.salleEnCours.set(false); this.erreur(err, 'PATIENT.RDV.SEANCE.ERR_CONSTANTES'); },
+    });
   }
 
   /** De quoi se presenter a l'accueil : l'etablissement, le medecin, le bureau. */

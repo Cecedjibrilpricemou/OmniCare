@@ -9,7 +9,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
-import type { CreerDemandeRendezVousDto, DemandeRendezVousView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
+import type { CreerDemandeRendezVousDto, DemandeRendezVousView, SeancePatientView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 
 import { RendezVousComponent } from './rendez-vous.component';
 import { PatientService } from '../../../core/services/patient.service';
@@ -29,6 +29,9 @@ function monter(info: TeleconsultationInfoView, demandes: DemandeRendezVousView[
   const patient = {
     entrerDansLaSalle: (id: string) => { salle.push('entrer:' + id); return of({ success: true, data: {} }); },
     quitterLaSalle: (id: string) => { salle.push('quitter:' + id); return of({ success: true, data: {} }); },
+    declarerConstantes: (id: string, dto: { temperature: number | null; poidsKg: number | null }) => {
+      salle.push(`constantes:${id}:${dto.temperature}:${dto.poidsKg}`); return of({ success: true, data: {} });
+    },
     mesDemandesRendezVous: () => of({ success: true, data: demandes }),
     getMe: () => of({ success: true, data: { idStructurePreferee: 'chu' } }),
     creerDemandeRendezVous: (dto: CreerDemandeRendezVousDto) => { envois.push(dto); return of({ success: true, data: {} }); },
@@ -201,6 +204,7 @@ describe('la séance en ligne fixée', () => {
       montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv-1', payee,
       statut: 'PLANIFIE', presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
       salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
+      seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null, temperatureDeclaree: null, poidsDeclareKg: null,
     },
   });
 
@@ -241,6 +245,7 @@ describe('la salle d’attente', () => {
     montantGnf: 150000, resteGnf: 0, idFacture: 'fv-1', payee: true,
     statut: 'PLANIFIE', presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
     salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
+    seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
   };
   const t = (iso: string) => new Date(iso).getTime();
 
@@ -293,3 +298,70 @@ describe('la salle d’attente', () => {
   });
 });
 
+
+// Lot T4 (2026-12-12) : la séance vidéo vue du patient.
+describe('la séance vidéo', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+
+  const maintenant = Date.now();
+  const base: SeancePatientView = {
+    idRendezVous: 'rdv-1', prevuLe: new Date(maintenant - 5 * 60_000).toISOString(), dureeMinutes: 20,
+    medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
+    montantGnf: 150000, resteGnf: 0, idFacture: 'fv-1', payee: true,
+    statut: 'PRESENT', presenceConfirmeeLe: null, entreSalleLe: new Date(maintenant - 6 * 60_000).toISOString(), dansLaSalle: true,
+    salleOuvreLe: new Date(maintenant - 10 * 60_000).toISOString(), salleFermeLe: new Date(maintenant + 10 * 60_000).toISOString(),
+    seanceDebutLe: null, seanceFinLe: null, relanceJusquA: new Date(maintenant + 25 * 60_000).toISOString(),
+    interrompueLe: null, raisonInterruption: null, temperatureDeclaree: null, poidsDeclareKg: null,
+  };
+  const demande = (seance: SeanceTeleconsultationView): DemandeRendezVousView => ({
+    id: 'd-1', motif: 'Toux', statut: 'ACCEPTEE', creeLe: '2026-12-11T08:00:00Z', mode: 'EN_LIGNE',
+    patient: { id: 'p', prenom: 'A', nom: 'B', dateNaissance: '1990-01-01', sexe: 'F', telephone: '620' },
+    structure: { id: 'chu', nom: 'Hôpital Donka', prefecture: 'Conakry' },
+    seance,
+  });
+
+  it('etatSalle : en consultation, terminée, interrompue', () => {
+    expect(etatSalle({ ...base, statut: 'EN_CONSULTATION' }, maintenant)).toBe('EN_CONSULTATION');
+    expect(etatSalle({ ...base, statut: 'TERMINE', seanceDebutLe: base.prevuLe, seanceFinLe: new Date(maintenant).toISOString() }, maintenant)).toBe('TERMINEE');
+    expect(etatSalle({ ...base, statut: 'INTERROMPU', raisonInterruption: 'COUPURE' }, maintenant)).toBe('INTERROMPUE');
+    // Une séance close sans avoir commencé (ancienne règle) reste sans bloc.
+    expect(etatSalle({ ...base, statut: 'TERMINE' }, maintenant)).toBe('AUCUN');
+  });
+
+  it('dans la salle : il peut déclarer sa température et son poids', async () => {
+    const { el, rendre, salle, c } = monter(OUVERTE, [demande(base)]);
+    await rendre();
+    el.querySelector<HTMLButtonElement>('[data-salle="ouvrir-constantes"]')!.click();
+    await rendre();
+    c.temperature = 38.2;
+    c.poidsKg = null;
+    c.envoyerConstantes(base);
+    expect(salle).toEqual(['constantes:rdv-1:38.2:null']);
+  });
+
+  it('appel coupé pendant la consultation : il peut rappeler le médecin jusqu’à la limite', async () => {
+    const enCours = { ...base, statut: 'EN_CONSULTATION' as const, seanceDebutLe: base.prevuLe };
+    const { el, rendre, c } = monter(OUVERTE, [demande(enCours)]);
+    await rendre();
+    expect(c.peutRappeler(enCours)).toBe(true);
+    expect(el.textContent).toContain('Rappeler le médecin');
+    expect(c.peutRappeler({ ...enCours, relanceJusquA: new Date(maintenant - 60_000).toISOString() })).toBe(false);
+  });
+
+  it('terminée : un résumé sans contenu médical (date, durée, médecin)', async () => {
+    const finie = { ...base, statut: 'TERMINE' as const, seanceDebutLe: new Date(maintenant - 20 * 60_000).toISOString(), seanceFinLe: new Date(maintenant - 5 * 60_000).toISOString() };
+    const { el, rendre, c } = monter(OUVERTE, [demande(finie)]);
+    await rendre();
+    expect(c.dureeSeance(finie)).toBe(15);
+    expect(el.textContent).toContain('15 min');
+    expect(el.textContent).toContain('Dr Mamadou Diallo');
+    expect(el.textContent).not.toContain('Toux depuis');
+  });
+
+  it('interrompue : une nouvelle heure sans nouveau paiement', async () => {
+    const coupee = { ...base, statut: 'INTERROMPU' as const, raisonInterruption: 'VIDEO_REQUISE' as const };
+    const { el, rendre } = monter(OUVERTE, [demande(coupee)]);
+    await rendre();
+    expect(el.textContent).toContain('sans nouveau paiement');
+  });
+});

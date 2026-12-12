@@ -22,7 +22,8 @@ import { serveursAppel } from '../services/appels.service';
 import type {
   DemandeRendezVousView, PartieDossier, ServeursAppelView, TeleconsultationInfoView,
 } from '@baobaoheath/shared-types';
-import { creerDemandeRendezVousSchema, partiesDossierSchema } from '../validators/api.schemas';
+import { creerDemandeRendezVousSchema, declarerConstantesSchema, partiesDossierSchema } from '../validators/api.schemas';
+import * as seanceVideo from '../services/seance-video.service';
 import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
@@ -139,6 +140,11 @@ router.post('/me/teleconsultations/:id/salle', authenticate, requireRole('PATIEN
 });
 router.post('/me/teleconsultations/:id/salle/quitter', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
   const data: SeanceTeleconsultationView = await salle.quitterLaSalle(req.user!.userId, req.params['id'] as string);
+  res.json({ success: true, data });
+});
+// Lot T4 : la temperature et le poids que le patient declare lui-meme.
+router.post('/me/teleconsultations/:id/constantes', authenticate, requireRole('PATIENT'), validateBody(declarerConstantesSchema), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await seanceVideo.declarerConstantes(req.user!.userId, req.params['id'] as string, req.body);
   res.json({ success: true, data });
 });
 router.get('/me/consultations', authenticate, requireRole('PATIENT'), getMesConsultationsController);

@@ -10,6 +10,7 @@ import type {
   DemandeRendezVousView,
   AccepterTeleconsultationDto,
   SeanceAccueilView,
+  ReprogrammerSeanceDto,
   AnnulerFusionDto,
   CandidatDoublonView,
   FusionnerDto,
@@ -142,6 +143,11 @@ export class HopitalService {
   /** Lot T3 : corriger une présence (« pas arrivé »). */
   corrigerPresenceEnLigne(idRendezVous: string): Observable<ApiResponse<SeanceAccueilView>> {
     return this.api.post<ApiResponse<SeanceAccueilView>>(`/hopital/teleconsultations/seances/${idRendezVous}/corriger`, {});
+  }
+
+  /** Lot T4 : une seance interrompue, reprogrammee sans nouvelle facture. */
+  reprogrammerSeanceEnLigne(idRendezVous: string, dto: ReprogrammerSeanceDto): Observable<ApiResponse<SeanceAccueilView>> {
+    return this.api.post<ApiResponse<SeanceAccueilView>>(`/hopital/teleconsultations/seances/${idRendezVous}/reprogrammer`, dto);
   }
 
   /** Les séances en ligne à venir, avec leur paiement. */

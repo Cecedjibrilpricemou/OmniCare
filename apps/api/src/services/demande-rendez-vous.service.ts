@@ -33,7 +33,7 @@ import type {
 import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 import { preparationPourDemande, vuePreparation } from './teleconsultation.service';
 import { exigerProposee } from './regles-teleconsultation.service';
-import { SELECTION_FACTURE_SEANCE, vueSeance as vueSeanceCommune } from './seance-teleconsultation';
+import { CHAMPS_DECLARES_PATIENT, CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, vueSeance as vueSeanceCommune } from './seance-teleconsultation';
 
 /**
  * Les structures ou l'on peut etre recu en consultation.
@@ -65,7 +65,7 @@ export const DEMANDE_INCLUDE = {
       rendezVous: {
         where: { mode: 'EN_LIGNE' },
         select: {
-          id: true, prevuLe: true, dureeMinutes: true, statut: true, entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true,
+          ...CHAMPS_SEANCE,
           medecin: { select: { id: true, prenom: true, nom: true, role: true } },
         },
         orderBy: { creeLe: 'desc' },
@@ -264,7 +264,28 @@ export async function mesDemandes(userId: string): Promise<DemandeRendezVousView
     orderBy: { creeLe: 'desc' },
     take: 50,
   });
-  return rows.map(versVue);
+  return avecDeclarations(rows.map(versVue));
+}
+
+/**
+ * Lot T4 : la temperature et le poids que le patient a declares pour sa
+ * seance. Des donnees medicales : ajoutees ici, pour lui seul, et jamais
+ * dans versVue, que l'accueil et le medecin recoivent aussi.
+ */
+async function avecDeclarations(vues: DemandeRendezVousView[]): Promise<DemandeRendezVousView[]> {
+  const ids = vues.flatMap((v) => (v.seance ? [v.seance.idRendezVous] : []));
+  if (ids.length === 0) return vues;
+  const lignes = await prisma.rendezVous.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, ...CHAMPS_DECLARES_PATIENT },
+  });
+  const parId = new Map(lignes.map((l) => [l.id, l]));
+  return vues.map((v) => {
+    const d = v.seance ? parId.get(v.seance.idRendezVous) : undefined;
+    return d && v.seance
+      ? { ...v, seance: { ...v.seance, temperatureDeclaree: d.temperatureDeclaree, poidsDeclareKg: d.poidsDeclareKg } }
+      : v;
+  });
 }
 
 /** Le patient se ravise. Seule une demande encore en attente peut etre retiree. */

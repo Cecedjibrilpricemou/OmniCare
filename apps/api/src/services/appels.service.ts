@@ -29,9 +29,22 @@ const VALIDITE_RELAIS_S = 12 * 60 * 60;
 const SDP_MAX = 100_000;
 const CANDIDAT_MAX = 2_000;
 
+/**
+ * Lot T4 (2026-12-12) : l'appel d'une seance en ligne. Strictement entre le
+ * medecin et le patient de la seance : personne d'autre ne peut le rejoindre.
+ * Pas de trace dans une conversation ; la seance garde son debut et sa fin.
+ */
+export interface CrochetsSeance {
+  idRendezVous: string;
+  /** Le patient (ou le medecin) a decroche. */
+  surDecroche(): Promise<void>;
+}
+
 interface Appel {
   id: string;
-  idConversation: string;
+  /** Nul pour l'appel d'une seance en ligne. */
+  idConversation: string | null;
+  seance: CrochetsSeance | null;
   video: boolean;
   appelant: { user: JwtPayload; socket: string; nom: string };
   appele: { id: string; socket: string | null };
@@ -103,7 +116,7 @@ export async function lancer(user: JwtPayload, socketId: string, idConversation:
 
   const a: Appel = {
     id: randomBytes(12).toString('hex'),
-    idConversation, video,
+    idConversation, seance: null, video,
     appelant: { user, socket: socketId, nom: `${appelant.prenom} ${appelant.nom}` },
     appele: { id: idAppele, socket: null },
     etat: 'sonne', debut: null, minuteur: null,
@@ -113,6 +126,50 @@ export async function lancer(user: JwtPayload, socketId: string, idConversation:
   const entrant: AppelEntrantEvent = { idAppel: a.id, idConversation, video, appelant };
   emitToUser(idAppele, EVENEMENTS_APPEL.entrant, entrant);
   return { ok: true, idAppel: a.id };
+}
+
+/**
+ * Lot T4 : appeler l'autre partie d'une seance en ligne. Les droits (qui,
+ * quelle seance, quand) sont verifies avant, par le service de la seance.
+ */
+export async function lancerSeance(
+  user: JwtPayload,
+  socketId: string,
+  dto: {
+    idAppele: string;
+    appelant: AppelEntrantEvent['appelant'];
+    video: boolean;
+    crochets: CrochetsSeance;
+    absent: string;
+  },
+): Promise<AppelLanceReponse> {
+  if (enAppel(user.userId)) return { ok: false, raison: 'occupe', message: 'Vous etes deja en appel.' };
+  if (enAppel(dto.idAppele)) return { ok: false, raison: 'occupe', message: "L'autre personne est deja en appel." };
+  if (!(await estConnecte(dto.idAppele))) return { ok: false, raison: 'absent', message: dto.absent };
+  // Pendant l'attente, un autre onglet a pu lancer un appel.
+  if (enAppel(user.userId) || enAppel(dto.idAppele)) return { ok: false, raison: 'occupe', message: 'Un appel est deja en cours.' };
+
+  const a: Appel = {
+    id: randomBytes(12).toString('hex'),
+    idConversation: null, seance: dto.crochets, video: dto.video,
+    appelant: { user, socket: socketId, nom: `${dto.appelant.prenom} ${dto.appelant.nom}` },
+    appele: { id: dto.idAppele, socket: null },
+    etat: 'sonne', debut: null, minuteur: null,
+  };
+  a.minuteur = setTimeout(() => terminer(a, 'sans_reponse'), SONNERIE_APPEL_MS);
+  appels.set(a.id, a);
+  const entrant: AppelEntrantEvent = {
+    idAppel: a.id, idConversation: null, idRendezVous: dto.crochets.idRendezVous, video: dto.video, appelant: dto.appelant,
+  };
+  emitToUser(dto.idAppele, EVENEMENTS_APPEL.entrant, entrant);
+  return { ok: true, idAppel: a.id };
+}
+
+/** Lot T4 : la seance se termine ou s'interrompt, son appel s'arrete aussi. */
+export function terminerAppelsDeLaSeance(idRendezVous: string): void {
+  for (const a of [...appels.values()]) {
+    if (a.seance?.idRendezVous === idRendezVous) terminer(a, 'raccroche');
+  }
 }
 
 /** L'appele decroche, depuis un onglet : les autres arretent de sonner. */
@@ -127,6 +184,7 @@ export function repondre(user: JwtPayload, socketId: string, idAppel: string): b
   emitToSocket(a.appelant.socket, EVENEMENTS_APPEL.accepte, { idAppel });
   // Ses autres onglets arretent de sonner ; celui qui a decroche l'ignore.
   emitToUser(a.appele.id, EVENEMENTS_APPEL.fin, { idAppel, raison: 'ailleurs' } satisfies AppelFinEvent);
+  if (a.seance) sansBruit(a.seance.surDecroche(), 'debut de seance');
   return true;
 }
 
@@ -187,6 +245,9 @@ function terminer(a: Appel, raison: RaisonFinAppel): void {
   if (a.appele.socket) emitToSocket(a.appele.socket, EVENEMENTS_APPEL.fin, fin);
   else emitToUser(a.appele.id, EVENEMENTS_APPEL.fin, fin);
 
+  // Une seance en ligne ne laisse pas de trace dans une conversation : elle
+  // garde son debut et sa fin, et le journal d'audit sa duree.
+  if (!a.idConversation) return;
   const decroche = a.etat === 'en_cours' && a.debut !== null;
   sansBruit(tracerAppel(a.appelant.user, a.idConversation, {
     video: a.video,

@@ -328,12 +328,38 @@
                   <div class="bb-rdvp__salle" data-salle="dedans" role="status">
                     <p class="bb-rdvp__salle-titre"><i class="pi pi-users" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.DEDANS_TITRE' | translate }}</p>
                     <p>{{ 'PATIENT.RDV.SALLE.DEPUIS' | translate: { heure: (s.entreSalleLe | date:'shortTime') ?? '' } }}</p>
-                    <p>{{ (s.statut === 'EN_CONSULTATION' ? 'PATIENT.RDV.SALLE.APPELE' : 'PATIENT.RDV.SALLE.ATTENTE_MEDECIN') | translate }}</p>
+                    <p>{{ 'PATIENT.RDV.SALLE.ATTENTE_MEDECIN' | translate }}</p>
                     @if (s.presenceConfirmeeLe) {
                       <p class="bb-rdvp__paye" data-salle="confirmee"><i class="pi pi-check" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.CONFIRMEE' | translate }}</p>
                     }
                     <p class="bb-rdvp__email">{{ 'PATIENT.RDV.SALLE.RIEN_ENREGISTRE' | translate }}</p>
+                    <!-- Lot T4 : ce que le patient déclare lui-même, pour le médecin (facultatif). -->
+                    @if (s.temperatureDeclaree != null || s.poidsDeclareKg != null) {
+                      <p class="bb-rdvp__declare" data-salle="declare">
+                        {{ 'PATIENT.RDV.SEANCE.DECLARE' | translate }}
+                        @if (s.temperatureDeclaree != null) { {{ s.temperatureDeclaree | number:'1.1-1' }} °C }
+                        @if (s.temperatureDeclaree != null && s.poidsDeclareKg != null) { · }
+                        @if (s.poidsDeclareKg != null) { {{ s.poidsDeclareKg | number:'1.0-1' }} kg }
+                      </p>
+                    }
+                    @if (constantesOuvertes()) {
+                      <div class="bb-rdvp__constantes" data-salle="constantes">
+                        <p class="bb-rdvp__email">{{ 'PATIENT.RDV.SEANCE.CONSTANTES_AIDE' | translate }}</p>
+                        <label>
+                          {{ 'PATIENT.RDV.SEANCE.TEMPERATURE' | translate }}
+                          <input type="number" min="30" max="45" step="0.1" inputmode="decimal" [(ngModel)]="temperature" name="temperature-declaree" />
+                        </label>
+                        <label>
+                          {{ 'PATIENT.RDV.SEANCE.POIDS' | translate }}
+                          <input type="number" min="0.5" max="400" step="0.1" inputmode="decimal" [(ngModel)]="poidsKg" name="poids-declare" />
+                        </label>
+                        <button matButton="filled" type="button" data-salle="envoyer-constantes" [disabled]="salleEnCours()" (click)="envoyerConstantes(s)">
+                          {{ 'PATIENT.RDV.SEANCE.ENVOYER_CONSTANTES' | translate }}
+                        </button>
+                      </div>
+                    }
                     <div class="bb-rdvp__salle-actions">
+                      <button matButton="outlined" type="button" data-salle="ouvrir-constantes" (click)="ouvrirConstantes(s)">{{ 'PATIENT.RDV.SEANCE.DECLARER' | translate }}</button>
                       <button matButton="outlined" type="button" (click)="testDansLaSalle.set(!testDansLaSalle())">{{ 'PATIENT.RDV.SALLE.TESTER' | translate }}</button>
                       <button matButton type="button" data-salle="quitter" [disabled]="salleEnCours()" (click)="quitterLaSalle(s)">{{ 'PATIENT.RDV.SALLE.QUITTER' | translate }}</button>
                     </div>
@@ -344,6 +370,32 @@
                 }
                 @case ('FERMEE') {
                   <p class="bb-rdvp__salle-info" data-salle="fermee">{{ 'PATIENT.RDV.SALLE.FERMEE' | translate }}</p>
+                }
+                <!-- Lot T4 : la séance vidéo. -->
+                @case ('EN_CONSULTATION') {
+                  <div class="bb-rdvp__salle" data-salle="en-consultation" role="status">
+                    <p class="bb-rdvp__salle-titre"><i class="pi pi-video" aria-hidden="true"></i> {{ 'PATIENT.RDV.SEANCE.EN_COURS' | translate }}</p>
+                    @if (appels.appel()?.idRendezVous === s.idRendezVous) {
+                      <p>{{ 'PATIENT.RDV.SEANCE.APPEL_EN_COURS' | translate }}</p>
+                    } @else {
+                      <p>{{ 'PATIENT.RDV.SEANCE.COUPE' | translate: { heure: (s.relanceJusquA | date:'shortTime') ?? '' } }}</p>
+                      <button matButton="filled" type="button" data-salle="rappeler" [disabled]="!peutRappeler(s)" (click)="rappelerMedecin(s)">
+                        <i class="pi pi-phone" aria-hidden="true"></i> {{ 'PATIENT.RDV.SEANCE.RAPPELER' | translate }}
+                      </button>
+                    }
+                    <p class="bb-rdvp__email">{{ 'PATIENT.RDV.SALLE.RIEN_ENREGISTRE' | translate }}</p>
+                  </div>
+                }
+                @case ('TERMINEE') {
+                  <p class="bb-rdvp__paye" data-salle="terminee">
+                    <i class="pi pi-check-circle" aria-hidden="true"></i>
+                    {{ 'PATIENT.RDV.SEANCE.RESUME' | translate: { quand: (s.seanceDebutLe | date:'medium') ?? '', minutes: dureeSeance(s), medecin: (s.medecin | nomPraticien) } }}
+                  </p>
+                }
+                @case ('INTERROMPUE') {
+                  <p class="bb-rdvp__salle-info" data-salle="interrompue">
+                    <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.SEANCE.INTERROMPUE' | translate }}
+                  </p>
                 }
               }
               @if (s.payee) {

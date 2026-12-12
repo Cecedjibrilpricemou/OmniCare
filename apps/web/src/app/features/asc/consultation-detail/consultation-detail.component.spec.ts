@@ -26,10 +26,10 @@ const MEDICAMENTS = [
   { id: 'morph', libelle: 'Morphine 10 mg', estReglemente: true },
 ];
 
-function monter(options: { role?: string; alertes?: 'ok' | 'motif' | 'panne' } = {}) {
+function monter(options: { role?: string; alertes?: 'ok' | 'motif' | 'panne'; consultation?: Record<string, unknown> } = {}) {
   const appels: Record<string, unknown[]> = { ordonnance: [], diagnostic: [], referral: [], cloture: [], signature: [], alertes: [] };
   const consultations = {
-    getConsultationById: () => of({ success: true, data: structuredClone(CONSULTATION) }),
+    getConsultationById: () => of({ success: true, data: { ...structuredClone(CONSULTATION), ...(options.consultation ?? {}) } }),
     alertesPrescription: (id: string, idMed: string) => {
       appels['alertes'].push(idMed);
       if (options.alertes === 'panne') return throwError(() => ({ status: 500 }));
@@ -179,5 +179,24 @@ describe('consultation : diagnostic, référencement, clôture', () => {
     c.closeConsultation();
     expect(appels['signature']).toEqual([{ idOrdonnances: ['o1', 'o2'] }]);
     expect(appels['cloture']).toEqual([]);
+  });
+});
+
+// Lot T4 (2026-12-12) : la fiche d'une séance en ligne porte sa barre, chez le
+// médecin seulement.
+describe('consultation : séance en ligne', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+  const SEANCE = { id: 'rdv-1', mode: 'EN_LIGNE', statut: 'EN_CONSULTATION', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20, seanceDebutLe: null, seanceFinLe: null };
+
+  it('le médecin voit la barre de la séance, avec le patient de la fiche', () => {
+    const { c } = monter({ role: 'MEDECIN', consultation: { enLigne: true, rendezVous: SEANCE } });
+    expect(c.seanceEnLigne()).toEqual(SEANCE);
+    expect(c.patientSeance()).toEqual({ prenom: 'Aïssatou', nom: 'Diallo', photoUrl: null });
+  });
+
+  it('pas de barre pour une consultation au cabinet, ni pour un autre rôle', () => {
+    expect(monter({ role: 'MEDECIN', consultation: { rendezVous: { ...SEANCE, mode: 'CABINET' } } }).c.seanceEnLigne()).toBeNull();
+    TestBed.resetTestingModule();
+    expect(monter({ role: 'ASC', consultation: { enLigne: true, rendezVous: SEANCE } }).c.seanceEnLigne()).toBeNull();
   });
 });

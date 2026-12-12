@@ -14,7 +14,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
 import type { RendezVousMedecinView, StatutRendezVous } from '@baobaoheath/shared-types';
@@ -53,6 +53,7 @@ export class AgendaComponent implements OnInit {
   private i18n = inject(I18nService);
   private socket = inject(SocketService);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
 
   /** L'heure courante, pour le temps d'attente : elle avance toute seule. */
   readonly maintenant = signal(Date.now());
@@ -149,7 +150,44 @@ export class AgendaComponent implements OnInit {
   appelerSuivant() {
     const suivant = this.fileAttente()[0];
     if (!suivant || this.enConsultation()) return;
+    if (suivant.mode === 'EN_LIGNE') { this.commencer(suivant); return; }
     this.changer(suivant, 'EN_CONSULTATION');
+  }
+
+  /**
+   * Lot T4 : commencer une seance en ligne. La fiche s'ouvre, marquee « en
+   * ligne », et l'appel part vers le patient.
+   */
+  commencer(r: RendezVousMedecinView) {
+    if (this.enCours()) return;
+    this.enCours.set(r.id);
+    this.service.commencerSeance(r.id).subscribe({
+      next: (res) => {
+        this.enCours.set(null);
+        const c = res.data;
+        if (c) void this.router.navigate(['/medecin/consultations', c.idConsultation], { queryParams: { seance: r.id, appeler: 1 } });
+      },
+      error: (err) => { this.enCours.set(null); this.erreur(err); },
+    });
+  }
+
+  /** Lot T4 : revenir a la fiche d'une seance en ligne commencee. */
+  reprendre(r: RendezVousMedecinView) {
+    if (r.idConsultation) {
+      void this.router.navigate(['/medecin/consultations', r.idConsultation], { queryParams: { seance: r.id } });
+      return;
+    }
+    this.commencer(r);
+  }
+
+  private erreur(err: unknown) {
+    const e = err as { status?: number; error?: { error?: string } };
+    this.toastr.error(
+      e?.status === 0
+        ? this.i18n.t('AUTH.LOGIN.ERR_SERVEUR_INJOIGNABLE')
+        : e?.error?.error ?? this.i18n.t('MEDECIN.AGENDA.ERR_STATUT'),
+      this.i18n.t('COMMON.ERROR_TITLE')
+    );
   }
 
   private charger(afficherChargement = true) {

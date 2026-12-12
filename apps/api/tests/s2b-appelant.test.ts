@@ -48,6 +48,8 @@ const PATIENT_AVEC_IDENTIFIANT: Record<string, string> = {
   // Lot T3 : la salle d'attente de la seance en ligne.
   'patient POST /me/teleconsultations/:id/salle': 'entrerDansLaSalle : rendez-vous du patient connecte',
   'patient POST /me/teleconsultations/:id/salle/quitter': 'quitterLaSalle : rendez-vous du patient connecte',
+  // Lot T4 : ce que le patient declare lui-meme avant la seance.
+  'patient POST /me/teleconsultations/:id/constantes': 'declarerConstantes : rendez-vous du patient connecte',
   'commande POST /:id/reponse-partielle': 'repondrePropositionPartielle : patient de la commande',
   'commande POST /:id/mode-remise': 'choisirModeRemise : patient de la commande',
   'commande POST /:id/heure-livraison': 'changerHeureLivraison : patient de la commande',

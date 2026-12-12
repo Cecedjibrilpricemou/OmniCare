@@ -30,6 +30,7 @@ const SEANCE = (payee: boolean, salle: Partial<SeanceAccueilView> = {}): SeanceA
   idRendezVous: payee ? 'r-2' : 'r-1', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20, statut: 'PLANIFIE',
   presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
   salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
+  seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
   medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah' },
   montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv', payee,
@@ -46,6 +47,7 @@ function monter(seances: SeanceAccueilView[] = [SEANCE(false), SEANCE(true)]) {
     listerMedecins: vi.fn(() => of({ success: true, data: [{ id: 'm', prenom: 'Mamadou', nom: 'Diallo', specialite: null }] })),
     accepterEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
     refuserEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
+    reprogrammerSeanceEnLigne: vi.fn(() => of({ success: true, data: seances[0] })),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -139,3 +141,39 @@ describe('salle d’attente vue de l’accueil', () => {
   });
 });
 
+
+// Lot T4 (2026-12-12) : une séance interrompue est reprogrammée par l'accueil,
+// sur la même facture : aucun nouveau paiement.
+describe('séance interrompue vue de l’accueil', () => {
+  const interrompue = SEANCE(true, { statut: 'INTERROMPU', interrompueLe: '2026-12-20T10:05:00Z', raisonInterruption: 'VIDEO_REQUISE' });
+
+  it('montre la raison et dit qu’il n’y a pas de nouvelle facture', () => {
+    const { el } = monter([interrompue]);
+    const bloc = el.querySelector('[data-role="interrompue"]')!;
+    expect(bloc.textContent).toContain('HOPITAL.TELE.INTERROMPUE_VIDEO_REQUISE');
+    expect(bloc.textContent).toContain('HOPITAL.TELE.SANS_NOUVELLE_FACTURE');
+    expect(el.querySelector('[data-action="confirmer"]')).toBeNull();
+  });
+
+  it('reprogramme seulement avec une nouvelle heure', () => {
+    const { c, hopital } = monter([interrompue]);
+    expect(c.peutReprogrammer(interrompue)).toBe(false);
+    c.reprogrammer(interrompue);
+    expect(hopital.reprogrammerSeanceEnLigne).not.toHaveBeenCalled();
+    c.nouvellesHeures['r-2'] = '2026-12-21T09:00';
+    c.reprogrammer(interrompue);
+    expect(hopital.reprogrammerSeanceEnLigne).toHaveBeenCalledWith('r-2', { prevuLe: new Date('2026-12-21T09:00').toISOString() });
+  });
+
+  it('une séance qui n’est pas interrompue ne se reprogramme pas ici', () => {
+    const { c, el } = monter([SEANCE(true)]);
+    c.nouvellesHeures['r-2'] = '2026-12-21T09:00';
+    expect(c.peutReprogrammer(SEANCE(true))).toBe(false);
+    expect(el.querySelector('[data-role="interrompue"]')).toBeNull();
+  });
+
+  it('sans raison connue, on dit « pas faite à temps »', () => {
+    const { el } = monter([{ ...interrompue, raisonInterruption: null }]);
+    expect(el.textContent).toContain('HOPITAL.TELE.INTERROMPUE_NON_FAITE');
+  });
+});
