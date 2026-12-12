@@ -39,6 +39,7 @@ jest.mock('../src/services/notification.service', () => ({
 jest.mock('../src/services/parametres.service', () => ({
   getIdentitePlateforme: jest.fn(),
 }));
+jest.mock('../src/services/email.service', () => ({ envoyerCourrielRendezVousCabinet: jest.fn() }));
 jest.mock('../src/services/numero.service', () => ({ prochainNumero: jest.fn() }));
 
 type M = jest.Mock;
@@ -57,6 +58,7 @@ const { notifierSansBloquer, envoyerSmsSimule } = jest.requireMock('../src/servi
   notifierSansBloquer: M; envoyerSmsSimule: M;
 };
 const { getIdentitePlateforme } = jest.requireMock('../src/services/parametres.service') as { getIdentitePlateforme: M };
+const { envoyerCourrielRendezVousCabinet } = jest.requireMock('../src/services/email.service') as { envoyerCourrielRendezVousCabinet: M };
 const { prochainNumero } = jest.requireMock('../src/services/numero.service') as { prochainNumero: M };
 const { demanderAccesDossier } = jest.requireMock('../src/services/acces-dossier.service') as { demanderAccesDossier: M };
 
@@ -82,6 +84,7 @@ beforeEach(() => {
   prisma.utilisateur.findMany.mockResolvedValue([]);
   notifierSansBloquer.mockResolvedValue(undefined);
   envoyerSmsSimule.mockResolvedValue(undefined);
+  envoyerCourrielRendezVousCabinet.mockResolvedValue(undefined);
   getIdentitePlateforme.mockResolvedValue({ nomCourt: 'KENEYA' });
   prochainNumero.mockResolvedValue('EP-2026-000042');
 });
@@ -302,7 +305,8 @@ describe('accepterDemande — accepter, c est fixer l heure', () => {
     prisma.episodeSoins.create.mockResolvedValue({ id: 'ep-9' });
     prisma.rendezVous.create.mockResolvedValue({ id: 'rdv-9' });
     prisma.demandeRendezVous.update.mockResolvedValue({});
-    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', telephone: '620100010' });
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', prenom: 'Maomou', nom: 'Conde', email: 'maomou@example.org', langue: 'fr' });
+    prisma.utilisateur.findUnique.mockResolvedValue({ prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' });
     prisma.demandeRendezVous.findUniqueOrThrow.mockResolvedValue({ ...demandeRow, statut: 'ACCEPTEE' });
 
     await accepterDemande('med-1', 'dr-1', { prevuLe: '2026-10-05T09:00:00Z' });
@@ -320,9 +324,48 @@ describe('accepterDemande — accepter, c est fixer l heure', () => {
     expect(prisma.rendezVous.create.mock.calls[0][0].data).toMatchObject({
       idPatient: 'pat-1', idMedecin: 'med-1', idEpisode: 'ep-9', statut: 'PLANIFIE',
     });
-    // Le patient apprend son heure, sans detail medical dans le SMS.
-    expect(envoyerSmsSimule).toHaveBeenCalledTimes(1);
-    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/Maux de tete/i);
+    // Le patient apprend son heure par e-mail et dans son espace. Jamais de SMS.
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerCourrielRendezVousCabinet).toHaveBeenCalledTimes(1);
+    const courriel = envoyerCourrielRendezVousCabinet.mock.calls[0][0];
+    expect(courriel).toMatchObject({ destinataire: 'maomou@example.org', prenomNom: 'Maomou Conde', langue: 'fr' });
+    expect(courriel.medecin).toMatch(/Diallo/);
+    // Ni motif ni etablissement dans le courriel.
+    expect(JSON.stringify(courriel)).not.toMatch(/Maux de tete|Donka/i);
+    expect(notifierSansBloquer).toHaveBeenCalledTimes(1);
+    expect(notifierSansBloquer.mock.calls[0][0]).toMatchObject({ idUtilisateur: 'pat-u', lienAction: '/patient/parcours' });
+    expect(notifierSansBloquer.mock.calls[0][0].contenu).not.toMatch(/Maux de tete/i);
+  });
+
+  // Sans adresse e-mail : la notification seule, qui invite a en ajouter une.
+  it('sans e-mail, previent dans l espace et invite a ajouter une adresse', async () => {
+    prisma.demandeRendezVous.findFirst.mockResolvedValue(recue);
+    prisma.demandeRendezVous.updateMany.mockResolvedValue({ count: 1 });
+    prisma.episodeSoins.create.mockResolvedValue({ id: 'ep-9' });
+    prisma.rendezVous.create.mockResolvedValue({ id: 'rdv-9' });
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', prenom: 'Maomou', nom: 'Conde', email: null, langue: 'fr' });
+    prisma.demandeRendezVous.findUniqueOrThrow.mockResolvedValue({ ...demandeRow, statut: 'ACCEPTEE' });
+
+    await accepterDemande('med-1', 'dr-1', { prevuLe: '2026-10-05T09:00:00Z' });
+
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerCourrielRendezVousCabinet).not.toHaveBeenCalled();
+    expect(notifierSansBloquer.mock.calls[0][0].contenu).toMatch(/adresse e-mail/);
+  });
+
+  // Le rendez-vous est pris : un courriel en echec ne fait pas echouer l'acceptation.
+  it('un courriel en echec ne bloque pas l acceptation', async () => {
+    prisma.demandeRendezVous.findFirst.mockResolvedValue(recue);
+    prisma.demandeRendezVous.updateMany.mockResolvedValue({ count: 1 });
+    prisma.episodeSoins.create.mockResolvedValue({ id: 'ep-9' });
+    prisma.rendezVous.create.mockResolvedValue({ id: 'rdv-9' });
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'pat-u', prenom: 'Maomou', nom: 'Conde', email: 'maomou@example.org', langue: 'en' });
+    prisma.utilisateur.findUnique.mockResolvedValue({ prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' });
+    envoyerCourrielRendezVousCabinet.mockRejectedValue(new Error('smtp'));
+    prisma.demandeRendezVous.findUniqueOrThrow.mockResolvedValue({ ...demandeRow, statut: 'ACCEPTEE' });
+
+    await expect(accepterDemande('med-1', 'dr-1', { prevuLe: '2026-10-05T09:00:00Z' })).resolves.toBeDefined();
+    expect(envoyerCourrielRendezVousCabinet.mock.calls[0][0].langue).toBe('en');
   });
 
   // Deux acceptations simultanees : un gagnant, un perdant, jamais deux
