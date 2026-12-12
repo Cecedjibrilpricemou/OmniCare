@@ -3136,7 +3136,7 @@
       "TELE_OUVERTE_TITLE": "Ouvrir la consultation en ligne",
       "TELE_OUVERTE_SUB": "Il faut aussi un texte de conditions « Téléconsultation » publié, en français au moins. Sans lui, le choix « En ligne » reste fermé pour les patients.",
       "TELE_NUMERO_LABEL": "Numéro d’urgence affiché",
-      "TELE_NUMERO_HINT": "Montré au patient qui signale un signe d’urgence. Laissé vide, aucun numéro n’est affiché : l’écran l’envoie seulement aux urgences les plus proches.",
+      "TELE_NUMERO_HINT": "Numéro de secours. Le patient qui signale un signe d’urgence voit d’abord le numéro d’urgence de sa clinique ; celui-ci seulement si sa clinique n’en a pas. Sans aucun numéro, l’écran l’envoie à l’hôpital ou au centre de santé le plus proche.",
       "PAYS_DECOUPAGE_FIGE": "Des adresses sont déjà enregistrées selon ce découpage : les codes, l'ordre des niveaux, le niveau de base et le niveau d'élargissement ne se modifient plus. Le nom du pays, l'indicatif et les noms affichés des niveaux restent modifiables.",
       "IDENTITY_PAYS_HINT": "Le pays de l'installation. Il se change dans l'onglet « Pays ».",
       "IDENTITY_DEVISE_FIGEE": "Des prix et des montants sont déjà enregistrés dans cette devise. La changer les réétiquetterait sans les convertir : elle ne se modifie plus.",
@@ -5800,7 +5800,7 @@
         },
         "Q2": {
           "QUESTION": "Puis-je faire une téléconsultation ?",
-          "ANSWER": "La téléconsultation n'est pas actuellement disponible sur la plateforme. Les rendez-vous et consultations nécessitent les modalités convenues avec le professionnel de santé."
+          "ANSWER": "Oui, si votre établissement la propose. En demandant un rendez-vous, choisissez « En ligne » : le médecin vous reçoit par vidéo, sur votre téléphone ou votre ordinateur. La séance se paie en ligne avant le rendez-vous, et rien n’est enregistré. Le médecin peut vous faire une ordonnance, sauf pour certains médicaments qui demandent de vous voir. Si « En ligne » est grisé, votre établissement ne la propose pas encore : choisissez « Au cabinet »."
         },
         "Q3": {
           "QUESTION": "Quand mes résultats d'analyse seront-ils visibles ?",

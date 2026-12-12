@@ -2312,7 +2312,7 @@
       "TELE_OUVERTE_TITLE": "Open online consultation",
       "TELE_OUVERTE_SUB": "A published “Teleconsultation” terms text is also needed, in French at least. Without it, the “Online” choice stays closed for patients.",
       "TELE_NUMERO_LABEL": "Emergency number shown",
-      "TELE_NUMERO_HINT": "Shown to a patient who reports an emergency sign. Left empty, no number is shown: the screen only sends them to the nearest emergency department.",
+      "TELE_NUMERO_HINT": "Fallback number. A patient who reports an emergency sign first sees their clinic’s emergency number; this one only if their clinic has none. With no number at all, the screen sends them to the nearest hospital or health centre.",
       "PAYS_DECOUPAGE_FIGE": "Addresses are already recorded under this division: level codes, their order, the base level and the widening level can no longer be changed. The country name, dialling code and displayed level names can still be edited.",
       "IDENTITY_PAYS_HINT": "The country of this installation. Change it in the \"Country\" tab.",
       "IDENTITY_DEVISE_FIGEE": "Prices and amounts are already recorded in this currency. Changing it would relabel them without converting them: it can no longer be changed.",
@@ -5800,7 +5800,7 @@
         },
         "Q2": {
           "QUESTION": "Can I have a teleconsultation?",
-          "ANSWER": "Teleconsultation is not currently available on the platform. Appointments and consultations follow the arrangements agreed with your healthcare professional."
+          "ANSWER": "Yes, if your facility offers it. When you request an appointment, choose “Online”: the doctor sees you by video, on your phone or computer. The session is paid online before the appointment, and nothing is recorded. The doctor can give you a prescription, except for some medicines that require seeing you in person. If “Online” is greyed out, your facility does not offer it yet: choose “At the practice”."
         },
         "Q3": {
           "QUESTION": "When will my test results be visible?",
