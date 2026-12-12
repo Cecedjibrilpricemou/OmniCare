@@ -20,6 +20,7 @@ import { ROLES_MESSAGERIE } from './shared/services/messagerie.service';
   // personne suivante ne la retrouve pas.
   // Lot M7 : la fenetre d'appel, pour le personnel qui a la messagerie : un
   // appel sonne sur n'importe quelle page, et continue d'une page a l'autre.
+  // Lot T4 : et pour le patient, que son medecin appelle en seance en ligne.
   template: '<router-outlet />@if (auth.isAuthenticated()) { <app-assistant /> @if (appels()) { <app-appel /> } }',
   styles: []
 })
@@ -32,7 +33,12 @@ export class AppComponent {
   readonly socket = inject(SocketService);
   readonly boutonRetour = inject(BoutonRetourService);
   readonly auth = inject(AuthService);
-  readonly appels = computed(() => (ROLES_MESSAGERIE as readonly string[]).includes(this.auth.currentUser()?.role ?? ''));
+  // Lot T4 : le patient aussi, pour l'appel de sa seance en ligne. Seul son
+  // medecin peut l'appeler ; la messagerie lui reste fermee.
+  readonly appels = computed(() => {
+    const role = this.auth.currentUser()?.role ?? '';
+    return role === 'PATIENT' || (ROLES_MESSAGERIE as readonly string[]).includes(role);
+  });
 
   constructor() {
     this.boutonRetour.demarrer();

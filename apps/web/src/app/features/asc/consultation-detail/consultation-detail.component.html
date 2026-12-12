@@ -49,6 +49,9 @@
         </div>
         <div class="bb-detail__meta">
           <span [class]="'bb-badge bb-badge--' + getStatutVariante(consultation()!.statut)">{{ getStatutLabel(consultation()!.statut) }}</span>
+          @if (consultation()!.enLigne) {
+            <span class="bb-badge bb-badge--info" data-role="en-ligne"><i class="pi pi-video" aria-hidden="true"></i> {{ 'TELE_SEANCE.EN_LIGNE' | translate }}</span>
+          }
           <span class="bb-detail__date">{{ formatDate(consultation()!.consulteeLE) }}</span>
         </div>
         <!-- Rendu par l'API, filigrane « NON SIGNE » tant qu'un medecin n'a pas valide. -->
@@ -93,6 +96,11 @@
       </div>
     }
   </div>
+
+  <!-- Lot T4 : la séance en ligne de cette fiche (appel, terminer, interrompre). -->
+  @if (seanceEnLigne(); as s) {
+    <app-barre-seance [seance]="s" [patient]="patientSeance()" (change)="recharger()" />
+  }
 
   <!-- ── Messages globaux ──────────────────────────────────── -->
   @if (successMessage()) {
@@ -171,6 +179,13 @@
             <span class="bb-detail__alerte-item">{{ alerte }}</span>
           }
         </div>
+      }
+
+      <!-- Lot T4 : en ligne, ce sont les chiffres que le patient donne. -->
+      @if (consultation()?.enLigne || consultation()?.constantes?.declareesParPatient) {
+        <p class="bb-detail__declare" data-role="declare-patient">
+          <i class="pi pi-user" aria-hidden="true"></i> {{ 'TELE_SEANCE.DECLARE_PATIENT' | translate }}
+        </p>
       }
 
       <!-- Alertes cliniques temps réel -->

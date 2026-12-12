@@ -7,6 +7,9 @@ import { Consultation } from '../models/asc.model';
 import { MedecinStats, OrdonnanceCreationPayload } from '../models/medecin.model';
 import { ApiResponse } from '../models/api.model';
 import type {
+  CommencerSeanceView,
+  InterrompreSeanceDto,
+  SeanceTeleconsultationView,
   DemandeAnalyseView,
   LibererResultatsDto,
   AccepterDemandeRendezVousDto,
@@ -85,6 +88,21 @@ export class MedecinService {
     if (params.du) q['du'] = params.du;
     if (params.au) q['au'] = params.au;
     return this.api.get<ApiResponse<RendezVousMedecinView[]>>('/medecin/rendez-vous', q);
+  }
+
+  /** Lot T4 : ouvrir la fiche d'une seance en ligne ; l'appel part ensuite. */
+  commencerSeance(idRendezVous: string): Observable<ApiResponse<CommencerSeanceView>> {
+    return this.api.post<ApiResponse<CommencerSeanceView>>(`/medecin/teleconsultations/${idRendezVous}/commencer`, {});
+  }
+
+  /** Lot T4 : le medecin seul termine la seance en ligne. */
+  terminerSeance(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/medecin/teleconsultations/${idRendezVous}/terminer`, {});
+  }
+
+  /** Lot T4 : la video est necessaire, ou l'appel a coupe : l'accueil reprogramme. */
+  interrompreSeance(idRendezVous: string, dto: InterrompreSeanceDto): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/medecin/teleconsultations/${idRendezVous}/interrompre`, dto);
   }
 
   changerStatutRendezVous(id: string, statut: 'EN_CONSULTATION' | 'TERMINE' | 'ABSENT'): Observable<ApiResponse<RendezVousMedecinView>> {

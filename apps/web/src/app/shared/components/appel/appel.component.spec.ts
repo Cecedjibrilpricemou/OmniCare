@@ -13,10 +13,11 @@ import { vi } from 'vitest';
 import { AppelComponent } from './appel.component';
 import { AppelService, type AppelActif } from '../../services/appel.service';
 import { I18nService } from '../../services/i18n.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 const video = (avecImage: boolean) => ({ getVideoTracks: () => (avecImage ? [{}] : []), getTracks: () => [] });
 
-function monter(appel: AppelActif | null, o: { local?: boolean; distant?: boolean } = {}) {
+function monter(appel: AppelActif | null, o: { local?: boolean; distant?: boolean; role?: string } = {}) {
   const service = {
     appel: signal(appel),
     fluxLocal: signal(o.local ? video(true) : null),
@@ -30,6 +31,7 @@ function monter(appel: AppelActif | null, o: { local?: boolean; distant?: boolea
     raccrocher: vi.fn(),
     basculerMicro: vi.fn(),
     basculerCamera: vi.fn(),
+    passerEnAudioSeul: vi.fn(),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -38,6 +40,7 @@ function monter(appel: AppelActif | null, o: { local?: boolean; distant?: boolea
       provideZonelessChangeDetection(),
       { provide: AppelService, useValue: service },
       { provide: I18nService, useValue: { t: (cle: string) => cle, lang: signal('fr') } },
+      { provide: AuthService, useValue: { userRole: signal(o.role ?? 'MEDECIN') } },
     ],
   });
   const fixture = TestBed.createComponent(AppelComponent);
@@ -46,7 +49,7 @@ function monter(appel: AppelActif | null, o: { local?: boolean; distant?: boolea
 }
 
 const base = (o: Partial<AppelActif>): AppelActif => ({
-  idAppel: 'a-1', idConversation: 'c-1', sens: 'entrant', video: false,
+  idAppel: 'a-1', idConversation: 'c-1', idRendezVous: null, sens: 'entrant', video: false,
   autre: { prenom: 'Awa', nom: 'Bah', photoUrl: null }, etat: 'sonne', ...o,
 });
 
@@ -98,5 +101,42 @@ describe('la fenetre d appel', () => {
     const { fixture, service } = monter(base({ etat: 'en_cours' }));
     fixture.destroy();
     expect(service.raccrocher).toHaveBeenCalled();
+  });
+});
+
+// Lot T4 (2026-12-12) : l'appel d'une séance en ligne.
+describe('l appel d une seance en ligne', () => {
+  const seance = (o: Partial<AppelActif> = {}) => base({ idConversation: null, idRendezVous: 'rdv-1', etat: 'en_cours', video: true, ...o });
+
+  it('dit que c’est une téléconsultation, sans enregistrement', () => {
+    const { el } = monter(seance(), { local: true });
+    expect(el.querySelector('[data-role="seance"]')!.textContent).toContain('TELE_APPEL.SEANCE');
+  });
+
+  it('en vidéo, on peut passer en audio seul', () => {
+    const { el, service } = monter(seance(), { local: true });
+    (el.querySelector('[data-action="audio-seul"]') as HTMLButtonElement).click();
+    expect(service.passerEnAudioSeul).toHaveBeenCalled();
+  });
+
+  it('chez le médecin, la fenêtre se range à côté de la fiche et peut s’agrandir', () => {
+    const { el, fixture } = monter(seance(), { local: true });
+    expect(el.querySelector('.bb-appel--rangee')).not.toBeNull();
+    (el.querySelector('[data-action="agrandir"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.bb-appel--rangee')).toBeNull();
+  });
+
+  it('chez le patient, plein écran et pas de bouton « ranger »', () => {
+    const { el } = monter(seance(), { local: true, role: 'PATIENT' });
+    expect(el.querySelector('.bb-appel--rangee')).toBeNull();
+    expect(el.querySelector('[data-action="agrandir"]')).toBeNull();
+  });
+
+  it('un appel de messagerie ne montre rien de tout cela', () => {
+    const { el } = monter(base({ etat: 'en_cours', video: true }), { local: true });
+    expect(el.querySelector('[data-role="seance"]')).toBeNull();
+    expect(el.querySelector('[data-action="audio-seul"]')).toBeNull();
+    expect(el.querySelector('.bb-appel--rangee')).toBeNull();
   });
 });

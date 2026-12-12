@@ -14,6 +14,10 @@
 //
 // Une seule fenetre d'appel pour toute l'application : AppelComponent, posee
 // a la racine, lit les signaux de ce service.
+//
+// Lot T4 (2026-12-12) : le meme appel sert la seance en ligne, strictement
+// entre le medecin et le patient de la seance (« appel:seance:lancer »). Le
+// patient y passe en audio seul si sa connexion est faible.
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
@@ -23,6 +27,7 @@ import type {
 } from '@baobaoheath/shared-types';
 
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { SocketService } from '../../core/services/socket.service';
 import { ApiResponse } from '../../core/models/api.model';
 import { I18nService } from './i18n.service';
@@ -34,7 +39,10 @@ export type EtatAppel = 'appel' | 'sonne' | 'connexion' | 'en_cours';
 export interface AppelActif {
   /** Inconnu tant que le serveur n'a pas accepte l'appel. */
   idAppel: string | null;
-  idConversation: string;
+  /** Nul pour l'appel d'une seance en ligne (lot T4). */
+  idConversation: string | null;
+  /** Lot T4 : la seance en ligne de cet appel. */
+  idRendezVous: string | null;
   sens: 'sortant' | 'entrant';
   video: boolean;
   autre: { prenom: string; nom: string; photoUrl: string | null };
@@ -118,6 +126,8 @@ export class AppelService {
   private chrono: ReturnType<typeof setInterval> | null = null;
   private garde: ReturnType<typeof setTimeout> | null = null;
   private sonnerie: Sonnerie | null = null;
+  /** La seance de l'appel qui vient d'echouer, pour choisir le bon message. */
+  private dernierRendezVous: string | null = null;
   /** Change a chaque fin d'appel : une attente qui revient trop tard le voit. */
   private numero = 0;
 
@@ -136,7 +146,28 @@ export class AppelService {
     if (!this.possible) { this.avis('error', 'MESSAGERIE.APPEL.INDISPONIBLE'); return; }
     if (this.appel() || c.type !== 'DIRECTE' || !c.autre) return;
     const autre = { prenom: c.autre.prenom, nom: c.autre.nom, photoUrl: c.autre.photoUrl };
-    this.appel.set({ idAppel: null, idConversation: c.id, sens: 'sortant', video, autre, etat: 'appel' });
+    this.appel.set({ idAppel: null, idConversation: c.id, idRendezVous: null, sens: 'sortant', video, autre, etat: 'appel' });
+    await this.lancerSortant(video, autre, (avecImage) => ({ evenement: EVENEMENTS_APPEL.lancer, charge: { idConversation: c.id, video: avecImage } }));
+  }
+
+  /**
+   * Lot T4 : appeler l'autre partie d'une seance en ligne (le medecin son
+   * patient, ou le patient qui relance). Le serveur verifie qui, quelle
+   * seance et quand ; sans relais TURN, il refuse et on le dit.
+   */
+  async appelerSeance(idRendezVous: string, autre: AppelActif['autre'], video: boolean): Promise<void> {
+    if (!this.possible) { this.avis('error', 'MESSAGERIE.APPEL.INDISPONIBLE'); return; }
+    if (this.appel()) return;
+    this.appel.set({ idAppel: null, idConversation: null, idRendezVous, sens: 'sortant', video, autre, etat: 'appel' });
+    await this.lancerSortant(video, autre, (avecImage) => ({ evenement: EVENEMENTS_APPEL.lancerSeance, charge: { idRendezVous, video: avecImage } }));
+  }
+
+  /** Micro (et camera), puis le lancement aupres du serveur, puis « ca sonne ». */
+  private async lancerSortant(
+    video: boolean,
+    autre: AppelActif['autre'],
+    demande: (avecImage: boolean) => { evenement: string; charge: Record<string, unknown> },
+  ): Promise<void> {
     const n = this.numero;
 
     const flux = await this.prendreMedias(video);
@@ -148,7 +179,8 @@ export class AppelService {
 
     let r: AppelLanceReponse;
     try {
-      r = await this.socket.emitAvecAccuse<AppelLanceReponse>(EVENEMENTS_APPEL.lancer, { idConversation: c.id, video: avecImage });
+      const { evenement, charge } = demande(avecImage);
+      r = await this.socket.emitAvecAccuse<AppelLanceReponse>(evenement, charge);
     } catch {
       if (n === this.numero) { this.nettoyer(); this.avis('error', 'MESSAGERIE.APPEL.FIN.COUPE'); }
       return;
@@ -159,9 +191,16 @@ export class AppelService {
       return;
     }
     if (!r.ok) {
+      this.dernierRendezVous = this.appel()?.idRendezVous ?? null;
       this.nettoyer();
       const nom = `${autre.prenom} ${autre.nom}`;
-      if (r.raison === 'absent') this.avis('info', 'MESSAGERIE.APPEL.ABSENT', { nom });
+      const seance = !!this.dernierRendezVous;
+      if (r.raison === 'relais') this.avis('error', 'TELE_APPEL.SANS_RELAIS');
+      else if (r.raison === 'absent' && seance) {
+        const patient = this.injector.get(AuthService).userRole() === 'PATIENT';
+        this.avis('info', patient ? 'TELE_APPEL.MEDECIN_ABSENT' : 'TELE_APPEL.PATIENT_ABSENT');
+      }
+      else if (r.raison === 'absent') this.avis('info', 'MESSAGERIE.APPEL.ABSENT', { nom });
       else if (r.raison === 'occupe') this.avis('info', 'MESSAGERIE.APPEL.OCCUPE', { nom });
       else this.injector.get(ToastrService).error(r.message, this.i18n.t('COMMON.ERROR_TITLE'));
       return;
@@ -219,6 +258,22 @@ export class AppelService {
     this.microCoupe.set(coupe);
   }
 
+  /**
+   * Lot T4 : passer en audio seul, quand la connexion est faible. La camera
+   * s'arrete pour de bon ; l'autre ne recoit plus d'image.
+   */
+  passerEnAudioSeul(): void {
+    const flux = this.fluxLocal();
+    if (!flux || flux.getVideoTracks().length === 0) return;
+    for (const emetteur of this.pc?.getSenders() ?? []) {
+      if (emetteur.track?.kind === 'video') void emetteur.replaceTrack(null).catch(() => undefined);
+    }
+    flux.getVideoTracks().forEach((p) => { p.stop(); flux.removeTrack(p); });
+    this.fluxLocal.set(new MediaStream(flux.getAudioTracks()));
+    this.cameraCoupee.set(false);
+    this.appel.update((a) => (a ? { ...a, video: false } : a));
+  }
+
   basculerCamera(): void {
     const coupee = !this.cameraCoupee();
     this.fluxLocal()?.getVideoTracks().forEach((p) => { p.enabled = !coupee; });
@@ -231,7 +286,7 @@ export class AppelService {
     // Deja en appel ici : le serveur ne devrait pas sonner ; on ignore.
     if (this.appel()) return;
     this.appel.set({
-      idAppel: e.idAppel, idConversation: e.idConversation, sens: 'entrant', video: e.video,
+      idAppel: e.idAppel, idConversation: e.idConversation, idRendezVous: e.idRendezVous ?? null, sens: 'entrant', video: e.video,
       autre: { prenom: e.appelant.prenom, nom: e.appelant.nom, photoUrl: e.appelant.photoUrl }, etat: 'sonne',
     });
     this.sonnerie = jouerSonnerie('entrant');
@@ -315,8 +370,11 @@ export class AppelService {
 
   private async creerConnexion(): Promise<RTCPeerConnection> {
     let iceServers: RTCIceServer[] = [];
+    // Le patient n'a pas la messagerie : il lit le relais de la seance.
+    const patient = this.injector.get(AuthService).userRole() === 'PATIENT';
+    const url = patient ? '/patients/me/teleconsultation/serveurs' : '/messagerie/appels/serveurs';
     try {
-      const r = await firstValueFrom(this.api.get<ApiResponse<ServeursAppelView>>('/messagerie/appels/serveurs'));
+      const r = await firstValueFrom(this.api.get<ApiResponse<ServeursAppelView>>(url));
       iceServers = r.data?.iceServers ?? [];
     } catch { /* sans relais : on essaie quand meme */ }
     const pc = new RTCPeerConnection({ iceServers });
