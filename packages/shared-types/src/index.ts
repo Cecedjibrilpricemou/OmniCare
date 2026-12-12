@@ -1261,6 +1261,50 @@ export interface AlertesPrescriptionView {
    * motif est donc attendu. Le client ne recalcule pas ce seuil.
    */
   motifRequis: boolean;
+  /**
+   * Lot T5 : sur une fiche en ligne, ce produit ne se prescrit pas (produit
+   * reglemente, ou liste nationale). Nul ou absent sinon. L'API refuse de
+   * toute facon l'ajout.
+   */
+  interditADistance?: RaisonInterditADistance | null;
+}
+
+// ── Lot T5 (2026-12-12) : l'ordonnance a distance ─────────────────────
+
+/** Pourquoi un produit ne se prescrit pas en consultation en ligne. */
+export type RaisonInterditADistance = 'REGLEMENTE' | 'LISTE';
+
+/** Le message montre au medecin, a l'ecran comme dans l'erreur de l'API. */
+export const MESSAGE_INTERDIT_A_DISTANCE = 'Ce medicament ne se prescrit pas en ligne : a prescrire en consultation au cabinet.';
+
+/** Qui a change la case « reglemente » d'un produit, pour le journal d'audit. */
+export type SourceReglemente = 'IMPORT' | 'ACCEPTATION' | 'ADMIN';
+
+/** Un produit du catalogue national, vu de l'ecran « Prescription a distance ». */
+export interface ProduitPrescriptionDistanceView {
+  id: string;
+  libelle: string;
+  dci: string | null;
+  forme: string | null;
+  dosage: string | null;
+  numeroAmm: string | null;
+  estReglemente: boolean;
+  interditADistance: {
+    motif: string;
+    ajouteLe: HorodatageApi;
+    ajoutePar: { prenom: string; nom: string } | null;
+  } | null;
+}
+
+/** POST /referentiels/medicaments/:id/interdit-distance (et /retirer). */
+export interface MotifAdministrationDto {
+  motif: string;
+}
+
+/** PUT /referentiels/medicaments/:id/reglemente : decocher exige un motif. */
+export interface DefinirReglementeDto {
+  reglemente: boolean;
+  motif: string;
 }
 
 /** POST /consultations/:id/ordonnances/alertes */
@@ -1309,6 +1353,8 @@ export interface OrdonnanceView {
   renouvellementsRestants: number;
   /** Calcule par l'API : au moins un medicament est a circuit reglemente (EF-05-12). */
   contientProduitReglemente: boolean;
+  /** Lot T5 : redigee pendant une consultation en ligne (mention « Teleconsultation »). */
+  aDistance?: boolean;
 }
 
 // Une constante non saisie arrive en `null` (colonne nullable Prisma serialisee
