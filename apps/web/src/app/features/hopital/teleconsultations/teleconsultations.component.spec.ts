@@ -30,7 +30,7 @@ const SEANCE = (payee: boolean, salle: Partial<SeanceAccueilView> = {}): SeanceA
   idRendezVous: payee ? 'r-2' : 'r-1', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20, statut: 'PLANIFIE',
   presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
   salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
-  seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null, temperatureDeclaree: null, poidsDeclareKg: null,
+  seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
   medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah' },
   montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv', payee,

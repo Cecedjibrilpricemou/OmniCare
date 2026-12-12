@@ -9,7 +9,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
-import type { CreerDemandeRendezVousDto, DemandeRendezVousView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
+import type { CreerDemandeRendezVousDto, DemandeRendezVousView, SeancePatientView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 
 import { RendezVousComponent } from './rendez-vous.component';
 import { PatientService } from '../../../core/services/patient.service';
@@ -245,7 +245,7 @@ describe('la salle d’attente', () => {
     montantGnf: 150000, resteGnf: 0, idFacture: 'fv-1', payee: true,
     statut: 'PLANIFIE', presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
     salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
-    seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null, temperatureDeclaree: null, poidsDeclareKg: null,
+    seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
   };
   const t = (iso: string) => new Date(iso).getTime();
 
@@ -304,7 +304,7 @@ describe('la séance vidéo', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
   const maintenant = Date.now();
-  const base: SeanceTeleconsultationView = {
+  const base: SeancePatientView = {
     idRendezVous: 'rdv-1', prevuLe: new Date(maintenant - 5 * 60_000).toISOString(), dureeMinutes: 20,
     medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
     montantGnf: 150000, resteGnf: 0, idFacture: 'fv-1', payee: true,

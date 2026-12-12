@@ -22,7 +22,7 @@
 import {
   fenetreSalle, limiteRelance,
   type AppelLanceReponse, type CommencerSeanceView, type DeclarerConstantesDto, type InterrompreSeanceDto,
-  type SeanceTeleconsultationView,
+  type SeancePatientView,
 } from '@baobaoheath/shared-types';
 import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
@@ -34,12 +34,14 @@ import { relaisDisponible } from '../utils/relais-turn.util';
 import * as appels from './appels.service';
 import { formaterQuand } from './message-sortant.service';
 import { notifierSansBloquer } from './notification.service';
-import { CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, argentSeance, vueSeance } from './seance-teleconsultation';
+import { CHAMPS_DECLARES_PATIENT, CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, argentSeance, vueSeancePatient } from './seance-teleconsultation';
 import { prevenirInterruption } from './teleconsultation-accueil.service';
 import { exigerOuverte } from './teleconsultation.service';
 
 const SELECTION = {
   ...CHAMPS_SEANCE,
+  // Seuls le patient et le medecin de la seance passent par ce service.
+  ...CHAMPS_DECLARES_PATIENT,
   mode: true, idConsultation: true, idEpisode: true, idMedecin: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true, photoUrl: true } },
   patient: { select: { id: true, idUtilisateur: true, utilisateur: { select: { id: true, prenom: true, nom: true, photoUrl: true } } } },
@@ -68,8 +70,8 @@ async function seanceDuMedecin(user: JwtPayload, idRendezVous: string): Promise<
   return rdv;
 }
 
-function vue(rdv: Seance): SeanceTeleconsultationView {
-  return vueSeance(rdv, rdv.episode?.factureVisite);
+function vue(rdv: Seance): SeancePatientView {
+  return vueSeancePatient(rdv, rdv.episode?.factureVisite);
 }
 
 /** L'appel peut-il partir maintenant ? Payee, dans la fenetre, relais en service. */
@@ -222,7 +224,7 @@ export async function debuterSeance(idRendezVous: string, maintenant = new Date(
  * « Terminer » : le medecin seul. L'appel s'arrete ; le patient voit un
  * resume sans contenu medical. Debut, fin et duree vont au journal d'audit.
  */
-export async function terminerSeance(user: JwtPayload, idRendezVous: string, maintenant = new Date()): Promise<SeanceTeleconsultationView> {
+export async function terminerSeance(user: JwtPayload, idRendezVous: string, maintenant = new Date()): Promise<SeancePatientView> {
   const rdv = await seanceDuMedecin(user, idRendezVous);
   if (rdv.statut !== 'EN_CONSULTATION' || !rdv.seanceDebutLe) {
     throw new ConflictError("La seance n'a pas commence : si elle ne peut pas se faire, interrompez-la");
@@ -292,7 +294,7 @@ export async function interrompreSeance(
   idRendezVous: string,
   dto: InterrompreSeanceDto,
   maintenant = new Date(),
-): Promise<SeanceTeleconsultationView> {
+): Promise<SeancePatientView> {
   if (dto.raison !== 'VIDEO_REQUISE' && dto.raison !== 'COUPURE') throw new ValidationError("Raison d'interruption inconnue");
   const rdv = await seanceDuMedecin(user, idRendezVous);
   if (!STATUTS_APPEL.includes(rdv.statut)) throw new ConflictError("Cette seance n'est plus ouverte");
@@ -336,7 +338,7 @@ export async function declarerConstantes(
   idUtilisateur: string,
   idRendezVous: string,
   dto: DeclarerConstantesDto,
-): Promise<SeanceTeleconsultationView> {
+): Promise<SeancePatientView> {
   const rdv = await lire(idRendezVous);
   if (rdv.patient.idUtilisateur !== idUtilisateur) throw new NotFoundError('Seance en ligne introuvable');
   if (!['PLANIFIE', ...STATUTS_APPEL].includes(rdv.statut)) throw new ConflictError("Cette seance n'est plus ouverte");

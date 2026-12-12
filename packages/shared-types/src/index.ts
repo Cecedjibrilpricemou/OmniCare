@@ -3327,10 +3327,20 @@ export interface SeanceTeleconsultationView {
   relanceJusquA: HorodatageApi;
   interrompueLe: HorodatageApi | null;
   raisonInterruption: RaisonInterruption | null;
-  /** Lot T4 : ce que le patient a declare lui-meme dans la salle. */
+}
+
+/**
+ * Lot T4 : ce que le patient a declare lui-meme dans la salle. Des donnees
+ * medicales : seuls le patient et le medecin de la seance les recoivent,
+ * jamais l'accueil ni l'administrateur de la clinique.
+ */
+export interface DeclarationsPatientSeance {
   temperatureDeclaree: number | null;
   poidsDeclareKg: number | null;
 }
+
+/** Lot T4 : la seance vue par le patient (ou par le medecin de la seance). */
+export interface SeancePatientView extends SeanceTeleconsultationView, DeclarationsPatientSeance {}
 
 /** Lot T4 : pourquoi une seance en ligne s'est arretee avant d'etre faite. */
 export type RaisonInterruption = 'VIDEO_REQUISE' | 'COUPURE' | 'NON_FAITE';
@@ -3426,7 +3436,11 @@ export interface DemandeRendezVousView {
   /** Lot T1 : pour une demande en ligne, les reponses et le conseil. */
   preparation?: PreparationTeleconsultationView | null;
   /** Lot T2 : la seance fixee d'une demande en ligne acceptee. */
-  seance?: SeanceTeleconsultationView | null;
+  /**
+   * Lot T2 : la seance fixee. Les declarations du patient (lot T4) n'y sont
+   * que dans les reponses faites au patient lui-meme.
+   */
+  seance?: (SeanceTeleconsultationView & Partial<DeclarationsPatientSeance>) | null;
 }
 
 /** Le cycle d'un rendez-vous, de la prise au depart du patient. */

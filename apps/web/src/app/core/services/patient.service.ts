@@ -14,7 +14,7 @@ import type {
   PayerCommandeDto,
   CreerDemandeRendezVousDto, DemandeRendezVousView, CarteAssuranceView,
   PartieDossier, AutorisationAccesDossierView,
-  DeclarerConstantesDto, ServeursAppelView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
+  DeclarerConstantesDto, ServeursAppelView, SeancePatientView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 import { Patient, PatientCreatePayload, PatientUpdatePayload, Consultation } from '../models/patient.model';
 import { ApiResponse, PaginatedData } from '../models/api.model';
@@ -52,18 +52,18 @@ export class PatientService {
   }
 
   /** Lot T3 : « Je suis dans la salle ». Le clic note la presence. */
-  entrerDansLaSalle(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
-    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/salle`, {});
+  entrerDansLaSalle(idRendezVous: string): Observable<ApiResponse<SeancePatientView>> {
+    return this.api.post<ApiResponse<SeancePatientView>>(`/patients/me/teleconsultations/${idRendezVous}/salle`, {});
   }
 
   /** Lot T3 : sortir de la salle ; on pourra y revenir pendant la fenetre. */
-  quitterLaSalle(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
-    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/salle/quitter`, {});
+  quitterLaSalle(idRendezVous: string): Observable<ApiResponse<SeancePatientView>> {
+    return this.api.post<ApiResponse<SeancePatientView>>(`/patients/me/teleconsultations/${idRendezVous}/salle/quitter`, {});
   }
 
   /** Lot T4 : la temperature et le poids que le patient declare lui-meme. */
-  declarerConstantes(idRendezVous: string, dto: DeclarerConstantesDto): Observable<ApiResponse<SeanceTeleconsultationView>> {
-    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/constantes`, dto);
+  declarerConstantes(idRendezVous: string, dto: DeclarerConstantesDto): Observable<ApiResponse<SeancePatientView>> {
+    return this.api.post<ApiResponse<SeancePatientView>>(`/patients/me/teleconsultations/${idRendezVous}/constantes`, dto);
   }
 
   /** Lot T1 : les serveurs du relais, pour le test de l'appareil. */

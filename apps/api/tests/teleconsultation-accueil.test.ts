@@ -14,12 +14,14 @@ import {
   definirReglesTeleconsultation, lireReglesTeleconsultation, structuresProposant,
 } from '../src/services/regles-teleconsultation.service';
 import { accepterTeleconsultationSchema, reglesTeleconsultationSchema } from '../src/validators/api.schemas';
+import { mesDemandes, versVue } from '../src/services/demande-rendez-vous.service';
 import { JwtPayload } from '../src/types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
 jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
+    patientProfile: { findUnique: jest.fn() },
     demandeRendezVous: { findFirst: jest.fn(), findMany: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     reglesTeleconsultation: { findUnique: jest.fn(), findMany: jest.fn(), upsert: jest.fn() },
     acteTarife: { findFirst: jest.fn(), findMany: jest.fn() },
@@ -45,6 +47,7 @@ type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: {
     utilisateur: { findUnique: M; findFirst: M };
+    patientProfile: { findUnique: M };
     demandeRendezVous: { findFirst: M; findMany: M; findUniqueOrThrow: M; update: M; updateMany: M };
     reglesTeleconsultation: { findUnique: M; findMany: M; upsert: M };
     acteTarife: { findFirst: M; findMany: M };
@@ -371,5 +374,54 @@ describe('les rappels : la veille et une heure avant, une seule fois', () => {
     await envoyerRappelsTeleconsultation(maintenant);
     expect(envoyerCourrielTeleconsultation).not.toHaveBeenCalled();
     expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'u-pat', lienAction: '/patient/rendez-vous' }));
+  });
+});
+
+// ── Lot T4 (correction du 2026-12-12) : les declarations du patient ──
+//
+// La temperature et le poids que le patient declare dans la salle sont des
+// donnees medicales : seuls le patient et le medecin de la seance les recoivent.
+// L'accueil et le responsable de la clinique, jamais.
+
+describe('les declarations du patient ne vont pas a l accueil', () => {
+  const declaree = { temperatureDeclaree: 38.5, poidsDeclareKg: 70 };
+
+  it('les seances de l onglet accueil ne les demandent ni ne les renvoient', async () => {
+    // Meme si la base les renvoyait, la vue ne les recopie pas.
+    prisma.rendezVous.findMany.mockResolvedValue([{ ...seance('a@exemple.gn'), ...declaree }]);
+    for (const qui of [agent, responsable]) {
+      const [s] = await seancesAVenir(qui);
+      expect(s).not.toHaveProperty('temperatureDeclaree');
+      expect(s).not.toHaveProperty('poidsDeclareKg');
+      expect(JSON.stringify(s)).not.toContain('38.5');
+    }
+    const select = prisma.rendezVous.findMany.mock.calls[0][0].select;
+    expect(select).not.toHaveProperty('temperatureDeclaree');
+    expect(select).not.toHaveProperty('poidsDeclareKg');
+  });
+
+  const avecSeance = () => ligneDemande({
+    episode: {
+      id: 'ep-1', numero: 'EP-1',
+      rendezVous: [{ ...seance(null), entreSalleLe: null, dansLaSalle: false, presenceConfirmeeLe: null,
+        seanceDebutLe: null, seanceFinLe: null, interrompueLe: null, raisonInterruption: null, ...declaree }],
+      factureVisite: seance(null).episode.factureVisite,
+    },
+  });
+
+  it('la demande vue par l accueil (ou le medecin) ne les porte pas', () => {
+    const v = versVue(avecSeance() as never);
+    expect(v.seance).toBeTruthy();
+    expect(v.seance).not.toHaveProperty('temperatureDeclaree');
+    expect(v.seance).not.toHaveProperty('poidsDeclareKg');
+  });
+
+  it('le patient, lui, retrouve ce qu il a declare', async () => {
+    prisma.patientProfile.findUnique.mockResolvedValue({ id: 'pat-1', idStructurePreferee: null });
+    prisma.demandeRendezVous.findMany.mockResolvedValue([avecSeance()]);
+    prisma.rendezVous.findMany.mockResolvedValue([{ id: 'rdv-1', ...declaree }]);
+    const [d] = await mesDemandes('u-pat');
+    expect(d!.seance).toMatchObject(declaree);
+    expect(prisma.rendezVous.findMany.mock.calls[0][0]).toMatchObject({ where: { id: { in: ['rdv-1'] } } });
   });
 });

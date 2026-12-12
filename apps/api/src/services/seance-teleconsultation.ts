@@ -5,6 +5,7 @@
 // (lot T2), la salle d'attente et sa fenetre (lot T3).
 import {
   fenetreSalle, limiteRelance, type RaisonInterruption, type Role, type SeanceTeleconsultationView, type StatutRendezVous,
+  type DeclarationsPatientSeance, type SeancePatientView,
 } from '@baobaoheath/shared-types';
 import { resteAPayer } from './part-assureur';
 
@@ -24,14 +25,19 @@ export const CHAMPS_SEANCE = {
   id: true, prevuLe: true, dureeMinutes: true, statut: true,
   entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true,
   seanceDebutLe: true, seanceFinLe: true, interrompueLe: true, raisonInterruption: true,
-  temperatureDeclaree: true, poidsDeclareKg: true,
 } as const;
+
+/**
+ * Lot T4 : la temperature et le poids que le patient a declares. Des donnees
+ * medicales, hors de CHAMPS_SEANCE : a ne selectionner que pour le patient
+ * lui-meme ou le medecin de la seance, jamais pour l'accueil.
+ */
+export const CHAMPS_DECLARES_PATIENT = { temperatureDeclaree: true, poidsDeclareKg: true } as const;
 
 export type RendezVousSeance = {
   id: string; prevuLe: Date; dureeMinutes: number | null; statut: string;
   entreSalleLe: Date | null; dansLaSalle: boolean; presenceConfirmeeLe: Date | null;
   seanceDebutLe: Date | null; seanceFinLe: Date | null; interrompueLe: Date | null; raisonInterruption: string | null;
-  temperatureDeclaree: number | null; poidsDeclareKg: number | null;
   medecin: { id: string; prenom: string; nom: string; role: string };
 };
 
@@ -62,7 +68,13 @@ export function vueSeance(rdv: RendezVousSeance, f: FactureSeance): SeanceTeleco
     relanceJusquA: limiteRelance(rdv.prevuLe, rdv.dureeMinutes ?? 0).toISOString(),
     interrompueLe: rdv.interrompueLe?.toISOString() ?? null,
     raisonInterruption: (rdv.raisonInterruption as RaisonInterruption | null) ?? null,
-    temperatureDeclaree: rdv.temperatureDeclaree,
-    poidsDeclareKg: rdv.poidsDeclareKg,
   };
+}
+
+/** Lot T4 : la seance et les declarations du patient, pour lui ou son medecin seulement. */
+export function vueSeancePatient(
+  rdv: RendezVousSeance & DeclarationsPatientSeance,
+  f: FactureSeance,
+): SeancePatientView {
+  return { ...vueSeance(rdv, f), temperatureDeclaree: rdv.temperatureDeclaree, poidsDeclareKg: rdv.poidsDeclareKg };
 }

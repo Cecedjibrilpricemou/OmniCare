@@ -334,12 +334,12 @@
                     }
                     <p class="bb-rdvp__email">{{ 'PATIENT.RDV.SALLE.RIEN_ENREGISTRE' | translate }}</p>
                     <!-- Lot T4 : ce que le patient déclare lui-même, pour le médecin (facultatif). -->
-                    @if (s.temperatureDeclaree !== null || s.poidsDeclareKg !== null) {
+                    @if (s.temperatureDeclaree != null || s.poidsDeclareKg != null) {
                       <p class="bb-rdvp__declare" data-salle="declare">
                         {{ 'PATIENT.RDV.SEANCE.DECLARE' | translate }}
-                        @if (s.temperatureDeclaree !== null) { {{ s.temperatureDeclaree | number:'1.1-1' }} °C }
-                        @if (s.temperatureDeclaree !== null && s.poidsDeclareKg !== null) { · }
-                        @if (s.poidsDeclareKg !== null) { {{ s.poidsDeclareKg | number:'1.0-1' }} kg }
+                        @if (s.temperatureDeclaree != null) { {{ s.temperatureDeclaree | number:'1.1-1' }} °C }
+                        @if (s.temperatureDeclaree != null && s.poidsDeclareKg != null) { · }
+                        @if (s.poidsDeclareKg != null) { {{ s.poidsDeclareKg | number:'1.0-1' }} kg }
                       </p>
                     }
                     @if (constantesOuvertes()) {

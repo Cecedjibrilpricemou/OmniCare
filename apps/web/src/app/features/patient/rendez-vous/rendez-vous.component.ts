@@ -20,7 +20,7 @@ import {
 } from '@baobaoheath/shared-types';
 import type {
   AppareilTeleconsultation, ConnexionTeleconsultation, CreerDemandeRendezVousDto, DemandeRendezVousView, ModeConsultation,
-  PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, SeanceTeleconsultationView, StatutDemandeRendezVous,
+  DeclarationsPatientSeance, PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, SeanceTeleconsultationView, StatutDemandeRendezVous,
   StructurePubliqueView, TeleconsultationInfoView,
 } from '@baobaoheath/shared-types';
 import { AdminService } from '../../../core/services/admin.service';
@@ -135,9 +135,10 @@ export class RendezVousComponent implements OnInit {
     void this.appels.appelerSeance(s.idRendezVous, { prenom: nomPraticien(s.medecin), nom: '', photoUrl: null }, true);
   }
 
-  ouvrirConstantes(s: SeanceTeleconsultationView) {
-    this.temperature = s.temperatureDeclaree;
-    this.poidsKg = s.poidsDeclareKg;
+  /** Lot T4 : les declarations ne viennent que dans les reponses faites au patient lui-meme. */
+  ouvrirConstantes(s: SeanceTeleconsultationView & Partial<DeclarationsPatientSeance>) {
+    this.temperature = s.temperatureDeclaree ?? null;
+    this.poidsKg = s.poidsDeclareKg ?? null;
     this.constantesOuvertes.set(!this.constantesOuvertes());
   }
 
