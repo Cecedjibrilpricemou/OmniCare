@@ -1579,3 +1579,71 @@ export async function envoyerCourrielTeleconsultation(dto: {
         html,
     });
 }
+
+/**
+ * Un medecin a accepte une demande au cabinet : le patient apprend son
+ * heure. Remplace l'ancien SMS simule (regle du projet : jamais de SMS).
+ *
+ * **Ni etablissement, ni motif de la demande** : un courriel se lit parfois
+ * par-dessus une epaule, et le nom d'un etablissement peut reveler la
+ * nature du soin. Le lieu est ecrit dans l'espace du patient.
+ */
+export async function envoyerCourrielRendezVousCabinet(dto: {
+    destinataire: string;
+    prenomNom: string;
+    /** Le praticien, deja mis en forme (« Dr Diallo »). */
+    medecin: string;
+    /** La date et l'heure, deja ecrites dans la langue du patient. */
+    quand: string;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const lien = `${env.FRONTEND_URL.replace(/\/+$/, '')}/patient/parcours`;
+    const quand = echapperHtml(dto.quand);
+    const medecin = echapperHtml(dto.medecin);
+
+    const t = en
+        ? {
+            sujet: `${nom}: your appointment is booked`,
+            titre: 'Your appointment is booked',
+            p1: `Your appointment is on <strong>${quand}</strong> with <strong>${medecin}</strong>.`,
+            p2: 'Please go to the reception desk when you arrive. The place and details are in your space.',
+            bouton: 'Open my space',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+        }
+        : {
+            sujet: `${nom} : votre rendez-vous est fixé`,
+            titre: 'Votre rendez-vous est fixé',
+            p1: `Votre rendez-vous a lieu le <strong>${quand}</strong> avec <strong>${medecin}</strong>.`,
+            p2: 'Présentez-vous à l’accueil à votre arrivée. Le lieu et les détails sont dans votre espace.',
+            bouton: 'Ouvrir mon espace',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        };
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+    const corps = paragraphe(t.p1) + paragraphe(t.p2)
+        + `<div style="text-align:center;margin:8px 0;">
+                <a href="${lien}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  ${t.bouton}
+                </a>
+              </div>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: t.salutation,
+        corps,
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+    });
+}
