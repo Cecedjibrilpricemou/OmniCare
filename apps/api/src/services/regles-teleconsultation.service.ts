@@ -11,7 +11,13 @@
 // choisit l'acte facture et la duree d'une seance. Pas de delegation : un
 // metier qui gere les tarifs ne decide pas d'ouvrir un nouveau mode de soin.
 // Chaque changement va au journal d'audit, avec l'avant et l'apres.
+//
+// Lot T6 (2026-12-12) : la regle d'annulation (delai sans frais, part rendue
+// apres ce delai ou en cas d'absence). Figee sur chaque seance a
+// l'acceptation, comme le prix : un changement ne touche pas une seance deja
+// fixee.
 import {
+  DELAI_ANNULATION_DEFAUT_HEURES, DELAI_ANNULATION_MAX_HEURES, REMBOURSEMENT_TARDIF_DEFAUT_POURCENT,
   DUREE_SEANCE_DEFAUT, DUREE_SEANCE_MAX, DUREE_SEANCE_MIN,
   type ReglesTeleconsultationDto, type ReglesTeleconsultationView,
 } from '@baobaoheath/shared-types';
@@ -47,12 +53,19 @@ async function actesDeConsultation(idStructure: string) {
   });
 }
 
+const CHAMPS_REGLES = {
+  proposee: true, idActe: true, dureeMinutes: true, delaiAnnulationHeures: true, remboursementTardifPourcent: true,
+} as const;
+
 async function reglesBrutes(idStructure: string) {
   const r = await prisma.reglesTeleconsultation.findUnique({
     where: { idStructure },
-    select: { proposee: true, idActe: true, dureeMinutes: true },
+    select: CHAMPS_REGLES,
   });
-  return r ?? { proposee: false, idActe: null, dureeMinutes: DUREE_SEANCE_DEFAUT };
+  return r ?? {
+    proposee: false, idActe: null, dureeMinutes: DUREE_SEANCE_DEFAUT,
+    delaiAnnulationHeures: DELAI_ANNULATION_DEFAUT_HEURES, remboursementTardifPourcent: REMBOURSEMENT_TARDIF_DEFAUT_POURCENT,
+  };
 }
 
 export async function lireReglesTeleconsultation(idUtilisateur: string): Promise<ReglesTeleconsultationView> {
@@ -79,14 +92,25 @@ export async function definirReglesTeleconsultation(
     });
     if (!acte) throw new ValidationError('Choisissez un acte de consultation actif de votre etablissement');
   }
+  const delai = dto.delaiAnnulationHeures;
+  if (!Number.isInteger(delai) || delai < 0 || delai > DELAI_ANNULATION_MAX_HEURES) {
+    throw new ValidationError(`Le delai d annulation va de 0 a ${DELAI_ANNULATION_MAX_HEURES} heures`);
+  }
+  const pourcent = dto.remboursementTardifPourcent;
+  if (!Number.isInteger(pourcent) || pourcent < 0 || pourcent > 100) {
+    throw new ValidationError('La part remboursee va de 0 a 100 %');
+  }
   // Proposer sans prix ferait une seance gratuite par oubli.
   if (dto.proposee && !dto.idActe) throw new ValidationError('Choisissez l acte facture pour une seance en ligne');
 
-  const apres = { proposee: dto.proposee, idActe: dto.idActe ?? null, dureeMinutes: duree };
+  const apres = {
+    proposee: dto.proposee, idActe: dto.idActe ?? null, dureeMinutes: duree,
+    delaiAnnulationHeures: delai, remboursementTardifPourcent: pourcent,
+  };
   await prisma.$transaction(async (tx) => {
     const avant = await tx.reglesTeleconsultation.findUnique({
       where: { idStructure },
-      select: { proposee: true, idActe: true, dureeMinutes: true },
+      select: CHAMPS_REGLES,
     });
     await tx.reglesTeleconsultation.upsert({
       where: { idStructure },
@@ -119,15 +143,20 @@ export async function structuresProposant(): Promise<string[]> {
  * Refuse si la consultation en ligne n'est pas ouverte dans cet
  * etablissement ; sinon rend l'acte et la duree d'une seance.
  */
-export async function exigerProposee(idStructure: string): Promise<{ idActe: string; dureeMinutes: number }> {
+export async function exigerProposee(idStructure: string): Promise<{
+  idActe: string; dureeMinutes: number; delaiAnnulationHeures: number; remboursementTardifPourcent: number;
+}> {
   const { teleconsultation } = await getValeursParametres();
   if (!teleconsultation.ouverte) throw new ForbiddenError("La consultation en ligne n'est pas encore ouverte");
   const r = await prisma.reglesTeleconsultation.findUnique({
     where: { idStructure },
-    select: { proposee: true, idActe: true, dureeMinutes: true, acte: { select: { actif: true } } },
+    select: { ...CHAMPS_REGLES, acte: { select: { actif: true } } },
   });
   if (!r?.proposee || !r.idActe || !r.acte?.actif) {
     throw new ConflictError("Cet etablissement ne propose pas la consultation en ligne");
   }
-  return { idActe: r.idActe, dureeMinutes: r.dureeMinutes };
+  return {
+    idActe: r.idActe, dureeMinutes: r.dureeMinutes,
+    delaiAnnulationHeures: r.delaiAnnulationHeures, remboursementTardifPourcent: r.remboursementTardifPourcent,
+  };
 }

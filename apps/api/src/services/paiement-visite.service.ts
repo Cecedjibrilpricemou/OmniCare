@@ -9,7 +9,8 @@
 //
 // Un paiement en ligne n'appartient a aucune caisse : il n'est pas dans le
 // tiroir du caissier.
-import type { FactureVisitePatientView, PaiementVisiteLanceView, PayerFactureVisiteDto } from '@baobaoheath/shared-types';
+import { limiteAnnulation, type FactureVisitePatientView, type PaiementVisiteLanceView, type PayerFactureVisiteDto } from '@baobaoheath/shared-types';
+import { regleDeLaSeance } from './seance-teleconsultation';
 import { prisma } from '../config/prisma';
 import { ConflictError, NotFoundError, ValidationError } from '../utils/app-error';
 import * as chapchap from './chapchap.service';
@@ -33,6 +34,17 @@ export async function mesFacturesVisite(idUtilisateur: string): Promise<FactureV
       structure: { select: { nom: true } },
       lignes: { where: { annuleeLe: null }, select: { libelle: true, quantite: true, montantGnf: true }, orderBy: { ajouteeLe: 'asc' } },
       encaissements: { where: { statut: 'EN_ATTENTE', canal: 'EN_LIGNE' }, select: { id: true, montantGnf: true, urlPaiement: true }, orderBy: { creeLe: 'desc' }, take: 1 },
+      // Lot T6 : la seance en ligne et sa regle d'annulation, a montrer avant de payer.
+      episode: {
+        select: {
+          rendezVous: {
+            where: { mode: 'EN_LIGNE' },
+            select: { prevuLe: true, delaiAnnulationHeures: true, remboursementTardifPourcent: true },
+            orderBy: { creeLe: 'desc' },
+            take: 1,
+          },
+        },
+      },
     },
     orderBy: { creeLe: 'desc' },
     take: 50,
@@ -42,7 +54,21 @@ export async function mesFacturesVisite(idUtilisateur: string): Promise<FactureV
     totalGnf: f.totalGnf, remiseGnf: f.remiseGnf, payeGnf: f.payeGnf, resteGnf: reste(f),
     partAssureurGnf: f.partAssureurGnf, assureur: f.assureur?.nom ?? null,
     enAttente: f.encaissements[0] ? { idEncaissement: f.encaissements[0].id, montantGnf: f.encaissements[0].montantGnf, urlPaiement: f.encaissements[0].urlPaiement } : null,
+    seanceEnLigne: seanceEnLigne(f.episode?.rendezVous[0]),
   }));
+}
+
+/** Lot T6 : la regle d'annulation figee sur la seance, pour l'ecran de paiement. */
+function seanceEnLigne(
+  rdv: { prevuLe: Date; delaiAnnulationHeures: number | null; remboursementTardifPourcent: number | null } | undefined,
+): FactureVisitePatientView['seanceEnLigne'] {
+  if (!rdv) return null;
+  const regle = regleDeLaSeance(rdv);
+  return {
+    ...regle,
+    prevuLe: rdv.prevuLe.toISOString(),
+    limiteAnnulationLe: limiteAnnulation(rdv.prevuLe, regle.delaiHeures).toISOString(),
+  };
 }
 
 export async function payerFactureVisite(idUtilisateur: string, idFacture: string, dto: PayerFactureVisiteDto): Promise<PaiementVisiteLanceView> {

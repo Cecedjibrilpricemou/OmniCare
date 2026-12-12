@@ -122,39 +122,42 @@ describe('les reglages de la clinique : le responsable seul', () => {
 
   it.each(['AGENT_ACCUEIL', 'CAISSIER', 'MEDECIN'])('%s ne change rien, meme avec une delegation des tarifs', async (role) => {
     prisma.utilisateur.findUnique.mockResolvedValue({ role, idStructure: 'struct-A', structure: { type: 'CLINIQUE' } });
-    await expect(definirReglesTeleconsultation('x', { proposee: true, idActe: 'acte-1', dureeMinutes: 20 })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(definirReglesTeleconsultation('x', { proposee: true, idActe: 'acte-1', dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 })).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.reglesTeleconsultation.upsert).not.toHaveBeenCalled();
   });
 
   it('ecrit le changement au journal d audit, avant et apres', async () => {
-    prisma.reglesTeleconsultation.findUnique.mockResolvedValueOnce({ proposee: false, idActe: null, dureeMinutes: 20 });
-    await definirReglesTeleconsultation('resp-1', { proposee: true, idActe: 'acte-1', dureeMinutes: 30 });
+    prisma.reglesTeleconsultation.findUnique.mockResolvedValueOnce({ proposee: false, idActe: null, dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 });
+    await definirReglesTeleconsultation('resp-1', { proposee: true, idActe: 'acte-1', dureeMinutes: 30, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 });
     expect(prisma.reglesTeleconsultation.upsert).toHaveBeenCalled();
     expect(prisma.journalAudit.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         action: 'REGLAGE_TELECONSULTATION', idRessource: 'struct-A', idUtilisateur: 'resp-1',
-        metadonnees: { avant: { proposee: false, idActe: null, dureeMinutes: 20 }, apres: { proposee: true, idActe: 'acte-1', dureeMinutes: 30 } },
+        metadonnees: {
+          avant: { proposee: false, idActe: null, dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 },
+          apres: { proposee: true, idActe: 'acte-1', dureeMinutes: 30, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 },
+        },
       }),
     });
   });
 
   it('refuse un acte qui n est pas une consultation active de la clinique', async () => {
     prisma.acteTarife.findFirst.mockResolvedValue(null);
-    await expect(definirReglesTeleconsultation('resp-1', { proposee: true, idActe: 'acte-x', dureeMinutes: 20 })).rejects.toBeInstanceOf(ValidationError);
+    await expect(definirReglesTeleconsultation('resp-1', { proposee: true, idActe: 'acte-x', dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 })).rejects.toBeInstanceOf(ValidationError);
     expect(prisma.acteTarife.findFirst.mock.calls[0][0].where).toMatchObject({ idStructure: 'struct-A', actif: true, categorie: 'CONSULTATION' });
   });
 
   it('refuse de proposer sans acte : pas de seance gratuite par oubli', async () => {
-    await expect(definirReglesTeleconsultation('resp-1', { proposee: true, idActe: null, dureeMinutes: 20 })).rejects.toBeInstanceOf(ValidationError);
+    await expect(definirReglesTeleconsultation('resp-1', { proposee: true, idActe: null, dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 })).rejects.toBeInstanceOf(ValidationError);
   });
 
   it.each([DUREE_SEANCE_MIN - 1, DUREE_SEANCE_MAX + 1, 15.5])('refuse une duree de %s minutes', async (duree) => {
-    await expect(definirReglesTeleconsultation('resp-1', { proposee: false, idActe: null, dureeMinutes: duree })).rejects.toBeInstanceOf(ValidationError);
-    expect(reglesTeleconsultationSchema.safeParse({ proposee: false, idActe: null, dureeMinutes: duree }).success).toBe(false);
+    await expect(definirReglesTeleconsultation('resp-1', { proposee: false, idActe: null, dureeMinutes: duree, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 })).rejects.toBeInstanceOf(ValidationError);
+    expect(reglesTeleconsultationSchema.safeParse({ proposee: false, idActe: null, dureeMinutes: duree, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 }).success).toBe(false);
   });
 
   it('le schema refuse un champ inconnu', () => {
-    expect(reglesTeleconsultationSchema.safeParse({ proposee: true, idActe: 'a', dureeMinutes: 20, prixGnf: 1 }).success).toBe(false);
+    expect(reglesTeleconsultationSchema.safeParse({ proposee: true, idActe: 'a', dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0, prixGnf: 1 }).success).toBe(false);
   });
 
   it('ne liste que les cliniques qui la proposent avec un acte actif', async () => {
@@ -181,6 +184,13 @@ describe('accepter une demande en ligne', () => {
     });
     expect(facturerConsultation).toHaveBeenCalledWith(prisma, { id: 'ep-1', idStructure: 'struct-A', idPatient: 'pat-1' }, 'acte-1', 'agent-1');
     expect(demanderAccesDossier).toHaveBeenCalled();
+  });
+
+  // Lot T6 : la regle d'annulation est figee sur la seance comme le prix.
+  it('fige la regle d annulation de la clinique sur la seance', async () => {
+    prisma.reglesTeleconsultation.findUnique.mockResolvedValue({ ...REGLES, delaiAnnulationHeures: 6, remboursementTardifPourcent: 25 });
+    await accepterEnLigne(agent, 'dr-1', dto());
+    expect(prisma.rendezVous.create.mock.calls[0][0].data).toMatchObject({ delaiAnnulationHeures: 6, remboursementTardifPourcent: 25 });
   });
 
   it('le responsable de la clinique accepte aussi', async () => {

@@ -32,7 +32,9 @@ import {
   ajouterActeFactureSchema,
   annulerLigneFactureSchema,
   reprogrammerSeanceSchema,
+  annulerSeanceCliniqueSchema,
 } from '../validators/api.schemas';
+import * as annulations from '../services/annulations-teleconsultation.service';
 import type {
   ChoixLaboratoiresView,
   DemandeRendezVousView,
@@ -132,6 +134,14 @@ router.post('/teleconsultations/seances/:id/corriger', ...TELECONSULTATIONS, asy
 router.post('/teleconsultations/seances/:id/reprogrammer', ...TELECONSULTATIONS, validateBody(reprogrammerSeanceSchema), async (req: AuthRequest, res: Response) => {
   const data: SeanceAccueilView = await teleAccueil.reprogrammerSeance(req.user!, req.params['id'] as string, req.body);
   res.json({ success: true, data, message: 'Séance reprogrammée, sans nouvelle facture : le patient est prévenu' });
+});
+
+// Lot T6 : la clinique annule, avec un motif de la liste. Si le patient avait
+// paye, il choisit : remboursement entier ou nouvelle heure sans payer.
+router.post('/teleconsultations/seances/:id/annuler', ...TELECONSULTATIONS, validateBody(annulerSeanceCliniqueSchema), async (req: AuthRequest, res: Response) => {
+  await annulations.annulerParClinique(req.user!, req.params['id'] as string, req.body.motif);
+  const data: SeanceAccueilView[] = await teleAccueil.seancesAVenir(req.user!);
+  res.json({ success: true, data, message: 'Séance annulée : le patient et le médecin sont prévenus' });
 });
 
 // ── Pointage de présence (addendum du 2026-09-28, point 2) ───────────

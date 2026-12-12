@@ -4,7 +4,10 @@
 // de l'accueil : l'heure, le medecin, le prix fige et ce qui reste a payer
 // (lot T2), la salle d'attente et sa fenetre (lot T3).
 import {
-  fenetreSalle, limiteRelance, type RaisonInterruption, type Role, type SeanceTeleconsultationView, type StatutRendezVous,
+  DELAI_ANNULATION_DEFAUT_HEURES, REMBOURSEMENT_TARDIF_DEFAUT_POURCENT,
+  fenetreSalle, limiteAnnulation, limiteRelance, type RaisonInterruption,
+  type ChoixApresAnnulation, type EtatRemboursementSeance, type MotifAnnulationSeance, type OrigineAnnulationSeance,
+  type RegleAnnulationSeance, type StatutRemboursementSeance, type Role, type SeanceTeleconsultationView, type StatutRendezVous,
   type DeclarationsPatientSeance, type SeancePatientView,
 } from '@baobaoheath/shared-types';
 import { resteAPayer } from './part-assureur';
@@ -25,6 +28,11 @@ export const CHAMPS_SEANCE = {
   id: true, prevuLe: true, dureeMinutes: true, statut: true,
   entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true,
   seanceDebutLe: true, seanceFinLe: true, interrompueLe: true, raisonInterruption: true,
+  // Lot T6 : la regle d'annulation figee, l'annulation, l'absence, le remboursement.
+  delaiAnnulationHeures: true, remboursementTardifPourcent: true,
+  annuleeLe: true, origineAnnulation: true, motifAnnulation: true, choixPatient: true, choixLe: true,
+  autreHeureDemandeeLe: true, absentLe: true,
+  remboursement: { select: { numero: true, montantGnf: true, statut: true, rembourseLe: true } },
 } as const;
 
 /**
@@ -38,8 +46,28 @@ export type RendezVousSeance = {
   id: string; prevuLe: Date; dureeMinutes: number | null; statut: string;
   entreSalleLe: Date | null; dansLaSalle: boolean; presenceConfirmeeLe: Date | null;
   seanceDebutLe: Date | null; seanceFinLe: Date | null; interrompueLe: Date | null; raisonInterruption: string | null;
+  delaiAnnulationHeures: number | null; remboursementTardifPourcent: number | null;
+  annuleeLe: Date | null; origineAnnulation: string | null; motifAnnulation: string | null; choixPatient: string | null;
+  autreHeureDemandeeLe: Date | null; absentLe: Date | null;
+  remboursement: { numero: string; montantGnf: number; statut: string; rembourseLe: Date | null } | null;
   medecin: { id: string; prenom: string; nom: string; role: string };
 };
+
+/**
+ * Lot T6 : la regle d'annulation de la seance. Figee a l'acceptation ; une
+ * seance d'avant le lot T6 sans regle prend celle par defaut.
+ */
+export function regleDeLaSeance(rdv: Pick<RendezVousSeance, 'delaiAnnulationHeures' | 'remboursementTardifPourcent'>): RegleAnnulationSeance {
+  return {
+    delaiHeures: rdv.delaiAnnulationHeures ?? DELAI_ANNULATION_DEFAUT_HEURES,
+    remboursementTardifPourcent: rdv.remboursementTardifPourcent ?? REMBOURSEMENT_TARDIF_DEFAUT_POURCENT,
+  };
+}
+
+function etatRemboursement(r: RendezVousSeance['remboursement']): EtatRemboursementSeance | null {
+  if (!r) return null;
+  return { numero: r.numero, montantGnf: r.montantGnf, statut: r.statut as StatutRemboursementSeance, rembourseLe: r.rembourseLe?.toISOString() ?? null };
+}
 
 /** Le prix fige et ce qui reste a payer ; une facture annulee ne doit rien. */
 export function argentSeance(f: FactureSeance): { montantGnf: number; resteGnf: number; idFacture: string | null } {
@@ -50,13 +78,15 @@ export function argentSeance(f: FactureSeance): { montantGnf: number; resteGnf: 
 export function vueSeance(rdv: RendezVousSeance, f: FactureSeance): SeanceTeleconsultationView {
   const argent = argentSeance(f);
   const { ouvre, ferme } = fenetreSalle(rdv.prevuLe);
+  const regle = regleDeLaSeance(rdv);
   return {
     idRendezVous: rdv.id,
     prevuLe: rdv.prevuLe.toISOString(),
     dureeMinutes: rdv.dureeMinutes ?? 0,
     medecin: { ...rdv.medecin, role: rdv.medecin.role as Role },
     ...argent,
-    payee: argent.resteGnf === 0,
+    // Lot T6 : une facture annulee (seance annulee sans paiement) n'est pas « payee ».
+    payee: argent.resteGnf === 0 && f?.statut !== 'ANNULEE',
     statut: rdv.statut as StatutRendezVous,
     entreSalleLe: rdv.entreSalleLe?.toISOString() ?? null,
     dansLaSalle: rdv.dansLaSalle,
@@ -68,6 +98,15 @@ export function vueSeance(rdv: RendezVousSeance, f: FactureSeance): SeanceTeleco
     relanceJusquA: limiteRelance(rdv.prevuLe, rdv.dureeMinutes ?? 0).toISOString(),
     interrompueLe: rdv.interrompueLe?.toISOString() ?? null,
     raisonInterruption: (rdv.raisonInterruption as RaisonInterruption | null) ?? null,
+    regleAnnulation: regle,
+    limiteAnnulationLe: limiteAnnulation(rdv.prevuLe, regle.delaiHeures).toISOString(),
+    annuleeLe: rdv.annuleeLe?.toISOString() ?? null,
+    origineAnnulation: (rdv.origineAnnulation as OrigineAnnulationSeance | null) ?? null,
+    motifAnnulation: (rdv.motifAnnulation as MotifAnnulationSeance | null) ?? null,
+    choixPatient: (rdv.choixPatient as ChoixApresAnnulation | null) ?? null,
+    autreHeureDemandeeLe: rdv.autreHeureDemandeeLe?.toISOString() ?? null,
+    absentLe: rdv.absentLe?.toISOString() ?? null,
+    remboursement: etatRemboursement(rdv.remboursement),
   };
 }
 

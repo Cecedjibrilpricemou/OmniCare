@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, DUREE_SEANCE_MAX, DUREE_SEANCE_MIN, MESSAGE_INTERNE_LONGUEUR_MAX, MESSAGE_STRUCTURE_LONGUEUR_MAX,
+  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, DELAI_ANNULATION_MAX_HEURES, DUREE_SEANCE_MAX, DUREE_SEANCE_MIN, MESSAGE_INTERNE_LONGUEUR_MAX, MESSAGE_STRUCTURE_LONGUEUR_MAX,
   PALETTES_STRUCTURE, PARTIES_DOSSIER, REPONSES_PEUT_MONTRER, RESULTATS_TEST_APPAREIL, SPECIALITES_MEDICALES,
 } from '@baobaoheath/shared-types';
 import {
@@ -400,6 +400,26 @@ export const interrompreSeanceSchema = z.object({
 /** Lot T4 : l'accueil reprogramme une seance interrompue, sans nouvelle facture. */
 export const reprogrammerSeanceSchema = z.object({
   prevuLe: z.string().min(1),
+}).strict();
+
+/** Lot T6 : la clinique annule une seance, avec un motif de la liste. */
+export const annulerSeanceCliniqueSchema = z.object({
+  motif: z.enum(['MEDECIN_INDISPONIBLE', 'PROBLEME_TECHNIQUE', 'FERMETURE', 'AUTRE']),
+}).strict();
+
+/** Lot T6 : apres une annulation par la clinique, le choix du patient. */
+export const choixApresAnnulationSchema = z.object({
+  choix: z.enum(['REMBOURSEMENT', 'REPROGRAMMATION']),
+}).strict();
+
+/** Lot T6 : l'administration de la plateforme marque un remboursement fait. */
+export const marquerRembourseSchema = z.object({
+  referenceRemboursement: z.string().trim().min(3).max(100),
+}).strict();
+
+/** Lot T6 : GET /remboursements-seance?statut=. */
+export const listeRemboursementsSchema = z.object({
+  statut: z.enum(['A_FAIRE', 'REMBOURSE']).optional(),
 }).strict();
 
 /** Lot T4 : ce que le patient declare lui-meme dans la salle (facultatif). */
@@ -2169,6 +2189,9 @@ export const reglesTeleconsultationSchema = z.object({
   proposee: z.boolean(),
   idActe: id.nullable(),
   dureeMinutes: z.number().int().min(DUREE_SEANCE_MIN).max(DUREE_SEANCE_MAX),
+  // Lot T6 : la regle d'annulation de la clinique.
+  delaiAnnulationHeures: z.number().int().min(0).max(DELAI_ANNULATION_MAX_HEURES),
+  remboursementTardifPourcent: z.number().int().min(0).max(100),
 }).strict();
 
 export const reglesCaisseSchema = z.object({

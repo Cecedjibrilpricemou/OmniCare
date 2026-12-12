@@ -11,6 +11,7 @@ import { envoyerReplisSms } from './repli-sms.service';
 import { rapprocherJoursManquants } from './rapprochement.service';
 import { envoyerRappelsTeleconsultation } from './teleconsultation-accueil.service';
 import { interrompreSeancesNonFaites } from './seance-video.service';
+import { marquerAbsents } from './annulations-teleconsultation.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -184,6 +185,9 @@ export function startBackgroundJobs() {
       // est interrompue ; l'accueil la reprogramme sans nouvelle facture.
       const interrompues = await interrompreSeancesNonFaites();
       if (interrompues > 0 || isVerboseJobsEnabled()) logger.info('[JOB] seances en ligne non faites', { interrompues });
+      // Lot T6 : a H+15, jamais entre dans la salle : « Absent ».
+      const absents = await marquerAbsents();
+      if (absents > 0 || isVerboseJobsEnabled()) logger.info('[JOB] seances en ligne manquees', { absents });
     }).catch((error: unknown) => logger.error('[JOB] rappels de teleconsultation failed', { error }));
   };
   setInterval(runRappelsTeleconsultation, 5 * 60 * 1000).unref();

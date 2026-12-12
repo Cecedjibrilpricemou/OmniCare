@@ -22,7 +22,8 @@ import { serveursAppel } from '../services/appels.service';
 import type {
   DemandeRendezVousView, PartieDossier, ServeursAppelView, TeleconsultationInfoView,
 } from '@baobaoheath/shared-types';
-import { creerDemandeRendezVousSchema, declarerConstantesSchema, partiesDossierSchema } from '../validators/api.schemas';
+import { choixApresAnnulationSchema, creerDemandeRendezVousSchema, declarerConstantesSchema, partiesDossierSchema } from '../validators/api.schemas';
+import * as annulations from '../services/annulations-teleconsultation.service';
 import * as seanceVideo from '../services/seance-video.service';
 import { authenticate } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
@@ -145,6 +146,21 @@ router.post('/me/teleconsultations/:id/salle/quitter', authenticate, requireRole
 // Lot T4 : la temperature et le poids que le patient declare lui-meme.
 router.post('/me/teleconsultations/:id/constantes', authenticate, requireRole('PATIENT'), validateBody(declarerConstantesSchema), async (req: AuthRequest, res: Response) => {
   const data: SeanceTeleconsultationView = await seanceVideo.declarerConstantes(req.user!.userId, req.params['id'] as string, req.body);
+  res.json({ success: true, data });
+});
+// Lot T6 : annuler (jusqu'a l'heure, selon la regle figee de la clinique),
+// demander une autre heure (avant le delai ; l'accueil reprogramme), choisir
+// apres une annulation par la clinique.
+router.post('/me/teleconsultations/:id/annuler', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await annulations.annulerParPatient(req.user!.userId, req.params['id'] as string);
+  res.json({ success: true, data });
+});
+router.post('/me/teleconsultations/:id/autre-heure', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await annulations.demanderAutreHeure(req.user!.userId, req.params['id'] as string);
+  res.json({ success: true, data });
+});
+router.post('/me/teleconsultations/:id/choix', authenticate, requireRole('PATIENT'), validateBody(choixApresAnnulationSchema), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await annulations.choisirApresAnnulation(req.user!.userId, req.params['id'] as string, req.body.choix);
   res.json({ success: true, data });
 });
 router.get('/me/consultations', authenticate, requireRole('PATIENT'), getMesConsultationsController);

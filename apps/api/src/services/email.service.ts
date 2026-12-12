@@ -1476,7 +1476,15 @@ export async function envoyerAlerteCodeApplication(dto: {
  * courriel se lit parfois par-dessus une epaule. Le refus renvoie a
  * l'espace du patient, ou le motif est ecrit. Jamais de SMS.
  */
-export type CourrielTeleconsultation = 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE' | 'INTERROMPUE';
+// Lot T6 : ANNULEE (le patient a annule), ANNULEE_CLINIQUE (la clinique a
+// annule : le patient choisit), ABSENT, REMBOURSEE. Sans montant ni motif :
+// le detail est dans l'espace du patient.
+export type CourrielTeleconsultation =
+    | 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE' | 'INTERROMPUE'
+    | 'ANNULEE' | 'ANNULEE_CLINIQUE' | 'ABSENT' | 'REMBOURSEE';
+
+/** Les courriels sans heure ni somme a payer. */
+const COURRIELS_SANS_PAIEMENT: CourrielTeleconsultation[] = ['REFUSEE', 'INTERROMPUE', 'ANNULEE', 'ANNULEE_CLINIQUE', 'ABSENT', 'REMBOURSEE'];
 
 export async function envoyerCourrielTeleconsultation(dto: {
     type: CourrielTeleconsultation;
@@ -1494,7 +1502,7 @@ export async function envoyerCourrielTeleconsultation(dto: {
     const nom = identite.nom;
     const en = dto.langue === 'en';
     const base = env.FRONTEND_URL.replace(/\/+$/, '');
-    const aPayer = (dto.resteGnf ?? 0) > 0;
+    const aPayer = (dto.resteGnf ?? 0) > 0 && !COURRIELS_SANS_PAIEMENT.includes(dto.type);
     const lien = `${base}${aPayer ? '/patient/paiements' : '/patient/rendez-vous'}`;
     const montant = aPayer
         ? `${(dto.resteGnf ?? 0).toLocaleString(en ? 'en-GB' : 'fr-FR')} GNF`
@@ -1529,6 +1537,26 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 titre: 'Your online consultation could not take place',
                 p1: 'Your online consultation could not take place. The clinic will offer you a new time, at no extra cost: you will not pay again.',
             },
+            ANNULEE: {
+                sujet: `${nom}: your online consultation is cancelled`,
+                titre: 'Your online consultation is cancelled',
+                p1: 'Your online consultation is cancelled, as you asked. Whether a refund applies is shown in your space.',
+            },
+            ANNULEE_CLINIQUE: {
+                sujet: `${nom}: the clinic cancelled your online consultation`,
+                titre: 'The clinic cancelled your online consultation',
+                p1: 'The clinic had to cancel your online consultation. In your space, choose between a full refund and a new time at no extra cost.',
+            },
+            ABSENT: {
+                sujet: `${nom}: you missed your online consultation`,
+                titre: 'You missed your online consultation',
+                p1: 'You did not enter the waiting room in time: your online consultation is marked as missed. The clinic’s rule, shown before payment, applies.',
+            },
+            REMBOURSEE: {
+                sujet: `${nom}: your refund has been made`,
+                titre: 'Your refund has been made',
+                p1: 'The refund for your online consultation has been sent to the number you paid with.',
+            },
             payer: `To pay before the time of the session: <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Pay now' : 'Open my space',
             salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
@@ -1559,6 +1587,26 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 titre: 'Votre consultation en ligne n’a pas pu avoir lieu',
                 p1: 'Votre consultation en ligne n’a pas pu avoir lieu. La clinique va vous proposer une nouvelle heure, sans nouveau paiement.',
             },
+            ANNULEE: {
+                sujet: `${nom} : votre consultation en ligne est annulée`,
+                titre: 'Votre consultation en ligne est annulée',
+                p1: 'Votre consultation en ligne est annulée, comme vous l’avez demandé. Le remboursement éventuel est indiqué dans votre espace.',
+            },
+            ANNULEE_CLINIQUE: {
+                sujet: `${nom} : la clinique a annulé votre consultation en ligne`,
+                titre: 'La clinique a annulé votre consultation en ligne',
+                p1: 'La clinique a dû annuler votre consultation en ligne. Dans votre espace, choisissez entre un remboursement entier et une nouvelle heure, sans nouveau paiement.',
+            },
+            ABSENT: {
+                sujet: `${nom} : consultation en ligne manquée`,
+                titre: 'Consultation en ligne manquée',
+                p1: 'Vous n’êtes pas entré dans la salle d’attente à temps : votre consultation en ligne est notée « absent ». La règle de la clinique, montrée avant le paiement, s’applique.',
+            },
+            REMBOURSEE: {
+                sujet: `${nom} : votre remboursement est fait`,
+                titre: 'Votre remboursement est fait',
+                p1: 'Le remboursement de votre consultation en ligne a été envoyé au numéro qui a payé.',
+            },
             payer: `À payer avant l’heure de la séance : <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Payer maintenant' : 'Ouvrir mon espace',
             salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
@@ -1567,7 +1615,7 @@ export async function envoyerCourrielTeleconsultation(dto: {
     const paragraphe = (texte: string) =>
         `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
     const corps = paragraphe(t.p1)
-        + (aPayer && dto.type !== 'REFUSEE' && dto.type !== 'INTERROMPUE' ? paragraphe(textes.payer) : '')
+        + (aPayer ? paragraphe(textes.payer) : '')
         + `<div style="text-align:center;margin:8px 0;">
                 <a href="${lien}"
                    style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">

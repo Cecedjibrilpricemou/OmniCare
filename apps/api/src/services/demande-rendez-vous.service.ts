@@ -386,7 +386,7 @@ export async function ouvrirVisite(
   v: {
     idDemande: string; motif: string; idStructure: string; idPatient: string;
     idMedecin: string; idAuteur: string; prevuLe: Date;
-    rendezVous?: Pick<Prisma.RendezVousUncheckedCreateInput, 'mode' | 'dureeMinutes' | 'rappel24h' | 'rappel1h'>;
+    rendezVous?: Pick<Prisma.RendezVousUncheckedCreateInput, 'mode' | 'dureeMinutes' | 'rappel24h' | 'rappel1h' | 'delaiAnnulationHeures' | 'remboursementTardifPourcent'>;
   },
 ): Promise<{ idEpisode: string; idRendezVous: string }> {
   const numero = await prochainNumero('EP', tx);
