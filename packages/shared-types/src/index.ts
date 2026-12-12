@@ -3291,12 +3291,34 @@ export interface SeanceTeleconsultationView {
   resteGnf: number;
   idFacture: string | null;
   payee: boolean;
+  /** Lot T3 : PRESENT des que le patient entre dans la salle (son clic note la presence). */
+  statut: StatutRendezVous;
+  /** Lot T3 : l'accueil a confirme la presence ; nul tant qu'il ne l'a pas fait. */
+  presenceConfirmeeLe: HorodatageApi | null;
+  /** Lot T3 : la premiere entree du patient dans la salle, gardee s'il sort et revient. */
+  entreSalleLe: HorodatageApi | null;
+  /** Lot T3 : le patient est dans la salle en ce moment. */
+  dansLaSalle: boolean;
+  /** Lot T3 : la salle s'ouvre 5 minutes avant et se ferme 15 minutes apres l'heure. */
+  salleOuvreLe: HorodatageApi;
+  salleFermeLe: HorodatageApi;
 }
 
-/** Lot T2 : une seance a venir, dans l'onglet de l'accueil. */
+/** Lot T3 : la salle d'attente s'ouvre avant l'heure et se ferme apres, en minutes. */
+export const SALLE_AVANT_MINUTES = 5;
+export const SALLE_APRES_MINUTES = 15;
+
+/** Lot T3 : la fenetre de la salle d'attente d'une seance. */
+export function fenetreSalle(prevuLe: Date): { ouvre: Date; ferme: Date } {
+  return {
+    ouvre: new Date(prevuLe.getTime() - SALLE_AVANT_MINUTES * 60_000),
+    ferme: new Date(prevuLe.getTime() + SALLE_APRES_MINUTES * 60_000),
+  };
+}
+
+/** Lot T3 : une seance a venir, dans l'onglet de l'accueil. */
 export interface SeanceAccueilView extends SeanceTeleconsultationView {
   patient: { id: string; prenom: string; nom: string };
-  statut: StatutRendezVous;
 }
 
 /** Reglages de la teleconsultation (Parametres du super-admin). */
@@ -3379,6 +3401,9 @@ export interface RendezVousMedecinView {
   numeroEpisode?: string | null;
   /** Lot 3 : la visite est-elle payee ? Jamais de montant ; nul sans facture. */
   paiement?: 'PAYE' | 'A_PAYER' | null;
+  /** Lot T3 : au cabinet ou en ligne ; en ligne, le patient est-il dans la salle ? */
+  mode?: ModeConsultation;
+  dansLaSalle?: boolean;
 }
 
 /** GET /hopital/presences — les patients attendus aujourd'hui, vus de l'accueil. */
@@ -3396,6 +3421,8 @@ export interface PresenceDuJourView {
   /** `role` : un « Dr » pour le medecin seul, pas pour la sage-femme. */
   medecin?: { id: string; prenom: string; nom: string; role?: Role; bureau?: string | null } | null;
   idEpisode?: string | null;
+  /** Lot T3 : une seance en ligne se confirme depuis l'onglet Teleconsultations, pas ici. */
+  mode?: ModeConsultation;
 }
 
 /** GET /medecin/resultats — la file des resultats qu'un medecin doit liberer. */

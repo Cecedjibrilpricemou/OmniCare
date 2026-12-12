@@ -2170,6 +2170,14 @@ model RendezVous {
   rappel1h  Boolean          @default(false)
   /// Lot T2 : la duree d'une seance en ligne, figee a l'acceptation. Nulle au cabinet.
   dureeMinutes Int?
+  /// Lot T3 (2026-12-12) : la salle d'attente en ligne. L'heure de la premiere
+  /// entree du patient (gardee s'il sort et revient), et s'il y est en ce moment.
+  /// Le clic du patient pose la presence (PRESENT) ; l'accueil la confirme, ou
+  /// la corrige.
+  entreSalleLe DateTime?
+  dansLaSalle  Boolean @default(false)
+  presenceConfirmeeLe    DateTime?
+  idPresenceConfirmeePar String?
   creeLe    DateTime         @default(now())
   modifieLe DateTime         @updatedAt
 
