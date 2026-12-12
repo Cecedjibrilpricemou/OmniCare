@@ -205,7 +205,7 @@ describe('la séance en ligne fixée', () => {
       statut: 'PLANIFIE', presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
       salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
       seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
-      regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursement: null, temperatureDeclaree: null, poidsDeclareKg: null,
+      regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursements: [], temperatureDeclaree: null, poidsDeclareKg: null,
     },
   });
 
@@ -247,7 +247,7 @@ describe('la salle d’attente', () => {
     statut: 'PLANIFIE', presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
     salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
     seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
-    regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursement: null,
+    regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursements: [],
   };
   const t = (iso: string) => new Date(iso).getTime();
 
@@ -314,7 +314,7 @@ describe('la séance vidéo', () => {
     salleOuvreLe: new Date(maintenant - 10 * 60_000).toISOString(), salleFermeLe: new Date(maintenant + 10 * 60_000).toISOString(),
     seanceDebutLe: null, seanceFinLe: null, relanceJusquA: new Date(maintenant + 25 * 60_000).toISOString(),
     interrompueLe: null, raisonInterruption: null,
-    regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursement: null, temperatureDeclaree: null, poidsDeclareKg: null,
+    regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursements: [], temperatureDeclaree: null, poidsDeclareKg: null,
   };
   const demande = (seance: SeanceTeleconsultationView): DemandeRendezVousView => ({
     id: 'd-1', motif: 'Toux', statut: 'ACCEPTEE', creeLe: '2026-12-11T08:00:00Z', mode: 'EN_LIGNE',

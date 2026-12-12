@@ -32,11 +32,15 @@ jest.mock('../src/services/chapchap.service', () => ({
 }));
 jest.mock('../src/services/paiement.service', () => ({ MIN_MONTANT_PASSERELLE_GNF: 3000, ouvrirPaiementMobile: jest.fn() }));
 jest.mock('../src/services/document-emetteur.service', () => ({ identiteDocument: jest.fn() }));
+jest.mock('../src/services/annulations-teleconsultation.service', () => ({
+  traiterPaiementTardif: jest.fn(async () => null), prevenirPaiementTardif: jest.fn(),
+}));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $transaction: M } };
 const chapchap = jest.requireMock('../src/services/chapchap.service') as Record<string, M>;
 const { ouvrirPaiementMobile } = jest.requireMock('../src/services/paiement.service') as { ouvrirPaiementMobile: M };
+const tardif = jest.requireMock('../src/services/annulations-teleconsultation.service') as { traiterPaiementTardif: M; prevenirPaiementTardif: M };
 
 import { appliquerStatutEncaissement, cloturerCaisse, demanderSurTelephone } from '../src/services/caisse-clinique.service';
 import { payerFactureVisite } from '../src/services/paiement-visite.service';
@@ -100,12 +104,32 @@ describe('la decision unique', () => {
       where: { id: 'e-9', statut: { in: ['EN_ATTENTE', 'ECHOUE'] } }, data: { statut: 'CONFIRME', referenceTransaction: 'OM-778899' },
     });
     expect(prisma.factureVisite.update).toHaveBeenCalledWith({ where: { id: 'fv-1' }, data: { payeGnf: { increment: 100000 } } });
+    // Lot T6 : le controle du paiement tardif, dans la meme transaction, apres la hausse.
+    expect(tardif.traiterPaiementTardif).toHaveBeenCalledWith(prisma, 'e-9');
+    expect(prisma.factureVisite.update.mock.invocationCallOrder[0]).toBeLessThan(tardif.traiterPaiementTardif.mock.invocationCallOrder[0]);
+    expect(tardif.prevenirPaiementTardif).not.toHaveBeenCalled();
+  });
+
+  it('lot T6 : un paiement « echoue » confirme plus tard passe aussi par le controle ; le patient est prevenu apres', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue({ id: 'e-9', statut: 'ECHOUE', idFacture: 'fv-1', montantGnf: 100000 });
+    const p = { idRendezVous: 'rdv-1', numero: 'RS-1', montantGnf: 100000, devenuAbsent: true };
+    tardif.traiterPaiementTardif.mockResolvedValueOnce(p);
+    expect(await appliquerStatutEncaissement('e-9', 'success')).toEqual({ changee: true, dejaPayee: false });
+    expect(tardif.prevenirPaiementTardif).toHaveBeenCalledWith(p);
+  });
+
+  it('lot T6 : si le remboursement ne peut pas etre cree, la confirmation est annulee (le rappel sera rejoue)', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue({ id: 'e-9', statut: 'EN_ATTENTE', idFacture: 'fv-1', montantGnf: 100000 });
+    tardif.traiterPaiementTardif.mockRejectedValueOnce(new Error('contrainte'));
+    await expect(appliquerStatutEncaissement('e-9', 'success')).rejects.toThrow('contrainte');
+    expect(tardif.prevenirPaiementTardif).not.toHaveBeenCalled();
   });
 
   it('un rappel rejoue sur un paiement confirme ne touche a rien', async () => {
     prisma.encaissementVisite.findUnique.mockResolvedValue({ id: 'e-9', statut: 'CONFIRME', idFacture: 'fv-1', montantGnf: 100000 });
     expect(await appliquerStatutEncaissement('e-9', 'success')).toEqual({ changee: false, dejaPayee: true });
     expect(prisma.factureVisite.update).not.toHaveBeenCalled();
+    expect(tardif.traiterPaiementTardif).not.toHaveBeenCalled();
   });
 
   it('un echec final passe en echoue ; un paiement en cours attend', async () => {

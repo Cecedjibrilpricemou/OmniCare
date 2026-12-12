@@ -3399,8 +3399,11 @@ export interface SeanceTeleconsultationView {
   /** Lot T6 : le patient a demande une autre heure ; l'accueil reprogramme. */
   autreHeureDemandeeLe: HorodatageApi | null;
   absentLe: HorodatageApi | null;
-  /** Lot T6 : l'etat du remboursement, sans rien d'autre. */
-  remboursement: EtatRemboursementSeance | null;
+  /**
+   * Lot T6 : l'etat des remboursements, sans rien d'autre. Au plus un
+   * d'annulation ou d'absence, plus un par paiement confirme trop tard.
+   */
+  remboursements: EtatRemboursementSeance[];
 }
 
 /** Lot T6 : la regle d'annulation d'une seance. */
@@ -3413,11 +3416,12 @@ export type OrigineAnnulationSeance = 'PATIENT' | 'CLINIQUE';
 export type MotifAnnulationSeance = 'MEDECIN_INDISPONIBLE' | 'PROBLEME_TECHNIQUE' | 'FERMETURE' | 'AUTRE';
 export const MOTIFS_ANNULATION_SEANCE: readonly MotifAnnulationSeance[] = ['MEDECIN_INDISPONIBLE', 'PROBLEME_TECHNIQUE', 'FERMETURE', 'AUTRE'];
 export type ChoixApresAnnulation = 'REMBOURSEMENT' | 'REPROGRAMMATION';
-export type RaisonRemboursementSeance = 'ANNULATION_PATIENT' | 'ANNULATION_TARDIVE' | 'ABSENCE' | 'ANNULATION_CLINIQUE';
+export type RaisonRemboursementSeance = 'ANNULATION_PATIENT' | 'ANNULATION_TARDIVE' | 'ABSENCE' | 'ANNULATION_CLINIQUE' | 'PAIEMENT_TARDIF';
 export type StatutRemboursementSeance = 'A_FAIRE' | 'REMBOURSE';
 
 export interface EtatRemboursementSeance {
   numero: string;
+  raison: RaisonRemboursementSeance;
   montantGnf: number;
   statut: StatutRemboursementSeance;
   rembourseLe: HorodatageApi | null;

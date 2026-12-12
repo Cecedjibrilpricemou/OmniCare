@@ -1065,6 +1065,7 @@
         "ABSENT": "Vous n’êtes pas entré dans la salle d’attente à temps : la séance est notée « absent ».",
         "REMBOURSEMENT_A_FAIRE": "Remboursement de {{montant}} GNF en cours, sur le numéro qui a payé.",
         "REMBOURSE": "Remboursé : {{montant}} GNF le {{quand}}, sur le numéro qui a payé.",
+        "PAIEMENT_TARDIF": "Un paiement est arrivé alors que la séance ne pouvait plus avoir lieu : il vous est rendu en entier.",
         "MEDECIN_RETARD": "Le médecin a du retard. Restez dans la salle : il peut vous appeler jusqu’à {{heure}}. Sinon, la clinique vous proposera une nouvelle heure, sans nouveau paiement."
       }
     },
@@ -3521,7 +3522,8 @@
       "RAISON_ANNULATION_PATIENT": "Annulée par le patient, dans le délai",
       "RAISON_ANNULATION_TARDIVE": "Annulée par le patient, hors délai",
       "RAISON_ABSENCE": "Patient absent",
-      "RAISON_ANNULATION_CLINIQUE": "Annulée par la clinique, remboursement choisi",
+      "RAISON_ANNULATION_CLINIQUE": "Annulée par la clinique : remboursement choisi, ou sans choix en 7 jours",
+      "RAISON_PAIEMENT_TARDIF": "Paiement arrivé trop tard : rendu en entier",
       "CALCUL": "Calcul",
       "CALCUL_DETAIL": "{{pourcent}} % de {{paye}} GNF payés",
       "NUMERO_PAYEUR": "Numéro qui a payé",

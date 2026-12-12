@@ -16,7 +16,7 @@
 //   - le journal d'audit ne garde aucun texte medical.
 import {
   annulerParClinique, annulerParPatient, choisirApresAnnulation, demanderAutreHeure, listerRemboursements,
-  marquerAbsents, marquerRembourse, montantARendre, rembourserSansChoix,
+  marquerAbsents, marquerRembourse, montantARendre, prevenirPaiementTardif, rembourserSansChoix, traiterPaiementTardif,
 } from '../src/services/annulations-teleconsultation.service';
 import { definirReglesTeleconsultation } from '../src/services/regles-teleconsultation.service';
 import { reprogrammerSeance } from '../src/services/teleconsultation-accueil.service';
@@ -31,6 +31,7 @@ jest.mock('../src/config/prisma', () => {
     patientProfile: { findUnique: jest.fn() },
     rendezVous: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
     remboursementSeance: { create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
+    encaissementVisite: { findUnique: jest.fn(), findFirst: jest.fn() },
     factureVisite: { updateMany: jest.fn(), findMany: jest.fn() },
     reglesTeleconsultation: { findUnique: jest.fn(), upsert: jest.fn() },
     acteTarife: { findFirst: jest.fn(), findMany: jest.fn() },
@@ -57,6 +58,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     patientProfile: { findUnique: M };
     rendezVous: { findUnique: M; findFirst: M; findMany: M; updateMany: M };
     remboursementSeance: { create: M; findUnique: M; findMany: M; updateMany: M };
+    encaissementVisite: { findUnique: M; findFirst: M };
     factureVisite: { updateMany: M; findMany: M };
     reglesTeleconsultation: { findUnique: M; upsert: M };
     acteTarife: { findFirst: M; findMany: M };
@@ -82,7 +84,7 @@ type Options = {
   statut?: string; paye?: number; enAttente?: boolean; delai?: number | null; pourcent?: number | null;
   structure?: string; email?: string | null; entreSalleLe?: Date | null; seanceDebutLe?: Date | null;
   origineAnnulation?: string | null; choixPatient?: string | null; autreHeureDemandeeLe?: Date | null; factureStatut?: string;
-  annuleeLe?: Date | null; remboursement?: { numero: string; montantGnf: number; statut: string; rembourseLe: Date | null } | null;
+  annuleeLe?: Date | null; remboursements?: { numero: string; raison: string; montantGnf: number; statut: string; rembourseLe: Date | null }[];
 };
 
 const seance = (o: Options = {}) => ({
@@ -94,7 +96,7 @@ const seance = (o: Options = {}) => ({
   annuleeLe: o.annuleeLe ?? null, idAnnuleePar: o.annuleeLe ? 'agent-1' : null,
   origineAnnulation: o.origineAnnulation ?? null, motifAnnulation: null,
   choixPatient: o.choixPatient ?? null, choixLe: null, autreHeureDemandeeLe: o.autreHeureDemandeeLe ?? null, absentLe: null,
-  remboursement: o.remboursement ?? null,
+  remboursements: o.remboursements ?? [],
   idMedecin: 'med-1', idEpisode: 'ep-1',
   medecin: { id: 'med-1', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'pat-1', utilisateur: { id: 'u-pat', prenom: 'Aissatou', nom: 'Bah', email: o.email === undefined ? 'a@exemple.gn' : o.email, langue: 'fr' } },
@@ -363,7 +365,7 @@ describe('annulee par la clinique, payee, et le patient ne choisit pas', () => {
     expect(await rembourserSansChoix(jours(7))).toBe(1);
     expect(prisma.rendezVous.findMany.mock.calls[0][0].where).toEqual({
       mode: 'EN_LIGNE', statut: 'ANNULE', origineAnnulation: 'CLINIQUE', choixPatient: null,
-      annuleeLe: { lte: ANNULEE }, remboursement: null,
+      annuleeLe: { lte: ANNULEE }, remboursements: { none: { raison: { not: 'PAIEMENT_TARDIF' } } },
       episode: { factureVisite: { statut: { not: 'ANNULEE' }, payeGnf: { gt: 0 } } },
     });
     expect(prisma.rendezVous.updateMany).toHaveBeenCalledWith({
@@ -392,7 +394,7 @@ describe('annulee par la clinique, payee, et le patient ne choisit pas', () => {
     for (const o of [
       { choixPatient: 'REPROGRAMMATION' },
       { paye: 0, factureStatut: 'ANNULEE' },
-      { remboursement: { numero: 'RS-X', montantGnf: 150_000, statut: 'A_FAIRE', rembourseLe: null } },
+      { remboursements: [{ numero: 'RS-X', raison: 'ANNULATION_CLINIQUE', montantGnf: 150_000, statut: 'A_FAIRE', rembourseLe: null }] },
       { origineAnnulation: 'PATIENT' },
     ] as Options[]) {
       prisma.rendezVous.findUnique.mockResolvedValue(sansChoix(o));
@@ -414,6 +416,134 @@ describe('annulee par la clinique, payee, et le patient ne choisit pas', () => {
     prisma.rendezVous.findMany.mockResolvedValue([{ id: 'rdv-1' }, { id: 'rdv-2' }]);
     prisma.rendezVous.findUnique.mockRejectedValueOnce(new Error('panne')).mockResolvedValueOnce({ ...sansChoix(), id: 'rdv-2' });
     expect(await rembourserSansChoix(jours(7))).toBe(1);
+  });
+});
+
+// ── Le paiement confirme trop tard ───────────────────────────────────
+
+describe('un paiement confirme quand la seance ne peut plus avoir lieu', () => {
+  const ENC = (o: { montant?: number; factureStatut?: string; payeApres?: number } = {}) => ({
+    id: 'enc-9', montantGnf: o.montant ?? 150_000, referenceTransaction: 'CCP-TARD', numeroPayeur: '620000009',
+    idFacture: 'fv-1', idStructure: 'struct-A',
+    // payeGnf deja augmente de ce paiement (meme transaction).
+    facture: { statut: o.factureStatut ?? 'OUVERTE', payeGnf: o.payeApres ?? (o.montant ?? 150_000), idEpisode: 'ep-1' },
+  });
+  const RDV = (statut: string, o: { seanceDebutLe?: Date | null; remboursements?: { raison: string; montantGnf: number }[] } = {}) => ({
+    id: 'rdv-1', statut, prevuLe: HEURE, seanceDebutLe: o.seanceDebutLe ?? null,
+    patient: { utilisateur: { id: 'u-pat' } }, remboursements: o.remboursements ?? [],
+  });
+  const creations = () => prisma.remboursementSeance.create.mock.calls.map((c) => c[0].data);
+
+  it.each(['ANNULE', 'ABSENT'])('seance %s : 100 %% de ce paiement, nomme, a la plateforme', async (statut) => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue(ENC());
+    prisma.rendezVous.findFirst.mockResolvedValue(RDV(statut, { remboursements: [{ raison: 'ANNULATION_TARDIVE', montantGnf: 45_000 }] }));
+    const p = await traiterPaiementTardif(prisma as never, 'enc-9', apres(60));
+    expect(p).toEqual({ idRendezVous: 'rdv-1', numero: 'RS-2026-000001', montantGnf: 150_000, devenuAbsent: false });
+    expect(prisma.rendezVous.findFirst.mock.calls[0][0].where).toEqual({ mode: 'EN_LIGNE', idEpisode: 'ep-1' });
+    expect(creations()).toEqual([expect.objectContaining({
+      idRendezVous: 'rdv-1', idEncaissement: 'enc-9', raison: 'PAIEMENT_TARDIF', pourcentage: 100,
+      payeGnf: 150_000, montantGnf: 150_000, referencePaiement: 'CCP-TARD', numeroPayeur: '620000009',
+    })]);
+    expect(prisma.rendezVous.updateMany).not.toHaveBeenCalled();
+    const audit = auditDe('TELECONSULTATION_PAIEMENT_TARDIF');
+    expect(audit.metadonnees).toMatchObject({ automatique: true, idEncaissement: 'enc-9', statutSeance: statut, remboursement: { montantGnf: 150_000 } });
+    expect(JSON.stringify(audit)).not.toMatch(/Aissatou|Bah|motif/i);
+  });
+
+  it('facture deja annulee : rendu en entier, meme si la seance dit autre chose', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue(ENC({ factureStatut: 'ANNULEE', montant: 80_000 }));
+    prisma.rendezVous.findFirst.mockResolvedValue(RDV('TERMINE'));
+    expect((await traiterPaiementTardif(prisma as never, 'enc-9', apres(60)))!.montantGnf).toBe(80_000);
+    expect(creations()[0]).toMatchObject({ raison: 'PAIEMENT_TARDIF', montantGnf: 80_000, payeGnf: 80_000 });
+  });
+
+  it('seance planifiee, salle fermee, pas commencee : Absent SANS le pourcentage de la clinique', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue(ENC());
+    prisma.rendezVous.findFirst.mockResolvedValue(RDV('PLANIFIE'));
+    const p = await traiterPaiementTardif(prisma as never, 'enc-9', apres(16));
+    expect(p).toMatchObject({ devenuAbsent: true, montantGnf: 150_000 });
+    expect(prisma.rendezVous.updateMany).toHaveBeenCalledWith({
+      where: { id: 'rdv-1', statut: 'PLANIFIE', seanceDebutLe: null },
+      data: { statut: 'ABSENT', absentLe: apres(16), dansLaSalle: false },
+    });
+    // Rien d'autre n'avait ete paye : un seul remboursement, celui du paiement, a 100 %.
+    expect(creations()).toEqual([expect.objectContaining({ raison: 'PAIEMENT_TARDIF', pourcentage: 100, montantGnf: 150_000 })]);
+    expect(auditDe('TELECONSULTATION_PAIEMENT_TARDIF').metadonnees).toMatchObject({ devenuAbsent: true, sansPourcentageClinique: true, statutSeance: 'ABSENT' });
+  });
+
+  it('salle fermee, avec un acompte paye avant : l acompte aussi rendu en entier (pas de pourcentage), deux remboursements distincts', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue(ENC({ montant: 100_000, payeApres: 150_000 }));
+    prisma.encaissementVisite.findFirst.mockResolvedValue({ referenceTransaction: 'CAISSE-1', numeroPayeur: null });
+    prisma.rendezVous.findFirst.mockResolvedValue(RDV('PLANIFIE'));
+    prochainNumero.mockResolvedValueOnce('RS-2026-000001').mockResolvedValueOnce('RS-2026-000002');
+    const p = await traiterPaiementTardif(prisma as never, 'enc-9', apres(20));
+    expect(creations()).toEqual([
+      expect.objectContaining({ raison: 'ABSENCE', pourcentage: 100, payeGnf: 50_000, montantGnf: 50_000, referencePaiement: 'CAISSE-1' }),
+      expect.objectContaining({ raison: 'PAIEMENT_TARDIF', idEncaissement: 'enc-9', montantGnf: 100_000 }),
+    ]);
+    expect(creations()[0].idEncaissement).toBeUndefined();
+    expect(p!.montantGnf).toBe(150_000);
+  });
+
+  it('le job d absence est passe juste avant : seul ce paiement est rendu, pas deux fois l argent d avant', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue(ENC({ montant: 100_000, payeApres: 150_000 }));
+    prisma.rendezVous.findFirst.mockResolvedValue(RDV('PLANIFIE'));
+    prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
+    const p = await traiterPaiementTardif(prisma as never, 'enc-9', apres(20));
+    expect(p).toMatchObject({ devenuAbsent: false, montantGnf: 100_000 });
+    expect(creations()).toEqual([expect.objectContaining({ raison: 'PAIEMENT_TARDIF', montantGnf: 100_000 })]);
+  });
+
+  it('rien tant que la seance peut avoir lieu : salle encore ouverte, seance commencee, ou terminee et payee', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue(ENC());
+    for (const [rdv, quand] of [
+      [RDV('PLANIFIE'), apres(15)],
+      [RDV('PLANIFIE', { seanceDebutLe: apres(10) }), apres(30)],
+      [RDV('PRESENT'), apres(30)],
+      [RDV('TERMINE'), apres(60)],
+    ] as const) {
+      prisma.rendezVous.findFirst.mockResolvedValue(rdv);
+      expect(await traiterPaiementTardif(prisma as never, 'enc-9', quand)).toBeNull();
+    }
+    expect(prisma.remboursementSeance.create).not.toHaveBeenCalled();
+    expect(prisma.rendezVous.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rien pour une facture sans seance en ligne (le cabinet n est pas touche)', async () => {
+    prisma.encaissementVisite.findUnique.mockResolvedValue(ENC({ factureStatut: 'ANNULEE' }));
+    prisma.rendezVous.findFirst.mockResolvedValue(null);
+    expect(await traiterPaiementTardif(prisma as never, 'enc-9', apres(60))).toBeNull();
+    expect(prisma.remboursementSeance.create).not.toHaveBeenCalled();
+  });
+
+  it('le patient est prevenu (espace + e-mail), l accueil si la seance devient absente ; jamais de SMS', async () => {
+    prisma.rendezVous.findUnique.mockResolvedValue(seance({ statut: 'ABSENT' }));
+    await prevenirPaiementTardif({ idRendezVous: 'rdv-1', numero: 'RS-1', montantGnf: 150_000, devenuAbsent: true });
+    expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'u-pat', contenu: expect.stringContaining('rendu en entier') }));
+    expect(notifierSansBloquer.mock.calls.map((c) => c[0].idUtilisateur)).toContain('agent-1');
+    expect(envoyerCourrielTeleconsultation).toHaveBeenCalledWith(expect.objectContaining({ type: 'PAIEMENT_TARDIF' }));
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+  });
+
+  it('apres un paiement tardif rendu, le choix « remboursement » ne rend pas ce meme argent une seconde fois', async () => {
+    // La clinique avait annule une seance payee 150 000 ; un 2e paiement de 20 000, arrive trop tard, est deja rendu.
+    prisma.rendezVous.findUnique.mockResolvedValue(seance({
+      statut: 'ANNULE', origineAnnulation: 'CLINIQUE', paye: 170_000,
+      remboursements: [{ numero: 'RS-T', raison: 'PAIEMENT_TARDIF', montantGnf: 20_000, statut: 'A_FAIRE', rembourseLe: null }],
+    }));
+    await choisirApresAnnulation('u-pat', 'rdv-1', 'REMBOURSEMENT');
+    expect(creations()[0]).toMatchObject({ raison: 'ANNULATION_CLINIQUE', payeGnf: 150_000, montantGnf: 150_000 });
+  });
+
+  it('sans choix en 7 jours : un paiement tardif deja rendu n empeche pas le remboursement de la seance', async () => {
+    const ANNULEE = new Date('2026-12-12T08:00:00Z');
+    prisma.rendezVous.findMany.mockResolvedValue([{ id: 'rdv-1' }]);
+    prisma.rendezVous.findUnique.mockResolvedValue(seance({
+      statut: 'ANNULE', origineAnnulation: 'CLINIQUE', annuleeLe: ANNULEE, paye: 170_000,
+      remboursements: [{ numero: 'RS-T', raison: 'PAIEMENT_TARDIF', montantGnf: 20_000, statut: 'A_FAIRE', rembourseLe: null }],
+    }));
+    expect(await rembourserSansChoix(new Date(ANNULEE.getTime() + 7 * 86_400_000))).toBe(1);
+    expect(creations()[0]).toMatchObject({ raison: 'ANNULATION_CLINIQUE', montantGnf: 150_000 });
   });
 });
 

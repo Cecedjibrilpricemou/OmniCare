@@ -1065,6 +1065,7 @@
         "ABSENT": "You did not enter the waiting room in time: the session is marked as missed.",
         "REMBOURSEMENT_A_FAIRE": "Refund of {{montant}} GNF in progress, to the number you paid with.",
         "REMBOURSE": "Refunded: {{montant}} GNF on {{quand}}, to the number you paid with.",
+        "PAIEMENT_TARDIF": "A payment arrived when the session could no longer take place: it is refunded to you in full.",
         "MEDECIN_RETARD": "The doctor is running late. Stay in the room: they can call you until {{heure}}. Otherwise, the clinic will offer you a new time, at no extra cost."
       }
     },
@@ -2697,7 +2698,8 @@
       "RAISON_ANNULATION_PATIENT": "Cancelled by the patient, within the notice period",
       "RAISON_ANNULATION_TARDIVE": "Cancelled by the patient, after the notice period",
       "RAISON_ABSENCE": "Patient did not show up",
-      "RAISON_ANNULATION_CLINIQUE": "Cancelled by the clinic, refund chosen",
+      "RAISON_ANNULATION_CLINIQUE": "Cancelled by the clinic: refund chosen, or no choice within 7 days",
+      "RAISON_PAIEMENT_TARDIF": "Payment arrived too late: refunded in full",
       "CALCUL": "Calculation",
       "CALCUL_DETAIL": "{{pourcent}}% of {{paye}} GNF paid",
       "NUMERO_PAYEUR": "Number that paid",

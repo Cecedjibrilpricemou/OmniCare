@@ -24,8 +24,14 @@
 // **L'argent en ligne arrive sur le compte Chap Chap Pay de la plateforme.**
 // Un remboursement « a faire » va donc a l'administration de la plateforme,
 // qui le fait a la main sur Chap Chap Pay et le marque fait. La clinique et le
-// patient voient seulement son etat. Jamais plus que ce qui a ete paye, un
-// seul par seance. Le journal d'audit ne garde aucun texte medical.
+// patient voient seulement son etat. Jamais plus que ce qui a ete paye.
+// Jamais deux remboursements pour le meme argent : au plus un d'annulation
+// ou d'absence par seance, au plus un par paiement (la base le tient).
+//
+// Un paiement confirme quand la seance ne peut plus avoir lieu (annulee,
+// absente, facture annulee, ou salle fermee sans seance commencee) est rendu
+// en entier : PAIEMENT_TARDIF. Le patient n'y est pour rien : c'est
+// l'operateur qui a tarde. Le journal d'audit ne garde aucun texte medical.
 import {
   DELAI_CHOIX_APRES_ANNULATION_JOURS, MOTIFS_ANNULATION_SEANCE, fenetreSalle, limiteAnnulation, limiteChoixApresAnnulation,
   type ChoixApresAnnulation, type MotifAnnulationSeance, type RaisonRemboursementSeance,
@@ -99,9 +105,19 @@ function paiementEnAttente(s: Seance): boolean {
   return s.episode?.factureVisite?.encaissements.some((e) => e.statut === 'EN_ATTENTE') ?? false;
 }
 
+/** L'argent deja rendu en entier comme paiement tardif : il ne se rend pas deux fois. */
+function dejaRenduTardif(s: { remboursements: { raison: string; montantGnf: number }[] }): number {
+  return s.remboursements.filter((r) => r.raison === 'PAIEMENT_TARDIF').reduce((t, r) => t + r.montantGnf, 0);
+}
+
 function paye(s: Seance): number {
   const f = s.episode?.factureVisite;
-  return f && f.statut !== 'ANNULEE' ? f.payeGnf : 0;
+  return f && f.statut !== 'ANNULEE' ? Math.max(0, f.payeGnf - dejaRenduTardif(s)) : 0;
+}
+
+/** Un remboursement d'annulation ou d'absence existe deja (au plus un par seance). */
+function aUnRemboursementDeSeance(s: { remboursements: { raison: string }[] }): boolean {
+  return s.remboursements.some((r) => r.raison !== 'PAIEMENT_TARDIF');
 }
 
 /** La part rendue, arrondie vers le bas : jamais plus que ce qui a ete paye. */
@@ -449,7 +465,7 @@ export async function rembourserSansChoix(maintenant = new Date()): Promise<numb
   const candidates = await prisma.rendezVous.findMany({
     where: {
       mode: 'EN_LIGNE', statut: 'ANNULE', origineAnnulation: 'CLINIQUE', choixPatient: null,
-      annuleeLe: { lte: avant }, remboursement: null,
+      annuleeLe: { lte: avant }, remboursements: { none: { raison: { not: 'PAIEMENT_TARDIF' } } },
       episode: { factureVisite: { statut: { not: 'ANNULEE' }, payeGnf: { gt: 0 } } },
     },
     select: { id: true },
@@ -471,7 +487,7 @@ async function rembourserUneSeanceSansChoix(idRendezVous: string, maintenant: Da
   const s = await lire(idRendezVous);
   if (!s || s.statut !== 'ANNULE' || s.origineAnnulation !== 'CLINIQUE' || s.choixPatient || !s.annuleeLe) return false;
   if (maintenant.getTime() < limiteChoixApresAnnulation(s.annuleeLe).getTime()) return false;
-  if (paye(s) <= 0 || s.remboursement) return false;
+  if (paye(s) <= 0 || aUnRemboursementDeSeance(s)) return false;
 
   const r = await prisma.$transaction(async (tx) => {
     // Le meme verrou que le choix du patient : un seul gagnant.
@@ -501,6 +517,127 @@ async function rembourserUneSeanceSansChoix(idRendezVous: string, maintenant: Da
   await courriel('REMBOURSEMENT_AUTOMATIQUE', s.patient.utilisateur, {});
   await diffuserRendezVous(idRendezVous);
   return true;
+}
+
+// ── Le paiement confirme trop tard ───────────────────────────────────
+
+export interface PaiementTardif {
+  idRendezVous: string;
+  numero: string;
+  montantGnf: number;
+  /** La seance planifiee, salle fermee, vient de passer « Absent » (sans le pourcentage de la clinique). */
+  devenuAbsent: boolean;
+}
+
+/**
+ * Appele dans la transaction qui confirme un paiement de visite, apres la
+ * hausse de `payeGnf` (caisse-clinique `appliquerStatutEncaissement`, que
+ * rejoignent le webhook Chap Chap Pay, la verification du patient et celle
+ * de la caisse ; aussi pour un paiement « echoue » confirme plus tard).
+ *
+ * Si la seance en ligne ne peut plus avoir lieu, ce paiement est rendu en
+ * entier (PAIEMENT_TARDIF) :
+ *   - seance ANNULE ou ABSENT, ou facture deja ANNULEE ;
+ *   - seance encore PLANIFIE, salle fermee (H+15 passe), pas commencee : le
+ *     patient n'a pas pu entrer, faute de confirmation. Elle passe « Absent »
+ *     SANS le pourcentage de la clinique : l'argent paye avant ce paiement
+ *     est rendu en entier lui aussi, et le job d'absence ne la voit plus.
+ * Jamais plus que ce paiement ; un seul remboursement par paiement (la base
+ * le refuse deux fois).
+ */
+export async function traiterPaiementTardif(
+  tx: Pick<typeof prisma, 'encaissementVisite' | 'rendezVous' | 'remboursementSeance' | 'journalAudit' | '$queryRaw'>,
+  idEncaissement: string,
+  maintenant = new Date(),
+): Promise<PaiementTardif | null> {
+  const e = await tx.encaissementVisite.findUnique({
+    where: { id: idEncaissement },
+    select: {
+      id: true, montantGnf: true, referenceTransaction: true, numeroPayeur: true, idFacture: true, idStructure: true,
+      facture: { select: { statut: true, payeGnf: true, idEpisode: true } },
+    },
+  });
+  if (!e || e.montantGnf <= 0) return null;
+  const rdv = await tx.rendezVous.findFirst({
+    where: { mode: 'EN_LIGNE', idEpisode: e.facture.idEpisode },
+    select: {
+      id: true, statut: true, prevuLe: true, seanceDebutLe: true,
+      patient: { select: { utilisateur: { select: { id: true } } } },
+      remboursements: { select: { raison: true, montantGnf: true } },
+    },
+  });
+  if (!rdv) return null;
+
+  const close = rdv.statut === 'ANNULE' || rdv.statut === 'ABSENT' || e.facture.statut === 'ANNULEE';
+  const salleFermee = rdv.statut === 'PLANIFIE' && !rdv.seanceDebutLe
+    && maintenant.getTime() > fenetreSalle(rdv.prevuLe).ferme.getTime();
+  if (!close && !salleFermee) return null;
+
+  let devenuAbsent = false;
+  let renduAvant: { numero: string; montantGnf: number } | null = null;
+  if (!close) {
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: rdv.id, statut: 'PLANIFIE', seanceDebutLe: null },
+      data: { statut: 'ABSENT', absentLe: maintenant, dansLaSalle: false },
+    });
+    // Le job d'absence a pu passer juste avant : il a traite l'argent d'avant.
+    devenuAbsent = prise.count === 1;
+    const avant = e.facture.payeGnf - e.montantGnf - dejaRenduTardif(rdv);
+    if (devenuAbsent && avant > 0 && !aUnRemboursementDeSeance(rdv)) {
+      const autre = await tx.encaissementVisite.findFirst({
+        where: { idFacture: e.idFacture, statut: 'CONFIRME', annuleLe: null, id: { not: e.id } },
+        select: { referenceTransaction: true, numeroPayeur: true },
+        orderBy: { creeLe: 'desc' },
+      });
+      renduAvant = await tx.remboursementSeance.create({
+        data: {
+          numero: await prochainNumero('RS', tx),
+          idRendezVous: rdv.id, idFacture: e.idFacture, idStructure: e.idStructure,
+          payeGnf: avant, pourcentage: 100, montantGnf: avant, raison: 'ABSENCE',
+          referencePaiement: autre?.referenceTransaction ?? null, numeroPayeur: autre?.numeroPayeur ?? null,
+        },
+        select: { numero: true, montantGnf: true },
+      });
+    }
+  }
+
+  const r = await tx.remboursementSeance.create({
+    data: {
+      numero: await prochainNumero('RS', tx),
+      idRendezVous: rdv.id, idEncaissement: e.id, idFacture: e.idFacture, idStructure: e.idStructure,
+      payeGnf: e.montantGnf, pourcentage: 100, montantGnf: e.montantGnf, raison: 'PAIEMENT_TARDIF',
+      referencePaiement: e.referenceTransaction, numeroPayeur: e.numeroPayeur,
+    },
+    select: { numero: true, montantGnf: true },
+  });
+  await tx.journalAudit.create({
+    data: {
+      action: 'TELECONSULTATION_PAIEMENT_TARDIF', ressource: 'rendez_vous', idRessource: rdv.id,
+      idUtilisateur: rdv.patient.utilisateur.id,
+      metadonnees: {
+        automatique: true, idEncaissement: e.id, statutSeance: devenuAbsent ? 'ABSENT' : rdv.statut,
+        factureAnnulee: e.facture.statut === 'ANNULEE', devenuAbsent, sansPourcentageClinique: devenuAbsent,
+        remboursement: { numero: r.numero, montantGnf: r.montantGnf },
+        remboursementAvant: renduAvant, confirmeLe: maintenant.toISOString(),
+      },
+    },
+  });
+  return { idRendezVous: rdv.id, numero: r.numero, montantGnf: r.montantGnf + (renduAvant?.montantGnf ?? 0), devenuAbsent };
+}
+
+/** Apres la transaction : le patient est prevenu (espace + e-mail), l'accueil si la seance devient absente. */
+export async function prevenirPaiementTardif(p: PaiementTardif): Promise<void> {
+  const s = await lire(p.idRendezVous);
+  if (!s) return;
+  await prevenirPatient(s, 'Paiement arrive trop tard',
+    `Votre paiement est arrive alors que la consultation en ligne du ${formaterQuand(s.prevuLe)} ne pouvait plus avoir lieu. Il vous sera rendu en entier : ${p.montantGnf} GNF ; son etat est dans votre espace.`);
+  await courriel('PAIEMENT_TARDIF', s.patient.utilisateur, {});
+  if (p.devenuAbsent) {
+    await prevenirAccueil(s.episode?.idStructure, 'Paiement arrive apres la seance',
+      `Le paiement de ${s.patient.utilisateur.prenom} ${s.patient.utilisateur.nom} est arrive apres la fermeture de la salle (seance du ${formaterQuand(s.prevuLe)}) : seance notee absente, paiement rendu en entier par la plateforme.`,
+      p.idRendezVous);
+  }
+  await diffuserRendezVous(p.idRendezVous);
 }
 
 // ── L'administration de la plateforme ────────────────────────────────

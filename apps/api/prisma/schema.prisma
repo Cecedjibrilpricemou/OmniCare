@@ -2242,7 +2242,7 @@ model RendezVous {
   autreHeureDemandeeLe DateTime?
   /// Lot T6 : absent a H+15 sans etre entre dans la salle.
   absentLe      DateTime?
-  remboursement RemboursementSeance?
+  remboursements RemboursementSeance[]
   creeLe    DateTime         @default(now())
   modifieLe DateTime         @updatedAt
 
@@ -4932,6 +4932,7 @@ enum RaisonRemboursementSeance {
   ANNULATION_TARDIVE // hors delai : le pourcentage de la clinique
   ABSENCE // absent a H+15 : le pourcentage de la clinique
   ANNULATION_CLINIQUE // la clinique annule, le patient choisit d'etre rembourse : tout est rendu
+  PAIEMENT_TARDIF // un paiement confirme quand la seance ne peut plus avoir lieu : tout ce paiement est rendu
 }
 
 enum StatutRemboursementSeance {
@@ -4949,8 +4950,13 @@ enum StatutRemboursementSeance {
 model RemboursementSeance {
   id           String                    @id @default(cuid())
   numero       String                    @unique
-  idRendezVous String                    @unique
+  /// Au plus un remboursement d'annulation ou d'absence par seance (index
+  /// unique partiel, dans la migration) ; les paiements tardifs a part.
+  idRendezVous String
   rendezVous   RendezVous                @relation(fields: [idRendezVous], references: [id], onDelete: Restrict)
+  /// Le paiement rendu, pour un PAIEMENT_TARDIF : au plus un remboursement par paiement.
+  idEncaissement String?                 @unique
+  encaissement   EncaissementVisite?     @relation(fields: [idEncaissement], references: [id], onDelete: Restrict)
   idFacture    String
   facture      FactureVisite             @relation(fields: [idFacture], references: [id], onDelete: Restrict)
   idStructure  String
@@ -4974,6 +4980,7 @@ model RemboursementSeance {
   @@index([statut, creeLe])
   @@index([idStructure, creeLe])
   @@index([idFacture])
+  @@index([idRendezVous])
   @@map("remboursements_seance")
 }
 
@@ -5353,6 +5360,8 @@ model EncaissementVisite {
   idAutorisePar        String?
   /// Lot 7c : une caution versee a l hospitalisation, une avance sur les nuits.
   estCaution           Boolean        @default(false)
+  /// Lot T6 : le remboursement d'un paiement arrive trop tard.
+  remboursementSeance  RemboursementSeance?
 
   @@index([idStructure, creeLe])
   @@index([idFacture])

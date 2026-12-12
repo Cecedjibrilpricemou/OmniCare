@@ -79,3 +79,11 @@ it('lot T6 : annulee par la clinique, le delai de 7 jours est dit ; sans choix, 
   expect(html).toContain('/patient/rendez-vous');
   expect(html).not.toMatch(/GNF|To pay/);
 });
+
+it('lot T6 : paiement arrive trop tard, rendu en entier, sans montant ni medecin', async () => {
+  await envoyerCourrielTeleconsultation({ destinataire: 'a@exemple.gn', prenomNom: 'Aissatou Bah', type: 'PAIEMENT_TARDIF', resteGnf: 5000 });
+  const { html, sujet } = envoye();
+  expect(sujet).toContain('arrivé trop tard');
+  expect(html).toContain('remboursé en entier');
+  expect(html).not.toMatch(/GNF|À payer|Dr /);
+});

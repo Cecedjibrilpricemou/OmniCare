@@ -1478,14 +1478,15 @@ export async function envoyerAlerteCodeApplication(dto: {
  */
 // Lot T6 : ANNULEE (le patient a annule), ANNULEE_CLINIQUE (la clinique a
 // annule : le patient choisit), ABSENT, REMBOURSEE, REMBOURSEMENT_AUTOMATIQUE
-// (pas de choix en 7 jours : remboursement entier demande). Sans montant ni motif :
+// (pas de choix en 7 jours : remboursement entier demande), PAIEMENT_TARDIF
+// (paiement confirme quand la seance ne pouvait plus avoir lieu). Sans montant ni motif :
 // le detail est dans l'espace du patient.
 export type CourrielTeleconsultation =
     | 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE' | 'INTERROMPUE'
-    | 'ANNULEE' | 'ANNULEE_CLINIQUE' | 'ABSENT' | 'REMBOURSEE' | 'REMBOURSEMENT_AUTOMATIQUE';
+    | 'ANNULEE' | 'ANNULEE_CLINIQUE' | 'ABSENT' | 'REMBOURSEE' | 'REMBOURSEMENT_AUTOMATIQUE' | 'PAIEMENT_TARDIF';
 
 /** Les courriels sans heure ni somme a payer. */
-const COURRIELS_SANS_PAIEMENT: CourrielTeleconsultation[] = ['REFUSEE', 'INTERROMPUE', 'ANNULEE', 'ANNULEE_CLINIQUE', 'ABSENT', 'REMBOURSEE', 'REMBOURSEMENT_AUTOMATIQUE'];
+const COURRIELS_SANS_PAIEMENT: CourrielTeleconsultation[] = ['REFUSEE', 'INTERROMPUE', 'ANNULEE', 'ANNULEE_CLINIQUE', 'ABSENT', 'REMBOURSEE', 'REMBOURSEMENT_AUTOMATIQUE', 'PAIEMENT_TARDIF'];
 
 export async function envoyerCourrielTeleconsultation(dto: {
     type: CourrielTeleconsultation;
@@ -1563,6 +1564,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 titre: 'A full refund has been requested',
                 p1: 'You did not choose within 7 days after the clinic cancelled your online consultation: the full refund has been requested. Its status is in your space.',
             },
+            PAIEMENT_TARDIF: {
+                sujet: `${nom}: your payment arrived too late`,
+                titre: 'Your payment arrived too late',
+                p1: 'Your payment was confirmed when your online consultation could no longer take place. It will be refunded in full. Its status is in your space.',
+            },
             payer: `To pay before the time of the session: <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Pay now' : 'Open my space',
             salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
@@ -1617,6 +1623,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 sujet: `${nom} : le remboursement entier est demandé`,
                 titre: 'Le remboursement entier est demandé',
                 p1: 'Vous n’avez pas choisi dans les 7 jours après l’annulation par la clinique : le remboursement entier de votre consultation en ligne est demandé. Son état est dans votre espace.',
+            },
+            PAIEMENT_TARDIF: {
+                sujet: `${nom} : votre paiement est arrivé trop tard`,
+                titre: 'Votre paiement est arrivé trop tard',
+                p1: 'Votre paiement a été confirmé alors que votre consultation en ligne ne pouvait plus avoir lieu. Il vous sera remboursé en entier. Son état est dans votre espace.',
             },
             payer: `À payer avant l’heure de la séance : <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Payer maintenant' : 'Ouvrir mon espace',

@@ -99,6 +99,11 @@ export function doitChoisir(s: SeanceTeleconsultationView): boolean {
   return s.statut === 'ANNULE' && s.origineAnnulation === 'CLINIQUE' && !s.choixPatient && s.payee;
 }
 
+/** Lot T6 : un paiement est arrivé quand la séance ne pouvait plus avoir lieu ; il est rendu en entier. */
+export function aUnPaiementTardif(s: SeanceTeleconsultationView): boolean {
+  return s.remboursements.some((r) => r.raison === 'PAIEMENT_TARDIF');
+}
+
 /** Lot T6 : sans choix avant cette date, le remboursement entier est fait automatiquement. */
 export function limiteDuChoix(s: SeanceTeleconsultationView): string | null {
   return s.annuleeLe ? limiteChoixApresAnnulation(new Date(s.annuleeLe)).toISOString() : null;
@@ -172,6 +177,7 @@ export class RendezVousComponent implements OnInit {
   enRetard(s: SeanceTeleconsultationView): boolean { return medecinEnRetard(s, this.maintenant()); }
   readonly doitChoisir = doitChoisir;
   readonly limiteDuChoix = limiteDuChoix;
+  readonly aUnPaiementTardif = aUnPaiementTardif;
 
   ouvrirAnnulation(s: SeanceTeleconsultationView) {
     this.annulationOuverte.set(this.annulationOuverte() === s.idRendezVous ? null : s.idRendezVous);

@@ -31,7 +31,7 @@ const SEANCE = (payee: boolean, salle: Partial<SeanceAccueilView> = {}): SeanceA
   presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
   salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
   seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
-  regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursement: null,
+  regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursements: [],
   medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah' },
   montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv', payee,
@@ -224,11 +224,23 @@ describe('annulations et reports (lot T6)', () => {
   it('annulée par la clinique : le motif, le choix attendu ; absent ; remboursement', () => {
     const { el } = monter([
       SEANCE(true, { statut: 'ANNULE', origineAnnulation: 'CLINIQUE', motifAnnulation: 'FERMETURE' }),
-      SEANCE(false, { statut: 'ABSENT', remboursement: { numero: 'RS-1', montantGnf: 30000, statut: 'A_FAIRE', rembourseLe: null } }),
+      SEANCE(false, { statut: 'ABSENT', remboursements: [{ numero: 'RS-1', raison: 'ABSENCE', montantGnf: 30000, statut: 'A_FAIRE', rembourseLe: null }] }),
     ]);
     expect(el.querySelector('[data-role="annulee"]')!.textContent).toContain('HOPITAL.TELE.ANNULEE_CLINIQUE');
     expect(el.querySelector('[data-role="choix-attendu"]')).not.toBeNull();
     expect(el.querySelector('[data-role="absent"]')).not.toBeNull();
     expect(el.querySelector('[data-role="remboursement"]')!.textContent).toContain('HOPITAL.TELE.REMBOURSEMENT_A_FAIRE');
+  });
+
+  it('un paiement arrivé trop tard : un badge par remboursement', () => {
+    const { el } = monter([
+      SEANCE(false, { statut: 'ABSENT', remboursements: [
+        { numero: 'RS-1', raison: 'ABSENCE', montantGnf: 50000, statut: 'REMBOURSE', rembourseLe: '2026-12-21T09:00:00Z' },
+        { numero: 'RS-2', raison: 'PAIEMENT_TARDIF', montantGnf: 100000, statut: 'A_FAIRE', rembourseLe: null },
+      ] }),
+    ]);
+    const badges = el.querySelectorAll('[data-role="remboursement"]');
+    expect(badges.length).toBe(2);
+    expect(badges[1].getAttribute('data-raison')).toBe('PAIEMENT_TARDIF');
   });
 });

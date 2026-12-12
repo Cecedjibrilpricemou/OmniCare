@@ -436,9 +436,14 @@
                   </p>
                 }
               }
-              <!-- Lot T6 : l'état du remboursement, fait par la plateforme. -->
-              @if (s.remboursement; as r) {
-                <p class="bb-rdvp__remboursement" data-role="remboursement" [attr.data-statut]="r.statut">
+              <!-- Lot T6 : l'état des remboursements, faits par la plateforme. -->
+              @if (aUnPaiementTardif(s)) {
+                <p class="bb-rdvp__salle-info" data-role="paiement-tardif">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.ANNUL.PAIEMENT_TARDIF' | translate }}
+                </p>
+              }
+              @for (r of s.remboursements; track r.numero) {
+                <p class="bb-rdvp__remboursement" data-role="remboursement" [attr.data-statut]="r.statut" [attr.data-raison]="r.raison">
                   <i class="pi pi-wallet" aria-hidden="true"></i>
                   @if (r.statut === 'REMBOURSE') {
                     {{ 'PATIENT.RDV.ANNUL.REMBOURSE' | translate: { montant: (r.montantGnf | number) ?? '', quand: (r.rembourseLe | date:'mediumDate') ?? '' } }}

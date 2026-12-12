@@ -6,7 +6,8 @@
 //   - avant le délai, il demande une autre heure (une fois) ; il ne déplace pas ;
 //   - après une annulation de la clinique, il choisit : remboursement ou nouvelle heure ;
 //     sans choix en 7 jours, le remboursement entier est automatique (la date est dite) ;
-//   - absent, annulée : plus de bouton de paiement ; l'état du remboursement ;
+//   - absent, annulée : plus de bouton de paiement ; l'état de chaque remboursement ;
+//   - un paiement arrivé trop tard : un message, rendu en entier ;
 //   - le médecin en retard : un message dans la salle, la règle du T4 tient.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -16,7 +17,7 @@ import { ToastrService } from 'ngx-toastr';
 import type { DemandeRendezVousView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 
 import {
-  RendezVousComponent, dansLeDelai, doitChoisir, etatSalle, limiteDuChoix, medecinEnRetard, peutAnnulerSeance, peutDemanderAutreHeure,
+  RendezVousComponent, aUnPaiementTardif, dansLeDelai, doitChoisir, etatSalle, limiteDuChoix, medecinEnRetard, peutAnnulerSeance, peutDemanderAutreHeure,
 } from './rendez-vous.component';
 import { PatientService } from '../../../core/services/patient.service';
 import { AdminService } from '../../../core/services/admin.service';
@@ -36,7 +37,7 @@ const seance = (o: Partial<SeanceTeleconsultationView> = {}): SeanceTeleconsulta
   seanceDebutLe: null, seanceFinLe: null, relanceJusquA: iso(HEURE + 30 * 60_000), interrompueLe: null, raisonInterruption: null,
   regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 30 }, limiteAnnulationLe: iso(HEURE - 2 * 3_600_000),
   annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null,
-  remboursement: null,
+  remboursements: [],
   ...o,
 });
 
@@ -172,7 +173,7 @@ describe('la carte de la séance (lot T6)', () => {
   it('absent : pas de bouton de paiement, l’état du remboursement', async () => {
     const { el, rendre } = monter(seance({
       statut: 'ABSENT', absentLe: iso(HEURE + 16 * 60_000),
-      remboursement: { numero: 'RS-1', montantGnf: 45000, statut: 'A_FAIRE', rembourseLe: null },
+      remboursements: [{ numero: 'RS-1', raison: 'ABSENCE', montantGnf: 45000, statut: 'A_FAIRE', rembourseLe: null }],
     }));
     await rendre();
     expect(el.querySelector('[data-salle="absent"]')).not.toBeNull();
@@ -180,6 +181,27 @@ describe('la carte de la séance (lot T6)', () => {
     const r = el.querySelector('[data-role="remboursement"]')!;
     expect(r.getAttribute('data-statut')).toBe('A_FAIRE');
     expect(r.textContent).toContain('45');
+    expect(el.querySelector('[data-role="paiement-tardif"]')).toBeNull();
+  });
+
+  it('paiement arrivé trop tard : le message, et chaque remboursement avec son état', async () => {
+    const s = seance({
+      statut: 'ABSENT', absentLe: iso(HEURE + 16 * 60_000),
+      remboursements: [
+        { numero: 'RS-1', raison: 'ABSENCE', montantGnf: 50000, statut: 'REMBOURSE', rembourseLe: '2026-12-21T09:00:00Z' },
+        { numero: 'RS-2', raison: 'PAIEMENT_TARDIF', montantGnf: 100000, statut: 'A_FAIRE', rembourseLe: null },
+      ],
+    });
+    expect(aUnPaiementTardif(s)).toBe(true);
+    expect(aUnPaiementTardif(seance())).toBe(false);
+    const { el, rendre } = monter(s);
+    await rendre();
+    expect(el.querySelector('[data-role="paiement-tardif"]')!.textContent).toContain('rendu en entier');
+    const lignes = el.querySelectorAll('[data-role="remboursement"]');
+    expect(lignes.length).toBe(2);
+    expect(lignes[0].getAttribute('data-statut')).toBe('REMBOURSE');
+    expect(lignes[1].getAttribute('data-raison')).toBe('PAIEMENT_TARDIF');
+    expect(lignes[1].getAttribute('data-statut')).toBe('A_FAIRE');
   });
 
   it('dans la salle, l’heure passée sans appel : « Le médecin a du retard »', async () => {

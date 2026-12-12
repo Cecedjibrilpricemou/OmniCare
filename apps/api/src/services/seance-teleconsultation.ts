@@ -7,7 +7,7 @@ import {
   DELAI_ANNULATION_DEFAUT_HEURES, REMBOURSEMENT_TARDIF_DEFAUT_POURCENT,
   fenetreSalle, limiteAnnulation, limiteRelance, type RaisonInterruption,
   type ChoixApresAnnulation, type EtatRemboursementSeance, type MotifAnnulationSeance, type OrigineAnnulationSeance,
-  type RegleAnnulationSeance, type StatutRemboursementSeance, type Role, type SeanceTeleconsultationView, type StatutRendezVous,
+  type RaisonRemboursementSeance, type RegleAnnulationSeance, type StatutRemboursementSeance, type Role, type SeanceTeleconsultationView, type StatutRendezVous,
   type DeclarationsPatientSeance, type SeancePatientView,
 } from '@baobaoheath/shared-types';
 import { resteAPayer } from './part-assureur';
@@ -32,7 +32,10 @@ export const CHAMPS_SEANCE = {
   delaiAnnulationHeures: true, remboursementTardifPourcent: true,
   annuleeLe: true, origineAnnulation: true, motifAnnulation: true, choixPatient: true, choixLe: true,
   autreHeureDemandeeLe: true, absentLe: true,
-  remboursement: { select: { numero: true, montantGnf: true, statut: true, rembourseLe: true } },
+  remboursements: {
+    select: { numero: true, raison: true, montantGnf: true, statut: true, rembourseLe: true },
+    orderBy: { creeLe: 'asc' },
+  },
 } as const;
 
 /**
@@ -49,7 +52,7 @@ export type RendezVousSeance = {
   delaiAnnulationHeures: number | null; remboursementTardifPourcent: number | null;
   annuleeLe: Date | null; origineAnnulation: string | null; motifAnnulation: string | null; choixPatient: string | null;
   autreHeureDemandeeLe: Date | null; absentLe: Date | null;
-  remboursement: { numero: string; montantGnf: number; statut: string; rembourseLe: Date | null } | null;
+  remboursements: { numero: string; raison: string; montantGnf: number; statut: string; rembourseLe: Date | null }[];
   medecin: { id: string; prenom: string; nom: string; role: string };
 };
 
@@ -64,9 +67,11 @@ export function regleDeLaSeance(rdv: Pick<RendezVousSeance, 'delaiAnnulationHeur
   };
 }
 
-function etatRemboursement(r: RendezVousSeance['remboursement']): EtatRemboursementSeance | null {
-  if (!r) return null;
-  return { numero: r.numero, montantGnf: r.montantGnf, statut: r.statut as StatutRemboursementSeance, rembourseLe: r.rembourseLe?.toISOString() ?? null };
+function etatRemboursement(r: RendezVousSeance['remboursements'][number]): EtatRemboursementSeance {
+  return {
+    numero: r.numero, raison: r.raison as RaisonRemboursementSeance, montantGnf: r.montantGnf,
+    statut: r.statut as StatutRemboursementSeance, rembourseLe: r.rembourseLe?.toISOString() ?? null,
+  };
 }
 
 /** Le prix fige et ce qui reste a payer ; une facture annulee ne doit rien. */
@@ -106,7 +111,7 @@ export function vueSeance(rdv: RendezVousSeance, f: FactureSeance): SeanceTeleco
     choixPatient: (rdv.choixPatient as ChoixApresAnnulation | null) ?? null,
     autreHeureDemandeeLe: rdv.autreHeureDemandeeLe?.toISOString() ?? null,
     absentLe: rdv.absentLe?.toISOString() ?? null,
-    remboursement: etatRemboursement(rdv.remboursement),
+    remboursements: (rdv.remboursements ?? []).map(etatRemboursement),
   };
 }
 

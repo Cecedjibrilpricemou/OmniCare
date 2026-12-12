@@ -109,8 +109,8 @@
           @if (s.statut === 'ABSENT') {
             <span class="bb-htele__badge bb-htele__badge--interrompue" data-role="absent">{{ 'HOPITAL.TELE.ABSENT' | translate }}</span>
           }
-          @if (s.remboursement; as r) {
-            <span class="bb-htele__badge" [class.bb-htele__badge--ok]="r.statut === 'REMBOURSE'" [class.bb-htele__badge--attente]="r.statut === 'A_FAIRE'" data-role="remboursement">
+          @for (r of s.remboursements; track r.numero) {
+            <span class="bb-htele__badge" [class.bb-htele__badge--ok]="r.statut === 'REMBOURSE'" [class.bb-htele__badge--attente]="r.statut === 'A_FAIRE'" data-role="remboursement" [attr.data-raison]="r.raison">
               {{ ('HOPITAL.TELE.REMBOURSEMENT_' + r.statut) | translate: { montant: (r.montantGnf | number) ?? '' } }}
             </span>
           }
