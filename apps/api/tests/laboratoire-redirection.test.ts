@@ -6,7 +6,7 @@
 //   - la demande arrive neuve chez l'autre : TRANSMISE, sans creneau ;
 //   - le statut est reverifie dans l'ecriture (un prelevement concurrent gagne) ;
 //   - le chemin est garde, le prescripteur et le patient sont prevenus, le
-//     SMS ne dit pas qu'il s'agit d'analyses ;
+//     courriel ne dit pas qu'il s'agit d'analyses (jamais de SMS) ;
 //   - la liste proposee ne contient jamais le laboratoire lui-meme ;
 //   - le patient voit le chemin, sans le motif ni l'auteur.
 import { laboratoiresPourRedirection, redirigerDemande } from '../src/services/laboratoire.service';
@@ -37,6 +37,7 @@ jest.mock('../src/services/notification.service', () => ({
 jest.mock('../src/services/parametres.service', () => ({
   getIdentitePlateforme: jest.fn().mockResolvedValue({ nom: 'KÈNÈYA', nomCourt: 'KENEYA', copyright: '©', logoUrl: '', telephone: '', emailContact: '' }),
 }));
+jest.mock('../src/services/courriel.service', () => ({ envoyerCourriel: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('../src/services/access-control.service', () => ({ buildPatientWhereForUser: jest.fn().mockResolvedValue({}) }));
 jest.mock('../src/services/plateau-technique.service', () => ({
   ...jest.requireActual('../src/services/plateau-technique.service'),
@@ -54,6 +55,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
   };
 };
 const { notifierSansBloquer, envoyerSmsSimule } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M; envoyerSmsSimule: M };
+const { envoyerCourriel } = jest.requireMock('../src/services/courriel.service') as { envoyerCourriel: M };
 const { laboratoiresPour } = jest.requireMock('../src/services/plateau-technique.service') as { laboratoiresPour: M };
 
 const laborantin = { userId: 'tech-1', role: 'TECHNICIEN_LABO', sessionId: 's' } as JwtPayload;
@@ -85,7 +87,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
   prisma.utilisateur.findUnique.mockResolvedValue({ id: 'tech-1', idStructure: 'labo-A' });
-  prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', telephone: '625000000', langue: 'fr' });
+  prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', prenom: 'Awa', nom: 'Diallo', email: 'awa@exemple.gn', langue: 'fr' });
   prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('RECUE'));
   prisma.structureSante.findFirst.mockResolvedValue(CIBLE);
   prisma.demandeAnalyse.updateMany.mockResolvedValue({ count: 1 });
@@ -166,10 +168,21 @@ describe('rediriger une demande : ce qui se passe', () => {
     expect(patient.contenu).not.toContain('Automate');
   });
 
-  it('le SMS ne dit pas qu il s agit d analyses', async () => {
+  it('le courriel ne dit pas qu il s agit d analyses, et aucun SMS ne part', async () => {
     await redirigerDemande(laborantin, 'da-1', DTO);
-    const sms = envoyerSmsSimule.mock.calls[0][1] as string;
-    expect(sms.toLowerCase()).not.toMatch(/analyse|laboratoire|labo/);
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerCourriel).toHaveBeenCalledTimes(1);
+    const { destinataire, sujet, html } = envoyerCourriel.mock.calls[0][0] as { destinataire: string; sujet: string; html: string };
+    expect(destinataire).toBe('awa@exemple.gn');
+    expect(`${sujet} ${html}`.toLowerCase()).not.toMatch(/analyse|laboratoire|labo|conakry|kaloum/);
+  });
+
+  it('sans e-mail, la notification invite le patient a en ajouter une', async () => {
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', prenom: 'Awa', nom: 'Diallo', email: null, langue: 'fr' });
+    await redirigerDemande(laborantin, 'da-1', DTO);
+    expect(envoyerCourriel).not.toHaveBeenCalled();
+    const patient = notifierSansBloquer.mock.calls.map((c) => c[0]).find((n) => n.idUtilisateur === 'user-pat');
+    expect(patient.contenu).toMatch(/adresse e-mail/);
   });
 });
 

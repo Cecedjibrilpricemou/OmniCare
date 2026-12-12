@@ -38,6 +38,8 @@ jest.mock('../src/services/notification.service', () => ({
 jest.mock('../src/services/parametres.service', () => ({
   getIdentitePlateforme: jest.fn().mockResolvedValue({ nom: 'KÈNÈYA', nomCourt: 'KENEYA', copyright: '©', logoUrl: '', telephone: '', emailContact: '' }),
 }));
+// Jamais de SMS : le vrai gabarit des courriels tourne, seul l'envoi est simule.
+jest.mock('../src/services/courriel.service', () => ({ envoyerCourriel: jest.fn() }));
 jest.mock('../src/services/access-control.service', () => ({ buildPatientWhereForUser: jest.fn().mockResolvedValue({}) }));
 
 type M = jest.Mock;
@@ -56,6 +58,12 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
 };
 const { notifierSansBloquer, envoyerSmsSimule } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M; envoyerSmsSimule: M };
 const { getIdentitePlateforme } = jest.requireMock('../src/services/parametres.service') as { getIdentitePlateforme: M };
+const { envoyerCourriel } = jest.requireMock('../src/services/courriel.service') as { envoyerCourriel: M };
+/** Le courriel numero i : destinataire, et tout ce qu'on y lit (sujet + corps). */
+const courriel = (i = 0) => {
+  const c = envoyerCourriel.mock.calls[i][0] as { destinataire: string; sujet: string; html: string };
+  return { destinataire: c.destinataire, texte: `${c.sujet} ${c.html}` };
+};
 
 const technicien: JwtPayload = { userId: 'tech-1', role: 'TECHNICIEN_LABO', sessionId: 's' } as JwtPayload;
 // Le role BIOLOGISTE a ete supprime le 2026-09-30 : c'est le laborantin qui
@@ -90,8 +98,9 @@ function demande(statut: string, extra: Record<string, unknown> = {}) {
 beforeEach(() => {
   jest.resetAllMocks();
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
-  prisma.utilisateur.findUnique.mockResolvedValue({ id: 'x', idStructure: 'labo-A', telephone: '620000001' });
-  prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', telephone: '625000000' });
+  prisma.utilisateur.findUnique.mockResolvedValue({ id: 'x', idStructure: 'labo-A', prenom: 'Fode', nom: 'Camara', email: 'fode@exemple.gn', langue: 'fr' });
+  prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', prenom: 'Awa', nom: 'Diallo', email: 'awa@exemple.gn', langue: 'fr' });
+  envoyerCourriel.mockResolvedValue(undefined);
   prisma.$queryRaw.mockResolvedValue([{ valeur: 3 }]);
   prisma.demandeAnalyse.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => demande((data['statut'] as string) ?? 'RECUE', data));
   notifierSansBloquer.mockResolvedValue(undefined);
@@ -127,23 +136,51 @@ describe('planifierPrelevement (EF-04-02)', () => {
     expect(data).toMatchObject({ lieuPrelevement: 'DOMICILE', statut: 'RECUE' });
     expect(data.creneauPrelevement).toBeInstanceOf(Date);
     expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'user-pat', type: 'PRELEVEMENT_PLANIFIE' }));
-    expect(envoyerSmsSimule.mock.calls[0][1]).toContain('domicile');
-    // Le SMS disait « rendez-vous le le ... a a votre domicile » : la date et
-    // le lieu portaient deja leur preposition.
-    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/\ble le\b|\ba a\b/);
+    // Jamais de SMS : un courriel au patient, qui dit le domicile mais ni
+    // l'analyse ni le laboratoire.
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    const { destinataire, texte } = courriel();
+    expect(destinataire).toBe('awa@exemple.gn');
+    expect(texte).toContain('à votre domicile');
+    expect(texte).not.toMatch(/\ble le\b|\bà à\b/);
+    expect(texte.toLowerCase()).not.toMatch(/analyse|labo/);
   });
 
-  it('P9 : un patient anglophone recoit le SMS en anglais, date comprise', async () => {
+  it('au laboratoire : le courriel ne nomme pas le lieu, il renvoie a l espace du patient', async () => {
     prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
-    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', telephone: '625000000', langue: 'en' });
-    await planifierPrelevement(technicien, 'da-1', { lieu: 'DOMICILE', creneau: '2030-11-12T10:30:00.000Z' });
-    expect(envoyerSmsSimule.mock.calls[0][1]).toMatch(/appointment on 12 November at 10:30 at your home\./);
+    await planifierPrelevement(technicien, 'da-1', { lieu: 'SUR_PLACE', creneau: new Date(Date.now() + 86_400_000).toISOString() });
+    const { texte } = courriel();
+    expect(texte).toContain('Le lieu et les consignes sont dans votre espace');
+    expect(texte).not.toContain('Labo Kindia');
   });
 
-  it('sans creneau, le SMS ne donne pas de date : seulement une information a lire', async () => {
+  it('sans e-mail : la notification invite le patient a en ajouter une', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', prenom: 'Awa', nom: 'Diallo', email: null, langue: 'fr' });
+    await planifierPrelevement(technicien, 'da-1', { lieu: 'DOMICILE', creneau: new Date(Date.now() + 86_400_000).toISOString() });
+    expect(envoyerCourriel).not.toHaveBeenCalled();
+    expect(notifierSansBloquer.mock.calls[0][0].contenu).toMatch(/adresse e-mail/);
+  });
+
+  it('un courriel en echec ne bloque pas la planification', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
+    envoyerCourriel.mockRejectedValue(new Error('smtp'));
+    await expect(planifierPrelevement(technicien, 'da-1', { lieu: 'DOMICILE', creneau: new Date(Date.now() + 86_400_000).toISOString() }))
+      .resolves.toBeDefined();
+  });
+
+  it('P9 : un patient anglophone recoit le courriel en anglais, date comprise', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', prenom: 'Awa', nom: 'Diallo', email: 'awa@exemple.gn', langue: 'en' });
+    await planifierPrelevement(technicien, 'da-1', { lieu: 'DOMICILE', creneau: '2030-11-12T10:30:00.000Z' });
+    expect(courriel().texte).toMatch(/appointment is on <strong>12 November at 10:30<\/strong> at your home\./);
+  });
+
+  it('sans creneau, le courriel ne donne pas de date : seulement une information a lire', async () => {
     prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
     await planifierPrelevement(technicien, 'da-1', { lieu: 'DOMICILE' } as never);
-    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/rendez-vous/);
+    expect(courriel().texte).not.toMatch(/rendez-vous/);
+    expect(courriel().texte).toContain('Une information vous attend');
   });
 
   it('refuse un creneau passe', async () => {
@@ -249,6 +286,7 @@ describe('validerResultats (EF-04-05, EF-04-07, EF-04-09)', () => {
       idUtilisateur: 'x', type: 'RESULTATS_DISPONIBLES', lienAction: '/medecin/resultats',
     });
     expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerCourriel).not.toHaveBeenCalled();
   });
 
   it('avec critique : alerte prioritaire au prescripteur, rien au patient', async () => {
@@ -262,18 +300,16 @@ describe('validerResultats (EF-04-05, EF-04-07, EF-04-09)', () => {
     expect(prisma.demandeAnalyse.update.mock.calls[0][0].data.diffuseePatientLe).toBeUndefined();
     expect(notifierSansBloquer).toHaveBeenCalledTimes(1);
     expect(notifierSansBloquer.mock.calls[0][0]).toMatchObject({ idUtilisateur: 'x', type: 'RESULTAT_CRITIQUE' });
-    // Ce test exigeait le mot « CRITIQUE » dans le SMS, et verrouillait ainsi
-    // une fuite : EF-11-02 interdit tout contenu medical dans un message
-    // sortant, meme vers un professionnel. L'intention — une alerte urgente au
-    // prescripteur, rien au patient — est conservee, et l'assertion est
-    // devenue plus exigeante : le SMS doit porter le numero de demande,
-    // appeler a agir, et ne contenir aucun mot de soin.
-    const sms = envoyerSmsSimule.mock.calls[0][1] as string;
-    expect(sms).toContain('DA-2026-000001');
-    expect(sms).toMatch(/attention immediate/i);
-    expect(motInterditDans(sms)).toBeNull();
-    // P9 : une alerte critique part meme si le prescripteur a coupe les SMS.
-    expect(envoyerSmsSimule.mock.calls[0][2]).toEqual({ obligatoire: true });
+    // EF-11-02 : aucun contenu medical dans un message sortant, meme vers un
+    // professionnel. Le courriel porte le numero de demande, appelle a agir,
+    // et ne contient aucun mot de soin. Jamais de SMS.
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerCourriel).toHaveBeenCalledTimes(1);
+    const { destinataire, texte } = courriel();
+    expect(destinataire).toBe('fode@exemple.gn');
+    expect(texte).toContain('DA-2026-000001');
+    expect(texte).toMatch(/attention immédiate/i);
+    expect(motInterditDans(texte)).toBeNull();
   });
 });
 
@@ -289,7 +325,7 @@ describe('libererResultats', () => {
   function liberationReussie() {
     prisma.demandeAnalyse.updateMany.mockResolvedValue({ count: 1 });
     prisma.alerteResultatCritique.updateMany.mockResolvedValue({ count: 0 });
-    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', telephone: '625000000' });
+    prisma.utilisateur.findFirst.mockResolvedValue({ id: 'user-pat', prenom: 'Awa', nom: 'Diallo', email: 'awa@exemple.gn', langue: 'fr' });
     prisma.demandeAnalyse.findUniqueOrThrow.mockResolvedValue(demande('VALIDEE'));
   }
 
@@ -340,9 +376,12 @@ describe('libererResultats', () => {
     expect(data.idLiberePar).toBe('med-1');
     expect(data.commentaireMedecin).toBe('Votre fer est bas, rien d inquietant.');
 
-    // Le patient est prevenu, sans valeur medicale dans le SMS.
+    // Le patient est prevenu, sans valeur medicale dans le courriel.
     expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'user-pat', type: 'RESULTATS_DISPONIBLES' }));
-    expect(envoyerSmsSimule.mock.calls[0][1]).not.toMatch(/fer|bas/i);
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    const { destinataire, texte } = courriel();
+    expect(destinataire).toBe('awa@exemple.gn');
+    expect(texte).not.toMatch(/\bfer\b|\bbas\b|r[ée]sultat|analyse/i);
   });
 
   it('sans commentaire, ne stocke pas une chaine vide', async () => {

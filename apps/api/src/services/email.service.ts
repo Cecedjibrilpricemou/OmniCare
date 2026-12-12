@@ -1647,3 +1647,120 @@ export async function envoyerCourrielRendezVousCabinet(dto: {
         html,
     });
 }
+
+/**
+ * Les courriels du laboratoire. Remplacent les anciens SMS simules (regle du
+ * projet : jamais de SMS).
+ *
+ * - `INFORMATION` : une information attend le patient dans son espace
+ *   (resultats liberes, changement de laboratoire, analyses a realiser).
+ *   Le courriel ne dit pas laquelle (EF-11-02).
+ * - `RENDEZ_VOUS` : le prelevement a une date. A domicile, on le dit ;
+ *   ailleurs, le lieu est dans l'espace du patient.
+ * - `URGENT` et `INTERVENTION` : un professionnel doit se connecter. Le
+ *   numero de demande est opaque et suffit a retrouver le dossier.
+ *
+ * **Ni etablissement, ni examen, ni resultat** : un courriel se lit parfois
+ * par-dessus une epaule, et le nom d'un laboratoire dit deja la nature du soin.
+ */
+export type CourrielLaboratoire = 'INFORMATION' | 'RENDEZ_VOUS' | 'URGENT' | 'INTERVENTION';
+
+export async function envoyerCourrielLaboratoire(dto: {
+    type: CourrielLaboratoire;
+    destinataire: string;
+    prenomNom: string;
+    /** RENDEZ_VOUS : la date et l'heure, deja ecrites dans la langue du destinataire. */
+    quand?: string;
+    /** RENDEZ_VOUS : le prelevement a lieu au domicile du patient. */
+    aDomicile?: boolean;
+    /** URGENT, INTERVENTION : le numero opaque de la demande. */
+    numero?: string;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const base = env.FRONTEND_URL.replace(/\/+$/, '');
+    const pro = dto.type === 'URGENT' || dto.type === 'INTERVENTION';
+    const lien = pro ? lienConnexion() : `${base}/patient/parcours`;
+    const quand = echapperHtml(dto.quand ?? '');
+    const numero = echapperHtml(dto.numero ?? '');
+
+    const textes = en
+        ? {
+            INFORMATION: {
+                sujet: `${nom}: new information in your space`,
+                titre: 'New information is waiting for you',
+                p1: 'New information is waiting for you in your space. Please sign in to read it.',
+            },
+            RENDEZ_VOUS: {
+                sujet: `${nom}: your appointment`,
+                titre: 'Your appointment',
+                p1: dto.aDomicile
+                    ? `Your appointment is on <strong>${quand}</strong> at your home. The instructions are in your space.`
+                    : `Your appointment is on <strong>${quand}</strong>. The place and instructions are in your space.`,
+            },
+            URGENT: {
+                sujet: `${nom}: request ${numero} requires your immediate attention`,
+                titre: 'Immediate attention required',
+                p1: `Request <strong>${numero}</strong> requires your immediate attention. Please sign in.`,
+            },
+            INTERVENTION: {
+                sujet: `${nom}: request ${numero} requires action`,
+                titre: 'Action required',
+                p1: `Request <strong>${numero}</strong> requires action. Please sign in.`,
+            },
+            bouton: pro ? 'Sign in' : 'Open my space',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+        }
+        : {
+            INFORMATION: {
+                sujet: `${nom} : une information vous attend`,
+                titre: 'Une information vous attend',
+                p1: 'Une information vous attend dans votre espace. Connectez-vous pour la lire.',
+            },
+            RENDEZ_VOUS: {
+                sujet: `${nom} : votre rendez-vous`,
+                titre: 'Votre rendez-vous',
+                p1: dto.aDomicile
+                    ? `Votre rendez-vous a lieu le <strong>${quand}</strong> à votre domicile. Les consignes sont dans votre espace.`
+                    : `Votre rendez-vous a lieu le <strong>${quand}</strong>. Le lieu et les consignes sont dans votre espace.`,
+            },
+            URGENT: {
+                sujet: `${nom} : la demande ${numero} requiert votre attention immédiate`,
+                titre: 'Attention immédiate requise',
+                p1: `La demande <strong>${numero}</strong> requiert votre attention immédiate. Connectez-vous.`,
+            },
+            INTERVENTION: {
+                sujet: `${nom} : la demande ${numero} requiert une intervention`,
+                titre: 'Intervention requise',
+                p1: `La demande <strong>${numero}</strong> requiert une intervention. Connectez-vous.`,
+            },
+            bouton: pro ? 'Se connecter' : 'Ouvrir mon espace',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        };
+    const t = textes[dto.type];
+    const corps = `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${t.p1}</p>`
+        + `<div style="text-align:center;margin:8px 0;">
+                <a href="${lien}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  ${textes.bouton}
+                </a>
+              </div>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: textes.salutation,
+        corps,
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+    });
+}
