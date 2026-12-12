@@ -115,13 +115,20 @@ const TEXTES: Texte[] = [
   // ne s'acceptent pas une fois pour toutes : le patient les lit et les
   // accepte a chaque demande en ligne, et la demande garde la version vue.
   // Version 1, a relire comme les autres ; en francais et en anglais, comme
-  // l'ecran de la demande.
+  // l'ecran de la demande. La phrase sur le paiement est ajoutee le
+  // 2026-12-12 (lot T6), validee par le responsable. Ce texte est publie en
+  // production par la migration 20261230100000 : les deux doivent rester
+  // identiques (tests/texte-consentement-teleconsultation.test.ts).
   {
     scope: ConsentScope.TELECONSULTATION,
     titre: 'Conditions de la consultation en ligne',
     corps: [
       "Vous demandez une consultation en ligne : vous verrez le médecin par",
       "vidéo, depuis votre téléphone ou votre ordinateur.",
+      '',
+      "La consultation se paie en ligne avant la séance. Les règles",
+      "d’annulation et de remboursement de la clinique vous sont montrées",
+      "avant le paiement.",
       '',
       "Rien n’est enregistré. Ni l’image ni le son de la consultation ne sont",
       "gardés, ni par la plateforme, ni par le médecin. Le médecin écrit ses",
@@ -150,6 +157,9 @@ const TEXTES: Texte[] = [
     corps: [
       "You are asking for an online consultation: you will see the doctor by",
       "video, from your phone or your computer.",
+      '',
+      "The consultation is paid online before the session. The cancellation",
+      "and refund rules of the clinic are shown to you before you pay.",
       '',
       "Nothing is recorded. Neither the picture nor the sound of the",
       "consultation is kept, by the platform or by the doctor. The doctor",
