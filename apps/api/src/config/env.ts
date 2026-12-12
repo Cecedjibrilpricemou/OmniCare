@@ -58,7 +58,7 @@ export const envSchema = z.object({
   // certains reseaux de telephone).
   TURN_URLS: z.preprocess(
     (val) => (typeof val === 'string' ? val.split(',').map((s) => s.trim()).filter(Boolean) : []),
-    z.array(z.string().regex(/^(stun|turn|turns):[^s]+$/, 'TURN_URLS : chaque adresse commence par stun:, turn: ou turns:')),
+    z.array(z.string().regex(/^(stun|turn|turns):\S+$/, 'TURN_URLS : chaque adresse commence par stun:, turn: ou turns:, sans espace')),
   ),
   // Le secret partage avec le relais (static-auth-secret de coturn) : il sert
   // a fabriquer des mots de passe qui expirent. 32 caracteres au moins.
