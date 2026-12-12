@@ -5,7 +5,7 @@
 // choisissant le médecin et l'heure, ou la refuse avec un motif (montré au
 // patient dans son espace). Jamais le médecin seul. En dessous, les séances à
 // venir, avec leur paiement : le patient paie en ligne avant l'heure.
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,6 +17,8 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { libelleSpecialite } from '../../../shared/utils/metiers-personnel';
+import { SocketService } from '../../../core/services/socket.service';
+import { suivreRendezVousEnDirect } from '../../../shared/utils/rendez-vous-en-direct';
 
 /** Le motif de refus le plus court accepté par l'API. */
 export const MOTIF_REFUS_MIN = 5;
@@ -39,6 +41,8 @@ export class TeleconsultationsComponent implements OnInit {
   private hopital = inject(HopitalService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
+  private socket = inject(SocketService);
+  private destroyRef = inject(DestroyRef);
 
   demandes = signal<DemandeRendezVousView[]>([]);
   seances = signal<SeanceAccueilView[]>([]);
@@ -58,6 +62,9 @@ export class TeleconsultationsComponent implements OnInit {
 
   ngOnInit() {
     this.charger();
+    // Lot T3 : un patient entre dans la salle, la liste bouge d'elle-meme ;
+    // rechargement de secours si le temps reel est coupe.
+    suivreRendezVousEnDirect(this.socket, this.destroyRef, () => this.chargerSeances());
     this.hopital.listerMedecins().subscribe({ next: (r) => this.medecins.set(r.data ?? []) });
   }
 
@@ -67,9 +74,33 @@ export class TeleconsultationsComponent implements OnInit {
       next: (r) => { this.demandes.set(r.data ?? []); this.isLoading.set(false); },
       error: () => { this.isLoading.set(false); this.erreur(null, 'HOPITAL.TELE.ERR_LOAD'); },
     });
+    this.chargerSeances();
+  }
+
+  chargerSeances() {
     this.hopital.seancesEnLigne().subscribe({
       next: (r) => this.seances.set(r.data ?? []),
       error: () => this.seances.set([]),
+    });
+  }
+
+  /** Lot T3 : confirmer la présence notée au clic du patient. */
+  confirmer(s: SeanceAccueilView) {
+    if (this.enCours()) return;
+    this.enCours.set(s.idRendezVous);
+    this.hopital.confirmerPresenceEnLigne(s.idRendezVous).subscribe({
+      next: () => { this.enCours.set(null); this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_CONFIRMEE'), this.i18n.t('COMMON.SUCCESS')); this.chargerSeances(); },
+      error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_CONFIRMER'); this.chargerSeances(); },
+    });
+  }
+
+  /** Lot T3 : corriger une présence (« pas arrivé ») : la séance sort de la file du médecin. */
+  corriger(s: SeanceAccueilView) {
+    if (this.enCours()) return;
+    this.enCours.set(s.idRendezVous);
+    this.hopital.corrigerPresenceEnLigne(s.idRendezVous).subscribe({
+      next: () => { this.enCours.set(null); this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_CORRIGEE'), this.i18n.t('COMMON.SUCCESS')); this.chargerSeances(); },
+      error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_CORRIGER'); this.chargerSeances(); },
     });
   }
 

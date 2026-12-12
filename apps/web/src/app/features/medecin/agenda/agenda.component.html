@@ -77,6 +77,15 @@
             </span>
             @if (r.motif) { <span class="bb-agenda__motif">{{ r.motif }}</span> }
             <span class="bb-agenda__attente"><i class="pi pi-clock" aria-hidden="true"></i> {{ attente(r) }}</span>
+            <!-- Lot T3 : une séance en ligne, et le patient dans la salle en ce moment ou non. -->
+            @if (r.mode === 'EN_LIGNE') {
+              <span class="bb-agenda__ligne" data-role="en-ligne">
+                <i class="pi pi-video" aria-hidden="true"></i> {{ 'MEDECIN.AGENDA.EN_LIGNE' | translate }}
+                @if (r.statut === 'PRESENT' || r.statut === 'EN_CONSULTATION') {
+                  · {{ (r.dansLaSalle ? 'MEDECIN.AGENDA.DANS_LA_SALLE' : 'MEDECIN.AGENDA.HORS_SALLE') | translate }}
+                }
+              </span>
+            }
             <!-- Lot 3 de l'argent des cliniques : paye ou non, jamais combien. -->
             @if (r.paiement) {
               <span class="bb-agenda__paiement" [class.bb-agenda__paiement--paye]="r.paiement === 'PAYE'" [attr.data-paiement]="r.paiement">
@@ -137,6 +146,15 @@
               {{ r.patient.sexe }} · {{ r.patient.telephone }}
             </span>
             @if (r.motif) { <span class="bb-agenda__motif">{{ r.motif }}</span> }
+            <!-- Lot T3 : une séance en ligne, et le patient dans la salle en ce moment ou non. -->
+            @if (r.mode === 'EN_LIGNE') {
+              <span class="bb-agenda__ligne" data-role="en-ligne">
+                <i class="pi pi-video" aria-hidden="true"></i> {{ 'MEDECIN.AGENDA.EN_LIGNE' | translate }}
+                @if (r.statut === 'PRESENT' || r.statut === 'EN_CONSULTATION') {
+                  · {{ (r.dansLaSalle ? 'MEDECIN.AGENDA.DANS_LA_SALLE' : 'MEDECIN.AGENDA.HORS_SALLE') | translate }}
+                }
+              </span>
+            }
           </div>
 
           <div class="bb-agenda__droite">

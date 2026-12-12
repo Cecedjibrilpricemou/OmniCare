@@ -708,3 +708,21 @@ describe('teleconsultation cote clinique (lot T2)', () => {
     expect(rolesPour(adminStructure, methode, chemin)).toEqual(['ADMIN_STRUCTURE']);
   });
 });
+
+// Lot T3 (2026-12-12) : la salle d'attente. Le patient seul y entre ; l'accueil
+// ou le responsable confirme ou corrige, jamais le medecin seul.
+describe('salle d attente en ligne (lot T3)', () => {
+  it.each([
+    ['post', '/me/teleconsultations/:id/salle'],
+    ['post', '/me/teleconsultations/:id/salle/quitter'],
+  ])('%s %s est reservee au patient', (methode, chemin) => {
+    expect(rolesPour(patients, methode, chemin)).toEqual(['PATIENT']);
+  });
+
+  it.each([
+    ['post', '/teleconsultations/seances/:id/confirmer'],
+    ['post', '/teleconsultations/seances/:id/corriger'],
+  ])('%s %s : accueil et responsable', (methode, chemin) => {
+    expect([...(rolesPour(hopital, methode, chemin) ?? [])].sort()).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL']);
+  });
+});

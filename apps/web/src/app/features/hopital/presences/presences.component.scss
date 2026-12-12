@@ -116,3 +116,11 @@
 
 // ✦ Refonte UI : couleurs sombres codees en dur retirees — --bb-info et
 // --bb-danger sont redefinis en sombre (styles.scss).
+
+// Lot T3 : une seance en ligne, confirmee depuis l'onglet Teleconsultations.
+.bb-pres__ligne {
+  display: inline-flex; align-items: center; gap: 5px; align-self: center;
+  padding: 3px 10px; border-radius: var(--bb-radius-pill);
+  background: color-mix(in srgb, var(--bb-bright) 16%, transparent); color: var(--bb-text-primary);
+  font-size: 12px; font-weight: 700;
+}

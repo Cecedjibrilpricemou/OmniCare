@@ -134,6 +134,16 @@ export class HopitalService {
     return this.api.post<ApiResponse<DemandeRendezVousView>>(`/hopital/teleconsultations/demandes/${id}/refuser`, { motif });
   }
 
+  /** Lot T3 : confirmer la présence notée au clic du patient. */
+  confirmerPresenceEnLigne(idRendezVous: string): Observable<ApiResponse<SeanceAccueilView>> {
+    return this.api.post<ApiResponse<SeanceAccueilView>>(`/hopital/teleconsultations/seances/${idRendezVous}/confirmer`, {});
+  }
+
+  /** Lot T3 : corriger une présence (« pas arrivé »). */
+  corrigerPresenceEnLigne(idRendezVous: string): Observable<ApiResponse<SeanceAccueilView>> {
+    return this.api.post<ApiResponse<SeanceAccueilView>>(`/hopital/teleconsultations/seances/${idRendezVous}/corriger`, {});
+  }
+
   /** Les séances en ligne à venir, avec leur paiement. */
   seancesEnLigne(): Observable<ApiResponse<SeanceAccueilView[]>> {
     return this.api.get<ApiResponse<SeanceAccueilView[]>>('/hopital/teleconsultations/seances');

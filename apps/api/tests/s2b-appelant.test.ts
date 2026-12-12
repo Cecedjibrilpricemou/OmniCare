@@ -45,6 +45,9 @@ const SANS_APPELANT: Record<string, string> = {
 /** Les routes où un patient passe un identifiant, et le contrôle qui vérifie que c'est le sien. */
 const PATIENT_AVEC_IDENTIFIANT: Record<string, string> = {
   'auth DELETE /sessions/:id': 'fermerSession : filtre sur idUtilisateur',
+  // Lot T3 : la salle d'attente de la seance en ligne.
+  'patient POST /me/teleconsultations/:id/salle': 'entrerDansLaSalle : rendez-vous du patient connecte',
+  'patient POST /me/teleconsultations/:id/salle/quitter': 'quitterLaSalle : rendez-vous du patient connecte',
   'commande POST /:id/reponse-partielle': 'repondrePropositionPartielle : patient de la commande',
   'commande POST /:id/mode-remise': 'choisirModeRemise : patient de la commande',
   'commande POST /:id/heure-livraison': 'changerHeureLivraison : patient de la commande',

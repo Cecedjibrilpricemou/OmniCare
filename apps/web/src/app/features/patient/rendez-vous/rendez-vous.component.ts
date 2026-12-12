@@ -9,7 +9,7 @@
 //   urgence -> questions -> test de l'appareil -> conseil -> conditions.
 // Un signe d'urgence arrête tout, sur cet écran : rien n'est envoyé. Les
 // questions et le test conseillent le cabinet, ils n'interdisent rien.
-import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -20,8 +20,8 @@ import {
 } from '@baobaoheath/shared-types';
 import type {
   AppareilTeleconsultation, ConnexionTeleconsultation, CreerDemandeRendezVousDto, DemandeRendezVousView, ModeConsultation,
-  PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, StatutDemandeRendezVous, StructurePubliqueView,
-  TeleconsultationInfoView,
+  PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, SeanceTeleconsultationView, StatutDemandeRendezVous,
+  StructurePubliqueView, TeleconsultationInfoView,
 } from '@baobaoheath/shared-types';
 import { AdminService } from '../../../core/services/admin.service';
 
@@ -33,6 +33,26 @@ import { DicteeComponent } from '../../../shared/components/dictee/dictee.compon
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { NomPraticienPipe } from '../../../shared/pipes/nom-praticien.pipe';
 import { TestAppareilComponent } from '../../../shared/components/test-appareil/test-appareil.component';
+import { SocketService } from '../../../core/services/socket.service';
+import { SECOURS_MS, suivreRendezVousEnDirect } from '../../../shared/utils/rendez-vous-en-direct';
+
+/**
+ * Lot T3 : ou en est la salle d'attente d'une seance, vue du patient.
+ * - BIENTOT : la salle n'ouvre qu'a H-5 ;
+ * - A_PAYER : la salle reste fermee tant que la seance n'est pas payee ;
+ * - OUVERTE : il peut entrer ; SORTI : il en est sorti et peut revenir ;
+ * - DEDANS : il y est ; FERMEE : la fenetre est passee ; AUCUN : seance close.
+ */
+export type EtatSalle = 'BIENTOT' | 'A_PAYER' | 'OUVERTE' | 'SORTI' | 'DEDANS' | 'FERMEE' | 'AUCUN';
+
+export function etatSalle(s: SeanceTeleconsultationView, maintenant: number): EtatSalle {
+  if (!['PLANIFIE', 'PRESENT', 'EN_CONSULTATION'].includes(s.statut)) return 'AUCUN';
+  if (s.dansLaSalle) return 'DEDANS';
+  if (maintenant < new Date(s.salleOuvreLe).getTime()) return 'BIENTOT';
+  if (maintenant > new Date(s.salleFermeLe).getTime()) return 'FERMEE';
+  if (!s.payee) return 'A_PAYER';
+  return s.entreSalleLe ? 'SORTI' : 'OUVERTE';
+}
 
 /** Lot T1 : les étapes d'une demande en ligne, après le formulaire. */
 export type EtapeDemande = 'formulaire' | 'urgence' | 'urgence_stop' | 'questions' | 'test' | 'conseil' | 'consentement';
@@ -66,8 +86,20 @@ export class RendezVousComponent implements OnInit {
   private structures = inject(AdminService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
+  private socket = inject(SocketService);
+  private destroyRef = inject(DestroyRef);
 
   demandes = signal<DemandeRendezVousView[]>([]);
+
+  // ── Lot T3 : la salle d'attente ────────────────────────────────────
+  /** L'heure courante, pour la fenetre de la salle : elle avance toute seule. */
+  readonly maintenant = signal(Date.now());
+  /** Le test de l'appareil ouvert dans la salle. */
+  readonly testDansLaSalle = signal(false);
+  readonly salleEnCours = signal(false);
+  etat(s: SeanceTeleconsultationView): EtatSalle {
+    return etatSalle(s, this.maintenant());
+  }
 
   /** De quoi se presenter a l'accueil : l'etablissement, le medecin, le bureau. */
   readonly colonnes: ColonneExport<DemandeRendezVousView>[] = [
@@ -180,6 +212,11 @@ export class RendezVousComponent implements OnInit {
 
   ngOnInit() {
     this.charger();
+    // Lot T3 : la salle bouge en direct (presence confirmee, medecin qui
+    // appelle) ; rechargement de secours si le temps reel est coupe.
+    suivreRendezVousEnDirect(this.socket, this.destroyRef, () => this.charger(false));
+    const minuterie = setInterval(() => this.maintenant.set(Date.now()), SECOURS_MS);
+    this.destroyRef.onDestroy(() => clearInterval(minuterie));
     this.structures.getPublicStructures().subscribe({
       next: (r) => this.etablissements.set(r.data ?? []),
     });
@@ -257,17 +294,38 @@ export class RendezVousComponent implements OnInit {
     this.accepte.set(false);
   }
 
-  private charger() {
-    this.isLoading.set(true);
+  private charger(avecChargement = true) {
+    if (avecChargement) this.isLoading.set(true);
     this.patient.mesDemandesRendezVous().subscribe({
       next: (r) => {
         this.demandes.set(r.data ?? []);
+        this.maintenant.set(Date.now());
         this.isLoading.set(false);
       },
       error: () => {
         this.isLoading.set(false);
-        this.toastr.error(this.i18n.t('PATIENT.RDV.ERR_LOAD'), this.i18n.t('COMMON.ERROR_TITLE'));
+        if (avecChargement) this.toastr.error(this.i18n.t('PATIENT.RDV.ERR_LOAD'), this.i18n.t('COMMON.ERROR_TITLE'));
       },
+    });
+  }
+
+  /** Lot T3 : « Je suis dans la salle ». Le clic note la presence. */
+  entrerDansLaSalle(s: SeanceTeleconsultationView) {
+    if (this.salleEnCours()) return;
+    this.salleEnCours.set(true);
+    this.patient.entrerDansLaSalle(s.idRendezVous).subscribe({
+      next: () => { this.salleEnCours.set(false); this.charger(false); },
+      error: (err) => { this.salleEnCours.set(false); this.erreur(err, 'PATIENT.RDV.SALLE.ERR_ENTRER'); this.charger(false); },
+    });
+  }
+
+  quitterLaSalle(s: SeanceTeleconsultationView) {
+    if (this.salleEnCours()) return;
+    this.salleEnCours.set(true);
+    this.testDansLaSalle.set(false);
+    this.patient.quitterLaSalle(s.idRendezVous).subscribe({
+      next: () => { this.salleEnCours.set(false); this.charger(false); },
+      error: (err) => { this.salleEnCours.set(false); this.erreur(err, 'PATIENT.RDV.SALLE.ERR_QUITTER'); },
     });
   }
 

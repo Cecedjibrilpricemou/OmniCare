@@ -170,3 +170,11 @@
   color: var(--bb-danger); background: var(--bb-danger-bg); border-radius: var(--bb-radius-pill);
   &--paye { color: var(--bb-success); background: var(--bb-success-bg); }
 }
+
+// Lot T3 : une seance en ligne ; dans la salle ou non. Couleurs par variables.
+.bb-agenda__ligne {
+  display: inline-flex; align-items: center; gap: 5px; align-self: flex-start;
+  padding: 2px 9px; border-radius: var(--bb-radius-pill);
+  background: color-mix(in srgb, var(--bb-bright) 16%, transparent); color: var(--bb-text-primary);
+  font-size: 11.5px; font-weight: 700;
+}

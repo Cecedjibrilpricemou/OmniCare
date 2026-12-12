@@ -115,6 +115,18 @@ router.get('/teleconsultations/seances', ...TELECONSULTATIONS, async (req: AuthR
   res.json({ success: true, data });
 });
 
+// Lot T3 : la presence est notee au clic du patient ; l'accueil la confirme
+// ou la corrige (« pas arrive »).
+router.post('/teleconsultations/seances/:id/confirmer', ...TELECONSULTATIONS, async (req: AuthRequest, res: Response) => {
+  const data: SeanceAccueilView = await teleAccueil.confirmerPresence(req.user!, req.params['id'] as string);
+  res.json({ success: true, data, message: 'Présence confirmée' });
+});
+
+router.post('/teleconsultations/seances/:id/corriger', ...TELECONSULTATIONS, async (req: AuthRequest, res: Response) => {
+  const data: SeanceAccueilView = await teleAccueil.corrigerPresence(req.user!, req.params['id'] as string);
+  res.json({ success: true, data, message: 'Présence corrigée : le patient est prévenu' });
+});
+
 // ── Pointage de présence (addendum du 2026-09-28, point 2) ───────────
 // Le seul geste de l'accueil sur un rendez-vous : il ne le crée pas et n'en
 // change pas l'heure.

@@ -123,6 +123,16 @@
   }
 
   &__quand { font-weight: 700; }
+
+  // Lot T3 : la salle d'attente, sur toute la largeur de la ligne.
+  &__salle {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding-top: 8px; border-top: 1px dashed var(--bb-border-light);
+  }
+  &__dans {
+    font-weight: 700; color: var(--htele-accent);
+    &--sorti { color: var(--bb-text-muted); }
+  }
   &__montant { font-variant-numeric: tabular-nums; color: var(--bb-text-secondary); }
 
   &__badge {

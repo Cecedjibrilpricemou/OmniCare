@@ -52,12 +52,19 @@
             }
           </div>
 
+          <!-- Lot T3 : une séance en ligne ne se pointe pas au comptoir : le
+               patient entre dans la salle d'attente, l'accueil confirme dans
+               l'onglet Téléconsultations. -->
+          @if (p.mode === 'EN_LIGNE') {
+            <span class="bb-pres__ligne" data-role="en-ligne"><i class="pi pi-video" aria-hidden="true"></i> {{ 'HOPITAL.PRESENCES.EN_LIGNE' | translate }}</span>
+          } @else {
           <button matButton="filled" type="button"
                   [disabled]="enCours() === p.idRendezVous"
                   (click)="pointer(p)">
             <i class="pi pi-check" aria-hidden="true"></i>
             {{ (enCours() === p.idRendezVous ? 'COMMON.LOADING' : 'HOPITAL.PRESENCES.POINTER') | translate }}
           </button>
+          }
         </article>
       }
     }

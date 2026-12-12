@@ -14,7 +14,7 @@ import type {
   PayerCommandeDto,
   CreerDemandeRendezVousDto, DemandeRendezVousView, CarteAssuranceView,
   PartieDossier, AutorisationAccesDossierView,
-  ServeursAppelView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
+  ServeursAppelView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 import { Patient, PatientCreatePayload, PatientUpdatePayload, Consultation } from '../models/patient.model';
 import { ApiResponse, PaginatedData } from '../models/api.model';
@@ -49,6 +49,16 @@ export class PatientService {
   /** Lot T1 : la consultation en ligne est-elle ouverte, et a quelles conditions. */
   infoTeleconsultation(): Observable<ApiResponse<TeleconsultationInfoView>> {
     return this.api.get<ApiResponse<TeleconsultationInfoView>>('/patients/me/teleconsultation');
+  }
+
+  /** Lot T3 : « Je suis dans la salle ». Le clic note la presence. */
+  entrerDansLaSalle(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/salle`, {});
+  }
+
+  /** Lot T3 : sortir de la salle ; on pourra y revenir pendant la fenetre. */
+  quitterLaSalle(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/salle/quitter`, {});
   }
 
   /** Lot T1 : les serveurs du relais, pour le test de l'appareil. */
