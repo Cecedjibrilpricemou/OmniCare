@@ -16,7 +16,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
 import {
-  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, REPONSES_PEUT_MONTRER, SIGNES_URGENCE, raisonsConseilCabinet,
+  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, REPONSES_PEUT_MONTRER, SIGNES_URGENCE, limiteChoixApresAnnulation, raisonsConseilCabinet,
 } from '@baobaoheath/shared-types';
 import type {
   AppareilTeleconsultation, ConnexionTeleconsultation, CreerDemandeRendezVousDto, DemandeRendezVousView, ModeConsultation,
@@ -99,6 +99,11 @@ export function doitChoisir(s: SeanceTeleconsultationView): boolean {
   return s.statut === 'ANNULE' && s.origineAnnulation === 'CLINIQUE' && !s.choixPatient && s.payee;
 }
 
+/** Lot T6 : sans choix avant cette date, le remboursement entier est fait automatiquement. */
+export function limiteDuChoix(s: SeanceTeleconsultationView): string | null {
+  return s.annuleeLe ? limiteChoixApresAnnulation(new Date(s.annuleeLe)).toISOString() : null;
+}
+
 /** Lot T1 : les étapes d'une demande en ligne, après le formulaire. */
 export type EtapeDemande = 'formulaire' | 'urgence' | 'urgence_stop' | 'questions' | 'test' | 'conseil' | 'consentement';
 
@@ -166,6 +171,7 @@ export class RendezVousComponent implements OnInit {
   peutAutreHeure(s: SeanceTeleconsultationView): boolean { return peutDemanderAutreHeure(s, this.maintenant()); }
   enRetard(s: SeanceTeleconsultationView): boolean { return medecinEnRetard(s, this.maintenant()); }
   readonly doitChoisir = doitChoisir;
+  readonly limiteDuChoix = limiteDuChoix;
 
   ouvrirAnnulation(s: SeanceTeleconsultationView) {
     this.annulationOuverte.set(this.annulationOuverte() === s.idRendezVous ? null : s.idRendezVous);

@@ -68,3 +68,14 @@ it('lot T4 : seance interrompue, sans motif ni montant, la clinique propose une 
   expect(html).toContain('sans nouveau paiement');
   expect(html).not.toContain('À payer');
 });
+
+it('lot T6 : annulee par la clinique, le delai de 7 jours est dit ; sans choix, remboursement automatique sans montant', async () => {
+  await envoyerCourrielTeleconsultation({ destinataire: 'a@exemple.gn', prenomNom: 'Aissatou Bah', type: 'ANNULEE_CLINIQUE' });
+  expect(envoye().html).toContain('Sans choix sous 7 jours');
+  envoyerCourriel.mockReset();
+  await envoyerCourrielTeleconsultation({ destinataire: 'a@exemple.gn', prenomNom: 'Aissatou Bah', type: 'REMBOURSEMENT_AUTOMATIQUE', resteGnf: 5000, langue: 'en' });
+  const { html, sujet } = envoye();
+  expect(sujet).toContain('full refund has been requested');
+  expect(html).toContain('/patient/rendez-vous');
+  expect(html).not.toMatch(/GNF|To pay/);
+});

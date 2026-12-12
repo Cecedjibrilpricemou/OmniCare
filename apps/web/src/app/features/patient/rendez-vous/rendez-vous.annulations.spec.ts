@@ -5,6 +5,7 @@
 //   - le patient annule jusqu'à l'heure, en voyant ce qui lui sera rendu ;
 //   - avant le délai, il demande une autre heure (une fois) ; il ne déplace pas ;
 //   - après une annulation de la clinique, il choisit : remboursement ou nouvelle heure ;
+//     sans choix en 7 jours, le remboursement entier est automatique (la date est dite) ;
 //   - absent, annulée : plus de bouton de paiement ; l'état du remboursement ;
 //   - le médecin en retard : un message dans la salle, la règle du T4 tient.
 import { TestBed } from '@angular/core/testing';
@@ -15,7 +16,7 @@ import { ToastrService } from 'ngx-toastr';
 import type { DemandeRendezVousView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 
 import {
-  RendezVousComponent, dansLeDelai, doitChoisir, etatSalle, medecinEnRetard, peutAnnulerSeance, peutDemanderAutreHeure,
+  RendezVousComponent, dansLeDelai, doitChoisir, etatSalle, limiteDuChoix, medecinEnRetard, peutAnnulerSeance, peutDemanderAutreHeure,
 } from './rendez-vous.component';
 import { PatientService } from '../../../core/services/patient.service';
 import { AdminService } from '../../../core/services/admin.service';
@@ -156,6 +157,16 @@ describe('la carte de la séance (lot T6)', () => {
     el.querySelector<HTMLButtonElement>('[data-choix="REMBOURSEMENT"]')!.click();
     el.querySelector<HTMLButtonElement>('[data-choix="REPROGRAMMATION"]')!.click();
     expect(appels[0]).toBe('choix:rdv-1:REMBOURSEMENT');
+  });
+
+  it('annulée par la clinique : la date du remboursement automatique, 7 jours après l’annulation', async () => {
+    const annuleeLe = '2026-12-12T08:00:00Z';
+    const s = seance({ statut: 'ANNULE', origineAnnulation: 'CLINIQUE', motifAnnulation: 'FERMETURE', annuleeLe });
+    expect(limiteDuChoix(s)).toBe('2026-12-19T08:00:00.000Z');
+    expect(limiteDuChoix(seance())).toBeNull();
+    const { el, rendre } = monter(s);
+    await rendre();
+    expect(el.querySelector('[data-role="choix-automatique"]')!.textContent).toContain('le remboursement entier sera fait automatiquement');
   });
 
   it('absent : pas de bouton de paiement, l’état du remboursement', async () => {

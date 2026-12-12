@@ -414,6 +414,11 @@
                   @if (doitChoisir(s)) {
                     <div class="bb-rdvp__choix" data-salle="choix" role="group" [attr.aria-label]="'PATIENT.RDV.ANNUL.CHOISIR' | translate">
                       <p>{{ 'PATIENT.RDV.ANNUL.CHOISIR' | translate }}</p>
+                      @if (limiteDuChoix(s); as limite) {
+                        <p class="bb-rdvp__salle-info" data-role="choix-automatique">
+                          {{ 'PATIENT.RDV.ANNUL.CHOIX_AUTOMATIQUE' | translate: { quand: (limite | date:'medium') ?? '' } }}
+                        </p>
+                      }
                       <button matButton="filled" type="button" data-choix="REMBOURSEMENT" [disabled]="salleEnCours()" (click)="choisir(s, 'REMBOURSEMENT')">
                         {{ 'PATIENT.RDV.ANNUL.CHOIX_REMBOURSEMENT' | translate: { montant: (s.montantGnf | number) ?? '' } }}
                       </button>

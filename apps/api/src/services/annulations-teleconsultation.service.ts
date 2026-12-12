@@ -10,8 +10,11 @@
 // - La clinique (accueil ou responsable) annule avec un motif choisi dans une
 //   liste. Si le patient avait paye, **il choisit** : remboursement entier ou
 //   nouvelle heure sans payer.
+// - Sans choix du patient 7 jours apres une annulation par la clinique, le
+//   remboursement entier est cree tout seul : l'argent ne reste pas bloque.
 // - Absent a H+15 sans etre entre dans la salle : « Absent » automatique, et
-//   le pourcentage de la clinique.
+//   le pourcentage de la clinique. Pas tant qu'un paiement attend l'operateur :
+//   la seance attend le passage suivant du job.
 // - Le medecin en retard : pas de regle ici. Celle du lot T4 tient (relance
 //   jusqu'a la fin prevue + 10 min, puis « interrompue »).
 //
@@ -24,7 +27,7 @@
 // patient voient seulement son etat. Jamais plus que ce qui a ete paye, un
 // seul par seance. Le journal d'audit ne garde aucun texte medical.
 import {
-  MOTIFS_ANNULATION_SEANCE, fenetreSalle, limiteAnnulation,
+  DELAI_CHOIX_APRES_ANNULATION_JOURS, MOTIFS_ANNULATION_SEANCE, fenetreSalle, limiteAnnulation, limiteChoixApresAnnulation,
   type ChoixApresAnnulation, type MotifAnnulationSeance, type RaisonRemboursementSeance,
   type RemboursementSeanceView, type SeanceTeleconsultationView, type StatutRemboursementSeance,
 } from '@baobaoheath/shared-types';
@@ -51,7 +54,7 @@ const STATUTS_ANNULABLES = ['PLANIFIE', 'PRESENT'] as const;
 const STATUTS_PAIEMENT: ('CONFIRME' | 'EN_ATTENTE')[] = ['CONFIRME', 'EN_ATTENTE'];
 
 const SELECTION = {
-  ...CHAMPS_SEANCE, mode: true, idMedecin: true,
+  ...CHAMPS_SEANCE, mode: true, idMedecin: true, idAnnuleePar: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true } },
   patient: { select: { id: true, utilisateur: { select: { id: true, prenom: true, nom: true, email: true, langue: true } } } },
   episode: {
@@ -351,7 +354,7 @@ export async function annulerParClinique(
   });
 
   await prevenirPatient(s, 'La clinique a annule votre consultation en ligne', payee
-    ? `La clinique a du annuler votre consultation en ligne du ${formaterQuand(s.prevuLe)}. Choisissez dans votre espace : remboursement entier, ou nouvelle heure sans payer.`
+    ? `La clinique a du annuler votre consultation en ligne du ${formaterQuand(s.prevuLe)}. Choisissez dans votre espace : remboursement entier, ou nouvelle heure sans payer. Sans choix sous ${DELAI_CHOIX_APRES_ANNULATION_JOURS} jours, le remboursement entier sera fait automatiquement.`
     : `La clinique a du annuler votre consultation en ligne du ${formaterQuand(s.prevuLe)}. Vous n'avez rien a payer.`);
   await courriel('ANNULEE_CLINIQUE', s.patient.utilisateur, {});
   await notifierSansBloquer({
@@ -375,6 +378,9 @@ export async function marquerAbsents(maintenant = new Date()): Promise<number> {
     where: {
       mode: 'EN_LIGNE', statut: 'PLANIFIE', entreSalleLe: null,
       prevuLe: { lt: new Date(maintenant.getTime() - 15 * 60_000) },
+      // Un paiement attend l'operateur : le patient n'a pas pu entrer. On
+      // attend sa reponse (passage suivant du job), sans bloquer les autres.
+      NOT: { episode: { factureVisite: { encaissements: { some: { statut: 'EN_ATTENTE' } } } } },
     },
     select: { id: true },
     orderBy: { prevuLe: 'asc' },
@@ -395,6 +401,7 @@ async function marquerAbsent(idRendezVous: string, maintenant: Date): Promise<bo
   const s = await lire(idRendezVous);
   if (!s || s.statut !== 'PLANIFIE' || s.entreSalleLe) return false;
   if (maintenant.getTime() <= fenetreSalle(s.prevuLe).ferme.getTime()) return false;
+  if (paiementEnAttente(s)) return false;
   const pourcentage = regleDeLaSeance(s).remboursementTardifPourcent;
 
   const resultat = await prisma.$transaction(async (tx) => {
@@ -425,6 +432,73 @@ async function marquerAbsent(idRendezVous: string, maintenant: Date): Promise<bo
   await prevenirAccueil(s.episode?.idStructure, 'Patient absent',
     `${s.patient.utilisateur.prenom} ${s.patient.utilisateur.nom} n'est pas entre dans la salle pour la seance du ${formaterQuand(s.prevuLe)}${s.medecin ? ` avec ${nomDuPraticien(s.medecin)}` : ''}.`,
     idRendezVous);
+  await diffuserRendezVous(idRendezVous);
+  return true;
+}
+
+// ── Sans choix du patient ────────────────────────────────────────────
+
+/**
+ * La clinique a annule une seance payee et le patient n'a pas choisi en
+ * 7 jours : le remboursement entier est cree tout seul, pour que l'argent ne
+ * reste pas bloque sur le compte de la plateforme. Le patient est prevenu
+ * (espace + e-mail), le journal le note `automatique: true`.
+ */
+export async function rembourserSansChoix(maintenant = new Date()): Promise<number> {
+  const avant = new Date(maintenant.getTime() - DELAI_CHOIX_APRES_ANNULATION_JOURS * 86_400_000);
+  const candidates = await prisma.rendezVous.findMany({
+    where: {
+      mode: 'EN_LIGNE', statut: 'ANNULE', origineAnnulation: 'CLINIQUE', choixPatient: null,
+      annuleeLe: { lte: avant }, remboursement: null,
+      episode: { factureVisite: { statut: { not: 'ANNULEE' }, payeGnf: { gt: 0 } } },
+    },
+    select: { id: true },
+    orderBy: { annuleeLe: 'asc' },
+    take: 200,
+  });
+  let n = 0;
+  for (const c of candidates) {
+    try {
+      if (await rembourserUneSeanceSansChoix(c.id, maintenant)) n++;
+    } catch (e) {
+      logger.error('[TELECONSULTATION] remboursement sans choix', { idRendezVous: c.id, erreur: (e as Error).message });
+    }
+  }
+  return n;
+}
+
+async function rembourserUneSeanceSansChoix(idRendezVous: string, maintenant: Date): Promise<boolean> {
+  const s = await lire(idRendezVous);
+  if (!s || s.statut !== 'ANNULE' || s.origineAnnulation !== 'CLINIQUE' || s.choixPatient || !s.annuleeLe) return false;
+  if (maintenant.getTime() < limiteChoixApresAnnulation(s.annuleeLe).getTime()) return false;
+  if (paye(s) <= 0 || s.remboursement) return false;
+
+  const r = await prisma.$transaction(async (tx) => {
+    // Le meme verrou que le choix du patient : un seul gagnant.
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: idRendezVous, statut: 'ANNULE', origineAnnulation: 'CLINIQUE', choixPatient: null },
+      data: { choixPatient: 'REMBOURSEMENT', choixLe: maintenant },
+    });
+    if (prise.count === 0) return null;
+    const cree = await creerRemboursement(tx, s, 'ANNULATION_CLINIQUE', 100);
+    await tx.journalAudit.create({
+      data: {
+        action: 'TELECONSULTATION_CHOIX_PATIENT', ressource: 'rendez_vous', idRessource: idRendezVous,
+        idUtilisateur: s.idAnnuleePar ?? s.patient.utilisateur.id,
+        metadonnees: {
+          automatique: true, choix: 'REMBOURSEMENT', choixLe: maintenant.toISOString(), annuleeLe: s.annuleeLe!.toISOString(),
+          delaiJours: DELAI_CHOIX_APRES_ANNULATION_JOURS,
+          remboursement: cree ? { numero: cree.numero, montantGnf: cree.montantGnf } : null,
+        },
+      },
+    });
+    return { cree };
+  });
+  if (!r) return false;
+
+  await prevenirPatient(s, 'Remboursement demande',
+    `Sans choix de votre part sous ${DELAI_CHOIX_APRES_ANNULATION_JOURS} jours apres l'annulation par la clinique, le remboursement entier a ete demande.${phraseRemboursement(r.cree)}`);
+  await courriel('REMBOURSEMENT_AUTOMATIQUE', s.patient.utilisateur, {});
   await diffuserRendezVous(idRendezVous);
   return true;
 }

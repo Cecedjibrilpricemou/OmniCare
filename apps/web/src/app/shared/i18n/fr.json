@@ -1058,6 +1058,7 @@
         "CHOISIR": "Que préférez-vous ?",
         "CHOIX_REMBOURSEMENT": "Être remboursé en entier ({{montant}} GNF)",
         "CHOIX_REPROGRAMMATION": "Une nouvelle heure, sans payer",
+        "CHOIX_AUTOMATIQUE": "Sans choix de votre part avant le {{quand}}, le remboursement entier sera fait automatiquement.",
         "OK_CHOIX": "Votre choix est enregistré.",
         "ERR_CHOIX": "Impossible d’enregistrer votre choix.",
         "REPORT_CHOISI": "La clinique va vous proposer une nouvelle heure, sans nouveau paiement.",

@@ -11,7 +11,7 @@ import { envoyerReplisSms } from './repli-sms.service';
 import { rapprocherJoursManquants } from './rapprochement.service';
 import { envoyerRappelsTeleconsultation } from './teleconsultation-accueil.service';
 import { interrompreSeancesNonFaites } from './seance-video.service';
-import { marquerAbsents } from './annulations-teleconsultation.service';
+import { marquerAbsents, rembourserSansChoix } from './annulations-teleconsultation.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -188,6 +188,9 @@ export function startBackgroundJobs() {
       // Lot T6 : a H+15, jamais entre dans la salle : « Absent ».
       const absents = await marquerAbsents();
       if (absents > 0 || isVerboseJobsEnabled()) logger.info('[JOB] seances en ligne manquees', { absents });
+      // Lot T6 : annulee par la clinique, payee, sans choix en 7 jours : remboursement entier.
+      const sansChoix = await rembourserSansChoix();
+      if (sansChoix > 0 || isVerboseJobsEnabled()) logger.info('[JOB] remboursements sans choix du patient', { sansChoix });
     }).catch((error: unknown) => logger.error('[JOB] rappels de teleconsultation failed', { error }));
   };
   setInterval(runRappelsTeleconsultation, 5 * 60 * 1000).unref();

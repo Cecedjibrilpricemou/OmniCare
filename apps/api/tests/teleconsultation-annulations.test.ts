@@ -7,13 +7,16 @@
 //   - la clinique annule avec un motif de la liste ; le patient qui avait paye
 //     choisit remboursement entier ou nouvelle heure sans payer ;
 //   - absent a H+15 sans etre entre : « Absent », pourcentage de la clinique ;
+//     jamais tant qu'un paiement attend l'operateur ;
+//   - annulee par la clinique, payee, sans choix en 7 jours : remboursement
+//     entier automatique, au journal (automatique: true) ;
 //   - le remboursement va a l'administration de la plateforme, jamais plus
 //     que ce qui a ete paye ; elle le marque fait ;
 //   - l'accueil reprogramme une autre heure demandee ou un report choisi ;
 //   - le journal d'audit ne garde aucun texte medical.
 import {
   annulerParClinique, annulerParPatient, choisirApresAnnulation, demanderAutreHeure, listerRemboursements,
-  marquerAbsents, marquerRembourse, montantARendre,
+  marquerAbsents, marquerRembourse, montantARendre, rembourserSansChoix,
 } from '../src/services/annulations-teleconsultation.service';
 import { definirReglesTeleconsultation } from '../src/services/regles-teleconsultation.service';
 import { reprogrammerSeance } from '../src/services/teleconsultation-accueil.service';
@@ -79,6 +82,7 @@ type Options = {
   statut?: string; paye?: number; enAttente?: boolean; delai?: number | null; pourcent?: number | null;
   structure?: string; email?: string | null; entreSalleLe?: Date | null; seanceDebutLe?: Date | null;
   origineAnnulation?: string | null; choixPatient?: string | null; autreHeureDemandeeLe?: Date | null; factureStatut?: string;
+  annuleeLe?: Date | null; remboursement?: { numero: string; montantGnf: number; statut: string; rembourseLe: Date | null } | null;
 };
 
 const seance = (o: Options = {}) => ({
@@ -87,9 +91,10 @@ const seance = (o: Options = {}) => ({
   seanceDebutLe: o.seanceDebutLe ?? null, seanceFinLe: null, interrompueLe: null, raisonInterruption: null,
   delaiAnnulationHeures: o.delai === undefined ? 2 : o.delai,
   remboursementTardifPourcent: o.pourcent === undefined ? 0 : o.pourcent,
-  annuleeLe: null, origineAnnulation: o.origineAnnulation ?? null, motifAnnulation: null,
+  annuleeLe: o.annuleeLe ?? null, idAnnuleePar: o.annuleeLe ? 'agent-1' : null,
+  origineAnnulation: o.origineAnnulation ?? null, motifAnnulation: null,
   choixPatient: o.choixPatient ?? null, choixLe: null, autreHeureDemandeeLe: o.autreHeureDemandeeLe ?? null, absentLe: null,
-  remboursement: null,
+  remboursement: o.remboursement ?? null,
   idMedecin: 'med-1', idEpisode: 'ep-1',
   medecin: { id: 'med-1', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'pat-1', utilisateur: { id: 'u-pat', prenom: 'Aissatou', nom: 'Bah', email: o.email === undefined ? 'a@exemple.gn' : o.email, langue: 'fr' } },
@@ -307,6 +312,7 @@ describe('absent a H+15 sans etre entre dans la salle', () => {
     expect(await marquerAbsents(apres(16))).toBe(1);
     expect(prisma.rendezVous.findMany.mock.calls[0][0].where).toEqual({
       mode: 'EN_LIGNE', statut: 'PLANIFIE', entreSalleLe: null, prevuLe: { lt: apres(1) },
+      NOT: { episode: { factureVisite: { encaissements: { some: { statut: 'EN_ATTENTE' } } } } },
     });
     expect(prisma.rendezVous.updateMany).toHaveBeenCalledWith({
       where: { id: 'rdv-1', statut: 'PLANIFIE', entreSalleLe: null }, data: { statut: 'ABSENT', absentLe: apres(16), dansLaSalle: false },
@@ -328,6 +334,86 @@ describe('absent a H+15 sans etre entre dans la salle', () => {
     prisma.rendezVous.findUnique.mockResolvedValue(seance({ entreSalleLe: avant(2) }));
     expect(await marquerAbsents(apres(30))).toBe(0);
     expect(prisma.rendezVous.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('un paiement en attente : pas absent, ni facture annulee ; la seance attend le passage suivant', async () => {
+    prisma.rendezVous.findUnique.mockResolvedValue(seance({ paye: 0, enAttente: true }));
+    expect(await marquerAbsents(apres(30))).toBe(0);
+    expect(prisma.rendezVous.updateMany).not.toHaveBeenCalled();
+    expect(prisma.factureVisite.updateMany).not.toHaveBeenCalled();
+    expect(prisma.journalAudit.create).not.toHaveBeenCalled();
+    expect(envoyerCourrielTeleconsultation).not.toHaveBeenCalled();
+    // Le paiement echoue ensuite : au passage suivant, la seance est absente.
+    prisma.rendezVous.findUnique.mockResolvedValue(seance({ paye: 0 }));
+    expect(await marquerAbsents(apres(35))).toBe(1);
+    expect(prisma.factureVisite.updateMany).toHaveBeenCalledWith({ where: { id: 'fv-1', statut: 'OUVERTE', payeGnf: 0 }, data: { statut: 'ANNULEE' } });
+  });
+});
+
+// ── Sans choix du patient en 7 jours ─────────────────────────────────
+
+describe('annulee par la clinique, payee, et le patient ne choisit pas', () => {
+  const ANNULEE = new Date('2026-12-12T08:00:00Z');
+  const jours = (j: number, minutes = 0) => new Date(ANNULEE.getTime() + j * 86_400_000 + minutes * 60_000);
+  const sansChoix = (o: Options = {}) => seance({ statut: 'ANNULE', origineAnnulation: 'CLINIQUE', annuleeLe: ANNULEE, ...o });
+  beforeEach(() => prisma.rendezVous.findMany.mockResolvedValue([{ id: 'rdv-1' }]));
+
+  it('au bout de 7 jours : remboursement entier, choix note, journal automatique, patient prevenu', async () => {
+    prisma.rendezVous.findUnique.mockResolvedValue(sansChoix());
+    expect(await rembourserSansChoix(jours(7))).toBe(1);
+    expect(prisma.rendezVous.findMany.mock.calls[0][0].where).toEqual({
+      mode: 'EN_LIGNE', statut: 'ANNULE', origineAnnulation: 'CLINIQUE', choixPatient: null,
+      annuleeLe: { lte: ANNULEE }, remboursement: null,
+      episode: { factureVisite: { statut: { not: 'ANNULEE' }, payeGnf: { gt: 0 } } },
+    });
+    expect(prisma.rendezVous.updateMany).toHaveBeenCalledWith({
+      where: { id: 'rdv-1', statut: 'ANNULE', origineAnnulation: 'CLINIQUE', choixPatient: null },
+      data: { choixPatient: 'REMBOURSEMENT', choixLe: jours(7) },
+    });
+    expect(prisma.remboursementSeance.create.mock.calls[0][0].data).toMatchObject({
+      raison: 'ANNULATION_CLINIQUE', pourcentage: 100, payeGnf: 150_000, montantGnf: 150_000, referencePaiement: 'CCP-REF-1',
+    });
+    const audit = auditDe('TELECONSULTATION_CHOIX_PATIENT');
+    expect(audit.metadonnees).toMatchObject({ automatique: true, choix: 'REMBOURSEMENT', delaiJours: 7, remboursement: { numero: 'RS-2026-000001', montantGnf: 150_000 } });
+    expect(JSON.stringify(audit)).not.toMatch(/Aissatou|Bah|motif/i);
+    expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({ idUtilisateur: 'u-pat', contenu: expect.stringContaining('remboursement entier') }));
+    expect(envoyerCourrielTeleconsultation).toHaveBeenCalledWith(expect.objectContaining({ type: 'REMBOURSEMENT_AUTOMATIQUE', destinataire: 'a@exemple.gn' }));
+    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+  });
+
+  it('pas avant 7 jours', async () => {
+    prisma.rendezVous.findUnique.mockResolvedValue(sansChoix());
+    expect(await rembourserSansChoix(jours(7, -1))).toBe(0);
+    expect(prisma.rendezVous.updateMany).not.toHaveBeenCalled();
+    expect(prisma.remboursementSeance.create).not.toHaveBeenCalled();
+  });
+
+  it('rien si le patient a choisi, si rien n a ete paye, ou si un remboursement existe deja', async () => {
+    for (const o of [
+      { choixPatient: 'REPROGRAMMATION' },
+      { paye: 0, factureStatut: 'ANNULEE' },
+      { remboursement: { numero: 'RS-X', montantGnf: 150_000, statut: 'A_FAIRE', rembourseLe: null } },
+      { origineAnnulation: 'PATIENT' },
+    ] as Options[]) {
+      prisma.rendezVous.findUnique.mockResolvedValue(sansChoix(o));
+      expect(await rembourserSansChoix(jours(8))).toBe(0);
+    }
+    expect(prisma.rendezVous.updateMany).not.toHaveBeenCalled();
+    expect(prisma.remboursementSeance.create).not.toHaveBeenCalled();
+  });
+
+  it('le patient choisit au meme moment : un seul gagnant, pas de remboursement en double', async () => {
+    prisma.rendezVous.findUnique.mockResolvedValue(sansChoix());
+    prisma.rendezVous.updateMany.mockResolvedValue({ count: 0 });
+    expect(await rembourserSansChoix(jours(7))).toBe(0);
+    expect(prisma.remboursementSeance.create).not.toHaveBeenCalled();
+    expect(envoyerCourrielTeleconsultation).not.toHaveBeenCalled();
+  });
+
+  it('une erreur sur une seance n arrete pas les autres', async () => {
+    prisma.rendezVous.findMany.mockResolvedValue([{ id: 'rdv-1' }, { id: 'rdv-2' }]);
+    prisma.rendezVous.findUnique.mockRejectedValueOnce(new Error('panne')).mockResolvedValueOnce({ ...sansChoix(), id: 'rdv-2' });
+    expect(await rembourserSansChoix(jours(7))).toBe(1);
   });
 });
 

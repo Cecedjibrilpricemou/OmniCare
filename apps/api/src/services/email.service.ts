@@ -1477,14 +1477,15 @@ export async function envoyerAlerteCodeApplication(dto: {
  * l'espace du patient, ou le motif est ecrit. Jamais de SMS.
  */
 // Lot T6 : ANNULEE (le patient a annule), ANNULEE_CLINIQUE (la clinique a
-// annule : le patient choisit), ABSENT, REMBOURSEE. Sans montant ni motif :
+// annule : le patient choisit), ABSENT, REMBOURSEE, REMBOURSEMENT_AUTOMATIQUE
+// (pas de choix en 7 jours : remboursement entier demande). Sans montant ni motif :
 // le detail est dans l'espace du patient.
 export type CourrielTeleconsultation =
     | 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE' | 'INTERROMPUE'
-    | 'ANNULEE' | 'ANNULEE_CLINIQUE' | 'ABSENT' | 'REMBOURSEE';
+    | 'ANNULEE' | 'ANNULEE_CLINIQUE' | 'ABSENT' | 'REMBOURSEE' | 'REMBOURSEMENT_AUTOMATIQUE';
 
 /** Les courriels sans heure ni somme a payer. */
-const COURRIELS_SANS_PAIEMENT: CourrielTeleconsultation[] = ['REFUSEE', 'INTERROMPUE', 'ANNULEE', 'ANNULEE_CLINIQUE', 'ABSENT', 'REMBOURSEE'];
+const COURRIELS_SANS_PAIEMENT: CourrielTeleconsultation[] = ['REFUSEE', 'INTERROMPUE', 'ANNULEE', 'ANNULEE_CLINIQUE', 'ABSENT', 'REMBOURSEE', 'REMBOURSEMENT_AUTOMATIQUE'];
 
 export async function envoyerCourrielTeleconsultation(dto: {
     type: CourrielTeleconsultation;
@@ -1545,7 +1546,7 @@ export async function envoyerCourrielTeleconsultation(dto: {
             ANNULEE_CLINIQUE: {
                 sujet: `${nom}: the clinic cancelled your online consultation`,
                 titre: 'The clinic cancelled your online consultation',
-                p1: 'The clinic had to cancel your online consultation. In your space, choose between a full refund and a new time at no extra cost.',
+                p1: 'The clinic had to cancel your online consultation. In your space, choose between a full refund and a new time at no extra cost. Without a choice within 7 days, the full refund will be made automatically.',
             },
             ABSENT: {
                 sujet: `${nom}: you missed your online consultation`,
@@ -1556,6 +1557,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 sujet: `${nom}: your refund has been made`,
                 titre: 'Your refund has been made',
                 p1: 'The refund for your online consultation has been sent to the number you paid with.',
+            },
+            REMBOURSEMENT_AUTOMATIQUE: {
+                sujet: `${nom}: a full refund has been requested`,
+                titre: 'A full refund has been requested',
+                p1: 'You did not choose within 7 days after the clinic cancelled your online consultation: the full refund has been requested. Its status is in your space.',
             },
             payer: `To pay before the time of the session: <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Pay now' : 'Open my space',
@@ -1595,7 +1601,7 @@ export async function envoyerCourrielTeleconsultation(dto: {
             ANNULEE_CLINIQUE: {
                 sujet: `${nom} : la clinique a annulé votre consultation en ligne`,
                 titre: 'La clinique a annulé votre consultation en ligne',
-                p1: 'La clinique a dû annuler votre consultation en ligne. Dans votre espace, choisissez entre un remboursement entier et une nouvelle heure, sans nouveau paiement.',
+                p1: 'La clinique a dû annuler votre consultation en ligne. Dans votre espace, choisissez entre un remboursement entier et une nouvelle heure, sans nouveau paiement. Sans choix sous 7 jours, le remboursement entier sera fait automatiquement.',
             },
             ABSENT: {
                 sujet: `${nom} : consultation en ligne manquée`,
@@ -1606,6 +1612,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 sujet: `${nom} : votre remboursement est fait`,
                 titre: 'Votre remboursement est fait',
                 p1: 'Le remboursement de votre consultation en ligne a été envoyé au numéro qui a payé.',
+            },
+            REMBOURSEMENT_AUTOMATIQUE: {
+                sujet: `${nom} : le remboursement entier est demandé`,
+                titre: 'Le remboursement entier est demandé',
+                p1: 'Vous n’avez pas choisi dans les 7 jours après l’annulation par la clinique : le remboursement entier de votre consultation en ligne est demandé. Son état est dans votre espace.',
             },
             payer: `À payer avant l’heure de la séance : <strong>${montant}</strong>.`,
             bouton: aPayer ? 'Payer maintenant' : 'Ouvrir mon espace',

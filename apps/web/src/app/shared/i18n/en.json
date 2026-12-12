@@ -1058,6 +1058,7 @@
         "CHOISIR": "What would you prefer?",
         "CHOIX_REMBOURSEMENT": "A full refund ({{montant}} GNF)",
         "CHOIX_REPROGRAMMATION": "A new time, at no extra cost",
+        "CHOIX_AUTOMATIQUE": "If you have not chosen by {{quand}}, the full refund will be made automatically.",
         "OK_CHOIX": "Your choice has been saved.",
         "ERR_CHOIX": "Could not save your choice.",
         "REPORT_CHOISI": "The clinic will offer you a new time, at no extra cost.",

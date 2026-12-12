@@ -3428,6 +3428,18 @@ export function limiteAnnulation(prevuLe: Date, delaiHeures: number): Date {
   return new Date(prevuLe.getTime() - delaiHeures * 3_600_000);
 }
 
+/**
+ * Lot T6 : apres une annulation par la clinique, le patient qui avait paye a
+ * 7 jours pour choisir. Sans choix, le remboursement entier est cree tout seul :
+ * l'argent ne reste jamais bloque sur le compte de la plateforme.
+ */
+export const DELAI_CHOIX_APRES_ANNULATION_JOURS = 7;
+
+/** Lot T6 : la date a laquelle le remboursement entier devient automatique. */
+export function limiteChoixApresAnnulation(annuleeLe: Date): Date {
+  return new Date(annuleeLe.getTime() + DELAI_CHOIX_APRES_ANNULATION_JOURS * 86_400_000);
+}
+
 /** Lot T6 : POST /hopital/teleconsultations/seances/:id/annuler. */
 export interface AnnulerSeanceCliniqueDto {
   motif: MotifAnnulationSeance;
