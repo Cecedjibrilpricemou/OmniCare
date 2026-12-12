@@ -1327,6 +1327,8 @@ export interface ConstantesVitalesView {
   spo2?: number | null;
   glycemie?: number | null;
   alertes?: string[];
+  /** Lot T4 : en ligne, ce sont les chiffres que le patient donne. */
+  declareesParPatient?: boolean;
 }
 
 export interface ConsultationView {
@@ -1555,6 +1557,21 @@ export interface ConsultationDetailView {
   diagnostics: DiagnosticDetailView[];
   ordonnances: OrdonnanceView[];
   referencement?: ReferencementView | null;
+  /** Lot T4 : consultation faite en ligne (video ou audio seul). */
+  enLigne?: boolean;
+  /** Lot T4 : la seance en ligne de cette fiche, pour sa barre d'appel. */
+  rendezVous?: SeanceDeLaFicheView | null;
+}
+
+/** Lot T4 : ce que la fiche sait de sa seance en ligne. */
+export interface SeanceDeLaFicheView {
+  id: string;
+  mode: ModeConsultation;
+  statut: StatutRendezVous;
+  prevuLe: HorodatageApi;
+  dureeMinutes: number | null;
+  seanceDebutLe: HorodatageApi | null;
+  seanceFinLe: HorodatageApi | null;
 }
 
 // ─── Catalogues (listes deroulantes) ──────────────────────────────────────────
@@ -3302,6 +3319,52 @@ export interface SeanceTeleconsultationView {
   /** Lot T3 : la salle s'ouvre 5 minutes avant et se ferme 15 minutes apres l'heure. */
   salleOuvreLe: HorodatageApi;
   salleFermeLe: HorodatageApi;
+  /** Lot T4 : la premiere fois que le patient a decroche ; nul avant. */
+  seanceDebutLe: HorodatageApi | null;
+  /** Lot T4 : le « Terminer » du medecin. */
+  seanceFinLe: HorodatageApi | null;
+  /** Lot T4 : on peut relancer l'appel jusqu'a la fin prevue + 10 minutes. */
+  relanceJusquA: HorodatageApi;
+  interrompueLe: HorodatageApi | null;
+  raisonInterruption: RaisonInterruption | null;
+  /** Lot T4 : ce que le patient a declare lui-meme dans la salle. */
+  temperatureDeclaree: number | null;
+  poidsDeclareKg: number | null;
+}
+
+/** Lot T4 : pourquoi une seance en ligne s'est arretee avant d'etre faite. */
+export type RaisonInterruption = 'VIDEO_REQUISE' | 'COUPURE' | 'NON_FAITE';
+
+/** Lot T4 : apres la fin prevue, on peut encore relancer l'appel pendant 10 minutes. */
+export const RELANCE_APRES_FIN_MINUTES = 10;
+
+/** Lot T4 : jusqu'a quand on peut (re)lancer l'appel d'une seance. */
+export function limiteRelance(prevuLe: Date, dureeMinutes: number): Date {
+  return new Date(prevuLe.getTime() + (dureeMinutes + RELANCE_APRES_FIN_MINUTES) * 60_000);
+}
+
+/** Lot T4 : POST /me/teleconsultations/:id/constantes. Facultatif, pour le medecin. */
+export interface DeclarerConstantesDto {
+  temperature?: number | null;
+  poidsKg?: number | null;
+}
+
+/** Lot T4 : POST /medecin/teleconsultations/:id/commencer. */
+export interface CommencerSeanceView {
+  idRendezVous: string;
+  idConsultation: string;
+  patient: { prenom: string; nom: string; photoUrl: string | null };
+  relanceJusquA: HorodatageApi;
+}
+
+/** Lot T4 : POST /medecin/teleconsultations/:id/interrompre. */
+export interface InterrompreSeanceDto {
+  raison: 'VIDEO_REQUISE' | 'COUPURE';
+}
+
+/** Lot T4 : POST /hopital/teleconsultations/seances/:id/reprogrammer. */
+export interface ReprogrammerSeanceDto {
+  prevuLe: HorodatageApi;
 }
 
 /** Lot T3 : la salle d'attente s'ouvre avant l'heure et se ferme apres, en minutes. */
@@ -3373,7 +3436,9 @@ export type StatutRendezVous =
   | 'EN_CONSULTATION'
   | 'TERMINE'
   | 'ABSENT'
-  | 'ANNULE';
+  | 'ANNULE'
+  /** Lot T4 : seance en ligne qui n'a pas pu se faire ; l'accueil la reprogramme sans nouvelle facture. */
+  | 'INTERROMPU';
 
 /** POST /medecin/orientations/:idEpisode/rendez-vous — le medecin pose le creneau. */
 export interface FixerRendezVousDto {
@@ -3404,6 +3469,8 @@ export interface RendezVousMedecinView {
   /** Lot T3 : au cabinet ou en ligne ; en ligne, le patient est-il dans la salle ? */
   mode?: ModeConsultation;
   dansLaSalle?: boolean;
+  /** Lot T4 : la fiche ouverte pour cette seance en ligne, s'il y en a une. */
+  idConsultation?: string | null;
 }
 
 /** GET /hopital/presences — les patients attendus aujourd'hui, vus de l'accueil. */
@@ -7279,6 +7346,8 @@ export interface AppelMessageView {
 export const EVENEMENTS_APPEL = {
   /** navigateur -> serveur, avec accuse : AppelLanceReponse. */
   lancer: 'appel:lancer',
+  /** Lot T4 : navigateur -> serveur, avec accuse : l appel d une seance en ligne. */
+  lancerSeance: 'appel:seance:lancer',
   /** serveur -> appele (tous ses onglets). */
   entrant: 'appel:entrant',
   /** navigateur -> serveur : l appele decroche. */
@@ -7300,7 +7369,10 @@ export const SONNERIE_APPEL_MS = 45_000;
 
 export interface AppelEntrantEvent {
   idAppel: string;
-  idConversation: string;
+  /** Nul pour l appel d une seance en ligne (lot T4). */
+  idConversation: string | null;
+  /** Lot T4 : la seance en ligne de cet appel. */
+  idRendezVous?: string | null;
   video: boolean;
   appelant: { id: string; prenom: string; nom: string; photoUrl: string | null };
 }
@@ -7327,7 +7399,7 @@ export interface SignalAppelEvent {
 /** L accuse de « appel:lancer ». */
 export type AppelLanceReponse =
   | { ok: true; idAppel: string }
-  | { ok: false; raison: 'absent' | 'occupe' | 'interdit'; message: string };
+  | { ok: false; raison: 'absent' | 'occupe' | 'interdit' | 'relais'; message: string };
 
 /** Les serveurs qui aident deux navigateurs a se joindre (STUN, relais TURN). */
 export interface ServeursAppelView {

@@ -1677,6 +1677,8 @@ model Consultation {
   piecesJointes    String[]
   signeLe          DateTime?
   tarifGnf         Int?
+  /// Lot T4 (2026-12-12) : consultation faite en ligne (video ou audio seul).
+  enLigne          Boolean         @default(false)
   consulteeLE      DateTime        @default(now())
   creeLe           DateTime        @default(now())
   modifieLe        DateTime        @updatedAt
@@ -1723,6 +1725,9 @@ model ConstantesVitales {
   glycemie              Float?
   alertes               String[]
   mesureLe              DateTime @default(now())
+  /// Lot T4 (2026-12-12) : en ligne, rien n'est mesure par un soignant ; ce
+  /// sont les chiffres que le patient donne.
+  declareesParPatient   Boolean  @default(false)
 
   idConsultation String       @unique
   consultation   Consultation @relation(fields: [idConsultation], references: [id], onDelete: Cascade)
@@ -2155,6 +2160,15 @@ enum StatutRendezVous {
   TERMINE // consultation faite â€” remplace l'ancien Â« HONORE Â»
   ABSENT // le patient n'est pas venu
   ANNULE // remplace par un autre rendez-vous, ou annule
+  INTERROMPU // lot T4 : seance en ligne qui n'a pas pu se faire ; l'accueil la reprogramme sans nouvelle facture
+}
+
+/// Lot T4 (2026-12-12) : pourquoi une seance en ligne s'est arretee avant
+/// d'etre faite. Jamais de texte libre : rien de medical ne s'y glisse.
+enum RaisonInterruption {
+  VIDEO_REQUISE // le medecin juge que l'examen demande la video
+  COUPURE // l'appel a coupe et n'a pas pu reprendre
+  NON_FAITE // la fin prevue + 10 min est passee sans que l'appel ait abouti
 }
 
 model RendezVous {
@@ -2178,6 +2192,16 @@ model RendezVous {
   dansLaSalle  Boolean @default(false)
   presenceConfirmeeLe    DateTime?
   idPresenceConfirmeePar String?
+  /// Lot T4 (2026-12-12) : la seance video. Le debut est la premiere fois que
+  /// le patient decroche ; la fin, le « Terminer » du medecin. Rien n'est
+  /// enregistre, ni image ni son.
+  seanceDebutLe      DateTime?
+  seanceFinLe        DateTime?
+  interrompueLe      DateTime?
+  raisonInterruption RaisonInterruption?
+  /// Lot T4 : ce que le patient declare lui-meme dans la salle (facultatif).
+  temperatureDeclaree Float?
+  poidsDeclareKg      Float?
   creeLe    DateTime         @default(now())
   modifieLe DateTime         @updatedAt
 
