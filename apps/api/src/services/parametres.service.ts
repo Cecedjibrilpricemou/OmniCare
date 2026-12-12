@@ -7,6 +7,7 @@
 // (analytics, paiements, USSD) passent par getValeursParametres(), qui est
 // mis en cache : la page Parametres est lue a chaque appel sensible, elle ne
 // doit pas couter une requete SQL a chaque fois.
+import { relaisDisponible } from '../utils/relais-turn.util';
 import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { cacheDel, withCache } from '../utils/cache';
@@ -399,6 +400,13 @@ export async function modifierParametres(
   if (dto.zones) verifierZones(valeurs.zones);
   if (dto.prescription) verifierPrescription(valeurs.prescription);
   if (dto.facturation) verifierFacturation(valeurs.facturation);
+  // Lot T4 : la consultation en ligne ne s'ouvre pas sans relais TURN en
+  // service ; sans lui, beaucoup d'appels ne passeraient pas.
+  if (valeurs.teleconsultation.ouverte && !actuelles.teleconsultation.ouverte && !relaisDisponible()) {
+    throw new ConflictError(
+      "La consultation en ligne ne peut pas s'ouvrir : le relais video (TURN) n'est pas encore installe sur le serveur.",
+    );
+  }
   // R12 : verifiee apres fusion et contre la valeur deja enregistree. Un
   // envoi qui repete la meme devise passe : seul un changement est refuse.
   if (valeurs.identite.devise !== actuelles.identite.devise && (await montantsEnregistres())) {

@@ -195,6 +195,14 @@ describe('changerStatutRendezVous', () => {
     await expect(changerStatutRendezVous('med-1', 'rdv-1', 'TERMINE')).rejects.toBeInstanceOf(ConflictError);
   });
 
+  // Lot T4 : une seance en ligne se commence et se termine depuis sa fiche,
+  // ou le debut, la fin et la duree sont tenus.
+  it('refuse une seance en ligne', async () => {
+    prisma.rendezVous.findFirst.mockResolvedValue({ id: 'rdv-1', statut: 'PRESENT', mode: 'EN_LIGNE' });
+    await expect(changerStatutRendezVous('med-1', 'rdv-1', 'EN_CONSULTATION')).rejects.toBeInstanceOf(ConflictError);
+    expect(prisma.rendezVous.update).not.toHaveBeenCalled();
+  });
+
   it('marque la consultation terminee', async () => {
     prisma.rendezVous.findFirst.mockResolvedValue({ id: 'rdv-1', statut: 'PRESENT' });
     prisma.rendezVous.update.mockResolvedValue({ ...rdvRow, statut: 'TERMINE' });

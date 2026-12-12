@@ -606,6 +606,9 @@ export async function changerStatutRendezVous(
     const rdv = await prisma.rendezVous.findFirst({ where: { id: idRendezVous, idMedecin: userId } });
     if (!rdv) throw new NotFoundError('Rendez-vous introuvable');
     if (rdv.statut === 'ANNULE') throw new ConflictError('Ce rendez-vous est annule');
+    // Lot T4 : une seance en ligne se commence, se termine ou s'interrompt
+    // depuis sa fiche, ou le debut, la fin et la duree sont tenus.
+    if (rdv.mode === 'EN_LIGNE') throw new ConflictError('Une seance en ligne se commence et se termine depuis sa fiche');
 
     const maj = await prisma.rendezVous.update({
         where: { id: idRendezVous },
@@ -657,7 +660,7 @@ function versRendezVousMedecin(r: RdvMedecinRow): RendezVousMedecinView {
         paiement: etatPaiement(r.episode?.factureVisite ?? null),
         // Lot T3 : une seance en ligne, et le patient dans la salle ou non.
         mode: r.mode,
-        dansLaSalle: r.dansLaSalle,
+        dansLaSalle: r.dansLaSalle, idConsultation: r.idConsultation,
     };
 }
 

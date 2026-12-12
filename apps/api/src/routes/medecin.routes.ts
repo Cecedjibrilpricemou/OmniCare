@@ -27,7 +27,10 @@ import {
   libererResultatsSchema,
   statutRendezVousSchema,
   repondreReferencementSchema,
+  interrompreSeanceSchema,
 } from '../validators/api.schemas';
+import * as seanceVideo from '../services/seance-video.service';
+import type { CommencerSeanceView, SeanceTeleconsultationView } from '@baobaoheath/shared-types';
 
 const router = Router();
 
@@ -60,6 +63,22 @@ router.post('/demandes/:id/accepter', requireRole('MEDECIN', 'SAGE_FEMME'), vali
 router.post('/demandes/:id/refuser', requireRole('MEDECIN', 'SAGE_FEMME'), validateBody(refuserDemandeRendezVousSchema), async (req: AuthRequest, res: Response) => {
   const data: DemandeRendezVousView = await demandeRdv.refuserDemande(req.user!.userId, req.params['id'] as string, req.body.motif);
   res.json({ success: true, data });
+});
+
+// ─── Lot T4 : la seance video de la consultation en ligne ─
+// Le medecin de la seance, et lui seul : commencer (ouvre la fiche), terminer,
+// interrompre. L'appel lui-meme passe par le socket.
+router.post('/teleconsultations/:id/commencer', requireRole('MEDECIN', 'SAGE_FEMME'), async (req: AuthRequest, res: Response) => {
+  const data: CommencerSeanceView = await seanceVideo.commencerSeance(req.user!, req.params['id'] as string);
+  res.json({ success: true, data });
+});
+router.post('/teleconsultations/:id/terminer', requireRole('MEDECIN', 'SAGE_FEMME'), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await seanceVideo.terminerSeance(req.user!, req.params['id'] as string);
+  res.json({ success: true, data, message: 'Seance terminee : le patient voit son resume' });
+});
+router.post('/teleconsultations/:id/interrompre', requireRole('MEDECIN', 'SAGE_FEMME'), validateBody(interrompreSeanceSchema), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await seanceVideo.interrompreSeance(req.user!, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Seance interrompue : l accueil la reprogramme sans nouvelle facture' });
 });
 
 // ─── Rendez-vous ──────────────────────────────────────────

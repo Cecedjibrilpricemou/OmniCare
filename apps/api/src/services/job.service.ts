@@ -10,6 +10,7 @@ import { purgerEnvois, relancerEnvois } from './relance-envois.service';
 import { envoyerReplisSms } from './repli-sms.service';
 import { rapprocherJoursManquants } from './rapprochement.service';
 import { envoyerRappelsTeleconsultation } from './teleconsultation-accueil.service';
+import { interrompreSeancesNonFaites } from './seance-video.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -179,6 +180,10 @@ export function startBackgroundJobs() {
     void withOptionalRedisLock('rappels-teleconsultation', async () => {
       const r = await envoyerRappelsTeleconsultation();
       if (r.veille > 0 || r.uneHeure > 0 || isVerboseJobsEnabled()) logger.info('[JOB] rappels de teleconsultation', r);
+      // Lot T4 : passee la fin prevue + 10 min, une seance jamais commencee
+      // est interrompue ; l'accueil la reprogramme sans nouvelle facture.
+      const interrompues = await interrompreSeancesNonFaites();
+      if (interrompues > 0 || isVerboseJobsEnabled()) logger.info('[JOB] seances en ligne non faites', { interrompues });
     }).catch((error: unknown) => logger.error('[JOB] rappels de teleconsultation failed', { error }));
   };
   setInterval(runRappelsTeleconsultation, 5 * 60 * 1000).unref();

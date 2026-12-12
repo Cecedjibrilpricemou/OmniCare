@@ -33,7 +33,7 @@ import type {
 import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 import { preparationPourDemande, vuePreparation } from './teleconsultation.service';
 import { exigerProposee } from './regles-teleconsultation.service';
-import { SELECTION_FACTURE_SEANCE, vueSeance as vueSeanceCommune } from './seance-teleconsultation';
+import { CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, vueSeance as vueSeanceCommune } from './seance-teleconsultation';
 
 /**
  * Les structures ou l'on peut etre recu en consultation.
@@ -65,7 +65,7 @@ export const DEMANDE_INCLUDE = {
       rendezVous: {
         where: { mode: 'EN_LIGNE' },
         select: {
-          id: true, prevuLe: true, dureeMinutes: true, statut: true, entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true,
+          ...CHAMPS_SEANCE,
           medecin: { select: { id: true, prenom: true, nom: true, role: true } },
         },
         orderBy: { creeLe: 'desc' },

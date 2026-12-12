@@ -21,11 +21,11 @@ import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/app-error';
 import { formaterQuand } from './message-sortant.service';
 import { notifierSansBloquer } from './notification.service';
-import { SELECTION_FACTURE_SEANCE, argentSeance, vueSeance } from './seance-teleconsultation';
+import { CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, argentSeance, vueSeance } from './seance-teleconsultation';
 import { exigerOuverte } from './teleconsultation.service';
 
 const SELECTION = {
-  id: true, prevuLe: true, dureeMinutes: true, statut: true, entreSalleLe: true, dansLaSalle: true, presenceConfirmeeLe: true,
+  ...CHAMPS_SEANCE,
   idEpisode: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true } },
   patient: { select: { utilisateur: { select: { prenom: true, nom: true } } } },

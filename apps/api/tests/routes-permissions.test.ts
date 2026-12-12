@@ -726,3 +726,21 @@ describe('salle d attente en ligne (lot T3)', () => {
     expect([...(rolesPour(hopital, methode, chemin) ?? [])].sort()).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL']);
   });
 });
+
+describe('seance video en ligne (lot T4)', () => {
+  it.each([
+    ['post', '/teleconsultations/:id/commencer'],
+    ['post', '/teleconsultations/:id/terminer'],
+    ['post', '/teleconsultations/:id/interrompre'],
+  ])('%s %s : le medecin seul', (methode, chemin) => {
+    expect(rolesPour(medecin, methode, chemin)).toEqual(['MEDECIN', 'SAGE_FEMME']);
+  });
+
+  it('le patient declare ses constantes, lui seul', () => {
+    expect(rolesPour(patients, 'post', '/me/teleconsultations/:id/constantes')).toEqual(['PATIENT']);
+  });
+
+  it('la reprogrammation revient a l accueil et au responsable', () => {
+    expect([...(rolesPour(hopital, 'post', '/teleconsultations/seances/:id/reprogrammer') ?? [])].sort()).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL']);
+  });
+});
