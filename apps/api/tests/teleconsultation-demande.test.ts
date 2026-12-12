@@ -300,6 +300,41 @@ describe('infoTeleconsultation et le test de l appareil', () => {
     expect((await infoTeleconsultation('u-1')).ouverte).toBe(false);
   });
 
+  // 2026-12-12 : le numero d'urgence de la structure par defaut du patient,
+  // proche de lui, avant celui de la plateforme.
+  describe('le numero d urgence montre au patient', () => {
+    const clinique = { nom: 'Clinique de Gaoual', telephoneUrgence: ' +224620000077 ', estActive: true, supprimeeLe: null };
+
+    it('celui de sa structure par defaut, avec son nom', async () => {
+      prisma.patientProfile.findUnique.mockResolvedValue({ structurePreferee: clinique });
+      expect(await infoTeleconsultation('u-1')).toMatchObject({
+        numeroUrgence: '+224620000077', structureUrgence: 'Clinique de Gaoual',
+      });
+      expect(prisma.patientProfile.findUnique.mock.calls[0][0].where).toEqual({ idUtilisateur: 'u-1' });
+    });
+
+    it('sa structure n a pas de numero : celui de la plateforme', async () => {
+      prisma.patientProfile.findUnique.mockResolvedValue({ structurePreferee: { ...clinique, telephoneUrgence: null } });
+      expect(await infoTeleconsultation('u-1')).toMatchObject({ numeroUrgence: '117', structureUrgence: null });
+    });
+
+    it('une structure fermee ou supprimee ne compte pas', async () => {
+      prisma.patientProfile.findUnique.mockResolvedValue({ structurePreferee: { ...clinique, estActive: false } });
+      expect((await infoTeleconsultation('u-1')).structureUrgence).toBeNull();
+      prisma.patientProfile.findUnique.mockResolvedValue({ structurePreferee: { ...clinique, supprimeeLe: new Date() } });
+      expect((await infoTeleconsultation('u-1')).structureUrgence).toBeNull();
+    });
+
+    it('sans structure par defaut ni numero de la plateforme : aucun numero', async () => {
+      prisma.patientProfile.findUnique.mockResolvedValue({ structurePreferee: null });
+      getValeursParametres.mockResolvedValue({
+        ...PARAMETRES_PAR_DEFAUT,
+        teleconsultation: { ...PARAMETRES_PAR_DEFAUT.teleconsultation, ouverte: true, numeroUrgence: '' },
+      });
+      expect(await infoTeleconsultation('u-1')).toMatchObject({ numeroUrgence: '', structureUrgence: null });
+    });
+  });
+
   it('le bloc du test fait 256 Ko, et seulement quand c est ouvert', async () => {
     expect((await blocTestDebit()).length).toBe(OCTETS_TEST_DEBIT);
     ouverte(false);

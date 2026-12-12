@@ -28,7 +28,7 @@ class I18nMaquette {
 
 const FICHE: ProfilStructureView = {
   nom: 'Clinique du Fleuve', type: 'CLINIQUE', prefecture: 'Conakry', commune: 'Kaloum', quartier: null,
-  adresse: 'Rue KA-020', telephone: '+224620000001', telephone2: null, email: 'contact@fleuve.gn',
+  adresse: 'Rue KA-020', telephone: '+224620000001', telephone2: null, telephoneUrgence: null, email: 'contact@fleuve.gn',
   logoUrl: '', rccm: 'GN.TCC.2026.A.00001', numeroAgrementCreation: null, numeroAgrementExploitation: null,
 };
 
@@ -106,6 +106,22 @@ describe('le profil de la structure', () => {
     expect(el.querySelector('[data-etat="refusee"]')).not.toBeNull();
     expect(el.querySelector('[data-champ="telephone"]')).toBeNull();
     expect(toastr.error).not.toHaveBeenCalled();
+  });
+
+  // 2026-12-12 : le numero d'urgence, montre aux patients de la clinique.
+  it('une clinique saisit son numero d urgence, en champ telephone', async () => {
+    const { champ, saisir, bouton, modifier, fixture } = monter();
+    expect(champ('telephoneUrgence').type).toBe('tel');
+    saisir('telephoneUrgence', '+224620000099');
+    bouton().click();
+    await fixture.whenStable();
+    expect(modifier).toHaveBeenCalledWith({ telephoneUrgence: '+224620000099' });
+  });
+
+  it('une pharmacie n a pas de champ numero d urgence', () => {
+    const { el } = monter(of({ success: true, data: { ...FICHE, type: 'PHARMACIE' } }));
+    expect(el.querySelector('[data-champ="telephone"]')).not.toBeNull();
+    expect(el.querySelector('[data-champ="telephoneUrgence"]')).toBeNull();
   });
 
   it('le mot de passe est a cote, dans la meme page', () => {

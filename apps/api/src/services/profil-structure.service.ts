@@ -13,23 +13,33 @@
 // ordonnances et les factures : la plateforme seule le change. Le type, la
 // prefecture et les numeros officiels non plus.
 //
+// 2026-12-12 : le numero d'urgence, joignable 24 h/24, pour les structures
+// de soins seulement. Il est montre au patient de la structure qui signale un
+// signe d'urgence avant une consultation en ligne. Une pharmacie, un
+// laboratoire ou une assurance n'en ont pas.
+//
 // Chaque modification passe par le journal d'audit (middleware global, qui
 // garde le corps de la requete) : qui a change quoi, et quand.
 import type { ModifierProfilStructureDto, ProfilStructureView } from '@baobaoheath/shared-types';
 import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import type { JwtPayload } from '../types/auth.types';
-import { ForbiddenError, NotFoundError } from '../utils/app-error';
+import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { estResponsable, membre, structureDuMembre } from './apparence.service';
 
 const SELECTION_PROFIL = {
   nom: true, type: true, prefecture: true, commune: true, quartier: true, adresse: true,
-  telephone: true, telephone2: true, email: true, photoUrl: true,
+  telephone: true, telephone2: true, telephoneUrgence: true, email: true, photoUrl: true,
   rccm: true, numeroAgrementCreation: true, numeroAgrementExploitation: true,
 } as const;
 
 /** Les champs que le responsable peut changer, et eux seuls. */
-const CHAMPS_MODIFIABLES = ['telephone', 'telephone2', 'email', 'adresse', 'quartier', 'commune'] as const;
+const CHAMPS_MODIFIABLES = ['telephone', 'telephone2', 'telephoneUrgence', 'email', 'adresse', 'quartier', 'commune'] as const;
+
+/** Les structures qui soignent : elles seules ont un numero d'urgence. */
+export const TYPES_AVEC_URGENCE: readonly ProfilStructureView['type'][] = [
+  'POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE',
+];
 
 /** La structure du responsable ; tout autre compte est refuse. */
 async function structureDuResponsable(user: JwtPayload): Promise<string> {
@@ -45,7 +55,8 @@ async function structureDuResponsable(user: JwtPayload): Promise<string> {
 type LigneProfil = {
   nom: string; type: ProfilStructureView['type']; prefecture: string;
   commune: string | null; quartier: string | null; adresse: string | null;
-  telephone: string | null; telephone2: string | null; email: string | null; photoUrl: string | null;
+  telephone: string | null; telephone2: string | null; telephoneUrgence: string | null;
+  email: string | null; photoUrl: string | null;
   rccm: string | null; numeroAgrementCreation: string | null; numeroAgrementExploitation: string | null;
 };
 
@@ -71,6 +82,12 @@ export async function modifierProfilStructure(
   dto: ModifierProfilStructureDto,
 ): Promise<ProfilStructureView> {
   const id = await structureDuResponsable(user);
+  if (dto.telephoneUrgence) {
+    const s = await prisma.structureSante.findUnique({ where: { id }, select: { type: true } });
+    if (!s || !TYPES_AVEC_URGENCE.includes(s.type)) {
+      throw new ValidationError("Seule une structure de soins a un numero d'urgence.");
+    }
+  }
   const data: Partial<Record<(typeof CHAMPS_MODIFIABLES)[number], string | null>> = {};
   for (const champ of CHAMPS_MODIFIABLES) {
     if (dto[champ] !== undefined) data[champ] = dto[champ] ?? null;

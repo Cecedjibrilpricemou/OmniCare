@@ -23,7 +23,7 @@ import { PatientService } from '../../../core/services/patient.service';
 import { AdminService } from '../../../core/services/admin.service';
 import { SocketService } from '../../../core/services/socket.service';
 
-const INFO: TeleconsultationInfoView = { ouverte: true, numeroUrgence: '117', texteConsentement: null, etablissements: ['chu'], aUnEmail: true };
+const INFO: TeleconsultationInfoView = { ouverte: true, numeroUrgence: '117', structureUrgence: null, texteConsentement: null, etablissements: ['chu'], aUnEmail: true };
 
 const HEURE = Date.now() + 5 * 3_600_000;
 const iso = (t: number) => new Date(t).toISOString();

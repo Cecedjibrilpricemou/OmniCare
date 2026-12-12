@@ -7,6 +7,8 @@
 //     seule le change ;
 //   - les coordonnees qu'il change : deux telephones, l'e-mail de contact,
 //     l'adresse, le quartier, la commune ;
+//   - pour une structure de soins, le numero d'urgence joignable 24 h/24
+//     (2026-12-12), montre a ses patients qui signalent un signe d'urgence ;
 //   - les numeros officiels, en lecture (ils vivent dans le dossier) ;
 //   - son mot de passe, a cote, dans le meme onglet.
 //
@@ -17,7 +19,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ToastrService } from 'ngx-toastr';
-import type { ModifierProfilStructureDto, ProfilStructureView } from '@baobaoheath/shared-types';
+import type { ModifierProfilStructureDto, ProfilStructureView, TypeStructure } from '@baobaoheath/shared-types';
 
 import { monogramme } from '../../utils/monogramme';
 import { urlMedia } from '../../utils/url-media';
@@ -28,8 +30,12 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { ChangerMotDePasseComponent } from '../changer-mot-de-passe/changer-mot-de-passe.component';
 
 /** Les champs que le responsable change, dans l'ordre du formulaire. */
-export const CHAMPS_PROFIL = ['telephone', 'telephone2', 'email', 'adresse', 'quartier', 'commune'] as const;
+export const CHAMPS_PROFIL = ['telephone', 'telephone2', 'telephoneUrgence', 'email', 'adresse', 'quartier', 'commune'] as const;
 type Champ = (typeof CHAMPS_PROFIL)[number];
+
+/** Les structures qui soignent : elles seules ont un numero d'urgence. */
+export const TYPES_AVEC_URGENCE: readonly TypeStructure[] = ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE'];
+const TELEPHONES: readonly Champ[] = ['telephone', 'telephone2', 'telephoneUrgence'];
 
 @Component({
   selector: 'app-profil-structure',
@@ -44,7 +50,15 @@ export class ProfilStructureComponent implements OnInit {
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
 
-  readonly champs = CHAMPS_PROFIL;
+  /** Les champs montres : sans numero d'urgence pour une pharmacie, un laboratoire ou une assurance. */
+  readonly champs = computed(() => {
+    const type = this.vue()?.type;
+    return CHAMPS_PROFIL.filter((c) => c !== 'telephoneUrgence' || (!!type && TYPES_AVEC_URGENCE.includes(type)));
+  });
+
+  estTelephone(c: Champ): boolean {
+    return TELEPHONES.includes(c);
+  }
 
   readonly vue = signal<ProfilStructureView | null>(null);
   readonly isLoading = signal(true);

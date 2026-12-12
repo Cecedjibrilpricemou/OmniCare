@@ -27,7 +27,7 @@ function monter(idStructurePreferee: string | null) {
     getMe: () => of({ success: true, data: { idStructurePreferee } }),
     creerDemandeRendezVous: (dto: { idStructure?: string; motif: string }) => { envois.push(dto); return of({ success: true, data: {} }); },
     // Lot T1 : la consultation en ligne est fermee ici ; voir rendez-vous.teleconsultation.spec.ts.
-    infoTeleconsultation: () => of({ success: true, data: { ouverte: false, numeroUrgence: '', texteConsentement: null } }),
+    infoTeleconsultation: () => of({ success: true, data: { ouverte: false, numeroUrgence: '', structureUrgence: null, texteConsentement: null } }),
   };
   TestBed.configureTestingModule({
     imports: [RendezVousComponent],

@@ -982,6 +982,11 @@ model StructureSante {
   /// carte publique et en bas des documents. Ce n'est pas un compte : on ne
   /// s'y connecte pas.
   telephone2  String?
+  /// 2026-12-12 : le numero d'urgence de la structure, joignable 24 h/24,
+  /// pose par son responsable (profil de la structure, structures de soins
+  /// seulement). Montre au patient qui signale un signe d'urgence avant une
+  /// consultation en ligne, si c'est sa structure par defaut.
+  telephoneUrgence String?
   email       String?
   photoUrl    String?
   estActive   Boolean       @default(true)

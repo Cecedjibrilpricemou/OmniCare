@@ -45,13 +45,16 @@
         <h2 class="bb-pst__titre">{{ 'PROFIL_STRUCTURE.COORDONNEES' | translate }}</h2>
         <p class="bb-pst__aide">{{ 'PROFIL_STRUCTURE.COORDONNEES_AIDE' | translate }}</p>
         <form class="bb-pst__form" (ngSubmit)="enregistrer()">
-          @for (c of champs; track c) {
+          @for (c of champs(); track c) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.bb-pst__large]="c === 'adresse' || c === 'email'">
               <mat-label>{{ 'PROFIL_STRUCTURE.CHAMP_' + c | translate }}</mat-label>
               <input matInput [name]="c" [attr.data-champ]="c"
-                     [type]="c === 'email' ? 'email' : (c === 'telephone' || c === 'telephone2' ? 'tel' : 'text')"
-                     [attr.autocomplete]="c === 'email' ? 'email' : (c === 'telephone' || c === 'telephone2' ? 'tel' : 'off')"
+                     [type]="c === 'email' ? 'email' : (estTelephone(c) ? 'tel' : 'text')"
+                     [attr.autocomplete]="c === 'email' ? 'email' : (estTelephone(c) ? 'tel' : 'off')"
                      [value]="saisie()[c]" (input)="changer(c, $any($event.target).value)" />
+              @if (c === 'telephoneUrgence') {
+                <mat-hint>{{ 'PROFIL_STRUCTURE.URGENCE_AIDE' | translate }}</mat-hint>
+              }
             </mat-form-field>
           }
           <div class="bb-pst__actions">
