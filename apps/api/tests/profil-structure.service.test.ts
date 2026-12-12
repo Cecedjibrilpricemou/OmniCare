@@ -7,7 +7,7 @@
 import { modifierProfilStructure, profilStructure } from '../src/services/profil-structure.service';
 import { modifierProfilStructureSchema } from '../src/validators/api.schemas';
 import { JwtPayload } from '../src/types/auth.types';
-import { ForbiddenError, NotFoundError } from '../src/utils/app-error';
+import { ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
 jest.mock('../src/middlewares/upload.middleware', () => ({
   LOGOS_STRUCTURES_DIR: '/tmp/inutile',
@@ -29,7 +29,7 @@ const user = { userId: 'u-1', role: 'ADMIN_STRUCTURE', sessionId: 's' } as JwtPa
 
 const LIGNE = {
   nom: 'Clinique du Fleuve', type: 'CLINIQUE', prefecture: 'Conakry', commune: 'Kaloum', quartier: 'Almamya',
-  adresse: 'Rue KA-020', telephone: '+224620000001', telephone2: null, email: 'contact@fleuve.gn',
+  adresse: 'Rue KA-020', telephone: '+224620000001', telephone2: null, telephoneUrgence: null, email: 'contact@fleuve.gn',
   photoUrl: '/uploads/structures/f.png', rccm: 'GN.TCC.2026.A.00001', numeroAgrementCreation: null, numeroAgrementExploitation: null,
 };
 
@@ -91,6 +91,29 @@ describe('changer le profil de sa structure', () => {
     }));
   });
 
+  // 2026-12-12 : le numero d'urgence, pour les structures de soins seulement.
+  it('une clinique pose son numero d urgence', async () => {
+    await modifierProfilStructure(user, { telephoneUrgence: '+224620000009' });
+    expect(prisma.structureSante.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'st-1' },
+      data: { telephoneUrgence: '+224620000009' },
+    }));
+  });
+
+  it('une pharmacie, un laboratoire ou une assurance n ont pas de numero d urgence', async () => {
+    for (const type of ['PHARMACIE', 'LABORATOIRE', 'ASSURANCE']) {
+      prisma.structureSante.findUnique.mockResolvedValue({ ...LIGNE, type });
+      await expect(modifierProfilStructure(user, { telephoneUrgence: '+224620000009' })).rejects.toBeInstanceOf(ValidationError);
+    }
+    expect(prisma.structureSante.update).not.toHaveBeenCalled();
+  });
+
+  it('effacer le numero d urgence reste toujours possible', async () => {
+    prisma.structureSante.findUnique.mockResolvedValue({ ...LIGNE, type: 'PHARMACIE' });
+    await modifierProfilStructure(user, { telephoneUrgence: null });
+    expect(prisma.structureSante.update).toHaveBeenCalledWith(expect.objectContaining({ data: { telephoneUrgence: null } }));
+  });
+
   it('un caissier de l officine est refuse, et rien n est ecrit', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue(compte('PHARMACIEN', 'CAISSIER'));
     await expect(modifierProfilStructure(user, { telephone: '+224620000003' })).rejects.toBeInstanceOf(ForbiddenError);
@@ -113,5 +136,6 @@ describe('ce que le formulaire accepte', () => {
   it('un e-mail ou un numero mal forme est refuse', () => {
     expect(modifierProfilStructureSchema.safeParse({ email: 'pas-un-courriel' }).success).toBe(false);
     expect(modifierProfilStructureSchema.safeParse({ telephone: '12' }).success).toBe(false);
+    expect(modifierProfilStructureSchema.safeParse({ telephoneUrgence: '12' }).success).toBe(false);
   });
 });

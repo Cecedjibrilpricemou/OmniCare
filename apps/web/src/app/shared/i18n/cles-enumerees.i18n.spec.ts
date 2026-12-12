@@ -124,7 +124,7 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'EQUIPES_OFFICINE.CHOIX_', valeurs: ['JOUR', 'NUIT'] },
   // Profil de la structure (2026-12-05).
   { prefixe: 'PROFIL_STRUCTURE.TYPE_', valeurs: ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'LABORATOIRE', 'PHARMACIE', 'ASSURANCE'] },
-  { prefixe: 'PROFIL_STRUCTURE.CHAMP_', valeurs: ['telephone', 'telephone2', 'email', 'adresse', 'quartier', 'commune'] },
+  { prefixe: 'PROFIL_STRUCTURE.CHAMP_', valeurs: ['telephone', 'telephone2', 'telephoneUrgence', 'email', 'adresse', 'quartier', 'commune'] },
   // La page ouverte par un QR code (2026-12-04).
   { prefixe: 'VERIF_QR.VALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR', 'STRUCTURE'] },
   { prefixe: 'VERIF_QR.INVALIDE_', valeurs: ['PATIENT', 'CARTE', 'LIVREUR', 'STRUCTURE'] },

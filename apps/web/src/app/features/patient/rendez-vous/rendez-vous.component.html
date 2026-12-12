@@ -150,9 +150,16 @@
             <i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.STOP_TITRE' | translate }}
           </h2>
           <p>{{ 'PATIENT.RDV.TELE.STOP_TEXTE' | translate }}</p>
+          <!-- Le numero de la structure par defaut du patient, proche de lui ;
+               sinon celui de la plateforme ; sinon aucun bouton. -->
           @if (info()?.numeroUrgence; as numero) {
             <a class="bb-rdvp__numero" [href]="'tel:' + numero">
-              <i class="pi pi-phone" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.STOP_APPELER' | translate: { numero: numero } }}
+              <i class="pi pi-phone" aria-hidden="true"></i>
+              @if (info()?.structureUrgence; as structure) {
+                {{ 'PATIENT.RDV.TELE.STOP_APPELER_STRUCTURE' | translate: { structure: structure, numero: numero } }}
+              } @else {
+                {{ 'PATIENT.RDV.TELE.STOP_APPELER' | translate: { numero: numero } }}
+              }
             </a>
           }
           <p class="bb-rdvp__aide">{{ 'PATIENT.RDV.TELE.STOP_RIEN_ENVOYE' | translate }}</p>

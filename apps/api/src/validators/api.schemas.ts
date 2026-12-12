@@ -660,6 +660,8 @@ const videEnNul = <T extends z.ZodTypeAny>(s: T) =>
 export const modifierProfilStructureSchema = z.object({
   telephone: videEnNul(phone),
   telephone2: videEnNul(phone),
+  /** 2026-12-12 : structures de soins seulement (le service le verifie). */
+  telephoneUrgence: videEnNul(phone),
   email: videEnNul(z.string().trim().toLowerCase().email().max(160)),
   adresse: videEnNul(z.string().trim().max(200)),
   quartier: videEnNul(z.string().trim().max(80)),

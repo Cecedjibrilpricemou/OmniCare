@@ -77,14 +77,14 @@ function monter(info: TeleconsultationInfoView, demandes: DemandeRendezVousView[
 }
 
 const OUVERTE: TeleconsultationInfoView = {
-  ouverte: true, numeroUrgence: '117', texteConsentement: TEXTE, etablissements: ['chu'], aUnEmail: true,
+  ouverte: true, numeroUrgence: '117', structureUrgence: null, texteConsentement: TEXTE, etablissements: ['chu'], aUnEmail: true,
 };
 
 describe('demande de consultation en ligne', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
   it('« En ligne » est grisé tant que la consultation en ligne est fermée', async () => {
-    const { cliquer, radioEnLigne, rendre, el } = monter({ ouverte: false, numeroUrgence: '', texteConsentement: null, etablissements: [], aUnEmail: true });
+    const { cliquer, radioEnLigne, rendre, el } = monter({ ouverte: false, numeroUrgence: '', structureUrgence: null, texteConsentement: null, etablissements: [], aUnEmail: true });
     await cliquer('Demander');
     await rendre();
     expect(radioEnLigne().disabled).toBe(true);
@@ -97,7 +97,7 @@ describe('demande de consultation en ligne', () => {
     await cliquer('Continuer');
     expect(el.textContent).toContain('Avez-vous en ce moment');
     await cliquer('Oui, j’ai l’un de ces signes');
-    expect(el.textContent).toContain('Allez tout de suite aux urgences');
+    expect(el.textContent).toContain('Faites-vous soigner tout de suite');
     expect(el.querySelector<HTMLAnchorElement>('a[href="tel:117"]')).not.toBeNull();
     expect(el.textContent).toContain('n’a pas été envoyée');
     expect(envois).toEqual([]);
@@ -167,16 +167,29 @@ describe('demande de consultation en ligne', () => {
   });
 
   // Demande de l'utilisateur (2026-12-11) : sans numéro d'urgence, l'écran dit
-  // clairement d'aller aux urgences les plus proches, sans lien d'appel.
-  it('sans numéro d’urgence : aller aux urgences les plus proches, aucun lien d’appel', async () => {
+  // clairement d'aller à l'hôpital ou au centre de santé le plus proche, sans lien d'appel.
+  it('sans numéro d’urgence : aller au soin le plus proche, aucun lien d’appel', async () => {
     const { preparerFormulaire, cliquer, el, envois } = monter({ ...OUVERTE, numeroUrgence: '' });
     await preparerFormulaire();
     await cliquer('Continuer');
     await cliquer('Oui, j’ai l’un de ces signes');
-    expect(el.textContent).toContain('Allez tout de suite aux urgences');
-    expect(el.textContent).toContain('rendez-vous aux urgences les plus proches');
+    expect(el.textContent).toContain('Faites-vous soigner tout de suite');
+    expect(el.textContent).toContain('rendez-vous à l’hôpital ou au centre de santé le plus proche');
     expect(el.querySelector('a[href^="tel:"]')).toBeNull();
     expect(el.textContent).not.toContain('Appeler le');
+    expect(envois).toEqual([]);
+  });
+
+  // Demande de l'utilisateur (2026-12-12) : le numéro montré est celui des
+  // urgences de la clinique du patient, avec son nom.
+  it('avec la clinique du patient : son nom et son numéro d’urgence sont affichés', async () => {
+    const { preparerFormulaire, cliquer, el, envois } = monter({ ...OUVERTE, numeroUrgence: '622000000', structureUrgence: 'Clinique Pasteur' });
+    await preparerFormulaire();
+    await cliquer('Continuer');
+    await cliquer('Oui, j’ai l’un de ces signes');
+    const lien = el.querySelector<HTMLAnchorElement>('a[href="tel:622000000"]');
+    expect(lien).not.toBeNull();
+    expect(lien!.textContent).toContain('Appeler les urgences de Clinique Pasteur : 622000000');
     expect(envois).toEqual([]);
   });
 

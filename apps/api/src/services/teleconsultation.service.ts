@@ -34,6 +34,27 @@ async function compte(userId: string): Promise<{ langue: string; aUnEmail: boole
   return { langue: u?.langue ?? LANGUE_DE_REPLI, aUnEmail: Boolean(u?.email) };
 }
 
+/**
+ * 2026-12-12 : le numero d'urgence montre au patient qui signale un signe
+ * d'urgence. D'abord celui de sa structure par defaut, proche de lui et qui
+ * le connait ; sinon celui de la plateforme ; sinon aucun (le message dit
+ * quand meme d'aller a l'hopital ou au centre de sante le plus proche).
+ * Une structure fermee ou supprimee ne compte pas.
+ */
+async function urgenceDuPatient(
+  userId: string,
+  numeroPlateforme: string,
+): Promise<{ numeroUrgence: string; structureUrgence: string | null }> {
+  const p = await prisma.patientProfile.findUnique({
+    where: { idUtilisateur: userId },
+    select: { structurePreferee: { select: { nom: true, telephoneUrgence: true, estActive: true, supprimeeLe: true } } },
+  });
+  const s = p?.structurePreferee;
+  const numero = s?.telephoneUrgence?.trim();
+  if (s && numero && s.estActive && !s.supprimeeLe) return { numeroUrgence: numero, structureUrgence: s.nom };
+  return { numeroUrgence: numeroPlateforme.trim(), structureUrgence: null };
+}
+
 async function langueDuCompte(userId: string): Promise<string> {
   return (await compte(userId)).langue;
 }
@@ -51,7 +72,7 @@ export async function infoTeleconsultation(userId: string): Promise<Teleconsulta
   const ouverte = teleconsultation.ouverte && trouve !== null;
   return {
     ouverte,
-    numeroUrgence: teleconsultation.numeroUrgence,
+    ...(await urgenceDuPatient(userId, teleconsultation.numeroUrgence)),
     texteConsentement: trouve ? vueTexte(trouve.texte, trouve.langueDemandee) : null,
     // Lot T2 : fermee pour le pays, elle l'est partout.
     etablissements: ouverte ? await structuresProposant() : [],

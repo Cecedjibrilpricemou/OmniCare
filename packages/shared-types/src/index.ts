@@ -3298,8 +3298,14 @@ export interface PreparationTeleconsultationView extends PreparationTeleconsulta
 export interface TeleconsultationInfoView {
   /** Fermee tant que l'administration ne l'a pas ouverte. */
   ouverte: boolean;
-  /** Le numero d'urgence a afficher ; vide s'il n'est pas renseigne. */
+  /**
+   * Le numero d'urgence a afficher ; vide s'il n'y en a pas. D'abord celui de
+   * la structure par defaut du patient (2026-12-12), sinon celui de la
+   * plateforme.
+   */
   numeroUrgence: string;
+  /** Le nom de la structure dont c'est le numero ; `null` : celui de la plateforme. */
+  structureUrgence: string | null;
   /** Les conditions en vigueur ; `null` sans texte publie (le mode en ligne reste alors ferme). */
   texteConsentement: TexteConsentementView | null;
   /**
@@ -6694,6 +6700,12 @@ export interface ProfilStructureView {
   adresse: string | null;
   telephone: string | null;
   telephone2: string | null;
+  /**
+   * 2026-12-12 : le numero d'urgence, joignable 24 h/24 (structures de soins
+   * seulement). Montre au patient de la structure qui signale un signe
+   * d'urgence avant une consultation en ligne.
+   */
+  telephoneUrgence: string | null;
   email: string | null;
   /** Le logo (/uploads/structures/...) ; vide : son monogramme. */
   logoUrl: string;
@@ -6706,6 +6718,8 @@ export interface ProfilStructureView {
 export interface ModifierProfilStructureDto {
   telephone?: string | null;
   telephone2?: string | null;
+  /** Structures de soins seulement. */
+  telephoneUrgence?: string | null;
   email?: string | null;
   adresse?: string | null;
   quartier?: string | null;
