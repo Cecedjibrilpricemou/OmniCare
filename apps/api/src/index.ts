@@ -52,6 +52,7 @@ import geographieRoutes from './routes/geographie.routes';
 import journalRoutes from './routes/journal.routes';
 import envoisRoutes from './routes/envois.routes';
 import rapprochementRoutes from './routes/rapprochement.routes';
+import remboursementSeanceRoutes from './routes/remboursement-seance.routes';
 import contactRoutes from './routes/contact.routes';
 import visitesRoutes from './routes/visites.routes';
 import qrRoutes from './routes/qr.routes';
@@ -487,6 +488,7 @@ app.use('/api/v1/geographie', geographieRoutes);
 app.use('/api/v1/journal', journalRoutes);
 app.use('/api/v1/envois', envoisRoutes);
 app.use('/api/v1/rapprochement', rapprochementRoutes);
+app.use('/api/v1/remboursements-seance', remboursementSeanceRoutes);
 // Le limiteur serre ne couvre que l'envoi public, pas la lecture par l'admin.
 app.post('/api/v1/contact', contactLimiter);
 app.post('/api/v1/assistant/questions', assistantLimiter);

@@ -166,6 +166,26 @@
     color: var(--bb-warning); background: var(--bb-warning-bg);
     strong { font-weight: 800; }
   }
+  // Lot T6 : règle d'annulation, actions, choix, remboursement, retard du médecin.
+  &__regle { font-size: 12.5px; color: var(--bb-text-secondary); i { margin-right: 4px; } }
+  &__annuler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  &__confirmer, &__choix {
+    display: grid; gap: 8px; justify-items: start; width: 100%;
+    padding: 10px 12px; border-radius: var(--bb-radius);
+    background: var(--bb-surface-card); border: 1px solid var(--bb-border-light);
+  }
+  &__danger { --mat-button-filled-container-color: var(--bb-danger); }
+  &__remboursement {
+    padding: 4px 10px; border-radius: var(--bb-radius); font-weight: 600;
+    color: var(--bb-warning); background: var(--bb-warning-bg);
+    &[data-statut='REMBOURSE'] { color: var(--bb-success); background: var(--bb-success-bg); }
+    i { margin-right: 4px; }
+  }
+  &__retard {
+    padding: 6px 10px; border-radius: var(--bb-radius); font-weight: 600;
+    color: var(--bb-warning); background: var(--bb-warning-bg);
+    i { margin-right: 4px; }
+  }
   // Lot T3 : la salle d'attente.
   &__salle-info { font-size: 13px; color: var(--bb-text-secondary); i { margin-right: 4px; } }
   &__salle {

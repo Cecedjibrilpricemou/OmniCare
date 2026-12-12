@@ -2224,6 +2224,25 @@ model RendezVous {
   /// Lot T4 : ce que le patient declare lui-meme dans la salle (facultatif).
   temperatureDeclaree Float?
   poidsDeclareKg      Float?
+  /// Lot T6 (2026-12-12) : la regle d'annulation de la clinique, figee sur la
+  /// seance comme le prix (a l'acceptation, donc avant le paiement) : celle
+  /// que le patient voit avant de payer est celle qui s'applique.
+  delaiAnnulationHeures       Int?
+  remboursementTardifPourcent Int?
+  /// Lot T6 : l'annulation, par le patient ou par la clinique (motif choisi
+  /// dans une liste, jamais de texte libre).
+  annuleeLe         DateTime?
+  idAnnuleePar      String?
+  origineAnnulation OrigineAnnulationSeance?
+  motifAnnulation   MotifAnnulationSeance?
+  /// Lot T6 : apres une annulation par la clinique, le patient choisit.
+  choixPatient ChoixApresAnnulation?
+  choixLe      DateTime?
+  /// Lot T6 : le patient demande une autre heure ; l'accueil reprogramme.
+  autreHeureDemandeeLe DateTime?
+  /// Lot T6 : absent a H+15 sans etre entre dans la salle.
+  absentLe      DateTime?
+  remboursements RemboursementSeance[]
   creeLe    DateTime         @default(now())
   modifieLe DateTime         @updatedAt
 
@@ -4876,11 +4895,93 @@ model ReglesTeleconsultation {
   /// La duree d'une seance, de 10 a 60 minutes : elle sert au controle des
   /// chevauchements dans l'agenda du medecin, cabinet compris.
   dureeMinutes Int            @default(20)
+  /// Lot T6 (2026-12-12) : le patient annule sans frais jusqu'a ce delai
+  /// avant l'heure (0 a 72 h). Apres, ou s'il est absent, la clinique rend ce
+  /// pourcentage de ce qu'il a paye (0 a 100). Montres avant le paiement.
+  delaiAnnulationHeures       Int @default(2)
+  remboursementTardifPourcent Int @default(0)
   modifieLe    DateTime       @updatedAt
   idModifiePar String?
 
   @@index([idActe])
   @@map("regles_teleconsultation")
+}
+
+/// Lot T6 : qui a annule une seance en ligne.
+enum OrigineAnnulationSeance {
+  PATIENT
+  CLINIQUE
+}
+
+/// Lot T6 : pourquoi la clinique annule. Une liste : rien de medical ne s'y glisse.
+enum MotifAnnulationSeance {
+  MEDECIN_INDISPONIBLE
+  PROBLEME_TECHNIQUE
+  FERMETURE
+  AUTRE
+}
+
+/// Lot T6 : apres une annulation par la clinique, le choix du patient.
+enum ChoixApresAnnulation {
+  REMBOURSEMENT
+  REPROGRAMMATION
+}
+
+enum RaisonRemboursementSeance {
+  ANNULATION_PATIENT // dans le delai : tout est rendu
+  ANNULATION_TARDIVE // hors delai : le pourcentage de la clinique
+  ABSENCE // absent a H+15 : le pourcentage de la clinique
+  ANNULATION_CLINIQUE // la clinique annule, le patient choisit d'etre rembourse : tout est rendu
+  PAIEMENT_TARDIF // un paiement confirme quand la seance ne peut plus avoir lieu : tout ce paiement est rendu
+}
+
+enum StatutRemboursementSeance {
+  A_FAIRE
+  REMBOURSE
+}
+
+/// Lot T6 (2026-12-12) : un remboursement de seance en ligne a faire.
+///
+/// L'argent des paiements en ligne arrive sur le compte Chap Chap Pay de la
+/// **plateforme** : c'est l'administration de la plateforme qui rembourse, a
+/// la main sur Chap Chap Pay, puis le marque fait. La clinique et le patient
+/// voient seulement l'etat. Jamais plus que ce qui a ete paye (la base le
+/// refuse), un seul par seance. Aucun texte medical.
+model RemboursementSeance {
+  id           String                    @id @default(cuid())
+  numero       String                    @unique
+  /// Au plus un remboursement d'annulation ou d'absence par seance (index
+  /// unique partiel, dans la migration) ; les paiements tardifs a part.
+  idRendezVous String
+  rendezVous   RendezVous                @relation(fields: [idRendezVous], references: [id], onDelete: Restrict)
+  /// Le paiement rendu, pour un PAIEMENT_TARDIF : au plus un remboursement par paiement.
+  idEncaissement String?                 @unique
+  encaissement   EncaissementVisite?     @relation(fields: [idEncaissement], references: [id], onDelete: Restrict)
+  idFacture    String
+  facture      FactureVisite             @relation(fields: [idFacture], references: [id], onDelete: Restrict)
+  idStructure  String
+  /// Ce que le patient avait paye, et la part rendue.
+  payeGnf      Int
+  pourcentage  Int
+  montantGnf   Int
+  raison       RaisonRemboursementSeance
+  statut       StatutRemboursementSeance @default(A_FAIRE)
+  /// Le paiement a rembourser : reference Chap Chap Pay et numero qui a paye.
+  referencePaiement String?
+  numeroPayeur      String?
+  creeLe            DateTime  @default(now())
+  rembourseLe       DateTime?
+  idRemboursePar    String?
+  /// La reference du remboursement sur Chap Chap Pay.
+  referenceRemboursement String?
+  /// Plus tard (lots R1-R3) : deduit du reversement a la clinique.
+  deduitDuReversementLe DateTime?
+
+  @@index([statut, creeLe])
+  @@index([idStructure, creeLe])
+  @@index([idFacture])
+  @@index([idRendezVous])
+  @@map("remboursements_seance")
 }
 
 // ── L argent des cliniques, lot 2 : la facture de la visite (2026-12-02) ────
@@ -4948,6 +5049,8 @@ model FactureVisite {
   encaissements EncaissementVisite[]
   /// Lot 7c : le trop-percu rendu au patient.
   rendus      RenduVisite[]
+  /// Lot T6 : les remboursements de seance en ligne.
+  remboursementsSeance RemboursementSeance[]
 
   @@index([idStructure, creeLe])
   @@index([idAssureur, creeLe])
@@ -5257,6 +5360,8 @@ model EncaissementVisite {
   idAutorisePar        String?
   /// Lot 7c : une caution versee a l hospitalisation, une avance sur les nuits.
   estCaution           Boolean        @default(false)
+  /// Lot T6 : le remboursement d'un paiement arrive trop tard.
+  remboursementSeance  RemboursementSeance?
 
   @@index([idStructure, creeLe])
   @@index([idFacture])

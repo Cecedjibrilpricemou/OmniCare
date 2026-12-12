@@ -86,16 +86,63 @@
           <span class="bb-htele__quand">{{ s.prevuLe | date:'short' }} · {{ 'HOPITAL.TELE.DUREE' | translate: { n: s.dureeMinutes } }}</span>
           <span class="bb-htele__qui">{{ s.patient.prenom }} {{ s.patient.nom }} — {{ nomMedecin(s.medecin) }}</span>
           <span class="bb-htele__montant">{{ s.montantGnf | number }} GNF</span>
-          @if (s.payee) {
-            <span class="bb-htele__badge bb-htele__badge--ok">{{ 'HOPITAL.TELE.PAYEE' | translate }}</span>
-          } @else {
-            <span class="bb-htele__badge bb-htele__badge--attente">{{ 'HOPITAL.TELE.A_PAYER' | translate }}</span>
+          @if (s.statut !== 'ABSENT' && !(s.statut === 'ANNULE' && !s.payee)) {
+            @if (s.payee) {
+              <span class="bb-htele__badge bb-htele__badge--ok">{{ 'HOPITAL.TELE.PAYEE' | translate }}</span>
+            } @else {
+              <span class="bb-htele__badge bb-htele__badge--attente">{{ 'HOPITAL.TELE.A_PAYER' | translate }}</span>
+            }
           }
-          <!-- Lot T4 : séance interrompue, à reprogrammer sans nouvelle facture. -->
-          @if (s.statut === 'INTERROMPU') {
-            <div class="bb-htele__interrompue" data-role="interrompue">
+          <!-- Lot T6 : annulée, absent, et l'état du remboursement. -->
+          @if (s.statut === 'ANNULE') {
+            <span class="bb-htele__badge bb-htele__badge--interrompue" data-role="annulee">
+              @if (s.origineAnnulation === 'CLINIQUE') {
+                {{ 'HOPITAL.TELE.ANNULEE_CLINIQUE' | translate: { motif: ('HOPITAL.TELE.MOTIF_' + (s.motifAnnulation ?? 'AUTRE')) | translate } }}
+              } @else {
+                {{ 'HOPITAL.TELE.ANNULEE_PATIENT' | translate }}
+              }
+            </span>
+            @if (s.origineAnnulation === 'CLINIQUE' && s.payee && !s.choixPatient) {
+              <span class="bb-htele__badge bb-htele__badge--attente" data-role="choix-attendu">{{ 'HOPITAL.TELE.CHOIX_ATTENDU' | translate }}</span>
+            }
+          }
+          @if (s.statut === 'ABSENT') {
+            <span class="bb-htele__badge bb-htele__badge--interrompue" data-role="absent">{{ 'HOPITAL.TELE.ABSENT' | translate }}</span>
+          }
+          @for (r of s.remboursements; track r.numero) {
+            <span class="bb-htele__badge" [class.bb-htele__badge--ok]="r.statut === 'REMBOURSE'" [class.bb-htele__badge--attente]="r.statut === 'A_FAIRE'" data-role="remboursement" [attr.data-raison]="r.raison">
+              {{ ('HOPITAL.TELE.REMBOURSEMENT_' + r.statut) | translate: { montant: (r.montantGnf | number) ?? '' } }}
+            </span>
+          }
+          @if (annulable(s)) {
+            <div class="bb-htele__annuler" data-role="annuler">
+              <button matButton="outlined" type="button" data-action="ouvrir-annulation" (click)="ouvrirAnnulation(s)">{{ 'HOPITAL.TELE.ANNULER' | translate }}</button>
+              @if (annulationOuverte() === s.idRendezVous) {
+                <label [for]="'htele-motif-annul-' + s.idRendezVous">{{ 'HOPITAL.TELE.MOTIF_ANNULATION' | translate }}</label>
+                <select [id]="'htele-motif-annul-' + s.idRendezVous" data-role="motif-annulation" [(ngModel)]="motifsAnnulation[s.idRendezVous]">
+                  <option [ngValue]="null">{{ 'HOPITAL.TELE.MOTIF_CHOISIR' | translate }}</option>
+                  @for (m of motifsListe; track m) {
+                    <option [ngValue]="m">{{ ('HOPITAL.TELE.MOTIF_' + m) | translate }}</option>
+                  }
+                </select>
+                <small>{{ (s.payee ? 'HOPITAL.TELE.ANNULER_AIDE_PAYEE' : 'HOPITAL.TELE.ANNULER_AIDE_NON_PAYEE') | translate }}</small>
+                <button matButton="filled" type="button" class="bb-htele__danger" data-action="annuler"
+                        [disabled]="enCours() === s.idRendezVous || !motifsAnnulation[s.idRendezVous]" (click)="annuler(s)">
+                  {{ 'HOPITAL.TELE.CONFIRMER_ANNULATION' | translate }}
+                </button>
+              }
+            </div>
+          }
+          <!-- Lot T4 : séance interrompue, à reprogrammer sans nouvelle facture.
+               Lot T6 : aussi une autre heure demandée, ou un report choisi. -->
+          @if (raisonAReprogrammer(s); as raison) {
+            <div class="bb-htele__interrompue" data-role="interrompue" [attr.data-raison]="raison">
               <span class="bb-htele__badge bb-htele__badge--interrompue">
-                {{ ('HOPITAL.TELE.INTERROMPUE_' + (s.raisonInterruption ?? 'NON_FAITE')) | translate }}
+                @if (raison === 'INTERROMPUE') {
+                  {{ ('HOPITAL.TELE.INTERROMPUE_' + (s.raisonInterruption ?? 'NON_FAITE')) | translate }}
+                } @else {
+                  {{ ('HOPITAL.TELE.' + raison) | translate }}
+                }
               </span>
               <label [for]="'htele-reprog-' + s.idRendezVous">{{ 'HOPITAL.TELE.NOUVELLE_HEURE' | translate }}</label>
               <input [id]="'htele-reprog-' + s.idRendezVous" type="datetime-local" [(ngModel)]="nouvellesHeures[s.idRendezVous]">

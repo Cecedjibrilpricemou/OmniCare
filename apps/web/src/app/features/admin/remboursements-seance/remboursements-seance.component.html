@@ -1,0 +1,60 @@
+<div class="bb-remb">
+  <header class="bb-remb__entete">
+    <h1><i class="pi pi-wallet" aria-hidden="true"></i> {{ 'ADMIN.REMB_SEANCE.TITRE' | translate }}</h1>
+    <p>{{ 'ADMIN.REMB_SEANCE.AIDE' | translate }}</p>
+  </header>
+
+  <div class="bb-remb__onglets" role="tablist">
+    <button type="button" role="tab" data-onglet="A_FAIRE" [attr.aria-selected]="statut() === 'A_FAIRE'" [class.actif]="statut() === 'A_FAIRE'" (click)="voir('A_FAIRE')">
+      {{ 'ADMIN.REMB_SEANCE.A_FAIRE' | translate }}
+    </button>
+    <button type="button" role="tab" data-onglet="REMBOURSE" [attr.aria-selected]="statut() === 'REMBOURSE'" [class.actif]="statut() === 'REMBOURSE'" (click)="voir('REMBOURSE')">
+      {{ 'ADMIN.REMB_SEANCE.FAITS' | translate }}
+    </button>
+  </div>
+
+  @if (chargement()) {
+    <p class="bb-remb__muted">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (liste().length === 0) {
+    <p class="bb-remb__muted" data-role="vide">{{ (statut() === 'A_FAIRE' ? 'ADMIN.REMB_SEANCE.VIDE_A_FAIRE' : 'ADMIN.REMB_SEANCE.VIDE_FAITS') | translate }}</p>
+  } @else {
+    <ul class="bb-remb__liste" data-role="liste">
+      @for (r of liste(); track r.id) {
+        <li class="bb-remb__ligne" [attr.data-remboursement]="r.id">
+          <div class="bb-remb__tete">
+            <strong>{{ r.numero }}</strong>
+            <span class="bb-remb__montant" data-role="montant">{{ r.montantGnf | number }} GNF</span>
+          </div>
+          <dl class="bb-remb__details">
+            <div><dt>{{ 'ADMIN.REMB_SEANCE.PATIENT' | translate }}</dt><dd>{{ r.patient.prenom }} {{ r.patient.nom }}</dd></div>
+            <div><dt>{{ 'ADMIN.REMB_SEANCE.CLINIQUE' | translate }}</dt><dd>{{ r.structure.nom }}</dd></div>
+            <div><dt>{{ 'ADMIN.REMB_SEANCE.RAISON' | translate }}</dt><dd>{{ ('ADMIN.REMB_SEANCE.RAISON_' + r.raison) | translate }}</dd></div>
+            <div><dt>{{ 'ADMIN.REMB_SEANCE.CALCUL' | translate }}</dt><dd>{{ 'ADMIN.REMB_SEANCE.CALCUL_DETAIL' | translate: { pourcent: r.pourcentage, paye: (r.payeGnf | number) ?? '' } }}</dd></div>
+            <div><dt>{{ 'ADMIN.REMB_SEANCE.NUMERO_PAYEUR' | translate }}</dt><dd data-role="numero-payeur">{{ r.numeroPayeur ?? '—' }}</dd></div>
+            <div><dt>{{ 'ADMIN.REMB_SEANCE.REFERENCE_PAIEMENT' | translate }}</dt><dd>{{ r.referencePaiement ?? '—' }}</dd></div>
+            <div><dt>{{ 'ADMIN.REMB_SEANCE.DEMANDE_LE' | translate }}</dt><dd>{{ r.creeLe | date:'medium' }}</dd></div>
+            @if (r.statut === 'REMBOURSE') {
+              <div><dt>{{ 'ADMIN.REMB_SEANCE.FAIT_LE' | translate }}</dt><dd>{{ r.rembourseLe | date:'medium' }} · {{ r.referenceRemboursement }}</dd></div>
+            }
+          </dl>
+          @if (r.statut === 'A_FAIRE') {
+            <button matButton="filled" type="button" data-action="ouvrir" (click)="ouvrir(r)">{{ 'ADMIN.REMB_SEANCE.MARQUER' | translate }}</button>
+            @if (ouvert() === r.id) {
+              <div class="bb-remb__confirmer" data-role="confirmer">
+                <label [for]="'remb-ref-' + r.id">{{ 'ADMIN.REMB_SEANCE.REFERENCE' | translate }}</label>
+                <input [id]="'remb-ref-' + r.id" type="text" maxlength="100" [(ngModel)]="reference" autocomplete="off" />
+                <small>{{ 'ADMIN.REMB_SEANCE.REFERENCE_AIDE' | translate: { montant: (r.montantGnf | number) ?? '', numero: r.numeroPayeur ?? '—' } }}</small>
+                <div class="bb-remb__actions">
+                  <button matButton type="button" (click)="ouvert.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button matButton="filled" type="button" data-action="confirmer" [disabled]="enCours() === r.id || !referenceValide()" (click)="marquerFait(r)">
+                    {{ 'ADMIN.REMB_SEANCE.CONFIRMER' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

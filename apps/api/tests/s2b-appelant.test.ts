@@ -50,6 +50,10 @@ const PATIENT_AVEC_IDENTIFIANT: Record<string, string> = {
   'patient POST /me/teleconsultations/:id/salle/quitter': 'quitterLaSalle : rendez-vous du patient connecte',
   // Lot T4 : ce que le patient declare lui-meme avant la seance.
   'patient POST /me/teleconsultations/:id/constantes': 'declarerConstantes : rendez-vous du patient connecte',
+  // Lot T6 : annuler, demander une autre heure, choisir apres une annulation.
+  'patient POST /me/teleconsultations/:id/annuler': 'annulerParPatient : rendez-vous du patient connecte',
+  'patient POST /me/teleconsultations/:id/autre-heure': 'demanderAutreHeure : rendez-vous du patient connecte',
+  'patient POST /me/teleconsultations/:id/choix': 'choisirApresAnnulation : rendez-vous du patient connecte',
   'commande POST /:id/reponse-partielle': 'repondrePropositionPartielle : patient de la commande',
   'commande POST /:id/mode-remise': 'choisirModeRemise : patient de la commande',
   'commande POST /:id/heure-livraison': 'changerHeureLivraison : patient de la commande',

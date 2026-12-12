@@ -1,0 +1,61 @@
+// features/admin/remboursements-seance — lot T6. Couleurs par variables,
+// redefinies en mode sombre.
+:host {
+  display: block;
+  --remb-encart: var(--bb-surface-1);
+}
+
+:host-context([data-theme="dark"]) {
+  --remb-encart: color-mix(in srgb, #fff 5%, var(--bb-surface-card));
+}
+
+.bb-remb {
+  max-width: 920px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+
+  &__entete {
+    h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 20px; color: var(--bb-text-primary); }
+    p { margin: 0; color: var(--bb-text-secondary); font-size: 13.5px; line-height: 1.6; }
+  }
+
+  &__onglets {
+    display: flex; gap: 6px;
+    button {
+      padding: 6px 14px; border-radius: var(--bb-radius-pill); cursor: pointer; font: inherit; font-weight: 600;
+      border: 1px solid var(--bb-border); background: var(--bb-surface-card); color: var(--bb-text-secondary);
+      &.actif { border-color: var(--bb-primary); color: var(--bb-primary); background: var(--remb-encart); }
+    }
+  }
+
+  &__muted { margin: 0; color: var(--bb-text-muted); }
+
+  &__liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+  &__ligne {
+    display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border-radius: var(--bb-radius);
+    border: 1px solid var(--bb-border-light); background: var(--bb-surface-card); color: var(--bb-text-primary);
+  }
+
+  &__tete { display: flex; gap: 12px; align-items: baseline; width: 100%; justify-content: space-between; }
+  &__montant { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  &__details {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px; margin: 0; width: 100%;
+    div { display: grid; gap: 2px; }
+    dt { font-size: 11.5px; color: var(--bb-text-muted); }
+    dd { margin: 0; font-size: 13.5px; }
+  }
+
+  &__confirmer {
+    display: grid; gap: 6px; width: 100%; padding: 10px 12px; border-radius: var(--bb-radius); background: var(--remb-encart);
+    label { font-size: 12.5px; color: var(--bb-text-secondary); }
+    input {
+      padding: 8px 10px; border-radius: var(--bb-radius); border: 1px solid var(--bb-border);
+      background: var(--bb-surface-card); color: var(--bb-text-primary); font: inherit;
+    }
+    small { font-size: 12px; color: var(--bb-text-muted); }
+  }
+  &__actions { display: flex; gap: 8px; justify-content: flex-end; }
+}

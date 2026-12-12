@@ -41,7 +41,7 @@ const STATUTS_OCCUPES = ['PLANIFIE', 'PRESENT', 'EN_CONSULTATION'] as const;
 const UNE_HEURE = 60 * 60 * 1000;
 const UN_JOUR = 24 * UNE_HEURE;
 
-async function structureDeLAccueil(user: JwtPayload): Promise<string> {
+export async function structureDeLAccueil(user: JwtPayload): Promise<string> {
   if (!ROLES_ACCUEIL.includes(user.role)) throw new ForbiddenError('Reserve a l accueil et au responsable de l etablissement');
   return structureDuProfessionnel(user.userId);
 }
@@ -73,11 +73,13 @@ async function demandeEnAttente(idStructure: string, idDemande: string) {
  * en ligne. Un rendez-vous au cabinet n'a pas de duree : il compte pour la
  * duree d'une seance.
  */
-export async function chevauchement(idMedecin: string, prevuLe: Date, dureeMinutes: number): Promise<Date | null> {
+export async function chevauchement(idMedecin: string, prevuLe: Date, dureeMinutes: number, sauf?: string): Promise<Date | null> {
   const marge = dureeMinutes * 60 * 1000;
   const autre = await prisma.rendezVous.findFirst({
     where: {
       idMedecin,
+      // Lot T6 : la seance qu'on deplace ne se gene pas elle-meme.
+      ...(sauf ? { id: { not: sauf } } : {}),
       statut: { in: [...STATUTS_OCCUPES] },
       prevuLe: { gt: new Date(prevuLe.getTime() - marge), lt: new Date(prevuLe.getTime() + marge) },
     },
@@ -137,6 +139,9 @@ export async function accepterEnLigne(
         // Une seance fixee pour bientot : la confirmation tient lieu de rappel.
         rappel24h: delai <= UN_JOUR,
         rappel1h: delai <= UNE_HEURE,
+        // Lot T6 : la regle d'annulation, figee comme le prix.
+        delaiAnnulationHeures: regles.delaiAnnulationHeures,
+        remboursementTardifPourcent: regles.remboursementTardifPourcent,
       },
     });
     // Le prix du moment, fige sur la ligne de la facture.
@@ -198,7 +203,7 @@ export async function refuserEnLigne(user: JwtPayload, idDemande: string, motif:
 }
 
 const SEANCE_SELECT = {
-  ...CHAMPS_SEANCE, mode: true,
+  ...CHAMPS_SEANCE, mode: true, modifieLe: true,
   idMedecin: true, idEpisode: true,
   medecin: { select: { id: true, prenom: true, nom: true, role: true } },
   patient: { select: { id: true, utilisateur: { select: { id: true, prenom: true, nom: true, email: true, langue: true } } } },
@@ -230,6 +235,9 @@ export async function seancesAVenir(user: JwtPayload): Promise<SeanceAccueilView
         // Une seance commencee il y a moins d'une heure reste a l'ecran.
         { statut: { in: [...STATUTS_OCCUPES] }, prevuLe: { gte: new Date(Date.now() - UNE_HEURE) } },
         { statut: 'INTERROMPU', interrompueLe: { gte: new Date(Date.now() - 30 * UN_JOUR) } },
+        // Lot T6 : les seances annulees ou manquees du mois, pour leur suite
+        // (choix du patient, reprogrammation, etat du remboursement).
+        { statut: { in: ['ANNULE', 'ABSENT'] }, prevuLe: { gte: new Date(Date.now() - 30 * UN_JOUR) } },
       ],
     },
     select: SEANCE_SELECT,
@@ -337,6 +345,10 @@ export async function corrigerPresence(user: JwtPayload, idRendezVous: string): 
  * meme visite, avec la meme facture deja payee ; seule l'heure change. La
  * salle, la presence et les rappels repartent de zero. Qui, et l'heure
  * d'avant et d'apres, vont au journal d'audit.
+ *
+ * Lot T6 : aussi une seance dont le patient a demande une autre heure, et une
+ * seance annulee par la clinique ou le patient a choisi une nouvelle heure.
+ * La regle d'annulation figee reste celle de la seance.
  */
 export async function reprogrammerSeance(
   user: JwtPayload,
@@ -344,12 +356,15 @@ export async function reprogrammerSeance(
   dto: ReprogrammerSeanceDto,
 ): Promise<SeanceAccueilView> {
   const s = await seanceDeLaStructure(user, idRendezVous);
-  if (s.statut !== 'INTERROMPU') throw new ConflictError('Seule une seance interrompue se reprogramme ici');
+  const pourquoi = raisonDeReprogrammer(s);
+  if (!pourquoi) {
+    throw new ConflictError('Seule une seance interrompue, une autre heure demandee ou un report choisi par le patient se reprogramme ici');
+  }
   const prevuLe = new Date(dto.prevuLe);
   if (Number.isNaN(prevuLe.getTime())) throw new ValidationError('Date de seance invalide');
   if (prevuLe.getTime() <= Date.now()) throw new ValidationError('Choisissez une heure a venir');
 
-  const occupe = await chevauchement(s.medecin.id, prevuLe, s.dureeMinutes ?? 20);
+  const occupe = await chevauchement(s.medecin.id, prevuLe, s.dureeMinutes ?? 20, idRendezVous);
   if (occupe) {
     throw new ConflictError(`Ce medecin a deja un rendez-vous a ${formaterQuand(occupe)} : choisissez une autre heure`);
   }
@@ -357,12 +372,15 @@ export async function reprogrammerSeance(
   const maintenant = new Date();
   await prisma.$transaction(async (tx) => {
     const prise = await tx.rendezVous.updateMany({
-      where: { id: idRendezVous, statut: 'INTERROMPU' },
+      where: { id: idRendezVous, statut: s.statut as 'INTERROMPU' | 'PLANIFIE' | 'ANNULE', modifieLe: s.modifieLe },
       data: {
         statut: 'PLANIFIE', prevuLe,
         arriveeLe: null, entreSalleLe: null, dansLaSalle: false, presenceConfirmeeLe: null, idPresenceConfirmeePar: null,
         seanceDebutLe: null, seanceFinLe: null, interrompueLe: null, raisonInterruption: null,
         rappel24h: false, rappel2h: false, rappel1h: false,
+        // Lot T6 : la demande ou l'annulation est traitee.
+        autreHeureDemandeeLe: null, annuleeLe: null, idAnnuleePar: null, origineAnnulation: null,
+        motifAnnulation: null, choixPatient: null, choixLe: null,
       },
     });
     if (prise.count === 0) throw new ConflictError('La seance vient d etre reprogrammee par quelqu un d autre');
@@ -372,7 +390,7 @@ export async function reprogrammerSeance(
         idUtilisateur: user.userId,
         metadonnees: {
           reprogrammeeLe: maintenant.toISOString(), avant: s.prevuLe.toISOString(), apres: prevuLe.toISOString(),
-          raison: s.raisonInterruption, sansNouvelleFacture: true,
+          raison: pourquoi, sansNouvelleFacture: true,
         },
       },
     });
@@ -389,6 +407,17 @@ export async function reprogrammerSeance(
   });
   await diffuserRendezVous(idRendezVous);
   return vueAccueil(idRendezVous);
+}
+
+/**
+ * Lot T6 : pourquoi une seance peut etre reprogrammee par l'accueil, ou
+ * `null` si elle ne le peut pas.
+ */
+function raisonDeReprogrammer(s: Pick<SeanceRow, 'statut' | 'raisonInterruption' | 'autreHeureDemandeeLe' | 'origineAnnulation' | 'choixPatient'>): string | null {
+  if (s.statut === 'INTERROMPU') return s.raisonInterruption ?? 'INTERROMPUE';
+  if (s.statut === 'PLANIFIE' && s.autreHeureDemandeeLe) return 'AUTRE_HEURE_DEMANDEE';
+  if (s.statut === 'ANNULE' && s.origineAnnulation === 'CLINIQUE' && s.choixPatient === 'REPROGRAMMATION') return 'ANNULATION_CLINIQUE';
+  return null;
 }
 
 // ── Prevenir le patient ──────────────────────────────────────────────
@@ -434,7 +463,7 @@ export async function prevenirInterruption(idRendezVous: string): Promise<void> 
 
 type Destinataire = { id: string; prenom: string; nom: string; email: string | null; langue: string | null };
 
-async function courriel(
+export async function courriel(
   type: CourrielTeleconsultation,
   patient: Destinataire,
   details: { medecin?: string; quand?: string; resteGnf?: number },
@@ -453,7 +482,7 @@ async function courriel(
   }
 }
 
-type CourrielAvecHeure = Exclude<CourrielTeleconsultation, 'REFUSEE' | 'INTERROMPUE'>;
+type CourrielAvecHeure = Extract<CourrielTeleconsultation, 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H'>;
 
 const TITRES: Record<CourrielAvecHeure, string> = {
   FIXEE: 'Votre consultation en ligne est fixee',

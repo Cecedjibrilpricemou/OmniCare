@@ -106,4 +106,17 @@ describe('les factures de visite du patient', () => {
     expect(toastr.info).toHaveBeenCalledWith('PATIENT.FACTURES_VISITE.ENCORE_EN_ATTENTE');
     expect(c.aPayer()?.id).toBe('fv-1');
   });
+
+  // Lot T6 : la regle d'annulation de la clinique, montree avant de payer.
+  it('une seance en ligne montre la regle d annulation avant le bouton payer ; une autre facture non', () => {
+    const SEANCE: FactureVisitePatientView = {
+      ...A_PAYER, id: 'fv-4', numero: 'FV-2026-000004',
+      seanceEnLigne: { delaiHeures: 2, remboursementTardifPourcent: 0, prevuLe: '2026-12-20T10:00:00Z', limiteAnnulationLe: '2026-12-20T08:00:00Z' },
+    };
+    const { el } = monter([SEANCE, SOLDEE]);
+    const carte = (n: string) => el.querySelector(`[data-facture="${n}"]`)!;
+    expect(carte('FV-2026-000004').querySelector('[data-role="regle-annulation"]')!.textContent).toContain('PATIENT.FACTURES_VISITE.REGLE_ANNULATION');
+    expect(carte('FV-2026-000004').querySelector('[data-action="payer"]')).not.toBeNull();
+    expect(carte('FV-2026-000003').querySelector('[data-role="regle-annulation"]')).toBeNull();
+  });
 });

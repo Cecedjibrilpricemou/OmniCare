@@ -44,6 +44,7 @@ import {
 } from './part-assureur';
 import { couverturePourFacture } from './assurance.service';
 import { prochainNumero } from './numero.service';
+import { prevenirPaiementTardif, traiterPaiementTardif } from './annulations-teleconsultation.service';
 import { TYPES_AVEC_TARIFS, lireReglesDeLaStructure } from './tarifs-clinique.service';
 
 const PLAFOND_GNF = 2_000_000_000;
@@ -611,17 +612,28 @@ export async function appliquerStatutEncaissement(
   if (!e) throw new NotFoundError('Encaissement non trouve');
   if (e.statut === 'CONFIRME') return { changee: false, dejaPayee: true };
   if (chapchap.estPaye(statut)) {
-    const fait = await prisma.$transaction(async (tx) => {
+    const resultat = await prisma.$transaction(async (tx) => {
       // Meme un paiement abandonne a la caisse : l'operateur a encaisse, l'argent est la.
       const maj = await tx.encaissementVisite.updateMany({
         where: { id: idEncaissement, statut: { in: ['EN_ATTENTE', 'ECHOUE'] } },
         data: { statut: 'CONFIRME', ...(details.referenceTransaction ? { referenceTransaction: details.referenceTransaction } : {}) },
       });
-      if (maj.count !== 1) return false;
+      if (maj.count !== 1) return null;
       await tx.factureVisite.update({ where: { id: e.idFacture }, data: { payeGnf: { increment: e.montantGnf } } });
-      return true;
+      // Lot T6 : la seance en ligne ne peut plus avoir lieu ? Ce paiement est
+      // rendu en entier, dans la meme transaction : jamais d'argent sans suite.
+      return { tardif: await traiterPaiementTardif(tx, idEncaissement) };
     });
+    const fait = resultat !== null;
     if (fait) logger.info('[CAISSE] paiement de visite confirme par l operateur', { idEncaissement });
+    if (resultat?.tardif) {
+      logger.info('[CAISSE] paiement arrive trop tard, remboursement a faire', { idEncaissement, numero: resultat.tardif.numero });
+      try {
+        await prevenirPaiementTardif(resultat.tardif);
+      } catch (err) {
+        logger.error('[CAISSE] prevenir du paiement tardif', { idEncaissement, erreur: (err as Error).message });
+      }
+    }
     return { changee: fait, dejaPayee: !fait };
   }
   if (!chapchap.estEnCours(statut) && e.statut === 'EN_ATTENTE') {

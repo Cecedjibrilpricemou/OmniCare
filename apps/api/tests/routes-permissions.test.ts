@@ -757,3 +757,24 @@ describe('seance video en ligne (lot T4)', () => {
     expect([...(rolesPour(hopital, 'post', '/teleconsultations/seances/:id/reprogrammer') ?? [])].sort()).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL']);
   });
 });
+
+// Lot T6 : annulations, autre heure, choix, remboursements.
+describe('les annulations des seances en ligne (lot T6)', () => {
+  const remboursements = require('../src/routes/remboursement-seance.routes').default as { stack: Couche[] };
+
+  it.each([
+    ['/me/teleconsultations/:id/annuler'],
+    ['/me/teleconsultations/:id/autre-heure'],
+    ['/me/teleconsultations/:id/choix'],
+  ])('POST %s : le patient seul', (chemin) => {
+    expect(rolesPour(patients, 'post', chemin)).toEqual(['PATIENT']);
+  });
+
+  it('la clinique annule : accueil et responsable, jamais le medecin', () => {
+    expect(rolesPour(hopital, 'post', '/teleconsultations/seances/:id/annuler')).toEqual(['AGENT_ACCUEIL', 'ADMIN_STRUCTURE']);
+  });
+
+  it.each([['get', '/'], ['post', '/:id/fait']])('%s remboursements %s : le super administrateur seul (compte de la plateforme)', (methode, chemin) => {
+    expect(rolesPour(remboursements, methode, chemin)).toEqual(['SUPER_ADMIN']);
+  });
+});

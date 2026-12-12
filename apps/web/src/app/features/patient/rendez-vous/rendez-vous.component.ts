@@ -16,11 +16,11 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
 import {
-  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, REPONSES_PEUT_MONTRER, SIGNES_URGENCE, raisonsConseilCabinet,
+  APPAREILS_TELECONSULTATION, CONNEXIONS_TELECONSULTATION, REPONSES_PEUT_MONTRER, SIGNES_URGENCE, limiteChoixApresAnnulation, raisonsConseilCabinet,
 } from '@baobaoheath/shared-types';
 import type {
   AppareilTeleconsultation, ConnexionTeleconsultation, CreerDemandeRendezVousDto, DemandeRendezVousView, ModeConsultation,
-  DeclarationsPatientSeance, PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, SeanceTeleconsultationView, StatutDemandeRendezVous,
+  ChoixApresAnnulation, DeclarationsPatientSeance, PeutMontrer, PreparationTeleconsultationDto, ResultatTestAppareil, SeanceTeleconsultationView, StatutDemandeRendezVous,
   StructurePubliqueView, TeleconsultationInfoView,
 } from '@baobaoheath/shared-types';
 import { AdminService } from '../../../core/services/admin.service';
@@ -48,14 +48,19 @@ import { SECOURS_MS, suivreRendezVousEnDirect } from '../../../shared/utils/rend
  *   rappeler le medecin jusqu'a la fin prevue + 10 min ;
  * - TERMINEE : le resume, sans contenu medical (date, duree, medecin) ;
  * - INTERROMPUE : la clinique propose une nouvelle heure, sans nouveau paiement.
+ * Lot T6 :
+ * - ANNULEE : par le patient ou par la clinique (le patient choisit alors) ;
+ * - ABSENT : pas entre dans la salle a H+15.
  */
 export type EtatSalle =
   | 'BIENTOT' | 'A_PAYER' | 'OUVERTE' | 'SORTI' | 'DEDANS' | 'FERMEE' | 'AUCUN'
-  | 'EN_CONSULTATION' | 'TERMINEE' | 'INTERROMPUE';
+  | 'EN_CONSULTATION' | 'TERMINEE' | 'INTERROMPUE' | 'ANNULEE' | 'ABSENT';
 
 export function etatSalle(s: SeanceTeleconsultationView, maintenant: number): EtatSalle {
   if (s.statut === 'TERMINE' && s.seanceDebutLe) return 'TERMINEE';
   if (s.statut === 'INTERROMPU') return 'INTERROMPUE';
+  if (s.statut === 'ANNULE') return 'ANNULEE';
+  if (s.statut === 'ABSENT') return 'ABSENT';
   if (s.statut === 'EN_CONSULTATION') return 'EN_CONSULTATION';
   if (!['PLANIFIE', 'PRESENT'].includes(s.statut)) return 'AUCUN';
   if (s.dansLaSalle) return 'DEDANS';
@@ -63,6 +68,45 @@ export function etatSalle(s: SeanceTeleconsultationView, maintenant: number): Et
   if (maintenant > new Date(s.salleFermeLe).getTime()) return 'FERMEE';
   if (!s.payee) return 'A_PAYER';
   return s.entreSalleLe ? 'SORTI' : 'OUVERTE';
+}
+
+/** Lot T6 : la séance n'a pas commencé et l'heure n'est pas passée : elle s'annule. */
+export function peutAnnulerSeance(s: SeanceTeleconsultationView, maintenant: number): boolean {
+  return (s.statut === 'PLANIFIE' || s.statut === 'PRESENT') && !s.seanceDebutLe && maintenant < new Date(s.prevuLe).getTime();
+}
+
+/** Lot T6 : avant la limite de la clinique, l'annulation est sans frais. */
+export function dansLeDelai(s: SeanceTeleconsultationView, maintenant: number): boolean {
+  return maintenant <= new Date(s.limiteAnnulationLe).getTime();
+}
+
+/** Lot T6 : avant la limite, le patient demande une autre heure (une fois). */
+export function peutDemanderAutreHeure(s: SeanceTeleconsultationView, maintenant: number): boolean {
+  return s.statut === 'PLANIFIE' && !s.autreHeureDemandeeLe && dansLeDelai(s, maintenant);
+}
+
+/**
+ * Lot T6 : le médecin a du retard. Le patient est dans la salle, l'heure est
+ * passée et l'appel n'est pas venu. La règle du lot T4 tient : le médecin
+ * peut appeler jusqu'à la fin prévue + 10 min, puis la séance est interrompue.
+ */
+export function medecinEnRetard(s: SeanceTeleconsultationView, maintenant: number): boolean {
+  return s.statut === 'PRESENT' && !s.seanceDebutLe && maintenant > new Date(s.prevuLe).getTime();
+}
+
+/** Lot T6 : après une annulation par la clinique, le patient qui avait payé choisit. */
+export function doitChoisir(s: SeanceTeleconsultationView): boolean {
+  return s.statut === 'ANNULE' && s.origineAnnulation === 'CLINIQUE' && !s.choixPatient && s.payee;
+}
+
+/** Lot T6 : un paiement est arrivé quand la séance ne pouvait plus avoir lieu ; il est rendu en entier. */
+export function aUnPaiementTardif(s: SeanceTeleconsultationView): boolean {
+  return s.remboursements.some((r) => r.raison === 'PAIEMENT_TARDIF');
+}
+
+/** Lot T6 : sans choix avant cette date, le remboursement entier est fait automatiquement. */
+export function limiteDuChoix(s: SeanceTeleconsultationView): string | null {
+  return s.annuleeLe ? limiteChoixApresAnnulation(new Date(s.annuleeLe)).toISOString() : null;
 }
 
 /** Lot T1 : les étapes d'une demande en ligne, après le formulaire. */
@@ -125,6 +169,60 @@ export class RendezVousComponent implements OnInit {
   }
 
   /** La duree de la seance terminee, en minutes. */
+  /** Lot T6 : annuler, demander une autre heure, choisir après une annulation. */
+  readonly annulationOuverte = signal<string | null>(null);
+  peutAnnuler(s: SeanceTeleconsultationView): boolean { return peutAnnulerSeance(s, this.maintenant()); }
+  sansFrais(s: SeanceTeleconsultationView): boolean { return dansLeDelai(s, this.maintenant()); }
+  peutAutreHeure(s: SeanceTeleconsultationView): boolean { return peutDemanderAutreHeure(s, this.maintenant()); }
+  enRetard(s: SeanceTeleconsultationView): boolean { return medecinEnRetard(s, this.maintenant()); }
+  readonly doitChoisir = doitChoisir;
+  readonly limiteDuChoix = limiteDuChoix;
+  readonly aUnPaiementTardif = aUnPaiementTardif;
+
+  ouvrirAnnulation(s: SeanceTeleconsultationView) {
+    this.annulationOuverte.set(this.annulationOuverte() === s.idRendezVous ? null : s.idRendezVous);
+  }
+
+  annulerSeance(s: SeanceTeleconsultationView) {
+    if (this.salleEnCours() || !this.peutAnnuler(s)) return;
+    this.salleEnCours.set(true);
+    this.patient.annulerSeance(s.idRendezVous).subscribe({
+      next: () => {
+        this.salleEnCours.set(false);
+        this.annulationOuverte.set(null);
+        this.toastr.success(this.i18n.t('PATIENT.RDV.ANNUL.OK_ANNULEE'), this.i18n.t('COMMON.SUCCESS'));
+        this.charger(false);
+      },
+      error: (err) => { this.salleEnCours.set(false); this.erreur(err, 'PATIENT.RDV.ANNUL.ERR_ANNULER'); this.charger(false); },
+    });
+  }
+
+  demanderAutreHeure(s: SeanceTeleconsultationView) {
+    if (this.salleEnCours() || !this.peutAutreHeure(s)) return;
+    this.salleEnCours.set(true);
+    this.patient.demanderAutreHeure(s.idRendezVous).subscribe({
+      next: () => {
+        this.salleEnCours.set(false);
+        this.toastr.success(this.i18n.t('PATIENT.RDV.ANNUL.OK_AUTRE_HEURE'), this.i18n.t('COMMON.SUCCESS'));
+        this.charger(false);
+      },
+      error: (err) => { this.salleEnCours.set(false); this.erreur(err, 'PATIENT.RDV.ANNUL.ERR_AUTRE_HEURE'); this.charger(false); },
+    });
+  }
+
+  choisir(s: SeanceTeleconsultationView, choix: ChoixApresAnnulation) {
+    if (this.salleEnCours() || !doitChoisir(s)) return;
+    this.salleEnCours.set(true);
+    this.patient.choisirApresAnnulation(s.idRendezVous, choix).subscribe({
+      next: () => {
+        this.salleEnCours.set(false);
+        this.toastr.success(this.i18n.t('PATIENT.RDV.ANNUL.OK_CHOIX'), this.i18n.t('COMMON.SUCCESS'));
+        this.charger(false);
+      },
+      error: (err) => { this.salleEnCours.set(false); this.erreur(err, 'PATIENT.RDV.ANNUL.ERR_CHOIX'); this.charger(false); },
+    });
+  }
+
   dureeSeance(s: SeanceTeleconsultationView): number {
     if (!s.seanceDebutLe || !s.seanceFinLe) return 0;
     return Math.max(1, Math.round((new Date(s.seanceFinLe).getTime() - new Date(s.seanceDebutLe).getTime()) / 60_000));

@@ -3323,13 +3323,24 @@ export interface ReglesTeleconsultationView {
   ouverteNationalement: boolean;
   /** Les actes de consultation actifs de la clinique, a choisir. */
   actes: { id: string; libelle: string; prixGnf: number }[];
+  /** Lot T6 : annulation sans frais jusqu'a ce delai avant l'heure (0 a 72 h). */
+  delaiAnnulationHeures: number;
+  /** Lot T6 : la part rendue apres ce delai ou en cas d'absence (0 a 100 %). */
+  remboursementTardifPourcent: number;
 }
 
 export interface ReglesTeleconsultationDto {
   proposee: boolean;
   idActe: string | null;
   dureeMinutes: number;
+  delaiAnnulationHeures: number;
+  remboursementTardifPourcent: number;
 }
+
+/** Lot T6 : la regle d'annulation par defaut d'une clinique. */
+export const DELAI_ANNULATION_DEFAUT_HEURES = 2;
+export const DELAI_ANNULATION_MAX_HEURES = 72;
+export const REMBOURSEMENT_TARDIF_DEFAUT_POURCENT = 0;
 
 /** Les bornes de la duree d'une seance en ligne, en minutes. */
 export const DUREE_SEANCE_MIN = 10;
@@ -3373,6 +3384,96 @@ export interface SeanceTeleconsultationView {
   relanceJusquA: HorodatageApi;
   interrompueLe: HorodatageApi | null;
   raisonInterruption: RaisonInterruption | null;
+  /**
+   * Lot T6 : la regle d'annulation de la clinique, figee sur la seance a
+   * l'acceptation (comme le prix), montree au patient avant de payer.
+   */
+  regleAnnulation: RegleAnnulationSeance;
+  /** Lot T6 : jusqu'a quand le patient annule sans frais, ou demande une autre heure. */
+  limiteAnnulationLe: HorodatageApi;
+  annuleeLe: HorodatageApi | null;
+  origineAnnulation: OrigineAnnulationSeance | null;
+  motifAnnulation: MotifAnnulationSeance | null;
+  /** Lot T6 : apres une annulation par la clinique, le choix du patient ; nul tant qu'il n'a pas choisi. */
+  choixPatient: ChoixApresAnnulation | null;
+  /** Lot T6 : le patient a demande une autre heure ; l'accueil reprogramme. */
+  autreHeureDemandeeLe: HorodatageApi | null;
+  absentLe: HorodatageApi | null;
+  /**
+   * Lot T6 : l'etat des remboursements, sans rien d'autre. Au plus un
+   * d'annulation ou d'absence, plus un par paiement confirme trop tard.
+   */
+  remboursements: EtatRemboursementSeance[];
+}
+
+/** Lot T6 : la regle d'annulation d'une seance. */
+export interface RegleAnnulationSeance {
+  delaiHeures: number;
+  remboursementTardifPourcent: number;
+}
+
+export type OrigineAnnulationSeance = 'PATIENT' | 'CLINIQUE';
+export type MotifAnnulationSeance = 'MEDECIN_INDISPONIBLE' | 'PROBLEME_TECHNIQUE' | 'FERMETURE' | 'AUTRE';
+export const MOTIFS_ANNULATION_SEANCE: readonly MotifAnnulationSeance[] = ['MEDECIN_INDISPONIBLE', 'PROBLEME_TECHNIQUE', 'FERMETURE', 'AUTRE'];
+export type ChoixApresAnnulation = 'REMBOURSEMENT' | 'REPROGRAMMATION';
+export type RaisonRemboursementSeance = 'ANNULATION_PATIENT' | 'ANNULATION_TARDIVE' | 'ABSENCE' | 'ANNULATION_CLINIQUE' | 'PAIEMENT_TARDIF';
+export type StatutRemboursementSeance = 'A_FAIRE' | 'REMBOURSE';
+
+export interface EtatRemboursementSeance {
+  numero: string;
+  raison: RaisonRemboursementSeance;
+  montantGnf: number;
+  statut: StatutRemboursementSeance;
+  rembourseLe: HorodatageApi | null;
+}
+
+/** Lot T6 : la limite d'annulation sans frais d'une seance. */
+export function limiteAnnulation(prevuLe: Date, delaiHeures: number): Date {
+  return new Date(prevuLe.getTime() - delaiHeures * 3_600_000);
+}
+
+/**
+ * Lot T6 : apres une annulation par la clinique, le patient qui avait paye a
+ * 7 jours pour choisir. Sans choix, le remboursement entier est cree tout seul :
+ * l'argent ne reste jamais bloque sur le compte de la plateforme.
+ */
+export const DELAI_CHOIX_APRES_ANNULATION_JOURS = 7;
+
+/** Lot T6 : la date a laquelle le remboursement entier devient automatique. */
+export function limiteChoixApresAnnulation(annuleeLe: Date): Date {
+  return new Date(annuleeLe.getTime() + DELAI_CHOIX_APRES_ANNULATION_JOURS * 86_400_000);
+}
+
+/** Lot T6 : POST /hopital/teleconsultations/seances/:id/annuler. */
+export interface AnnulerSeanceCliniqueDto {
+  motif: MotifAnnulationSeance;
+}
+
+/** Lot T6 : POST /me/teleconsultations/:id/choix, apres une annulation par la clinique. */
+export interface ChoixApresAnnulationDto {
+  choix: ChoixApresAnnulation;
+}
+
+/** Lot T6 : POST /remboursements-seance/:id/fait (administration de la plateforme). */
+export interface MarquerRembourseDto {
+  referenceRemboursement: string;
+}
+
+/**
+ * Lot T6 : un remboursement de seance, pour l'administration de la
+ * plateforme. Montants, patient, clinique et paiement : aucun texte medical.
+ */
+export interface RemboursementSeanceView extends EtatRemboursementSeance {
+  id: string;
+  creeLe: HorodatageApi;
+  payeGnf: number;
+  pourcentage: number;
+  raison: RaisonRemboursementSeance;
+  referencePaiement: string | null;
+  numeroPayeur: string | null;
+  referenceRemboursement: string | null;
+  patient: { prenom: string; nom: string; telephone: string | null };
+  structure: { id: string; nom: string };
 }
 
 /**
@@ -6365,6 +6466,11 @@ export interface FactureVisitePatientView {
   assureur: string | null;
   /** Un paiement lance qui attend la confirmation de l operateur. */
   enAttente: { idEncaissement: string; montantGnf: number; urlPaiement: string | null } | null;
+  /**
+   * Lot T6 : la facture d'une seance en ligne porte la regle d'annulation de
+   * la clinique, figee sur la seance, a montrer AVANT de payer.
+   */
+  seanceEnLigne?: (RegleAnnulationSeance & { prevuLe: HorodatageApi; limiteAnnulationLe: HorodatageApi }) | null;
 }
 
 /** POST /patient/factures-visite/:id/payer. */

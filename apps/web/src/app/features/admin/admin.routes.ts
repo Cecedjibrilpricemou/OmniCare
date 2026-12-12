@@ -116,6 +116,15 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./rapprochement/rapprochement.component').then(m => m.RapprochementComponent)
       },
+      // Lot T6 : les remboursements des seances en ligne. L'argent est sur le
+      // compte Chap Chap Pay de la plateforme : super administrateur seul.
+      {
+        path: 'remboursements-seance',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./remboursements-seance/remboursements-seance.component').then(m => m.RemboursementsSeanceComponent)
+      },
       {
         path: 'envois',
         canActivate: [roleGuard],

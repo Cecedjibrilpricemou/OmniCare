@@ -44,6 +44,12 @@
     dd { margin: 0; font-weight: 700; }
   }
 
+  &__regle {
+    margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-radius: var(--bb-radius);
+    font-size: 0.85rem; line-height: 1.5; color: var(--bb-text-secondary); background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    i { margin-right: 4px; }
+  }
   &__reste { font-size: 1.05rem; dd { font-weight: 800; color: var(--bb-text-primary); } }
   &__ok { margin: 0; color: var(--bb-success); font-weight: 700; }
   &__attente { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; color: var(--bb-text-secondary); }

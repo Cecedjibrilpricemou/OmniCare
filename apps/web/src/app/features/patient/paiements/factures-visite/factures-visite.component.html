@@ -23,6 +23,18 @@
             <div class="bb-fvp__reste"><dt>{{ 'PATIENT.FACTURES_VISITE.RESTE' | translate }}</dt><dd data-role="reste">{{ f.resteGnf | number:'1.0-0' }} GNF</dd></div>
           </dl>
 
+          <!-- Lot T6 : une séance en ligne porte la règle d'annulation de la
+               clinique, figée sur la séance, montrée avant de payer. -->
+          @if (f.seanceEnLigne; as r) {
+            <p class="bb-fvp__regle" data-role="regle-annulation">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              {{ 'PATIENT.FACTURES_VISITE.REGLE_ANNULATION' | translate: {
+                quand: (r.prevuLe | date:'medium') ?? '',
+                limite: (r.limiteAnnulationLe | date:'medium') ?? '',
+                pourcent: r.remboursementTardifPourcent } }}
+            </p>
+          }
+
           @if (f.resteGnf === 0) {
             <p class="bb-fvp__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.FACTURES_VISITE.SOLDEE' | translate }}</p>
           } @else if (f.enAttente; as att) {

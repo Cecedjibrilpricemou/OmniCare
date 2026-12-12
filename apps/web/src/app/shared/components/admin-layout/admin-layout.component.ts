@@ -129,6 +129,8 @@ export class AdminLayoutComponent {
       roles: ['SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_RAPPROCHEMENT', icon: 'pi-sync', route: '/admin/rapprochement',
       roles: ['SUPER_ADMIN'] },
+    { labelKey: 'ADMIN.NAV_REMBOURSEMENTS_SEANCE', icon: 'pi-wallet', route: '/admin/remboursements-seance',
+      roles: ['SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_CATALOGUE', icon: 'pi-book',      route: '/admin/catalogue',
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/admin/demandes-produits',

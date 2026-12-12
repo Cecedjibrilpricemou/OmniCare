@@ -39,6 +39,24 @@
       <p class="bb-tele-reg__erreur">{{ 'ADMIN_STRUCTURE.TELE.ERR_DUREE' | translate: { min: dureeMin, max: dureeMax } }}</p>
     }
 
+    <!-- Lot T6 : la règle d'annulation, montrée au patient avant de payer. -->
+    <h3 class="bb-tele-reg__sous-titre">{{ 'ADMIN_STRUCTURE.TELE.ANNULATION_TITRE' | translate }}</h3>
+    <p class="bb-tele-reg__aide">{{ 'ADMIN_STRUCTURE.TELE.ANNULATION_AIDE' | translate }}</p>
+    <label class="bb-tele-reg__champ bb-tele-reg__champ--court">
+      <span>{{ 'ADMIN_STRUCTURE.TELE.DELAI' | translate: { max: delaiMax } }}</span>
+      <input type="number" data-role="delai" min="0" [max]="delaiMax" step="1" [ngModel]="delai()" (ngModelChange)="delai.set($event)" />
+    </label>
+    <label class="bb-tele-reg__champ bb-tele-reg__champ--court">
+      <span>{{ 'ADMIN_STRUCTURE.TELE.POURCENT' | translate }}</span>
+      <input type="number" data-role="pourcent" min="0" max="100" step="5" [ngModel]="pourcent()" (ngModelChange)="pourcent.set($event)" />
+    </label>
+    @if (!delaiValide()) {
+      <p class="bb-tele-reg__erreur">{{ 'ADMIN_STRUCTURE.TELE.ERR_DELAI' | translate: { max: delaiMax } }}</p>
+    }
+    @if (!pourcentValide()) {
+      <p class="bb-tele-reg__erreur">{{ 'ADMIN_STRUCTURE.TELE.ERR_POURCENT' | translate }}</p>
+    }
+
     <p class="bb-tele-reg__aide"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TELE.NOTE' | translate }}</p>
 
     <div>

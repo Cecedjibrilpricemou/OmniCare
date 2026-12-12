@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import { ToastrService } from 'ngx-toastr';
 import type { DemandeRendezVousView, SeanceAccueilView } from '@baobaoheath/shared-types';
 
-import { TeleconsultationsComponent, versIso } from './teleconsultations.component';
+import { TeleconsultationsComponent, annulable, raisonAReprogrammer, versIso } from './teleconsultations.component';
 import { HopitalService } from '../../../core/services/hopital.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { SocketService } from '../../../core/services/socket.service';
@@ -31,6 +31,7 @@ const SEANCE = (payee: boolean, salle: Partial<SeanceAccueilView> = {}): SeanceA
   presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
   salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
   seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
+  regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursements: [],
   medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah' },
   montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv', payee,
@@ -48,6 +49,7 @@ function monter(seances: SeanceAccueilView[] = [SEANCE(false), SEANCE(true)]) {
     accepterEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
     refuserEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
     reprogrammerSeanceEnLigne: vi.fn(() => of({ success: true, data: seances[0] })),
+    annulerSeanceEnLigne: vi.fn(() => of({ success: true, data: seances })),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -175,5 +177,70 @@ describe('séance interrompue vue de l’accueil', () => {
   it('sans raison connue, on dit « pas faite à temps »', () => {
     const { el } = monter([{ ...interrompue, raisonInterruption: null }]);
     expect(el.textContent).toContain('HOPITAL.TELE.INTERROMPUE_NON_FAITE');
+  });
+});
+
+// Lot T6 (2026-12-12) : annuler avec un motif de la liste ; reprogrammer une
+// autre heure demandée ou un report choisi ; voir l'état du remboursement.
+describe('annulations et reports (lot T6)', () => {
+  it('annuler : motif obligatoire, choisi dans la liste', async () => {
+    const { el, c, fixture, hopital } = monter([SEANCE(true)]);
+    const s = SEANCE(true);
+    expect(annulable(s)).toBe(true);
+    el.querySelector<HTMLButtonElement>('[data-action="ouvrir-annulation"]')!.click();
+    fixture.detectChanges();
+    const options = [...el.querySelectorAll('[data-role="motif-annulation"] option')].map((o) => o.textContent!.trim());
+    expect(options).toEqual(['HOPITAL.TELE.MOTIF_CHOISIR', 'HOPITAL.TELE.MOTIF_MEDECIN_INDISPONIBLE', 'HOPITAL.TELE.MOTIF_PROBLEME_TECHNIQUE', 'HOPITAL.TELE.MOTIF_FERMETURE', 'HOPITAL.TELE.MOTIF_AUTRE']);
+    expect(el.textContent).toContain('HOPITAL.TELE.ANNULER_AIDE_PAYEE');
+    c.annuler(s);
+    expect(hopital.annulerSeanceEnLigne).not.toHaveBeenCalled();
+    c.motifsAnnulation['r-2'] = 'MEDECIN_INDISPONIBLE';
+    c.annuler(s);
+    expect(hopital.annulerSeanceEnLigne).toHaveBeenCalledWith('r-2', { motif: 'MEDECIN_INDISPONIBLE' });
+  });
+
+  it('une séance commencée ou close ne s’annule pas', () => {
+    expect(annulable(SEANCE(true, { statut: 'EN_CONSULTATION', seanceDebutLe: '2026-12-20T10:01:00Z' }))).toBe(false);
+    expect(annulable(SEANCE(true, { statut: 'ANNULE' }))).toBe(false);
+    const { el } = monter([SEANCE(true, { statut: 'ABSENT' })]);
+    expect(el.querySelector('[data-action="ouvrir-annulation"]')).toBeNull();
+  });
+
+  it('reprogramme une autre heure demandée et un report choisi, pas une annulation sans choix', () => {
+    expect(raisonAReprogrammer(SEANCE(true, { autreHeureDemandeeLe: '2026-12-15T08:00:00Z' }))).toBe('AUTRE_HEURE');
+    expect(raisonAReprogrammer(SEANCE(true, { statut: 'ANNULE', origineAnnulation: 'CLINIQUE', choixPatient: 'REPROGRAMMATION' }))).toBe('REPORT_CHOISI');
+    expect(raisonAReprogrammer(SEANCE(true, { statut: 'ANNULE', origineAnnulation: 'CLINIQUE' }))).toBeNull();
+    expect(raisonAReprogrammer(SEANCE(true, { statut: 'ANNULE', origineAnnulation: 'PATIENT' }))).toBeNull();
+
+    const autre = SEANCE(true, { autreHeureDemandeeLe: '2026-12-15T08:00:00Z' });
+    const { el, c, hopital } = monter([autre]);
+    expect(el.querySelector('[data-role="interrompue"]')!.getAttribute('data-raison')).toBe('AUTRE_HEURE');
+    expect(el.textContent).toContain('HOPITAL.TELE.AUTRE_HEURE');
+    c.nouvellesHeures['r-2'] = '2026-12-21T09:00';
+    c.reprogrammer(autre);
+    expect(hopital.reprogrammerSeanceEnLigne).toHaveBeenCalledWith('r-2', { prevuLe: new Date('2026-12-21T09:00').toISOString() });
+  });
+
+  it('annulée par la clinique : le motif, le choix attendu ; absent ; remboursement', () => {
+    const { el } = monter([
+      SEANCE(true, { statut: 'ANNULE', origineAnnulation: 'CLINIQUE', motifAnnulation: 'FERMETURE' }),
+      SEANCE(false, { statut: 'ABSENT', remboursements: [{ numero: 'RS-1', raison: 'ABSENCE', montantGnf: 30000, statut: 'A_FAIRE', rembourseLe: null }] }),
+    ]);
+    expect(el.querySelector('[data-role="annulee"]')!.textContent).toContain('HOPITAL.TELE.ANNULEE_CLINIQUE');
+    expect(el.querySelector('[data-role="choix-attendu"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="absent"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="remboursement"]')!.textContent).toContain('HOPITAL.TELE.REMBOURSEMENT_A_FAIRE');
+  });
+
+  it('un paiement arrivé trop tard : un badge par remboursement', () => {
+    const { el } = monter([
+      SEANCE(false, { statut: 'ABSENT', remboursements: [
+        { numero: 'RS-1', raison: 'ABSENCE', montantGnf: 50000, statut: 'REMBOURSE', rembourseLe: '2026-12-21T09:00:00Z' },
+        { numero: 'RS-2', raison: 'PAIEMENT_TARDIF', montantGnf: 100000, statut: 'A_FAIRE', rembourseLe: null },
+      ] }),
+    ]);
+    const badges = el.querySelectorAll('[data-role="remboursement"]');
+    expect(badges.length).toBe(2);
+    expect(badges[1].getAttribute('data-raison')).toBe('PAIEMENT_TARDIF');
   });
 });

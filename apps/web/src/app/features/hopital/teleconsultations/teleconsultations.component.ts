@@ -6,12 +6,19 @@
 // patient dans son espace). Jamais le médecin seul. En dessous, les séances à
 // venir, avec leur paiement : le patient paie en ligne avant l'heure.
 // Lot T4 : les séances interrompues y sont reprogrammées sans nouvelle facture.
+// Lot T6 : l'accueil annule une séance avec un motif de la liste ; il
+// reprogramme aussi une autre heure demandée par le patient, ou un report
+// choisi après une annulation de la clinique. Il voit l'état du
+// remboursement, que fait l'administration de la plateforme.
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import type { DemandeRendezVousView, SeanceAccueilView } from '@baobaoheath/shared-types';
+import {
+  MOTIFS_ANNULATION_SEANCE,
+  type DemandeRendezVousView, type MotifAnnulationSeance, type SeanceAccueilView, type SeanceTeleconsultationView,
+} from '@baobaoheath/shared-types';
 
 import { HopitalService, MedecinRefView } from '../../../core/services/hopital.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -29,6 +36,22 @@ export function versIso(valeur: string | null | undefined): string | null {
   if (!valeur) return null;
   const d = new Date(valeur);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/**
+ * Lot T6 : pourquoi l'accueil reprogramme cette séance, ou null. Toujours sans
+ * nouvelle facture.
+ */
+export function raisonAReprogrammer(s: SeanceTeleconsultationView): 'INTERROMPUE' | 'AUTRE_HEURE' | 'REPORT_CHOISI' | null {
+  if (s.statut === 'INTERROMPU') return 'INTERROMPUE';
+  if (s.statut === 'PLANIFIE' && s.autreHeureDemandeeLe) return 'AUTRE_HEURE';
+  if (s.statut === 'ANNULE' && s.origineAnnulation === 'CLINIQUE' && s.choixPatient === 'REPROGRAMMATION') return 'REPORT_CHOISI';
+  return null;
+}
+
+/** Lot T6 : une séance pas encore commencée s'annule. */
+export function annulable(s: SeanceTeleconsultationView): boolean {
+  return (s.statut === 'PLANIFIE' || s.statut === 'PRESENT') && !s.seanceDebutLe;
 }
 
 @Component({
@@ -59,6 +82,12 @@ export class TeleconsultationsComponent implements OnInit {
   motifs: Record<string, string> = {};
   /** Lot T4 : la nouvelle heure d'une séance interrompue. */
   nouvellesHeures: Record<string, string> = {};
+  /** Lot T6 : la séance qu'on annule, et le motif choisi dans la liste. */
+  annulationOuverte = signal<string | null>(null);
+  motifsAnnulation: Record<string, MotifAnnulationSeance | null> = {};
+  readonly motifsListe = MOTIFS_ANNULATION_SEANCE;
+  readonly raisonAReprogrammer = raisonAReprogrammer;
+  readonly annulable = annulable;
 
   readonly optionsMedecins = computed<OptionListe[]>(() =>
     this.medecins().map((m) => ({ valeur: m.id, libelle: `Dr ${m.prenom} ${m.nom}`, detail: libelleSpecialite((cle) => this.i18n.t(cle), m.specialite) })));
@@ -113,7 +142,7 @@ export class TeleconsultationsComponent implements OnInit {
    * facture : aucun nouveau paiement.
    */
   peutReprogrammer(s: SeanceAccueilView): boolean {
-    return s.statut === 'INTERROMPU' && !this.enCours() && versIso(this.nouvellesHeures[s.idRendezVous]) !== null;
+    return raisonAReprogrammer(s) !== null && !this.enCours() && versIso(this.nouvellesHeures[s.idRendezVous]) !== null;
   }
 
   reprogrammer(s: SeanceAccueilView) {
@@ -128,6 +157,27 @@ export class TeleconsultationsComponent implements OnInit {
         this.chargerSeances();
       },
       error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_REPROGRAMMER'); this.chargerSeances(); },
+    });
+  }
+
+  ouvrirAnnulation(s: SeanceAccueilView) {
+    this.annulationOuverte.set(this.annulationOuverte() === s.idRendezVous ? null : s.idRendezVous);
+  }
+
+  /** Lot T6 : annuler avec un motif de la liste ; si le patient avait payé, il choisira. */
+  annuler(s: SeanceAccueilView) {
+    const motif = this.motifsAnnulation[s.idRendezVous];
+    if (this.enCours() || !motif || !annulable(s)) return;
+    this.enCours.set(s.idRendezVous);
+    this.hopital.annulerSeanceEnLigne(s.idRendezVous, { motif }).subscribe({
+      next: (r) => {
+        this.enCours.set(null);
+        this.annulationOuverte.set(null);
+        delete this.motifsAnnulation[s.idRendezVous];
+        if (r.data) this.seances.set(r.data);
+        this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_ANNULEE'), this.i18n.t('COMMON.SUCCESS'));
+      },
+      error: (err) => { this.enCours.set(null); this.erreur(err, 'HOPITAL.TELE.ERR_ANNULER'); this.chargerSeances(); },
     });
   }
 

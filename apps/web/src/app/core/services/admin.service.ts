@@ -4,7 +4,7 @@ import { HttpResponse } from '@angular/common/http';
 import type {
   EtatCatalogueView, ProduitPrescriptionDistanceView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
-  AnomalieView, AudienceView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
+  AnomalieView, AudienceView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, RemboursementSeanceView, StatutRemboursementSeance, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
@@ -427,6 +427,15 @@ export class AdminService {
 
   traiterEcartPaiement(id: string, note: string): Observable<ApiResponse<unknown>> {
     return this.api.post<ApiResponse<unknown>>(`/rapprochement/ecarts/${encodeURIComponent(id)}/traiter`, { note });
+  }
+
+  // ── Lot T6 : les remboursements des seances en ligne (compte de la plateforme) ──
+  remboursementsSeance(statut: StatutRemboursementSeance): Observable<ApiResponse<RemboursementSeanceView[]>> {
+    return this.api.get<ApiResponse<RemboursementSeanceView[]>>('/remboursements-seance', { statut });
+  }
+
+  marquerRemboursementFait(id: string, referenceRemboursement: string): Observable<ApiResponse<RemboursementSeanceView>> {
+    return this.api.post<ApiResponse<RemboursementSeanceView>>(`/remboursements-seance/${encodeURIComponent(id)}/fait`, { referenceRemboursement });
   }
 
   relancerRapprochement(jour: string): Observable<ApiResponse<RapprochementJourView | null>> {

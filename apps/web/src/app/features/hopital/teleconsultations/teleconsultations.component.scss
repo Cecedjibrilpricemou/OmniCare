@@ -145,6 +145,17 @@
     }
     small { flex-basis: 100%; font-size: 12px; color: var(--bb-text-muted); }
   }
+  // Lot T6 : annuler une séance, motif choisi dans une liste.
+  &__annuler {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    label { font-size: 12px; color: var(--bb-text-secondary); }
+    select {
+      padding: 6px 10px; border-radius: var(--bb-radius);
+      border: 1px solid var(--bb-border); background: var(--bb-surface-card);
+      color: var(--bb-text-primary); color-scheme: light dark; font: inherit;
+    }
+    small { flex-basis: 100%; font-size: 12px; color: var(--bb-text-muted); }
+  }
   &__montant { font-variant-numeric: tabular-nums; color: var(--bb-text-secondary); }
 
   &__badge {
