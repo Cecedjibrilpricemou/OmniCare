@@ -41,6 +41,7 @@ jest.mock('../src/config/prisma', () => {
   return { prisma };
 });
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
+jest.mock('../src/utils/cache', () => ({ ...jest.requireActual('../src/utils/cache'), cacheDel: jest.fn() }));
 jest.mock('../src/services/prescription-securite.service', () => ({
   ...jest.requireActual('../src/services/prescription-securite.service'),
   analyserPrescription: jest.fn(),
@@ -88,6 +89,8 @@ const { getValeursParametres } = jest.requireMock('../src/services/parametres.se
 const { notifierSansBloquer } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M };
 const { envoyerCourrielOrdonnanceDisponible } = jest.requireMock('../src/services/email.service') as { envoyerCourrielOrdonnanceDisponible: M };
 const { lancerRecherchePharmacie } = jest.requireMock('../src/services/commande.service') as { lancerRecherchePharmacie: M };
+const { cacheDel } = jest.requireMock('../src/utils/cache') as { cacheDel: M };
+const { terminerAppelsDeLaSeance } = jest.requireMock('../src/services/appels.service') as { terminerAppelsDeLaSeance: M };
 
 const medecin: JwtPayload = { userId: 'med-1', role: 'MEDECIN' } as JwtPayload;
 const autreMedecin: JwtPayload = { userId: 'med-2', role: 'MEDECIN' } as JwtPayload;
@@ -370,5 +373,50 @@ describe('terminer la seance signe la fiche', () => {
     expect(prisma.ordonnance.updateMany).not.toHaveBeenCalled();
     expect(envoyerCourrielOrdonnanceDisponible).not.toHaveBeenCalled();
     expect(lancerRecherchePharmacie).not.toHaveBeenCalled();
+  });
+
+  it('le tableau de bord du medecin est rafraichi, comme au cabinet', async () => {
+    prisma.rendezVous.findUnique.mockResolvedValue(seance('a@exemple.gn'));
+    await terminerSeance(medecin, 'rdv-1', FIN);
+    expect(cacheDel).toHaveBeenCalledWith('medecin:dashboard:med-1');
+  });
+
+  // Correction du 12/12 : la fin de seance et la signature se font d'un seul
+  // coup. Ici, une vraie annulation : chaque ecriture faite dans la
+  // transaction n'est gardee que si toute la transaction reussit.
+  it('si la signature echoue, rien n est garde : la seance reste EN_CONSULTATION et Terminer reste possible', async () => {
+    const base = { statutSeance: 'EN_CONSULTATION', statutFiche: 'EN_COURS' };
+    prisma.rendezVous.findUnique.mockImplementation(async () => ({ ...seance('a@exemple.gn'), statut: base.statutSeance }));
+    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
+      const brouillon = { ...base };
+      const tx = {
+        ...prisma,
+        rendezVous: {
+          ...prisma.rendezVous,
+          updateMany: jest.fn(async ({ where, data }) => {
+            if (where.statut !== brouillon.statutSeance) return { count: 0 };
+            brouillon.statutSeance = data.statut;
+            return { count: 1 };
+          }),
+        },
+        consultation: { ...prisma.consultation, update: jest.fn(async ({ data }) => { brouillon.statutFiche = data.statut; }) },
+      };
+      const resultat = await fn(tx);
+      Object.assign(base, brouillon);
+      return resultat;
+    });
+    prisma.ordonnance.updateMany.mockRejectedValueOnce(new Error('connexion a la base perdue'));
+
+    await expect(terminerSeance(medecin, 'rdv-1', FIN)).rejects.toThrow('connexion a la base perdue');
+    expect(base).toEqual({ statutSeance: 'EN_CONSULTATION', statutFiche: 'EN_COURS' });
+    expect(prisma.rendezVous.updateMany).not.toHaveBeenCalled();
+    expect(terminerAppelsDeLaSeance).not.toHaveBeenCalled();
+    expect(prisma.journalAudit.create).not.toHaveBeenCalled();
+    expect(notifierSansBloquer).not.toHaveBeenCalled();
+
+    // La base revient : « Terminer » marche et signe tout.
+    await terminerSeance(medecin, 'rdv-1', FIN);
+    expect(base).toEqual({ statutSeance: 'TERMINE', statutFiche: 'TERMINEE' });
+    expect(prisma.ordonnance.updateMany).toHaveBeenCalledTimes(2);
   });
 });

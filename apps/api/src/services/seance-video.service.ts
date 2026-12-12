@@ -30,6 +30,7 @@ import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import type { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { estPraticien, nomDuPraticien } from '../utils/praticien.util';
+import { cacheDel } from '../utils/cache';
 import { relaisDisponible } from '../utils/relais-turn.util';
 import * as appels from './appels.service';
 import { formaterQuand } from './message-sortant.service';
@@ -232,14 +233,13 @@ export async function terminerSeance(user: JwtPayload, idRendezVous: string, mai
   if (rdv.statut !== 'EN_CONSULTATION' || !rdv.seanceDebutLe) {
     throw new ConflictError("La seance n'a pas commence : si elle ne peut pas se faire, interrompez-la");
   }
-  const prise = await prisma.rendezVous.updateMany({
-    where: { id: idRendezVous, statut: 'EN_CONSULTATION' },
-    data: { statut: 'TERMINE', seanceFinLe: maintenant, dansLaSalle: false },
-  });
-  if (prise.count === 0) throw new ConflictError('La seance vient de changer : rechargez');
-  appels.terminerAppelsDeLaSeance(idRendezVous);
   // Lot T5 : « Terminer », c'est aussi signer la fiche et ses ordonnances.
-  const signees = await signerLaFiche(rdv, user, maintenant);
+  // Le passage a TERMINE et la signature se font d'un seul coup : si la
+  // signature echoue, la seance reste EN_CONSULTATION et « Terminer » reste
+  // possible (sinon la fiche en ligne ne pourrait plus etre signee).
+  const signees = await terminerEtSigner(rdv, user, maintenant);
+  appels.terminerAppelsDeLaSeance(idRendezVous);
+  await cacheDel(`medecin:dashboard:${user.userId}`);
 
   const dureeSecondes = Math.max(0, Math.round((maintenant.getTime() - rdv.seanceDebutLe.getTime()) / 1000));
   await prisma.journalAudit.create({
@@ -267,19 +267,25 @@ export async function terminerSeance(user: JwtPayload, idRendezVous: string, mai
 type OrdonnanceSignee = { id: string; numero: string; nombreLignes: number };
 
 /**
- * Lot T5 : a « Terminer », la fiche en ligne est signee comme le « Valider et
- * signer » du cabinet : la consultation passe TERMINEE, et chaque ordonnance
- * redigee pendant la seance est signee par le medecin, avec la meme validite
- * qu'au cabinet (parametre prescription.dureeValiditeJours). Apres, plus
- * aucune ligne ne s'ajoute : il faut une nouvelle consultation.
+ * Lot T5 : a « Terminer », la seance passe TERMINE et la fiche en ligne est
+ * signee comme le « Valider et signer » du cabinet, dans la MEME transaction :
+ * la consultation passe TERMINEE, et chaque ordonnance redigee pendant la
+ * seance est signee par le medecin, avec la meme validite qu'au cabinet
+ * (parametre prescription.dureeValiditeJours). Apres, plus aucune ligne ne
+ * s'ajoute : il faut une nouvelle consultation.
  */
-async function signerLaFiche(rdv: Seance, user: JwtPayload, maintenant: Date): Promise<OrdonnanceSignee[]> {
+async function terminerEtSigner(rdv: Seance, user: JwtPayload, maintenant: Date): Promise<OrdonnanceSignee[]> {
   const idConsultation = rdv.idConsultation;
-  if (!idConsultation) return [];
   const { prescription } = await getValeursParametres();
   const valideJusquau = new Date(maintenant);
   valideJusquau.setDate(valideJusquau.getDate() + prescription.dureeValiditeJours);
   return prisma.$transaction(async (tx) => {
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: rdv.id, statut: 'EN_CONSULTATION' },
+      data: { statut: 'TERMINE', seanceFinLe: maintenant, dansLaSalle: false },
+    });
+    if (prise.count === 0) throw new ConflictError('La seance vient de changer : rechargez');
+    if (!idConsultation) return [];
     await tx.consultation.update({ where: { id: idConsultation }, data: { statut: 'TERMINEE', signeLe: maintenant } });
     const aSigner = await tx.ordonnance.findMany({
       where: { idConsultation, signePar: null, lignes: { some: {} } },
