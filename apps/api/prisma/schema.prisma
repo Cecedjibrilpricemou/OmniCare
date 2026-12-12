@@ -439,6 +439,7 @@ model Utilisateur {
   ordresVerifies             Utilisateur[]               @relation("OrdresVerifies")
 
   textesConsentementPublies TexteConsentement[]     @relation("TextesConsentementPublies")
+  textesSitePublies         TexteSite[]             @relation("TextesSitePublies")
   evenementsConsentement    EvenementConsentement[] @relation("EvenementsConsentement")
   fusionsProoncees          FusionDossier[]         @relation("FusionsProoncees")
   fusionsAnnulees           FusionDossier[]         @relation("FusionsAnnulees")
@@ -3058,6 +3059,35 @@ model ParametresSysteme {
   idModifiePar String?
 
   @@map("parametres_systeme")
+}
+
+// Les textes des ecrans, changes par le super-admin (2026-12-12).
+//
+// Les textes d'origine vivent dans le code (fr.json, en.json) ; une ligne ici
+// les remplace a l'affichage. **Rien ne s'efface** : chaque publication ajoute
+// une version, et la derniere version d'une cle dans une langue est celle en
+// service. Une version sans valeur remet le texte d'origine.
+model TexteSite {
+  id String @id @default(cuid())
+
+  /// Le nom du texte dans fr.json / en.json : `PUBLIC.FAQ.CARE.Q2.ANSWER`.
+  cle    String
+  langue String
+  /// 1, 2, 3... par cle et par langue.
+  version Int
+
+  /// Le texte publie ; `null` : retour au texte d'origine.
+  valeur String?
+  /// Le texte d'origine au moment de la publication : il dira si le code l'a
+  /// change depuis.
+  origine String
+
+  publieLe    DateTime     @default(now())
+  idPubliePar String?
+  publiePar   Utilisateur? @relation("TextesSitePublies", fields: [idPubliePar], references: [id], onDelete: SetNull)
+
+  @@unique([cle, langue, version])
+  @@map("textes_site")
 }
 
 // M1 : referentiel geographique, **generique**.

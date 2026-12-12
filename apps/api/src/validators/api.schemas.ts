@@ -1255,6 +1255,14 @@ const emailOuVide = z.string().trim().max(160).refine((v) => v === '' || z.strin
 const urlOuVide = z.string().trim().max(300).refine((v) => v === '' || /^https?:\/\/\S+$/i.test(v), 'URL invalide (http:// ou https://)');
 const telephoneOuVide = z.string().trim().max(30).refine((v) => v === '' || /^[+0-9 ().-]{6,30}$/.test(v), 'Numéro de téléphone invalide');
 
+/** Les textes des ecrans (2026-12-12) : les regles fines sont dans le service. */
+export const publierTexteSiteSchema = z.object({
+  cle: z.string().max(200),
+  langue: z.enum(['fr', 'en']),
+  valeur: z.string().max(5000).nullable(),
+  origine: z.string().max(5000),
+});
+
 export const updateParametresSystemeSchema = z.object({
   identite: z.object({
     nom: z.string().trim().min(2).max(60),

@@ -23,6 +23,7 @@ import * as metiers from '../services/metiers.service';
 import { gardeGestion } from '../services/metiers.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
+import * as textesSite from '../services/textes-site.service';
 import type {
   AgentStructureView,
   CreationAgentView,
@@ -49,6 +50,7 @@ import {
   demandePharmacieHospitaliereSchema,
   createStructureSchema,
   updateParametresSystemeSchema,
+  publierTexteSiteSchema,
   updateStructureSchema,
   definirPartenariatSchema,
   decrireVisuelSchema,
@@ -497,6 +499,21 @@ router.get('/parametres', requireRole('SUPER_ADMIN'), async (_req: AuthRequest, 
 router.put('/parametres', requireRole('SUPER_ADMIN'), validateBody(updateParametresSystemeSchema), async (req: AuthRequest, res: Response) => {
   const data: ParametresSystemeView = await parametresService.modifierParametres(req.user!.userId, req.body);
   res.json({ success: true, data });
+});
+
+// ── Les textes des ecrans (2026-12-12) : le super-admin seul ──
+router.get('/textes-site', requireRole('SUPER_ADMIN'), async (_req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await textesSite.versionsEnService() });
+});
+
+router.get('/textes-site/historique', requireRole('SUPER_ADMIN'), async (req: AuthRequest, res: Response) => {
+  const cle = typeof req.query['cle'] === 'string' ? req.query['cle'] : '';
+  const langue = typeof req.query['langue'] === 'string' ? req.query['langue'] : '';
+  res.json({ success: true, data: await textesSite.historique(cle, langue) });
+});
+
+router.put('/textes-site', requireRole('SUPER_ADMIN'), validateBody(publierTexteSiteSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await textesSite.publier(req.user!.userId, req.body) });
 });
 
 // Logo de la plateforme (champ multipart "logo") : redimensionne, enregistre

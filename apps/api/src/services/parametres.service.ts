@@ -8,6 +8,7 @@
 // mis en cache : la page Parametres est lue a chaque appel sensible, elle ne
 // doit pas couter une requete SQL a chaque fois.
 import { relaisDisponible } from '../utils/relais-turn.util';
+import { textesEnService } from './textes-site.service';
 import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { cacheDel, withCache } from '../utils/cache';
@@ -340,8 +341,8 @@ export async function getIdentitePlateforme(): Promise<IdentitePlateformeView> {
  * Lu sans authentification, a chaque chargement du site.
  */
 export async function getParametresPublics(): Promise<ParametresPublicsView> {
-  const [identite, { visuels }] = await Promise.all([getIdentitePlateforme(), getValeursParametres()]);
-  return { ...identite, visuels };
+  const [identite, { visuels }, textes] = await Promise.all([getIdentitePlateforme(), getValeursParametres(), textesEnService()]);
+  return { ...identite, visuels, textes };
 }
 
 /**

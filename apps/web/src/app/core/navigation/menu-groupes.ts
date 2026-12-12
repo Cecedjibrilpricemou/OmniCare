@@ -73,5 +73,5 @@ export const PLAN_ADMIN: readonly PlanRubrique[] = [
   { titreKey: 'ADMIN.NAV_RUBRIQUE_CATALOGUE', icon: 'pi-book', routes: ['/admin/catalogue', '/admin/demandes-produits', '/admin/prescription-distance'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_ECHANGES', icon: 'pi-envelope', routes: ['/admin/messages', '/admin/envois'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_CONTROLE', icon: 'pi-shield', routes: ['/admin/journal', '/admin/bris-de-glace', '/admin/demandes-rgpd', '/admin/rapprochement', '/admin/remboursements-seance'] },
-  { titreKey: 'ADMIN.NAV_RUBRIQUE_PLATEFORME', icon: 'pi-cog', routes: ['/admin/settings', '/admin/geographie', '/admin/export'] },
+  { titreKey: 'ADMIN.NAV_RUBRIQUE_PLATEFORME', icon: 'pi-cog', routes: ['/admin/settings', '/admin/textes-du-site', '/admin/geographie', '/admin/export'] },
 ];

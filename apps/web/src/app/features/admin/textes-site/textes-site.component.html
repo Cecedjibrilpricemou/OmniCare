@@ -1,0 +1,136 @@
+<div class="bb-txt">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-pencil" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'ADMIN.TEXTES.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.TEXTES.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <ul class="bb-txt__regles">
+    <li>{{ 'ADMIN.TEXTES.REGLE_TROUVER' | translate }}</li>
+    <li>{{ 'ADMIN.TEXTES.REGLE_PUBLIER' | translate }}</li>
+    <li>{{ 'ADMIN.TEXTES.REGLE_VALEURS' | translate }}</li>
+  </ul>
+
+  <section class="bb-txt__filtres" role="search">
+    <label class="bb-txt__champ bb-txt__champ--large">
+      <span>{{ 'ADMIN.TEXTES.CHERCHER' | translate }}</span>
+      <input type="search" data-role="recherche" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)"
+             [placeholder]="'ADMIN.TEXTES.CHERCHER_PH' | translate" />
+    </label>
+    <label class="bb-txt__champ">
+      <span>{{ 'ADMIN.TEXTES.ESPACE' | translate }}</span>
+      <select data-role="espace" [ngModel]="espace()" (ngModelChange)="espace.set($event)">
+        <option value="">{{ 'ADMIN.TEXTES.ESPACE_TOUS' | translate }}</option>
+        @for (e of espaces; track e) {
+          <option [value]="e">{{ ('ADMIN.TEXTES.ESPACE_' + e) | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="bb-txt__case">
+      <input type="checkbox" data-role="changes" [ngModel]="seulementChanges()" (ngModelChange)="seulementChanges.set($event)" />
+      {{ 'ADMIN.TEXTES.SEULEMENT_CHANGES' | translate }}
+    </label>
+  </section>
+
+  @if (chargement()) {
+    <p class="bb-txt__vide">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (!filtreActif()) {
+    <p class="bb-txt__vide" data-etat="attente">{{ 'ADMIN.TEXTES.COMMENCER' | translate }}</p>
+  } @else if (trouves().length === 0) {
+    <p class="bb-txt__vide" data-etat="aucun">{{ 'ADMIN.TEXTES.AUCUN' | translate }}</p>
+  } @else {
+    <p class="bb-txt__compte">
+      @if (trouves().length > affiches().length) {
+        {{ 'ADMIN.TEXTES.TROP' | translate: { n: trouves().length, max: affiches().length } }}
+      } @else {
+        {{ 'ADMIN.TEXTES.TROUVES' | translate: { n: trouves().length } }}
+      }
+    </p>
+    <ul class="bb-txt__liste">
+      @for (l of affiches(); track l.cle) {
+        <li class="bb-txt__texte" [class.bb-txt__texte--ouvert]="ouvert() === l.cle" [attr.data-cle]="l.cle">
+          <button type="button" class="bb-txt__entete" (click)="ouvrir(l.cle)" [attr.aria-expanded]="ouvert() === l.cle">
+            <span class="bb-txt__apercu">{{ l.change[i18n.lang()] ?? l.origine[i18n.lang()] }}</span>
+            <span class="bb-txt__meta">
+              <span class="bb-txt__espace">{{ ('ADMIN.TEXTES.ESPACE_' + espaceDe(l.cle)) | translate }}</span>
+              @if (l.change.fr !== null || l.change.en !== null) {
+                <span class="bb-txt__badge" data-role="change">{{ 'ADMIN.TEXTES.BADGE_CHANGE' | translate }}</span>
+              }
+              @if (origineChangee(l.cle, 'fr') || origineChangee(l.cle, 'en')) {
+                <span class="bb-txt__badge bb-txt__badge--alerte" data-role="origine-changee">{{ 'ADMIN.TEXTES.BADGE_ORIGINE_CHANGEE' | translate }}</span>
+              }
+            </span>
+          </button>
+
+          @if (ouvert() === l.cle && ligneOuverte(); as o) {
+            <div class="bb-txt__edition">
+              <p class="bb-txt__nom">{{ 'ADMIN.TEXTES.NOM' | translate }} <code>{{ o.cle }}</code></p>
+              @for (lang of langues; track lang) {
+                <div class="bb-txt__langue" [attr.data-langue]="lang">
+                  <h3>{{ ('ADMIN.TEXTES.LANGUE_' + lang) | translate }}</h3>
+                  <p class="bb-txt__origine">
+                    <span>{{ 'ADMIN.TEXTES.ORIGINE' | translate }}</span>
+                    {{ o.origine[lang] || ('ADMIN.TEXTES.ORIGINE_VIDE' | translate) }}
+                  </p>
+                  @if (origineChangee(o.cle, lang)) {
+                    <p class="bb-txt__alerte" data-role="alerte-origine">{{ 'ADMIN.TEXTES.ORIGINE_CHANGEE' | translate }}</p>
+                  }
+                  <label class="bb-txt__champ bb-txt__champ--large">
+                    <span>{{ 'ADMIN.TEXTES.VOTRE_TEXTE' | translate }}</span>
+                    <textarea [attr.data-role]="'brouillon-' + lang" [rows]="longueurMax(lang) > 200 ? 5 : 2"
+                              [ngModel]="brouillons()[lang]" (ngModelChange)="ecrire(lang, $event)"></textarea>
+                  </label>
+                  <p class="bb-txt__aide">
+                    {{ 'ADMIN.TEXTES.LONGUEUR' | translate: { n: brouillons()[lang].trim().length, max: longueurMax(lang) } }}
+                    @if (valeurs(lang).length) {
+                      · {{ 'ADMIN.TEXTES.A_GARDER' | translate: { valeurs: valeurs(lang).join(', ') } }}
+                    }
+                  </p>
+                  @if (erreurDe(lang); as e) {
+                    <p class="bb-txt__erreur" role="alert" [attr.data-erreur]="e.code">{{ messageErreur(e) }}</p>
+                  } @else {
+                    <div class="bb-txt__previsu">
+                      <span>{{ 'ADMIN.TEXTES.APERCU' | translate }}</span>
+                      <p data-role="apercu">{{ brouillons()[lang] }}</p>
+                    </div>
+                  }
+                  <div class="bb-txt__actions">
+                    <button matButton type="button" data-action="historique" (click)="basculerHistorique(lang)">
+                      {{ (historique()[lang] ? 'ADMIN.TEXTES.MASQUER_HISTORIQUE' : 'ADMIN.TEXTES.HISTORIQUE') | translate }}
+                    </button>
+                    @if (o.change[lang] !== null) {
+                      <button matButton="outlined" type="button" data-action="origine" [disabled]="enCours() !== null" (click)="remettreOrigine(lang)">
+                        {{ 'ADMIN.TEXTES.REMETTRE' | translate }}
+                      </button>
+                    }
+                    <button matButton="filled" type="button" data-action="publier" [disabled]="!peutPublier(lang)" (click)="publier(lang)">
+                      {{ 'ADMIN.TEXTES.PUBLIER' | translate }}
+                    </button>
+                  </div>
+                  @if (historique()[lang]; as h) {
+                    <ol class="bb-txt__historique" data-role="historique">
+                      @for (v of h; track v.version) {
+                        <li>
+                          <div class="bb-txt__version">
+                            <strong>{{ 'ADMIN.TEXTES.VERSION' | translate: { n: v.version } }}</strong>
+                            <span>{{ v.publieLe | date: 'medium' }} · {{ v.publiePar ?? '—' }}</span>
+                          </div>
+                          <p>{{ v.valeur ?? ('ADMIN.TEXTES.VERSION_ORIGINE' | translate) }}</p>
+                          <button matButton type="button" data-action="reprendre" (click)="reprendre(lang, v)">{{ 'ADMIN.TEXTES.REPRENDRE' | translate }}</button>
+                        </li>
+                      } @empty {
+                        <li>{{ 'ADMIN.TEXTES.HISTORIQUE_VIDE' | translate }}</li>
+                      }
+                    </ol>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

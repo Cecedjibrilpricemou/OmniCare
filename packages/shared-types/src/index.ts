@@ -1,4 +1,9 @@
 export { SEPARATEUR_CSV, BOM_UTF8, champCsv, enCsv } from './csv';
+export {
+  LANGUES_TEXTES_SITE, CLE_TEXTE_SITE, CLE_TEXTE_SITE_MAX, TEXTE_COURT_ORIGINE, TEXTE_COURT_MAX, TEXTE_LONG_MAX,
+  valeursDuTexte, longueurMaxTexteSite, erreurTexteSite,
+} from './textes-site';
+export type { LangueTexteSite, ErreurTexteSite } from './textes-site';
 
 // ─── Common API wrapper types ──────────────────────────────────────────────────
 export interface PaginationMeta {
@@ -6757,6 +6762,34 @@ export type ParametresVisuelsView = Record<EmplacementVisuel, VisuelPublicView>;
 /** GET /parametres/publics : l'identite, et les images des pages publiques. */
 export interface ParametresPublicsView extends IdentitePlateformeView {
   visuels: ParametresVisuelsView;
+  /** Les textes des ecrans changes par le super-admin (2026-12-12). */
+  textes: TextesSiteView;
+}
+
+/** Par langue : le nom du texte, et le texte a afficher a la place de celui d'origine. */
+export type TextesSiteView = Record<'fr' | 'en', Record<string, string>>;
+
+/** Une version d'un texte d'ecran, pour l'ecran du super-admin. */
+export interface TexteSiteVersionView {
+  cle: string;
+  langue: 'fr' | 'en';
+  version: number;
+  /** `null` : cette version a remis le texte d'origine. */
+  valeur: string | null;
+  /** Le texte d'origine au moment de la publication. */
+  origine: string;
+  publieLe: string;
+  /** Le nom de qui a publie ; `null` si le compte n'existe plus. */
+  publiePar: string | null;
+}
+
+export interface PublierTexteSiteDto {
+  cle: string;
+  langue: 'fr' | 'en';
+  /** `null` : remettre le texte d'origine. */
+  valeur: string | null;
+  /** Le texte d'origine que l'ecran a montre. */
+  origine: string;
 }
 
 export interface DecrireVisuelDto {
