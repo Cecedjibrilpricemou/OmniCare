@@ -881,7 +881,8 @@
       "CODE_HIDE": "Hide",
       "CODE_HINT": "Only show this code at the pharmacy counter: it allows your treatment to be collected.",
       "PRINT": "Print prescription",
-      "ERR_LOAD": "Could not load your prescriptions."
+      "ERR_LOAD": "Could not load your prescriptions.",
+      "A_DISTANCE": "Online consultation"
     },
     "NAV_RESULTATS": "My results",
     "RESULTATS": {
@@ -2480,6 +2481,40 @@
       "CHAMP_estReglemente": "Prescription only (regulated)",
       "CHAMP_contreIndications": "Contraindications"
     },
+    "PRESC_DISTANCE": {
+      "TITRE": "Remote prescribing",
+      "SOUS_TITRE": "What cannot be prescribed during an online consultation.",
+      "REGLE_REGLEMENTE": "Controlled products (narcotics, psychotropics) are always refused remotely.",
+      "REGLE_LISTE": "The national list below starts empty. Adding a product does not affect prescriptions already signed.",
+      "REGLE_DECOCHER": "The catalogue import and the acceptance of a product request can tick “controlled”; only this page can untick it. Each action requires a reason and goes to the audit log.",
+      "BADGE_REGLEMENTE": "Controlled",
+      "BADGE_LISTE": "Not allowed remotely",
+      "MOTIF_AJOUT": "Reason: {{motif}} · added on {{quand}} by {{qui}}",
+      "INTERDIRE": "Forbid remotely",
+      "RETIRER": "Remove from the list",
+      "COCHER": "Tick “controlled”",
+      "DECOCHER": "Untick “controlled”",
+      "QUESTION_INTERDIRE": "Why forbid this product in online consultations?",
+      "QUESTION_RETIRER": "Why remove it from the list?",
+      "QUESTION_COCHER": "Why mark it as “controlled”?",
+      "QUESTION_DECOCHER": "Why remove it from controlled products? It could be prescribed remotely again.",
+      "MOTIF_PH": "The reason, in one sentence",
+      "MOTIF_AIDE": "At least 5 characters. The reason goes to the audit log, with your name.",
+      "CONFIRMER": "Confirm",
+      "CHERCHER_TITRE": "Search the national catalogue",
+      "CHERCHER_PH": "Name, INN or marketing authorisation number",
+      "CHERCHER": "Search",
+      "AUCUN_RESULTAT": "No product found.",
+      "REFUSES_TITRE": "Refused in online consultations",
+      "REFUSES_VIDE": "No product yet: the list is empty and no product is marked “controlled”.",
+      "OK_INTERDIRE": "Product forbidden remotely.",
+      "OK_RETIRER": "Product removed from the list.",
+      "OK_COCHER": "Product marked “controlled”.",
+      "OK_DECOCHER": "Product removed from controlled products.",
+      "ERR_CHARGER": "Could not load the list.",
+      "ERR_CHERCHER": "The search failed.",
+      "ERR_GESTE": "The operation failed."
+    },
     "RAPPROCHEMENT": {
       "TITLE": "Payment reconciliation",
       "SUB": "Every night, each payment from the previous day is checked with Chap Chap Pay. Anything that differs from our records needs checking here.",
@@ -2617,6 +2652,7 @@
     "NAV_MESSAGES": "Contact messages",
     "NAV_CATALOGUE": "National catalogue",
     "NAV_DEMANDES_PRODUIT": "Product requests",
+    "NAV_PRESCRIPTION_DISTANCE": "Remote prescribing",
     "NAV_ENVOIS": "SMS and e-mail delivery",
     "NAV_RAPPROCHEMENT": "Payment reconciliation",
     "COMPTES": {
@@ -6789,13 +6825,18 @@
     "TERMINER": "End the session",
     "INTERROMPRE_VIDEO": "Interrupt: the exam needs video",
     "INTERROMPRE_COUPURE": "Interrupt: connection lost",
-    "CONFIRMER_TERMINER": "End the session? The call stops and the record is filed in the patient’s file.",
+    "CONFIRMER_TERMINER": "End the session? The call stops, the record is filed in the patient’s file and the prescriptions are signed and sent to their space. You will no longer be able to prescribe in this session.",
     "CONFIRMER_INTERROMPRE": "Interrupt the session? The front desk will reschedule it with no new payment and the patient will be told.",
     "INTERROMPRE": "Interrupt the session",
     "OK_TERMINEE": "Session ended.",
     "OK_INTERROMPUE": "Session interrupted. The front desk and the patient have been told.",
     "ERR_TERMINER": "Could not end the session.",
     "ERR_INTERROMPRE": "Could not interrupt the session.",
-    "DECLARE_PATIENT": "Declared by the patient"
+    "DECLARE_PATIENT": "Declared by the patient",
+    "PRESCRIRE_PENDANT": "The prescription is written during the session, once the call has started, until “End”.",
+    "PRESCRIPTION_REGLES": "Online consultation: controlled products and those on the national list cannot be prescribed remotely. The prescription is signed when you end the session.",
+    "INTERDIT_TITRE": "To be prescribed in an in-person consultation",
+    "INTERDIT_REGLEMENTE": "This product is controlled: it is never prescribed online.",
+    "INTERDIT_LISTE": "This product is on the national list of medicines not allowed remotely."
   }
 }

@@ -28,6 +28,7 @@ import type {
   MedicamentView,
   NiveauInteraction,
   OrdonnanceView,
+  RaisonInterditADistance,
   ReferencementView,
   StructureView,
 } from '@baobaoheath/shared-types';
@@ -212,6 +213,9 @@ export class ConsultationDetailComponent implements OnInit {
 
     const choisi = this.medicaments().find(m => m.id === this.ordonnanceForm.idMedicament);
     this.medicamentReglemente.set(choisi?.estReglemente === true);
+    // Lot T5 : un produit reglemente est refuse a distance d'office ; la
+    // liste nationale, l'API la donne avec les alertes.
+    this.interditADistance.set(this.consultation()?.enLigne && choisi?.estReglemente ? 'REGLEMENTE' : null);
     // Un produit reglemente n'est jamais renouvelable : on remet le champ a
     // zero plutot que de laisser une valeur que l'API refusera en silence.
     if (choisi?.estReglemente) this.ordonnanceForm.renouvellementsAutorises = 0;
@@ -224,6 +228,7 @@ export class ConsultationDetailComponent implements OnInit {
         this.isAnalysant.set(false);
         this.alertes.set(res.data?.alertes ?? []);
         this.motifRequis.set(res.data?.motifRequis ?? false);
+        if (res.data?.interditADistance) this.interditADistance.set(res.data.interditADistance);
       },
       // Une analyse indisponible ne doit pas empecher de prescrire : on le dit
       // au lieu de laisser croire que le dossier est sans particularite.
@@ -275,6 +280,8 @@ export class ConsultationDetailComponent implements OnInit {
    * explicitement au changement de medicament.
    */
   medicamentReglemente = signal(false);
+  /** Lot T5 : sur une fiche en ligne, le produit choisi ne se prescrit pas a distance. */
+  interditADistance = signal<RaisonInterditADistance | null>(null);
 
   readonly structureOptions = computed(() =>
     this.structures().map(s => ({
@@ -314,6 +321,16 @@ export class ConsultationDetailComponent implements OnInit {
   readonly seanceEnLigne = computed(() => {
     const c = this.consultation();
     return this.estMedecin() && c?.rendezVous?.mode === 'EN_LIGNE' ? c.rendezVous : null;
+  });
+
+  /**
+   * Lot T5 : on prescrit sur une fiche en ligne seulement pendant la seance,
+   * jusqu'a « Terminer » (l'API refuse sinon). Au cabinet, rien ne change.
+   */
+  readonly peutPrescrire = computed(() => {
+    const c = this.consultation();
+    if (!c || this.isConsultationTerminee()) return false;
+    return !c.enLigne || c.rendezVous?.statut === 'EN_CONSULTATION';
   });
 
   readonly patientSeance = computed(() => {
@@ -415,6 +432,8 @@ export class ConsultationDetailComponent implements OnInit {
   saveOrdonnance() {
     const id = this.consultation()?.id;
     if (!id || !this.ordonnanceForm.idMedicament) return;
+    // Lot T5 : le bouton est deja desactive ; l'API refuse de toute facon.
+    if (!this.peutPrescrire() || this.interditADistance()) return;
 
     // EF-05-06 : l'alerte ne bloque pas la prescription, elle demande
     // seulement de dire pourquoi. Le seuil vient de l'API, jamais d'ici.
@@ -437,6 +456,7 @@ export class ConsultationDetailComponent implements OnInit {
           this.ordonnanceForm = { idMedicament: '', posologie: '', frequence: '', dureeJours: 7, instructions: '', renouvellementsAutorises: 0 };
           this.alertes.set([]);
           this.motifRequis.set(false);
+          this.interditADistance.set(null);
           this.motifDepassement = '';
           this.isSavingOrdonnance.set(false);
           this.showSuccess(this.i18n.t('ASC.CONSULTATION_DETAIL.SUCCESS_ORDONNANCE'));
