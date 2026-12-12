@@ -7,13 +7,15 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
-import type { CreerDemandeRendezVousDto, DemandeRendezVousView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
+import type { CreerDemandeRendezVousDto, DemandeRendezVousView, SeanceTeleconsultationView, TeleconsultationInfoView } from '@baobaoheath/shared-types';
 
 import { RendezVousComponent } from './rendez-vous.component';
 import { PatientService } from '../../../core/services/patient.service';
 import { AdminService } from '../../../core/services/admin.service';
+import { SocketService } from '../../../core/services/socket.service';
+import { etatSalle } from './rendez-vous.component';
 
 const TEXTE = {
   id: 'texte-1', scope: 'TELECONSULTATION' as const, langue: 'fr', version: 1,
@@ -23,7 +25,10 @@ const TEXTE = {
 
 function monter(info: TeleconsultationInfoView, demandes: DemandeRendezVousView[] = []) {
   const envois: CreerDemandeRendezVousDto[] = [];
+  const salle: string[] = [];
   const patient = {
+    entrerDansLaSalle: (id: string) => { salle.push('entrer:' + id); return of({ success: true, data: {} }); },
+    quitterLaSalle: (id: string) => { salle.push('quitter:' + id); return of({ success: true, data: {} }); },
     mesDemandesRendezVous: () => of({ success: true, data: demandes }),
     getMe: () => of({ success: true, data: { idStructurePreferee: 'chu' } }),
     creerDemandeRendezVous: (dto: CreerDemandeRendezVousDto) => { envois.push(dto); return of({ success: true, data: {} }); },
@@ -36,6 +41,7 @@ function monter(info: TeleconsultationInfoView, demandes: DemandeRendezVousView[
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([]),
+      { provide: SocketService, useValue: { on: () => new Subject(), connecte: true } },
       { provide: PatientService, useValue: patient },
       { provide: AdminService, useValue: { getPublicStructures: () => of({ success: true, data: [{ id: 'chu', nom: 'Hôpital Donka', prefecture: 'Conakry', type: 'CHU' }] }) } },
       { provide: ToastrService, useValue: { success() {}, error() {}, warning() {}, info() {} } },
@@ -64,7 +70,7 @@ function monter(info: TeleconsultationInfoView, demandes: DemandeRendezVousView[
     el.querySelectorAll<HTMLInputElement>('input[name="rdv-calme"]')[0].click();
     await rendre();
   };
-  return { el, rendre, bouton, cliquer, radioEnLigne, preparerFormulaire, repondre, envois, c: fixture.componentInstance };
+  return { el, rendre, bouton, cliquer, radioEnLigne, preparerFormulaire, repondre, envois, salle, c: fixture.componentInstance };
 }
 
 const OUVERTE: TeleconsultationInfoView = {
@@ -193,6 +199,8 @@ describe('la séance en ligne fixée', () => {
       idRendezVous: 'rdv-1', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20,
       medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
       montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv-1', payee,
+      statut: 'PLANIFIE', presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
+      salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
     },
   });
 
@@ -222,3 +230,66 @@ describe('la séance en ligne fixée', () => {
     expect(invitation.querySelector('a[href="/patient/profil"]')).not.toBeNull();
   });
 });
+
+// Lot T3 (2026-12-12) : la salle d'attente, de H-5 à H+15, séance payée.
+describe('la salle d’attente', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+
+  const base: SeanceTeleconsultationView = {
+    idRendezVous: 'rdv-1', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20,
+    medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
+    montantGnf: 150000, resteGnf: 0, idFacture: 'fv-1', payee: true,
+    statut: 'PLANIFIE', presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
+    salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
+  };
+  const t = (iso: string) => new Date(iso).getTime();
+
+  it('suit la fenêtre, le paiement et la présence', () => {
+    expect(etatSalle(base, t('2026-12-20T09:50:00Z'))).toBe('BIENTOT');
+    expect(etatSalle(base, t('2026-12-20T09:55:00Z'))).toBe('OUVERTE');
+    expect(etatSalle({ ...base, payee: false, resteGnf: 150000 }, t('2026-12-20T10:00:00Z'))).toBe('A_PAYER');
+    expect(etatSalle({ ...base, statut: 'PRESENT', entreSalleLe: '2026-12-20T09:58:00Z', dansLaSalle: true }, t('2026-12-20T10:20:00Z'))).toBe('DEDANS');
+    expect(etatSalle({ ...base, statut: 'PRESENT', entreSalleLe: '2026-12-20T09:58:00Z' }, t('2026-12-20T10:05:00Z'))).toBe('SORTI');
+    expect(etatSalle(base, t('2026-12-20T10:16:00Z'))).toBe('FERMEE');
+    expect(etatSalle({ ...base, statut: 'TERMINE' }, t('2026-12-20T10:00:00Z'))).toBe('AUCUN');
+  });
+
+  const demande = (seance: SeanceTeleconsultationView): DemandeRendezVousView => ({
+    id: 'd-1', motif: 'Toux', statut: 'ACCEPTEE', creeLe: '2026-12-11T08:00:00Z', mode: 'EN_LIGNE',
+    patient: { id: 'p', prenom: 'A', nom: 'B', dateNaissance: '1990-01-01', sexe: 'F', telephone: '620' },
+    structure: { id: 'chu', nom: 'Hôpital Donka', prefecture: 'Conakry' },
+    seance,
+  });
+
+  it('dans la fenêtre : « Je suis dans la salle » entre dans la salle', async () => {
+    const maintenant = Date.now();
+    const ouverte = { ...base, prevuLe: new Date(maintenant).toISOString(), salleOuvreLe: new Date(maintenant - 300_000).toISOString(), salleFermeLe: new Date(maintenant + 900_000).toISOString() };
+    const { el, rendre, salle } = monter(OUVERTE, [demande(ouverte)]);
+    await rendre();
+    const bouton = el.querySelector<HTMLButtonElement>('[data-salle="entrer"]')!;
+    expect(bouton.textContent).toContain('Je suis dans la salle');
+    bouton.click();
+    expect(salle).toEqual(['entrer:rdv-1']);
+  });
+
+  it('dans la salle : l’heure d’arrivée, la présence confirmée, et quitter', async () => {
+    const dedans = { ...base, statut: 'PRESENT' as const, entreSalleLe: '2026-12-20T09:58:00Z', dansLaSalle: true, presenceConfirmeeLe: '2026-12-20T09:59:00Z' };
+    const { el, rendre, salle } = monter(OUVERTE, [demande(dedans)]);
+    await rendre();
+    const bloc = el.querySelector('[data-salle="dedans"]')!;
+    expect(bloc.textContent).toContain('Vous êtes dans la salle d’attente');
+    expect(bloc.querySelector('[data-salle="confirmee"]')).not.toBeNull();
+    expect(bloc.textContent).toContain('Rien n’est enregistré');
+    el.querySelector<HTMLButtonElement>('[data-salle="quitter"]')!.click();
+    expect(salle).toEqual(['quitter:rdv-1']);
+  });
+
+  it('avant H-5 : « La salle ouvre à », pas de bouton', async () => {
+    const plusTard = { ...base, salleOuvreLe: new Date(Date.now() + 3_600_000).toISOString(), salleFermeLe: new Date(Date.now() + 5_000_000).toISOString() };
+    const { el, rendre } = monter(OUVERTE, [demande(plusTard)]);
+    await rendre();
+    expect(el.querySelector('[data-salle="bientot"]')!.textContent).toContain('La salle ouvre à');
+    expect(el.querySelector('[data-salle="entrer"]')).toBeNull();
+  });
+});
+

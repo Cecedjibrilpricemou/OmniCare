@@ -39,6 +39,11 @@ export class SocketService implements OnDestroy {
     });
   }
 
+  /** Lot T3 : la connexion temps reel est-elle ouverte ? Sinon, les ecrans se rechargent en secours. */
+  get connecte(): boolean {
+    return this.socket.connected;
+  }
+
   /** Subscribe to a server-emitted event. Unsubscribing detaches the listener. */
   on<T>(event: string): Observable<T> {
     return new Observable<T>((subscriber) => {

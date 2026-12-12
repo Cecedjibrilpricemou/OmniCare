@@ -303,6 +303,49 @@
                 <i class="pi pi-video" aria-hidden="true"></i>
                 {{ 'PATIENT.RDV.TELE.SEANCE_LE' | translate: { quand: (s.prevuLe | date:'medium') ?? '', medecin: (s.medecin | nomPraticien) } }}
               </p>
+              <!-- Lot T3 : la salle d'attente, de H-5 a H+15, seance payee. -->
+              @switch (etat(s)) {
+                @case ('BIENTOT') {
+                  <p class="bb-rdvp__salle-info" data-salle="bientot">
+                    <i class="pi pi-clock" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.OUVRE_A' | translate: { heure: (s.salleOuvreLe | date:'shortTime') ?? '' } }}
+                  </p>
+                }
+                @case ('A_PAYER') {
+                  <p class="bb-rdvp__salle-info" data-salle="a-payer">{{ 'PATIENT.RDV.SALLE.PAYER_POUR_ENTRER' | translate }}</p>
+                }
+                @case ('OUVERTE') {
+                  <button matButton="filled" type="button" data-salle="entrer" [disabled]="salleEnCours()" (click)="entrerDansLaSalle(s)">
+                    <i class="pi pi-sign-in" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.ENTRER' | translate }}
+                  </button>
+                }
+                @case ('SORTI') {
+                  <p class="bb-rdvp__salle-info" data-salle="sorti">{{ 'PATIENT.RDV.SALLE.SORTI' | translate }}</p>
+                  <button matButton="filled" type="button" data-salle="revenir" [disabled]="salleEnCours()" (click)="entrerDansLaSalle(s)">
+                    {{ 'PATIENT.RDV.SALLE.REVENIR' | translate }}
+                  </button>
+                }
+                @case ('DEDANS') {
+                  <div class="bb-rdvp__salle" data-salle="dedans" role="status">
+                    <p class="bb-rdvp__salle-titre"><i class="pi pi-users" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.DEDANS_TITRE' | translate }}</p>
+                    <p>{{ 'PATIENT.RDV.SALLE.DEPUIS' | translate: { heure: (s.entreSalleLe | date:'shortTime') ?? '' } }}</p>
+                    <p>{{ (s.statut === 'EN_CONSULTATION' ? 'PATIENT.RDV.SALLE.APPELE' : 'PATIENT.RDV.SALLE.ATTENTE_MEDECIN') | translate }}</p>
+                    @if (s.presenceConfirmeeLe) {
+                      <p class="bb-rdvp__paye" data-salle="confirmee"><i class="pi pi-check" aria-hidden="true"></i> {{ 'PATIENT.RDV.SALLE.CONFIRMEE' | translate }}</p>
+                    }
+                    <p class="bb-rdvp__email">{{ 'PATIENT.RDV.SALLE.RIEN_ENREGISTRE' | translate }}</p>
+                    <div class="bb-rdvp__salle-actions">
+                      <button matButton="outlined" type="button" (click)="testDansLaSalle.set(!testDansLaSalle())">{{ 'PATIENT.RDV.SALLE.TESTER' | translate }}</button>
+                      <button matButton type="button" data-salle="quitter" [disabled]="salleEnCours()" (click)="quitterLaSalle(s)">{{ 'PATIENT.RDV.SALLE.QUITTER' | translate }}</button>
+                    </div>
+                    @if (testDansLaSalle()) {
+                      <app-test-appareil />
+                    }
+                  </div>
+                }
+                @case ('FERMEE') {
+                  <p class="bb-rdvp__salle-info" data-salle="fermee">{{ 'PATIENT.RDV.SALLE.FERMEE' | translate }}</p>
+                }
+              }
               @if (s.payee) {
                 <p class="bb-rdvp__paye" data-role="payee"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.PAYEE' | translate }}</p>
               } @else {

@@ -119,7 +119,11 @@ export class AgendaComponent implements OnInit {
       .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.charger(false));
 
-    const minuterie = setInterval(() => this.maintenant.set(Date.now()), RAFRAICHISSEMENT_ATTENTE_MS);
+    // Lot T3 : rechargement de secours toutes les 30 s si le temps reel est coupe.
+    const minuterie = setInterval(() => {
+      this.maintenant.set(Date.now());
+      if (!this.socket.connecte) this.charger(false);
+    }, RAFRAICHISSEMENT_ATTENTE_MS);
     this.destroyRef.onDestroy(() => clearInterval(minuterie));
   }
 

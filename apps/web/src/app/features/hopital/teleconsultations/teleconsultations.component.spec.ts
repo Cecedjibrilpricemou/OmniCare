@@ -1,7 +1,7 @@
 // Lot T2 (2026-12-11) : l'onglet « Téléconsultations » de l'accueil.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { ToastrService } from 'ngx-toastr';
 import type { DemandeRendezVousView, SeanceAccueilView } from '@baobaoheath/shared-types';
@@ -9,6 +9,7 @@ import type { DemandeRendezVousView, SeanceAccueilView } from '@baobaoheath/shar
 import { TeleconsultationsComponent, versIso } from './teleconsultations.component';
 import { HopitalService } from '../../../core/services/hopital.service';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { SocketService } from '../../../core/services/socket.service';
 
 class I18nMaquette {
   readonly lang = signal<'fr' | 'en'>('fr');
@@ -25,17 +26,23 @@ const DEMANDE: DemandeRendezVousView = {
   },
 };
 
-const SEANCE = (payee: boolean): SeanceAccueilView => ({
+const SEANCE = (payee: boolean, salle: Partial<SeanceAccueilView> = {}): SeanceAccueilView => ({
   idRendezVous: payee ? 'r-2' : 'r-1', prevuLe: '2026-12-20T10:00:00Z', dureeMinutes: 20, statut: 'PLANIFIE',
+  presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
+  salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
   medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah' },
   montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv', payee,
+  ...salle,
 });
 
-function monter() {
+function monter(seances: SeanceAccueilView[] = [SEANCE(false), SEANCE(true)]) {
+  const evenements = new Subject<unknown>();
   const hopital = {
+    confirmerPresenceEnLigne: vi.fn(() => of({ success: true, data: seances[0] })),
+    corrigerPresenceEnLigne: vi.fn(() => of({ success: true, data: seances[0] })),
     demandesEnLigne: vi.fn(() => of({ success: true, data: [DEMANDE] })),
-    seancesEnLigne: vi.fn(() => of({ success: true, data: [SEANCE(false), SEANCE(true)] })),
+    seancesEnLigne: vi.fn(() => of({ success: true, data: seances })),
     listerMedecins: vi.fn(() => of({ success: true, data: [{ id: 'm', prenom: 'Mamadou', nom: 'Diallo', specialite: null }] })),
     accepterEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
     refuserEnLigne: vi.fn(() => of({ success: true, data: DEMANDE })),
@@ -48,11 +55,12 @@ function monter() {
       { provide: HopitalService, useValue: hopital },
       { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },
+      { provide: SocketService, useValue: { on: vi.fn(() => evenements), connecte: true } },
     ],
   });
   const fixture = TestBed.createComponent(TeleconsultationsComponent);
   fixture.detectChanges();
-  return { fixture, c: fixture.componentInstance, el: fixture.nativeElement as HTMLElement, hopital };
+  return { fixture, c: fixture.componentInstance, el: fixture.nativeElement as HTMLElement, hopital, evenements };
 }
 
 describe('onglet Téléconsultations', () => {
@@ -99,3 +107,35 @@ describe('onglet Téléconsultations', () => {
     expect(versIso('2026-12-20T10:00')).toBe(new Date('2026-12-20T10:00').toISOString());
   });
 });
+
+// Lot T3 (2026-12-12) : la présence est notée au clic du patient ; l'accueil
+// confirme ou corrige (« pas arrivé »).
+describe('salle d’attente vue de l’accueil', () => {
+  const dedans = SEANCE(true, { statut: 'PRESENT', entreSalleLe: '2026-12-20T09:58:00Z', dansLaSalle: true });
+
+  it('montre le patient dans la salle, avec confirmer et pas arrivé', () => {
+    const { el, hopital, c } = monter([dedans]);
+    expect(el.textContent).toContain('HOPITAL.TELE.DANS_LA_SALLE');
+    (el.querySelector('[data-action="confirmer"]') as HTMLButtonElement).click();
+    expect(hopital.confirmerPresenceEnLigne).toHaveBeenCalledWith('r-2');
+    c.enCours.set(null);
+    (el.querySelector('[data-action="corriger"]') as HTMLButtonElement).click();
+    expect(hopital.corrigerPresenceEnLigne).toHaveBeenCalledWith('r-2');
+  });
+
+  it('une présence confirmée ne se confirme plus, et un patient sorti se voit', () => {
+    const { el } = monter([{ ...dedans, dansLaSalle: false, presenceConfirmeeLe: '2026-12-20T09:59:00Z' }]);
+    expect(el.querySelector('[data-role="confirmee"]')).not.toBeNull();
+    expect(el.querySelector('[data-action="confirmer"]')).toBeNull();
+    expect(el.textContent).toContain('HOPITAL.TELE.SORTI_DE_LA_SALLE');
+  });
+
+  it('se recharge quand un rendez-vous change en direct', async () => {
+    const { hopital, evenements } = monter([dedans]);
+    hopital.seancesEnLigne.mockClear();
+    evenements.next({ idRendezVous: 'r-2' });
+    await new Promise((r) => setTimeout(r, 350));
+    expect(hopital.seancesEnLigne).toHaveBeenCalled();
+  });
+});
+

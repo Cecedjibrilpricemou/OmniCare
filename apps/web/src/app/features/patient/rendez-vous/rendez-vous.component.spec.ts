@@ -6,9 +6,10 @@
 // etablissement au dossier, il doit en choisir un avant d'envoyer.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 
+import { SocketService } from '../../../core/services/socket.service';
 import { RendezVousComponent } from './rendez-vous.component';
 import { PatientService } from '../../../core/services/patient.service';
 import { AdminService } from '../../../core/services/admin.service';
@@ -32,6 +33,7 @@ function monter(idStructurePreferee: string | null) {
     imports: [RendezVousComponent],
     providers: [
       provideZonelessChangeDetection(),
+      { provide: SocketService, useValue: { on: () => new Subject(), connecte: true } },
       { provide: PatientService, useValue: patient },
       { provide: AdminService, useValue: { getPublicStructures: () => of({ success: true, data: ETABLISSEMENTS }) } },
       { provide: ToastrService, useValue: { success() {}, error() {}, warning() {}, info() {} } },

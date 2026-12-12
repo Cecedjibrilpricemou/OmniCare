@@ -1004,6 +1004,24 @@
         "PAYEE": "Paid",
         "A_PAYER": "To pay before the time of the session:",
         "PAYER": "Pay now"
+      },
+      "SALLE": {
+        "OUVRE_A": "The room opens at {{heure}}.",
+        "PAYER_POUR_ENTRER": "The room stays closed until the session is paid. Pay, then come in.",
+        "ENTRER": "I am in the waiting room",
+        "SORTI": "You left the room. You can come back.",
+        "REVENIR": "Go back to the room",
+        "DEDANS_TITRE": "You are in the waiting room",
+        "DEPUIS": "Arrived at {{heure}}.",
+        "ATTENTE_MEDECIN": "The doctor will see you shortly. Stay on this page.",
+        "APPELE": "The doctor is calling you.",
+        "CONFIRMEE": "The front desk has confirmed your presence.",
+        "RIEN_ENREGISTRE": "Nothing is recorded: no image, no sound.",
+        "TESTER": "Test my device",
+        "QUITTER": "Leave the room",
+        "FERMEE": "The waiting room is closed.",
+        "ERR_ENTRER": "Could not enter the room.",
+        "ERR_QUITTER": "Could not leave the room."
       }
     },
     "PAIEMENTS": {
@@ -1806,7 +1824,10 @@
       "TERMINER": "Complete",
       "ABSENT": "Mark as absent",
       "ERR_LOAD": "Could not load your schedule.",
-      "ERR_STATUT": "The change failed."
+      "ERR_STATUT": "The change failed.",
+      "EN_LIGNE": "Online",
+      "DANS_LA_SALLE": "in the room",
+      "HORS_SALLE": "out of the room"
     },
     "RDV": {
       "FIXER": "Set the appointment",
@@ -4638,7 +4659,8 @@
       "SANS_MEDECIN": "no doctor assigned",
       "OK": "{{patient}} checked in — the doctor has been notified.",
       "ERR_LOAD": "Could not load arrivals.",
-      "ERR_POINTER": "Check-in failed."
+      "ERR_POINTER": "Check-in failed.",
+      "EN_LIGNE": "Online: confirm in Teleconsultations"
     },
     "NAV_DEMANDES": "Requests to route",
     "NAV_TELECONSULTATIONS": "Teleconsultations",
@@ -4682,7 +4704,16 @@
       "SEANCES_VIDE": "No upcoming online sessions.",
       "DUREE": "{{n}} min",
       "PAYEE": "Paid",
-      "A_PAYER": "To pay"
+      "A_PAYER": "To pay",
+      "DANS_LA_SALLE": "In the room since {{heure}}",
+      "SORTI_DE_LA_SALLE": "Arrived at {{heure}}, left the room",
+      "PRESENCE_CONFIRMEE": "Presence confirmed",
+      "CONFIRMER": "Confirm presence",
+      "PAS_ARRIVE": "Not arrived",
+      "OK_CONFIRMEE": "Presence confirmed.",
+      "OK_CORRIGEE": "Presence corrected: the patient has been notified.",
+      "ERR_CONFIRMER": "Could not confirm.",
+      "ERR_CORRIGER": "Could not correct."
     },
     "IDENTITES": {
       "ALL_LEVELS": "All",

@@ -1004,6 +1004,24 @@
         "PAYEE": "Payée",
         "A_PAYER": "À payer avant l’heure de la séance :",
         "PAYER": "Payer maintenant"
+      },
+      "SALLE": {
+        "OUVRE_A": "La salle ouvre à {{heure}}.",
+        "PAYER_POUR_ENTRER": "La salle reste fermée tant que la séance n’est pas payée. Payez, puis entrez.",
+        "ENTRER": "Je suis dans la salle",
+        "SORTI": "Vous avez quitté la salle. Vous pouvez y revenir.",
+        "REVENIR": "Revenir dans la salle",
+        "DEDANS_TITRE": "Vous êtes dans la salle d’attente",
+        "DEPUIS": "Arrivé à {{heure}}.",
+        "ATTENTE_MEDECIN": "Le médecin vous recevra dans un instant. Restez sur cette page.",
+        "APPELE": "Le médecin vous appelle.",
+        "CONFIRMEE": "L’accueil a confirmé votre présence.",
+        "RIEN_ENREGISTRE": "Rien n’est enregistré : ni image ni son.",
+        "TESTER": "Tester mon appareil",
+        "QUITTER": "Quitter la salle",
+        "FERMEE": "La salle d’attente est fermée.",
+        "ERR_ENTRER": "Impossible d’entrer dans la salle.",
+        "ERR_QUITTER": "Impossible de quitter la salle."
       }
     },
     "PAIEMENTS": {
@@ -1806,7 +1824,10 @@
       "TERMINER": "Terminer",
       "ABSENT": "Noter absent",
       "ERR_LOAD": "Impossible de charger votre agenda.",
-      "ERR_STATUT": "Le changement a échoué."
+      "ERR_STATUT": "Le changement a échoué.",
+      "EN_LIGNE": "En ligne",
+      "DANS_LA_SALLE": "dans la salle",
+      "HORS_SALLE": "hors de la salle"
     },
     "RDV": {
       "FIXER": "Fixer le rendez-vous",
@@ -4638,7 +4659,8 @@
       "SANS_MEDECIN": "médecin non désigné",
       "OK": "Arrivée pointée : {{patient}} — le médecin est prévenu.",
       "ERR_LOAD": "Impossible de charger les présences.",
-      "ERR_POINTER": "Le pointage a échoué."
+      "ERR_POINTER": "Le pointage a échoué.",
+      "EN_LIGNE": "En ligne : à confirmer dans Téléconsultations"
     },
     "NAV_DEMANDES": "Demandes à orienter",
     "NAV_TELECONSULTATIONS": "Téléconsultations",
@@ -4682,7 +4704,16 @@
       "SEANCES_VIDE": "Aucune séance en ligne à venir.",
       "DUREE": "{{n}} min",
       "PAYEE": "Payée",
-      "A_PAYER": "À payer"
+      "A_PAYER": "À payer",
+      "DANS_LA_SALLE": "Dans la salle depuis {{heure}}",
+      "SORTI_DE_LA_SALLE": "Arrivé à {{heure}}, a quitté la salle",
+      "PRESENCE_CONFIRMEE": "Présence confirmée",
+      "CONFIRMER": "Confirmer la présence",
+      "PAS_ARRIVE": "Pas arrivé",
+      "OK_CONFIRMEE": "Présence confirmée.",
+      "OK_CORRIGEE": "Présence corrigée : le patient est prévenu.",
+      "ERR_CONFIRMER": "La confirmation a échoué.",
+      "ERR_CORRIGER": "La correction a échoué."
     },
     "IDENTITES": {
       "ALL_LEVELS": "Toutes",

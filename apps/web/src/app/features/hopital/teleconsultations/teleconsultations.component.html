@@ -91,6 +91,27 @@
           } @else {
             <span class="bb-htele__badge bb-htele__badge--attente">{{ 'HOPITAL.TELE.A_PAYER' | translate }}</span>
           }
+          <!-- Lot T3 : la salle d'attente. La présence est notée au clic du
+               patient ; l'accueil confirme ou corrige (« pas arrivé »). -->
+          @if (s.entreSalleLe) {
+            <div class="bb-htele__salle" data-role="salle">
+              <span class="bb-htele__dans" [class.bb-htele__dans--sorti]="!s.dansLaSalle">
+                {{ (s.dansLaSalle ? 'HOPITAL.TELE.DANS_LA_SALLE' : 'HOPITAL.TELE.SORTI_DE_LA_SALLE') | translate: { heure: (s.entreSalleLe | date:'shortTime') ?? '' } }}
+              </span>
+              @if (s.presenceConfirmeeLe) {
+                <span class="bb-htele__badge bb-htele__badge--ok" data-role="confirmee">{{ 'HOPITAL.TELE.PRESENCE_CONFIRMEE' | translate }}</span>
+              } @else if (s.statut === 'PRESENT' || s.statut === 'EN_CONSULTATION') {
+                <button matButton="filled" type="button" data-action="confirmer" [disabled]="enCours() === s.idRendezVous" (click)="confirmer(s)">
+                  {{ 'HOPITAL.TELE.CONFIRMER' | translate }}
+                </button>
+              }
+              @if (s.statut === 'PRESENT') {
+                <button matButton="outlined" type="button" data-action="corriger" [disabled]="enCours() === s.idRendezVous" (click)="corriger(s)">
+                  {{ 'HOPITAL.TELE.PAS_ARRIVE' | translate }}
+                </button>
+              }
+            </div>
+          }
         </li>
       }
     </ul>
