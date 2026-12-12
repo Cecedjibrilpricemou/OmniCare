@@ -14,6 +14,7 @@ import type {
 import { ApiService } from '../../core/services/api.service';
 import { urlMedia } from '../utils/url-media';
 import { ImagePublique, imagePublique } from '../utils/visuels-publics';
+import { I18nService } from './i18n.service';
 
 /**
  * La derniere identite lue, gardee dans le navigateur. Une page ouverte
@@ -51,6 +52,7 @@ export class PlateformeService {
   private api   = inject(ApiService);
   private title = inject(Title);
   private document = inject(DOCUMENT);
+  private i18n = inject(I18nService);
 
   private identiteSignal = signal<IdentitePlateformeView>(IDENTITE_PAR_DEFAUT);
   /** Les images des pages publiques ; `null` tant que l'API n'a pas repondu. */
@@ -91,9 +93,11 @@ export class PlateformeService {
         .pipe(catchError(() => of(null)))
     );
     if (!reponse?.data) return false;
-    const { visuels, ...identite } = reponse.data;
+    const { visuels, textes, ...identite } = reponse.data;
     this.appliquer(identite);
     if (visuels) this.visuelsSignal.set(visuels);
+    // Les textes changes par le super-admin (2026-12-12).
+    if (textes) this.i18n.appliquerTextes(textes);
     this.memoriser(reponse.data);
     return true;
   }
@@ -116,9 +120,10 @@ export class PlateformeService {
       if (!brut) return;
       const donnees = JSON.parse(brut) as Partial<ParametresPublicsView>;
       if (typeof donnees?.nom !== 'string' || typeof donnees.logoUrl !== 'string') return;
-      const { visuels, ...identite } = donnees as ParametresPublicsView;
+      const { visuels, textes, ...identite } = donnees as ParametresPublicsView;
       this.appliquer({ ...IDENTITE_PAR_DEFAUT, ...identite, copyright: identite.copyright ?? '' });
       if (visuels) this.visuelsSignal.set(visuels);
+      if (textes?.fr && textes.en) this.i18n.appliquerTextes(textes);
     } catch { /* memoire illisible : on garde les valeurs de repli */ }
   }
 

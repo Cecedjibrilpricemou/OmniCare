@@ -142,6 +142,8 @@ export class AdminLayoutComponent {
     { labelKey: 'ADMIN.NAV_BRIS',      icon: 'pi-unlock',    route: '/admin/bris-de-glace',
       roles: ['ADMIN_STRUCTURE', 'ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_SETTINGS',  icon: 'pi-cog',       route: '/admin/settings',
+      roles: ['SUPER_ADMIN'] },
+    { labelKey: 'ADMIN.NAV_TEXTES',    icon: 'pi-pencil',    route: '/admin/textes-du-site',
       roles: ['SUPER_ADMIN'] }
   ] satisfies { labelKey: string; icon: string; route: string; roles?: string[] }[];
 

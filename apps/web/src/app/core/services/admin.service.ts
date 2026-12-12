@@ -25,6 +25,8 @@ import type {
   IdentitePlateformeView,
   ParametresSystemeView,
   ParametresVisuelsView,
+  PublierTexteSiteDto,
+  TexteSiteVersionView,
   EmplacementVisuel,
   DecrireVisuelDto,
   DossierAgrementView,
@@ -292,6 +294,22 @@ export class AdminService {
     return this.api.put<ApiResponse<ParametresVisuelsView>>(
       `/admin-structure/parametres/visuels/${emplacement}/description`, { description } satisfies DecrireVisuelDto,
     );
+  }
+
+  // ── Les textes des ecrans (2026-12-12), le super-admin seul ──────
+  /** La version en service de chaque texte deja change. */
+  textesSite(): Observable<ApiResponse<TexteSiteVersionView[]>> {
+    return this.api.get<ApiResponse<TexteSiteVersionView[]>>('/admin-structure/textes-site');
+  }
+
+  /** Toutes les versions d'un texte dans une langue, la plus recente d'abord. */
+  historiqueTexteSite(cle: string, langue: 'fr' | 'en'): Observable<ApiResponse<TexteSiteVersionView[]>> {
+    return this.api.get<ApiResponse<TexteSiteVersionView[]>>('/admin-structure/textes-site/historique', { cle, langue });
+  }
+
+  /** Publier un texte ; `valeur: null` remet le texte d'origine. */
+  publierTexteSite(dto: PublierTexteSiteDto): Observable<ApiResponse<TexteSiteVersionView>> {
+    return this.api.put<ApiResponse<TexteSiteVersionView>>('/admin-structure/textes-site', dto);
   }
 
   /** Revenir a l'image d'origine. */

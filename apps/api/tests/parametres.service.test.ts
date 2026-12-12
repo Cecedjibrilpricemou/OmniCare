@@ -34,6 +34,7 @@ jest.mock('../src/config/prisma', () => ({
     consultation: { findFirst: jest.fn() },
     examen: { findFirst: jest.fn() },
     plateauTechnique: { findFirst: jest.fn() },
+    texteSite: { findMany: jest.fn().mockResolvedValue([]) },
   },
 }));
 
@@ -51,6 +52,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     facture: { findFirst: M }; venteComptoir: { findFirst: M }; lotStock: { findFirst: M };
     contratAssurance: { findFirst: M }; medicament: { findFirst: M }; consultation: { findFirst: M };
     examen: { findFirst: M }; plateauTechnique: { findFirst: M };
+    texteSite: { findMany: M };
   };
 };
 
@@ -455,10 +457,24 @@ describe('les images des pages publiques', () => {
     prisma.parametresSysteme.findUnique.mockResolvedValue({
       id: 'global', valeurs: { visuels: { ETAPE_1: { url: '/uploads/visuels/e1.webp', urlPetite: '/uploads/visuels/e1-p.webp', description: 'x' } } },
     });
+    prisma.texteSite.findMany.mockResolvedValue([]);
     const p = await getParametresPublics();
     expect(p.nom).toBe(PARAMETRES_PAR_DEFAUT.identite.nom);
     expect(p.visuels.ETAPE_1.url).toBe('/uploads/visuels/e1.webp');
     expect(p.visuels.ACCUEIL.url).toBe('');
+    expect(p.textes).toEqual({ fr: {}, en: {} });
+  });
+
+  // 2026-12-12 : les textes changes par le super-admin partent avec l'identite.
+  it('getParametresPublics rend les textes en service, sans ceux remis a l origine', async () => {
+    prisma.parametresSysteme.findUnique.mockResolvedValue(null);
+    prisma.texteSite.findMany.mockResolvedValueOnce([
+      { cle: 'PUBLIC.FAQ.Q', langue: 'fr', valeur: 'Oui.' },
+      { cle: 'PUBLIC.FAQ.Q', langue: 'en', valeur: 'Yes.' },
+      { cle: 'LANDING.HERO_DESC', langue: 'fr', valeur: null },
+    ]);
+    const p = await getParametresPublics();
+    expect(p.textes).toEqual({ fr: { 'PUBLIC.FAQ.Q': 'Oui.' }, en: { 'PUBLIC.FAQ.Q': 'Yes.' } });
   });
 });
 

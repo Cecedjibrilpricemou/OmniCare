@@ -182,6 +182,14 @@ export const ADMIN_ROUTES: Routes = [
         data: { roles: ['SUPER_ADMIN'] },
         loadComponent: () =>
           import('./settings/settings.component').then(m => m.SettingsComponent)
+      },
+      {
+        // Les textes des ecrans (2026-12-12) : le super-admin seul.
+        path: 'textes-du-site',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./textes-site/textes-site.component').then(m => m.TextesSiteComponent)
       }
     ]
   }
