@@ -57,20 +57,29 @@ export const CLES_MASQUEES_RECENTES = new Set([
 ]);
 
 /**
- * Des cles masquees a l'ecriture, mais qui EXISTENT DEJA en clair dans
- * d'anciennes lignes du journal : les constantes saisies au cabinet
- * (POST /consultations/:id/vitals) et par l'infirmier (POST
- * /infirmier/visites/:id/soins) envoient `temperature` et `poidsKg` depuis le
- * debut. Le nettoyage de ces anciennes lignes attend l'accord du responsable :
- * elles restent donc hors de SENSITIVE_KEYS (que la migration 20261222100000 a
- * appliquee) et hors de CLES_MASQUEES_RECENTES (jamais vues en clair).
+ * Les constantes vitales, a tout niveau des metadonnees : le formulaire du
+ * cabinet (POST /consultations/:id/vitals), le passage de l'infirmier
+ * (POST /infirmier/visites/:id/soins), le triage, et la temperature et le
+ * poids que le patient declare avant sa consultation en ligne (lot T4).
+ * Ce sont des donnees medicales : qui a saisi, quand, pour quel patient
+ * reste au journal ; les chiffres, non.
  *
- * Lot T4 (2026-12-12) : la temperature et le poids que le patient declare
- * avant sa consultation en ligne (POST /patients/me/teleconsultations/:id/constantes).
+ * Decision du 2026-12-12 : masquees a l'ecriture, et dans les anciennes
+ * lignes par la migration 20261227100000, qui se confronte a cette liste
+ * (tests/audit-constantes-nettoyage.test.ts). A part de SENSITIVE_KEYS,
+ * que la migration S3 (20261222100000) a deja appliquee.
  */
-export const CLES_MASQUEES_SANS_NETTOYAGE = new Set([
+export const CONSTANTES_VITALES = new Set([
   'temperature',
   'poidsKg',
+  'tailleCm',
+  'perimetreBrachial',
+  'tensionSystolique',
+  'tensionDiastolique',
+  'frequenceCardiaque',
+  'frequenceRespiratoire',
+  'spo2',
+  'glycemie',
 ]);
 
 /** Exportee pour les tests : ce que le journal garde d'un corps de requete. */
@@ -81,7 +90,7 @@ export function sanitize(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, item]) => [
       key,
-      SENSITIVE_KEYS.has(key) || CLES_MASQUEES_RECENTES.has(key) || CLES_MASQUEES_SANS_NETTOYAGE.has(key) ? '[REDACTED]' : sanitize(item),
+      SENSITIVE_KEYS.has(key) || CLES_MASQUEES_RECENTES.has(key) || CONSTANTES_VITALES.has(key) ? '[REDACTED]' : sanitize(item),
     ])
   );
 }
