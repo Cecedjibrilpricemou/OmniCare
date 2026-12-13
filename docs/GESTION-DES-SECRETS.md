@@ -23,6 +23,8 @@ Aucun secret dans le dépôt — qui est public ; en développement dans `apps/a
 
 **Une seule ligne de ce tableau est irréversible.** Toutes les autres se remplacent en quelques minutes ; celle-là, jamais.
 
+Deux autres clés sont dans le même cas : `MESSAGERIE_FICHIERS_KEY` (les fichiers de la messagerie) et `BACKUP_ENCRYPTION_KEY` (les sauvegardes). Les trois, leurs copies hors du serveur et leur vérification : `FICHE-DES-CLES.md`.
+
 ---
 
 ## 3. `DB_ENCRYPTION_KEY` : le cas à part
