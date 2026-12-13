@@ -3,10 +3,19 @@ import { prisma } from '../config/prisma';
 import { ValidationError } from '../utils/app-error';
 import { enCsv } from '../utils/csv';
 import { libelleAccesAdministration } from './libelle-acces';
+import { decrireAppareil } from '../utils/appareil';
 import type {
+  AlerteSurveillanceView,
+  ConnexionPlateformeView,
+  FiltreAlertesDto,
+  FiltreConnexionsDto,
   FiltreJournalDto,
   LigneJournalView,
+  PageAlertesView,
+  PageConnexionsView,
   PageJournalView,
+  Role,
+  TypeEvenementConnexionView,
 } from '@baobaoheath/shared-types';
 
 /**
@@ -61,6 +70,33 @@ function dateOuNull(valeur: string | undefined, bout: 'debut' | 'fin'): Date | n
 }
 
 /**
+ * La periode d une recherche, commune au journal, aux connexions et aux
+ * alertes.
+ *
+ * Sans borne basse, on remonte 30 jours : une recherche sans critere ne doit
+ * pas balayer la table entiere. L'operateur qui veut plus loin donne `du`.
+ */
+function periode(
+  duTexte: string | undefined,
+  auTexte: string | undefined,
+  maintenant: Date
+): { gte?: Date; lte?: Date } | null {
+  const du = dateOuNull(duTexte, 'debut');
+  const au = dateOuNull(auTexte, 'fin');
+
+  if (du && au && du > au) {
+    throw new ValidationError('La date de debut est posterieure a la date de fin');
+  }
+
+  const depuis = du ?? (au ? null : new Date(maintenant.getTime() - JOURS_PAR_DEFAUT * 86_400_000));
+  if (!depuis && !au) return null;
+  return {
+    ...(depuis ? { gte: depuis } : {}),
+    ...(au ? { lte: au } : {}),
+  };
+}
+
+/**
  * Le filtre Prisma correspondant aux criteres.
  *
  * Exporte pour etre eprouve seul : c'est lui qui decide ce qu'une enquete
@@ -68,25 +104,9 @@ function dateOuNull(valeur: string | undefined, bout: 'debut' | 'fin'): Date | n
  * lignes.
  */
 export function construireFiltre(dto: FiltreJournalDto, maintenant = new Date()): Filtre {
-  const du = dateOuNull(dto.du, 'debut');
-  const au = dateOuNull(dto.au, 'fin');
-
-  if (du && au && du > au) {
-    throw new ValidationError('La date de debut est posterieure a la date de fin');
-  }
-
-  // Sans borne basse, on remonte 30 jours : une recherche sans critere ne doit
-  // pas balayer la table entiere. L'operateur qui veut plus loin donne `du`.
-  const depuis = du ?? (au ? null : new Date(maintenant.getTime() - JOURS_PAR_DEFAUT * 86_400_000));
-
   const filtre: Record<string, unknown> = {};
-
-  if (depuis || au) {
-    filtre['creeLe'] = {
-      ...(depuis ? { gte: depuis } : {}),
-      ...(au ? { lte: au } : {}),
-    };
-  }
+  const creeLe = periode(dto.du, dto.au, maintenant);
+  if (creeLe) filtre['creeLe'] = creeLe;
   if (dto.idUtilisateur) filtre['idUtilisateur'] = dto.idUtilisateur;
   if (dto.idPatient) filtre['idPatientConcerne'] = dto.idPatient;
   if (dto.ressource) filtre['ressource'] = dto.ressource;
@@ -134,6 +154,7 @@ function lire(where: Filtre, options: { skip?: number; take?: number } = {}) {
       idRessource: true,
       statutHttp: true,
       ipAdresse: true,
+      userAgent: true,
       creeLe: true,
       idUtilisateur: true,
       idPatientConcerne: true,
@@ -166,6 +187,8 @@ function enVue(l: LigneBrute): LigneJournalView {
     libelleObjet: objet,
     statutHttp: l.statutHttp,
     ipAdresse: l.ipAdresse,
+    userAgent: l.userAgent,
+    ...decrireAppareil(l.userAgent),
     idUtilisateur: l.idUtilisateur,
     acteur: {
       prenom: l.utilisateur.prenom,
@@ -238,6 +261,7 @@ export async function exporterCsv(
       'Identifiant patient',
       'Code HTTP',
       'Adresse IP',
+      'Appareil',
     ],
     lignes.map((l) => [
       l.creeLe,
@@ -252,6 +276,142 @@ export async function exporterCsv(
       l.idPatientConcerne,
       l.statutHttp,
       l.ipAdresse,
+      l.userAgent,
     ])
   );
+}
+
+// ── S7c : les connexions ─────────────────────────────────────────────
+
+const ECHECS: TypeEvenementConnexionView[] = ['ECHEC_AUTHENTIFICATION', 'ECHEC_CODE'];
+
+type FiltreConnexions = Prisma.EvenementConnexionWhereInput;
+
+/**
+ * Le filtre de l historique des connexions. Exporte pour etre eprouve seul,
+ * comme celui du journal : une erreur ici rend moins de lignes sans le dire.
+ */
+export function construireFiltreConnexions(
+  dto: FiltreConnexionsDto,
+  maintenant = new Date()
+): FiltreConnexions {
+  const filtre: FiltreConnexions = {};
+  const creeLe = periode(dto.du, dto.au, maintenant);
+  if (creeLe) filtre.creeLe = creeLe;
+  if (dto.idUtilisateur) filtre.idUtilisateur = dto.idUtilisateur;
+  if (dto.type) filtre.type = dto.type;
+  // Un type precis l emporte : « les echecs, parmi les connexions reussies »
+  // ne rendrait rien, et l operateur conclurait qu il n y en a pas eu.
+  else if (dto.echecsSeulement) filtre.type = { in: ECHECS };
+  return filtre;
+}
+
+/**
+ * Qui s est connecte, quand, d ou — et qui a echoue.
+ *
+ * **L identifiant tape n est jamais rendu.** Pour un compte inconnu, seule son
+ * empreinte est gardee (`identifiantHash`) ; elle ne quitte pas la base. Un
+ * email mal tape par un soignant n a pas a s afficher sur un ecran.
+ */
+export async function rechercherConnexions(
+  dto: FiltreConnexionsDto,
+  maintenant = new Date()
+): Promise<PageConnexionsView> {
+  const where = construireFiltreConnexions(dto, maintenant);
+  const page = Math.max(1, dto.page ?? 1);
+  const limit = Math.min(dto.limit ?? 50, LIMITE_MAX);
+
+  const [lignes, total] = await Promise.all([
+    prisma.evenementConnexion.findMany({
+      where,
+      select: {
+        id: true,
+        type: true,
+        ipAdresse: true,
+        userAgent: true,
+        creeLe: true,
+        utilisateur: { select: { id: true, prenom: true, nom: true, role: true } },
+      },
+      orderBy: { creeLe: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.evenementConnexion.count({ where }),
+  ]);
+
+  return {
+    lignes: lignes.map((l): ConnexionPlateformeView => ({
+      id: l.id,
+      type: l.type as TypeEvenementConnexionView,
+      creeLe: l.creeLe.toISOString(),
+      ipAdresse: l.ipAdresse,
+      userAgent: l.userAgent,
+      ...decrireAppareil(l.userAgent),
+      utilisateur: l.utilisateur
+        ? {
+            id: l.utilisateur.id,
+            prenom: l.utilisateur.prenom,
+            nom: l.utilisateur.nom,
+            role: l.utilisateur.role as Role,
+          }
+        : null,
+    })),
+    meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+  };
+}
+
+// ── S7c : les alertes de surveillance ────────────────────────────────
+
+/** Les lignes du message, telles qu enregistrees : un tableau de textes. */
+function lignesDuMessage(details: unknown): string[] {
+  if (!Array.isArray(details)) return [];
+  return details.filter((d): d is string => typeof d === 'string');
+}
+
+/** L historique des alertes parties par email (S7a), de la plus recente a la plus ancienne. */
+export async function listerAlertes(
+  dto: FiltreAlertesDto,
+  maintenant = new Date()
+): Promise<PageAlertesView> {
+  const where: Prisma.AlerteSurveillanceWhereInput = {};
+  const creeLe = periode(dto.du, dto.au, maintenant);
+  if (creeLe) where.creeLe = creeLe;
+  if (dto.type) where.type = dto.type;
+  const page = Math.max(1, dto.page ?? 1);
+  const limit = Math.min(dto.limit ?? 50, LIMITE_MAX);
+
+  const [lignes, total] = await Promise.all([
+    prisma.alerteSurveillance.findMany({
+      where,
+      // `cle` est un detail interne (l anti-doublon) : il ne sert pas l ecran.
+      select: {
+        id: true,
+        type: true,
+        etat: true,
+        mesure: true,
+        seuil: true,
+        details: true,
+        nombreDestinataires: true,
+        creeLe: true,
+      },
+      orderBy: { creeLe: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.alerteSurveillance.count({ where }),
+  ]);
+
+  return {
+    lignes: lignes.map((a): AlerteSurveillanceView => ({
+      id: a.id,
+      type: a.type,
+      etat: a.etat,
+      mesure: a.mesure,
+      seuil: a.seuil,
+      details: lignesDuMessage(a.details),
+      nombreDestinataires: a.nombreDestinataires,
+      creeLe: a.creeLe.toISOString(),
+    })),
+    meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+  };
 }

@@ -5052,6 +5052,13 @@ export interface LigneJournalView {
   libelleObjet: string;
   statutHttp: number | null;
   ipAdresse: string | null;
+  /**
+   * S7c : l en-tete User-Agent tel que recu, et ce qu on en lit. Une
+   * description, pas une preuve : l en-tete se falsifie.
+   */
+  userAgent: string | null;
+  navigateur: string | null;
+  systeme: string | null;
   idUtilisateur: string;
   acteur: { prenom: string; nom: string; role: string };
   idPatientConcerne: string | null;
@@ -5067,6 +5074,77 @@ export interface PageJournalView {
    * d audit ampute sans le dire est pire qu un export absent.
    */
   maxExport: number;
+}
+
+// --- S7c : les connexions et les alertes, vues par le super admin ----------
+
+export type TypeEvenementConnexionView =
+  | 'CONNEXION_REUSSIE'
+  | 'ECHEC_AUTHENTIFICATION'
+  | 'ECHEC_CODE'
+  | 'DECONNEXION';
+
+/** Les criteres d une recherche dans l historique des connexions. */
+export interface FiltreConnexionsDto {
+  /** Borne basse, ISO. Par defaut : il y a 30 jours. */
+  du?: string;
+  /** Borne haute, ISO. Une date seule vaut la fin de la journee. */
+  au?: string;
+  idUtilisateur?: string;
+  type?: TypeEvenementConnexionView;
+  /** Ne garder que les mots de passe et les codes faux. */
+  echecsSeulement?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * Une connexion, une deconnexion ou un echec. Quand l identifiant tape ne
+ * correspond a aucun compte, `utilisateur` est null : seule son empreinte
+ * est gardee en base, et elle n est jamais rendue.
+ */
+export interface ConnexionPlateformeView {
+  id: string;
+  type: TypeEvenementConnexionView;
+  creeLe: HorodatageApi;
+  ipAdresse: string | null;
+  userAgent: string | null;
+  navigateur: string | null;
+  systeme: string | null;
+  utilisateur: { id: string; prenom: string; nom: string; role: Role } | null;
+}
+
+export interface PageConnexionsView {
+  lignes: ConnexionPlateformeView[];
+  meta: PaginationMeta;
+}
+
+export interface FiltreAlertesDto {
+  du?: string;
+  au?: string;
+  /** CONNEXIONS_ECHOUEES, REFUS_ACCES, SAUVEGARDE, ESSAI... */
+  type?: string;
+  page?: number;
+  limit?: number;
+}
+
+/** Une alerte de surveillance (S7a), telle qu elle est partie par email. */
+export interface AlerteSurveillanceView {
+  id: string;
+  type: string;
+  /** ALERTE, RAPPEL, RETOUR_NORMALE, INFO ou ESSAI. */
+  etat: string;
+  mesure: number | null;
+  seuil: number | null;
+  /** Les lignes du message : des chiffres et des roles, jamais un nom. */
+  details: string[];
+  nombreDestinataires: number;
+  creeLe: HorodatageApi;
+}
+
+export interface PageAlertesView {
+  lignes: AlerteSurveillanceView[];
+  meta: PaginationMeta;
 }
 
 // --- Suspension de compte (EF-12-01) ---------------------------------------

@@ -18,6 +18,31 @@
     }
   </header>
   @if (messageEssai()) { <p class="journal-avis" role="status" data-role="alerte-essai-message">{{ messageEssai() }}</p> }
+  <!-- On le dit a l'operateur plutot que de le lui cacher : consulter ce
+       journal laisse une trace, au meme titre que les acces qu'il montre. -->
+  <div class="journal-avis" role="note">
+    <mat-icon fontSet="pi" fontIcon="pi-info-circle" aria-hidden="true"></mat-icon>
+    <span>{{ 'ADMIN.JOURNAL.SELF_AUDITED' | translate }}</span>
+  </div>
+
+  <!-- S7c : qui, quoi, quand, d'ou. Trois lectures, chacune journalisee. -->
+  <nav class="journal-onglets" role="tablist" [attr.aria-label]="'ADMIN.JOURNAL.ONGLETS' | translate">
+    @for (o of onglets; track o) {
+      <button type="button" role="tab" class="journal-onglets__onglet"
+              [attr.data-onglet]="o"
+              [class.journal-onglets__onglet--actif]="onglet() === o"
+              [attr.aria-selected]="onglet() === o"
+              (click)="changerOnglet(o)">
+        {{ 'ADMIN.JOURNAL.ONGLET_' + o | translate }}
+      </button>
+    }
+  </nav>
+
+  @if (onglet() === 'CONNEXIONS') {
+    <app-journal-connexions [personneInitiale]="personneConnexions()" />
+  } @else if (onglet() === 'ALERTES') {
+    <app-journal-alertes />
+  } @else {
   <app-export-liste
     [titre]="'EXPORT.DOC.JOURNAL_AUDIT'"
     [sousTitre]="'EXPORT.SOUS.PAGE_SUR' | translate: { page: page(), pages: totalPages(), total: total() }"
@@ -25,14 +50,6 @@
     [lignes]="lignes()"
     [total]="total()"
     [nomFichier]="'journal-audit'" />
-
-
-  <!-- On le dit a l'operateur plutot que de le lui cacher : consulter ce
-       journal laisse une trace, au meme titre que les acces qu'il montre. -->
-  <div class="journal-avis" role="note">
-    <mat-icon fontSet="pi" fontIcon="pi-info-circle" aria-hidden="true"></mat-icon>
-    <span>{{ 'ADMIN.JOURNAL.SELF_AUDITED' | translate }}</span>
-  </div>
 
   <!-- Les anomalies (EF-12-06). Des signaux a examiner, pas des verdicts :
        l'encart le dit, et chaque ligne mene au detail plus bas. -->
@@ -111,10 +128,8 @@
         <input matInput [ngModel]="idPatient()" (ngModelChange)="idPatient.set($event)" />
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>{{ 'ADMIN.JOURNAL.ACTOR_ID' | translate }}</mat-label>
-        <input matInput [ngModel]="idUtilisateur()" (ngModelChange)="idUtilisateur.set($event)" />
-      </mat-form-field>
+      <!-- S7c : l'auteur par son nom ou son e-mail, plus par son identifiant. -->
+      <app-choix-personne [(idUtilisateur)]="idUtilisateur" [(nom)]="nomUtilisateur" />
     </div>
 
     <div class="journal-filtres__cases">
@@ -187,12 +202,18 @@
               <th>{{ 'ADMIN.JOURNAL.WHO' | translate }}</th>
               <th>{{ 'ADMIN.JOURNAL.WHAT' | translate }}</th>
               <th>{{ 'ADMIN.JOURNAL.PATIENT' | translate }}</th>
+              <th>{{ 'ADMIN.JOURNAL.FROM_WHERE' | translate }}</th>
               <th>{{ 'ADMIN.JOURNAL.RESULT' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (l of lignes(); track l.id) {
-              <tr [class.journal-table__row--refus]="l.statutHttp !== null && l.statutHttp >= 400">
+              <!-- S7c : un clic (ou Entree) ouvre le detail de la ligne. -->
+              <tr class="journal-table__row--cliquable" data-role="ligne-journal"
+                  [class.journal-table__row--refus]="l.statutHttp !== null && l.statutHttp >= 400"
+                  tabindex="0" [attr.aria-expanded]="ligneOuverte() === l.id"
+                  (click)="basculerLigne(l.id)" (keydown.enter)="basculerLigne(l.id)"
+                  (keydown.space)="$event.preventDefault(); basculerLigne(l.id)">
                 <td class="journal-table__date">{{ l.creeLe | date:'short' }}</td>
                 <td>
                   <span class="journal-table__who">{{ l.acteur.prenom }} {{ l.acteur.nom }}</span>
@@ -211,12 +232,50 @@
                   }
                 </td>
                 <td>
+                  <span class="journal-table__ip">{{ l.ipAdresse ?? '—' }}</span>
+                  <span class="journal-table__role">{{ appareil(l) ?? ('ADMIN.JOURNAL.APPAREIL_INCONNU' | translate) }}</span>
+                </td>
+                <td>
                   <span class="journal-table__statut"
                         [class.journal-table__statut--refus]="l.statutHttp !== null && l.statutHttp >= 400">
                     {{ l.statutHttp ?? '—' }}
                   </span>
                 </td>
               </tr>
+              @if (ligneOuverte() === l.id) {
+                <!-- Le detail : ce que la ligne porte deja, rien de plus. Ni
+                     le corps de la requete ni un texte medical. -->
+                <tr class="journal-table__detail" data-role="detail-journal">
+                  <td colspan="6">
+                    <dl class="journal-detail">
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.QUAND' | translate }}</dt>
+                      <dd>{{ l.creeLe | date:'medium' }}</dd>
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.QUI' | translate }}</dt>
+                      <dd>{{ l.acteur.prenom }} {{ l.acteur.nom }} · {{ 'ROLE.' + l.acteur.role | translate }}</dd>
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.ID_PERSONNE' | translate }}</dt>
+                      <dd><code>{{ l.idUtilisateur }}</code></dd>
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.QUOI' | translate }}</dt>
+                      <dd>{{ libelle(l) }}</dd>
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.TRACE' | translate }}</dt>
+                      <dd><code>{{ l.action }} · {{ l.ressource }}@if (l.idRessource) { · {{ l.idRessource }} }</code></dd>
+                      @if (l.idPatientConcerne) {
+                        <dt>{{ 'ADMIN.JOURNAL.DETAIL.PATIENT' | translate }}</dt>
+                        <dd>{{ l.patientConcerne ?? '—' }} · <code>{{ l.idPatientConcerne }}</code></dd>
+                      }
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.RESULTAT' | translate }}</dt>
+                      <dd>{{ l.statutHttp ?? '—' }}</dd>
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.IP' | translate }}</dt>
+                      <dd>{{ l.ipAdresse ?? '—' }}</dd>
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.APPAREIL' | translate }}</dt>
+                      <dd><code class="journal-detail__ua">{{ l.userAgent ?? '—' }}</code></dd>
+                    </dl>
+                    <button mat-stroked-button type="button" data-action="voir-connexions"
+                            (click)="voirConnexionsDe(l)">
+                      {{ 'ADMIN.JOURNAL.DETAIL.VOIR_CONNEXIONS' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -235,4 +294,5 @@
       }
     }
   </mat-card>
+  }
 </div>

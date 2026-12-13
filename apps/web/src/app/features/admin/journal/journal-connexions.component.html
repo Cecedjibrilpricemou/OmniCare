@@ -1,0 +1,137 @@
+<mat-card class="journal-filtres">
+  <div class="journal-filtres__grille">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'ADMIN.JOURNAL.FROM' | translate }}</mat-label>
+      <input matInput type="date" [ngModel]="du()" (ngModelChange)="du.set($event)" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'ADMIN.JOURNAL.TO' | translate }}</mat-label>
+      <input matInput type="date" [ngModel]="au()" (ngModelChange)="au.set($event)" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'ADMIN.JOURNAL.CONNEXIONS.TYPE' | translate }}</mat-label>
+      <mat-select [ngModel]="type()" (ngModelChange)="type.set($event)">
+        <mat-option value="">{{ 'ADMIN.JOURNAL.CONNEXIONS.TOUS' | translate }}</mat-option>
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ 'ADMIN.JOURNAL.CONNEXIONS.TYPE_' + t | translate }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <app-choix-personne [(idUtilisateur)]="idUtilisateur" [(nom)]="nomUtilisateur" />
+  </div>
+
+  <div class="journal-filtres__cases">
+    <mat-checkbox [ngModel]="echecsSeulement()" (ngModelChange)="echecsSeulement.set($event)" [disabled]="!!type()">
+      {{ 'ADMIN.JOURNAL.CONNEXIONS.ECHECS_SEULEMENT' | translate }}
+    </mat-checkbox>
+  </div>
+
+  <div class="journal-filtres__actions">
+    <button mat-flat-button color="primary" data-action="chercher-connexions" (click)="rechercher()" [disabled]="chargement()">
+      <mat-icon fontSet="pi" fontIcon="pi-search" aria-hidden="true"></mat-icon>
+      {{ 'ADMIN.JOURNAL.SEARCH' | translate }}
+    </button>
+    <button mat-stroked-button (click)="reinitialiser()" [disabled]="chargement()">
+      {{ 'ADMIN.JOURNAL.RESET' | translate }}
+    </button>
+  </div>
+</mat-card>
+
+@if (erreur()) {
+  <div class="journal-erreur" role="alert">
+    <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+    <span>{{ erreur() }}</span>
+  </div>
+}
+
+<mat-card class="journal-resultats">
+  <div class="journal-resultats__tete">
+    <h2>{{ 'ADMIN.JOURNAL.CONNEXIONS.TITRE' | translate }}</h2>
+    @if (!chargement()) {
+      <span class="journal-resultats__compte">{{ total() }}</span>
+    }
+  </div>
+  <p class="journal-resultats__aide">{{ 'ADMIN.JOURNAL.CONNEXIONS.AIDE' | translate }}</p>
+
+  @if (chargement()) {
+    <div class="bb-empty"><mat-spinner diameter="28"></mat-spinner></div>
+  } @else if (lignes().length === 0) {
+    <div class="bb-empty">
+      <mat-icon fontSet="pi" fontIcon="pi-inbox" aria-hidden="true"></mat-icon>
+      <p>{{ 'ADMIN.JOURNAL.CONNEXIONS.VIDE' | translate }}</p>
+    </div>
+  } @else {
+    <div class="journal-table-wrap">
+      <table class="journal-table">
+        <thead>
+          <tr>
+            <th>{{ 'ADMIN.JOURNAL.WHEN' | translate }}</th>
+            <th>{{ 'ADMIN.JOURNAL.WHO' | translate }}</th>
+            <th>{{ 'ADMIN.JOURNAL.CONNEXIONS.EVENEMENT' | translate }}</th>
+            <th>{{ 'ADMIN.JOURNAL.FROM_WHERE' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of lignes(); track l.id) {
+            <tr class="journal-table__row--cliquable" data-role="ligne-connexion"
+                [class.journal-table__row--refus]="estEchec(l)"
+                tabindex="0" [attr.aria-expanded]="ouverte() === l.id"
+                (click)="basculer(l.id)" (keydown.enter)="basculer(l.id)" (keydown.space)="$event.preventDefault(); basculer(l.id)">
+              <td class="journal-table__date">{{ l.creeLe | date:'short' }}</td>
+              <td>
+                @if (l.utilisateur) {
+                  <span class="journal-table__who">{{ l.utilisateur.prenom }} {{ l.utilisateur.nom }}</span>
+                  <span class="journal-table__role">{{ 'ROLE.' + l.utilisateur.role | translate }}</span>
+                } @else {
+                  <span class="journal-table__aucun" data-role="identifiant-inconnu">{{ 'ADMIN.JOURNAL.CONNEXIONS.INCONNU' | translate }}</span>
+                }
+              </td>
+              <td>
+                <span class="journal-table__statut" [class.journal-table__statut--refus]="estEchec(l)">
+                  {{ 'ADMIN.JOURNAL.CONNEXIONS.TYPE_' + l.type | translate }}
+                </span>
+              </td>
+              <td>
+                <span class="journal-table__ip">{{ l.ipAdresse ?? '—' }}</span>
+                <span class="journal-table__role">{{ appareil(l) ?? ('ADMIN.JOURNAL.APPAREIL_INCONNU' | translate) }}</span>
+              </td>
+            </tr>
+            @if (ouverte() === l.id) {
+              <tr class="journal-table__detail" data-role="detail-connexion">
+                <td colspan="4">
+                  <dl class="journal-detail">
+                    <dt>{{ 'ADMIN.JOURNAL.DETAIL.QUAND' | translate }}</dt>
+                    <dd>{{ l.creeLe | date:'medium' }}</dd>
+                    @if (l.utilisateur) {
+                      <dt>{{ 'ADMIN.JOURNAL.DETAIL.ID_PERSONNE' | translate }}</dt>
+                      <dd><code>{{ l.utilisateur.id }}</code></dd>
+                    }
+                    <dt>{{ 'ADMIN.JOURNAL.DETAIL.IP' | translate }}</dt>
+                    <dd>{{ l.ipAdresse ?? '—' }}</dd>
+                    <dt>{{ 'ADMIN.JOURNAL.DETAIL.APPAREIL' | translate }}</dt>
+                    <dd><code class="journal-detail__ua">{{ l.userAgent ?? '—' }}</code></dd>
+                  </dl>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="journal-pagination">
+        <button mat-stroked-button (click)="rechercher(page() - 1)" [disabled]="page() <= 1">
+          {{ 'ADMIN.JOURNAL.PREVIOUS' | translate }}
+        </button>
+        <span>{{ 'ADMIN.JOURNAL.PAGE_OF' | translate:{ page: page(), total: totalPages() } }}</span>
+        <button mat-stroked-button (click)="rechercher(page() + 1)" [disabled]="page() >= totalPages()">
+          {{ 'ADMIN.JOURNAL.NEXT' | translate }}
+        </button>
+      </div>
+    }
+  }
+</mat-card>

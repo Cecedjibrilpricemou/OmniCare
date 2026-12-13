@@ -5,7 +5,8 @@ import type {
   EtatCatalogueView, ProduitPrescriptionDistanceView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
   AnomalieView, AudienceView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, RemboursementSeanceView, StatutRemboursementSeance, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
-  PageJournalView, Role, SeuilsAnomalies, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
+  PageJournalView, Role, SeuilsAnomalies,
+  FiltreAlertesDto, FiltreConnexionsDto, PageAlertesView, PageConnexionsView, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
 import { Observable } from 'rxjs';
@@ -545,6 +546,16 @@ export class AdminService {
   repondreDemande(id: string, satisfaite: boolean, reponse: string):
     Observable<ApiResponse<DemandeRgpdView>> {
     return this.api.post<ApiResponse<DemandeRgpdView>>(`/demandes-rgpd/${id}/repondre`, { satisfaite, reponse });
+  }
+
+  /** S7c : l'historique des connexions, des echecs et des deconnexions. */
+  rechercherConnexions(filtres: FiltreConnexionsDto): Observable<ApiResponse<PageConnexionsView>> {
+    return this.api.get<ApiResponse<PageConnexionsView>>('/journal/connexions', enParametres(filtres));
+  }
+
+  /** S7c : l'historique des alertes de surveillance parties par e-mail. */
+  listerAlertesSurveillance(filtres: FiltreAlertesDto): Observable<ApiResponse<PageAlertesView>> {
+    return this.api.get<ApiResponse<PageAlertesView>>('/journal/alertes', enParametres(filtres));
   }
 
   /** S7a : une alerte d'essai, pour verifier que les alertes par e-mail arrivent (super administrateur). */
