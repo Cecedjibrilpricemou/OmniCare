@@ -65,10 +65,11 @@ import rgpdRoutes from './routes/rgpd.routes';
 import demandeAgrementRoutes from './routes/demande-agrement.routes';
 import candidatureLivreurRoutes from './routes/candidature-livreur.routes';
 import identiteRoutes from './routes/identite.routes';
+import santeRoutes from './routes/sante.routes';
 import { setupSwagger } from './config/swagger';
 import { getIdentitePlateforme } from './services/parametres.service';
 import { logger } from './config/logger';
-import { prisma } from './config/prisma';
+import { toutVaBien, verifierDependances } from './services/sante.service';
 import { initSentry, captureError } from './config/sentry';
 import { initRedis, getRedis } from './config/redis';
 import { auditRequest } from './services/audit.service';
@@ -377,28 +378,17 @@ app.use(
 );
 
 app.use('/api/v1/visites', visitesLimiter, visitesRoutes);
+// S7b : la sante publique, pour la surveillance de disponibilite. Avant le
+// quota general : elle a le sien, et ne consomme pas celui des personnes.
+app.use('/api/v1/sante', santeRoutes);
 app.use('/api/v1', apiLimiter);
 
+// La sante interne, pour le controle de Docker. Elle n'est pas joignable de
+// l'exterieur (nginx ne relaie que /api/) : la surveillance de disponibilite
+// lit /api/v1/sante.
 app.get('/health', async (_req: Request, res: Response) => {
-  const checks: Record<string, 'ok' | 'error'> = {};
-
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    checks.postgres = 'ok';
-  } catch {
-    checks.postgres = 'error';
-  }
-
-  if (redisClient) {
-    try {
-      await redisClient.ping();
-      checks.redis = 'ok';
-    } catch {
-      checks.redis = 'error';
-    }
-  }
-
-  const allOk = Object.values(checks).every((s) => s === 'ok');
+  const checks = await verifierDependances();
+  const allOk = toutVaBien(checks);
   // Le nom vient des parametres ; si la base est injoignable on ne bloque
   // pas la reponse de sante pour autant.
   const nom = allOk ? await getIdentitePlateforme().then((i) => i.nom).catch(() => 'API') : 'API';

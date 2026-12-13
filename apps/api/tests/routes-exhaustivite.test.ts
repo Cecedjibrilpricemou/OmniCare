@@ -46,7 +46,7 @@ const FICHIERS = [
   'fhir', 'geographie', 'hopital', 'hospitalisation',
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
   'messagerie', 'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'profil-structure', 'qr', 'stock-clinique',
-  'rapprochement', 'recherche', 'referentiel', 'remboursement-seance', 'resultats', 'rgpd', 'stats', 'sync', 'triage', 'upload',
+  'rapprochement', 'recherche', 'referentiel', 'remboursement-seance', 'resultats', 'rgpd', 'sante', 'stats', 'sync', 'triage', 'upload',
   'ussd', 'vaccination', 'visites', 'webhook-chapchap',
 ] as const;
 
@@ -85,6 +85,8 @@ const PUBLIQUES: Record<string, string> = {
   // Le visiteur qui ecrit depuis la page d'accueil n'a, par definition, pas
   // de compte.
   'visites POST /': "compteur de pages vues (2026-12-07) ; ne lit rien, ne rend rien, ne garde aucune adresse ; 60 par minute et par adresse",
+  // S7b : la sonde de disponibilite, exterieure, n'a pas de compte.
+  'sante GET /': "sante publique pour la surveillance de disponibilite (2026-12-13) ; ne rend que « ok » ou « indisponible », aucun detail ; trente par minute et par adresse",
   'contact POST /': "formulaire de contact de la page d'accueil ; cinq par heure et par adresse, champs bornes, champ piege anti-robot, aucun compte cree",
   // La page ouverte par un QR code (2026-12-04) : n'importe quel telephone la lit.
   'qr GET /:type/:code': "dit seulement si un code patient, carte, livreur ou structure est authentique et valide ; aucun nom ni donnee medicale ; vingt par minute et par adresse",
