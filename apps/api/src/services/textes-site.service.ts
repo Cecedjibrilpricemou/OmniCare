@@ -16,7 +16,7 @@
 // Le journal d'audit trace chaque publication (`auditRequest`, sur le PUT).
 import { Prisma } from '../config/generated/client/client';
 import {
-  CLE_TEXTE_SITE, CLE_TEXTE_SITE_MAX, LANGUES_TEXTES_SITE, TEXTE_LONG_MAX, erreurTexteSite,
+  CLE_TEXTE_SITE, CLE_TEXTE_SITE_MAX, LANGUES_TEXTES_SITE, TEXTE_LONG_MAX, erreurTexteSite, estTexteRiche,
 } from '@baobaoheath/shared-types';
 import type { ErreurTexteSite, PublierTexteSiteDto, TexteSiteVersionView, TextesSiteView } from '@baobaoheath/shared-types';
 import { prisma } from '../config/prisma';
@@ -34,6 +34,7 @@ export function messageErreurTexte(e: ErreurTexteSite): string {
     case 'TROP_LONG': return `Le texte est trop long pour sa place : ${e.max} caractères au plus.`;
     case 'VALEUR_MANQUANTE': return `Gardez ${e.valeurs.map((v) => `{{${v}}}`).join(', ')} : l’écran y met une valeur.`;
     case 'VALEUR_INCONNUE': return `${e.valeurs.map((v) => `{{${v}}}`).join(', ')} n’existe pas pour ce texte : retirez-le.`;
+    case 'LIEN_INTERDIT': return `Lien refusé : ${e.liens.join(', ')}. Seuls https://, un e-mail, un téléphone ou une page du site sont acceptés.`;
   }
 }
 
@@ -109,7 +110,8 @@ export async function publier(userId: string, dto: PublierTexteSiteDto): Promise
 
   let valeur: string | null = null;
   if (dto.valeur !== null) {
-    const erreur = erreurTexteSite(origine, dto.valeur);
+    // Lot B : les textes longs des pages publiques acceptent la mise en forme.
+    const erreur = erreurTexteSite(origine, dto.valeur, estTexteRiche(dto.cle));
     if (erreur) throw new ValidationError(messageErreurTexte(erreur));
     valeur = dto.valeur.trim();
   }

@@ -7,6 +7,7 @@ import { lienConnexionPro } from '../../../core/espace/lien-espace-pro';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { TexteRicheComponent } from '../texte-riche/texte-riche.component';
 import { BrandComponent } from '../brand/brand.component';
 import { PublicNavComponent } from '../public-nav/public-nav.component';
 import { PlateformeService } from '../../services/plateforme.service';
@@ -14,7 +15,7 @@ import { PlateformeService } from '../../services/plateforme.service';
 @Component({
   selector: 'app-public-shell',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, BrandComponent, PublicNavComponent],
+  imports: [RouterLink, TranslatePipe, TexteRicheComponent, BrandComponent, PublicNavComponent],
   templateUrl: './public-shell.component.html',
 })
 export class PublicShellComponent {

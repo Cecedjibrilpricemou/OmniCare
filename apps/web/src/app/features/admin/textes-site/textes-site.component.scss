@@ -96,6 +96,42 @@
   }
 
   &__aide { margin: 4px 0 0; font-size: 12.5px; color: var(--bb-text-secondary); }
+
+  // Lot B : la zone d'ecriture et sa barre de mise en forme.
+  &__zone {
+    width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px;
+    border-radius: var(--bb-radius); border: 1px solid var(--bb-border);
+    background: var(--bb-surface-card); color: var(--bb-text-primary);
+    font: inherit; font-size: 14px; line-height: 1.5; resize: vertical;
+  }
+
+  &__barre {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding: 6px;
+    border-radius: var(--bb-radius); background: var(--txt-encart);
+  }
+
+  &__outil {
+    min-height: 36px; padding: 4px 12px; border-radius: var(--bb-radius);
+    border: 1px solid var(--bb-border); background: var(--bb-surface-card);
+    color: var(--bb-text-primary); font: inherit; font-size: 13.5px; cursor: pointer;
+    &:hover { border-color: var(--bb-primary); }
+    &:focus-visible { outline: 2px solid var(--bb-primary); outline-offset: 1px; }
+    &--gras { font-weight: 700; }
+    &--italique { font-style: italic; }
+    &--titre { font-weight: 700; font-size: 15px; }
+    &--soustitre { font-weight: 600; }
+  }
+
+  &__lien {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px;
+    font-size: 13px; color: var(--bb-text-secondary);
+    input {
+      flex: 1; min-width: 200px; padding: 7px 10px; border-radius: var(--bb-radius);
+      border: 1px solid var(--bb-border); background: var(--bb-surface-card);
+      color: var(--bb-text-primary); font: inherit; font-size: 14px;
+    }
+    .bb-txt__erreur { flex-basis: 100%; margin: 0; }
+  }
   &__erreur { margin: 8px 0 0; font-size: 13px; color: var(--bb-danger); font-weight: 600; }
 
   &__previsu {

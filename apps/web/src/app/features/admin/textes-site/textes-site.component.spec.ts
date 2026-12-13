@@ -10,6 +10,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
@@ -42,6 +43,7 @@ async function monter(enService: TexteSiteVersionView[] = []) {
     providers: [
       provideZonelessChangeDetection(),
       provideNoopAnimations(),
+      provideRouter([]),
       { provide: AdminService, useValue: service },
       { provide: ToastrService, useValue: toastr },
     ],
@@ -158,6 +160,72 @@ describe('les textes du site (super-admin)', () => {
     const { el, chercher } = await monter([version({ origine: 'Ancien texte {{numero}}' })]);
     await chercher('STOP_APPELER');
     expect(el.querySelector(`[data-cle="${CLE}"] [data-role="origine-changee"]`)).not.toBeNull();
+  });
+});
+
+// Lot B (2026-12-13) : les textes longs des pages publiques se mettent en forme.
+describe('la mise en forme des textes longs', () => {
+  const FAQ = 'PUBLIC.FAQ.CARE.Q2.ANSWER';
+
+  async function ouvrirFaq() {
+    const m = await monter();
+    await m.chercher(FAQ);
+    await m.ouvrir(FAQ);
+    const zone = m.el.querySelector<HTMLTextAreaElement>('[data-role="brouillon-fr"]')!;
+    const outil = (f: string) => m.el.querySelector<HTMLButtonElement>(`[data-langue="fr"] [data-format="${f}"]`)!;
+    return { ...m, zone, outil };
+  }
+
+  it('la barre n apparait que pour un texte long des pages publiques', async () => {
+    const { el, chercher, ouvrir } = await monter();
+    await chercher('STOP_APPELER');
+    await ouvrir(CLE);
+    expect(el.querySelector('[role="toolbar"]')).toBeNull();
+    const { el: el2 } = await ouvrirFaq();
+    expect(el2.querySelectorAll('[data-langue="fr"] [data-format]').length).toBe(7);
+    expect(el2.querySelector('[data-role="aide-forme"]')).not.toBeNull();
+  });
+
+  it('un bouton met la selection en gras, et l apercu montre le resultat', async () => {
+    const { zone, outil, rendre, el, c } = await ouvrirFaq();
+    c.ecrire('fr', 'Un mot important.');
+    await rendre();
+    zone.setSelectionRange(7, 16);
+    outil('gras').click();
+    await rendre();
+    expect(c.brouillons().fr).toBe('Un mot *important*.');
+    expect(el.querySelector('[data-langue="fr"] [data-role="apercu"] strong')?.textContent).toBe('important');
+  });
+
+  it('un lien sur s ajoute ; une adresse dangereuse est refusee', async () => {
+    const { zone, outil, rendre, el, c } = await ouvrirFaq();
+    c.ecrire('fr', 'Lire la FAQ.');
+    await rendre();
+    zone.setSelectionRange(5, 11);
+    outil('lien').click();
+    await rendre();
+    const adresse = el.querySelector<HTMLInputElement>('[data-role="adresse-lien"]')!;
+    adresse.value = 'javascript:alert(1)';
+    adresse.dispatchEvent(new Event('input'));
+    await rendre();
+    el.querySelector<HTMLButtonElement>('[data-action="ajouter-lien"]')!.click();
+    await rendre();
+    expect(el.querySelector('[data-role="lien-refuse"]')).not.toBeNull();
+    expect(c.brouillons().fr).toBe('Lire la FAQ.');
+    adresse.value = '/faq';
+    adresse.dispatchEvent(new Event('input'));
+    await rendre();
+    el.querySelector<HTMLButtonElement>('[data-action="ajouter-lien"]')!.click();
+    await rendre();
+    expect(c.brouillons().fr).toBe('Lire [la FAQ](/faq).');
+    expect(el.querySelector('[data-langue="fr"] [data-role="apercu"] a')?.getAttribute('href')).toBe('/faq');
+  });
+
+  it('un lien ecrit a la main vers une adresse non sure bloque la publication', async () => {
+    const { ecrire, el, bouton } = await ouvrirFaq();
+    await ecrire('fr', 'Voir [ici](http://pirate.example).');
+    expect(el.querySelector('[data-langue="fr"] [data-erreur="LIEN_INTERDIT"]')?.textContent).toContain('http://pirate.example');
+    expect(bouton('fr', 'publier')!.disabled).toBe(true);
   });
 });
 

@@ -4,7 +4,7 @@
     <h2 class="section-title">
       {{ 'LANDING.HOW_TITLE_A' | translate }} <span class="section-title__accent">{{ 'LANDING.HOW_TITLE_B' | translate }}</span>
     </h2>
-    <p class="section-sub">{{ 'LANDING.HOW_SUB' | translate }}</p>
+    <app-texte-riche class="section-sub" cle="LANDING.HOW_SUB" />
   </div>
 
   <ol class="steps-grid">
@@ -48,7 +48,7 @@
             <span class="step__bientot">{{ 'LANDING.HOW_SOON' | translate }}</span>
           }
         </h3>
-        <p class="step__desc">{{ step.descKey | translate }}</p>
+        <app-texte-riche class="step__desc" [cle]="step.descKey" />
       </li>
     }
   </ol>

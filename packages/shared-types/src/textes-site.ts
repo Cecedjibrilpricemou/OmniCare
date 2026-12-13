@@ -5,6 +5,7 @@
 // **Une seule implementation, des deux cotes.** L'ecran les applique pour
 // expliquer tout de suite ce qui ne va pas ; l'API les applique de nouveau,
 // car c'est elle qui enregistre. Deux copies divergeraient en silence.
+import { liensInterdits } from './texte-riche';
 
 /** Les langues des textes. */
 export const LANGUES_TEXTES_SITE = ['fr', 'en'] as const;
@@ -36,15 +37,17 @@ export type ErreurTexteSite =
   | { code: 'BALISE' }
   | { code: 'TROP_LONG'; max: number }
   | { code: 'VALEUR_MANQUANTE'; valeurs: string[] }
-  | { code: 'VALEUR_INCONNUE'; valeurs: string[] };
+  | { code: 'VALEUR_INCONNUE'; valeurs: string[] }
+  | { code: 'LIEN_INTERDIT'; liens: string[] };
 
 /** Les noms des valeurs d'un texte, sans doublon, dans l'ordre. */
 export function valeursDuTexte(texte: string): string[] {
   return [...new Set([...texte.matchAll(VALEUR)].map((m) => m[1]!))];
 }
 
-export function longueurMaxTexteSite(origine: string): number {
-  return origine.length <= TEXTE_COURT_ORIGINE ? TEXTE_COURT_MAX : TEXTE_LONG_MAX;
+/** Un texte mis en forme (lot B) a toujours la place d'un texte long. */
+export function longueurMaxTexteSite(origine: string, riche = false): number {
+  return !riche && origine.length <= TEXTE_COURT_ORIGINE ? TEXTE_COURT_MAX : TEXTE_LONG_MAX;
 }
 
 /**
@@ -55,13 +58,14 @@ export function longueurMaxTexteSite(origine: string): number {
  *   - trop long pour sa place ;
  *   - une valeur du texte d'origine manque (`{{numero}}`) : l'ecran ne
  *     montrerait plus le numero ;
- *   - une valeur inconnue : elle s'afficherait telle quelle, `{{nom}}`.
+ *   - une valeur inconnue : elle s'afficherait telle quelle, `{{nom}}` ;
+ *   - dans un texte mis en forme, un lien vers une adresse non sure.
  */
-export function erreurTexteSite(origine: string, valeur: string): ErreurTexteSite | null {
+export function erreurTexteSite(origine: string, valeur: string, riche = false): ErreurTexteSite | null {
   const texte = valeur.trim();
   if (!texte) return { code: 'VIDE' };
   if (BALISE.test(texte)) return { code: 'BALISE' };
-  const max = longueurMaxTexteSite(origine);
+  const max = longueurMaxTexteSite(origine, riche);
   if (texte.length > max) return { code: 'TROP_LONG', max };
   const attendues = valeursDuTexte(origine);
   const presentes = valeursDuTexte(texte);
@@ -69,5 +73,9 @@ export function erreurTexteSite(origine: string, valeur: string): ErreurTexteSit
   if (manquantes.length) return { code: 'VALEUR_MANQUANTE', valeurs: manquantes };
   const inconnues = presentes.filter((v) => !attendues.includes(v));
   if (inconnues.length) return { code: 'VALEUR_INCONNUE', valeurs: inconnues };
+  if (riche) {
+    const liens = liensInterdits(texte);
+    if (liens.length) return { code: 'LIEN_INTERDIT', liens };
+  }
   return null;
 }

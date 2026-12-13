@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import type { StructurePubliqueView } from '@baobaoheath/shared-types';
 import { I18nService } from '../../shared/services/i18n.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { TexteRicheComponent } from '../../shared/components/texte-riche/texte-riche.component';
 import { ApiService } from '../../core/services/api.service';
 import { PlateformeService } from '../../shared/services/plateforme.service';
 import { HowItWorksComponent } from './components/how-it-works/how-it-works.component';
@@ -36,7 +37,7 @@ const ICONES_TYPE: Record<string, string> = {
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [BrandComponent, PublicNavComponent, RouterLink, CommonModule, FormsModule, TranslatePipe, HowItWorksComponent, ContactComponent],
+  imports: [BrandComponent, PublicNavComponent, RouterLink, CommonModule, FormsModule, TranslatePipe, TexteRicheComponent, HowItWorksComponent, ContactComponent],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.scss'
 })

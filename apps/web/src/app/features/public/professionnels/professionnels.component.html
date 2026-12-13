@@ -4,7 +4,7 @@
   <header class="pub-hero">
     <span class="pub-tag">{{ 'PUBLIC.PROS.TAG' | translate }}</span>
     <h1 class="pub-hero__title">{{ 'PUBLIC.PROS.TITLE_A' | translate }} <span class="pub-hero__accent">{{ 'PUBLIC.PROS.TITLE_B' | translate }}</span></h1>
-    <p class="pub-hero__lead">{{ 'PUBLIC.PROS.LEAD' | translate: params() }}</p>
+    <app-texte-riche class="pub-hero__lead" cle="PUBLIC.PROS.LEAD" [params]="params()" />
     <div class="pub-hero__actions">
       @if (connexionPro) {
         <a [href]="connexionPro" class="pub-btn pub-btn--primary pub-btn--lg"><i class="pi pi-sign-in" aria-hidden="true"></i> {{ 'PUBLIC.PROS.CTA_LOGIN' | translate }}</a>
@@ -23,7 +23,7 @@
         <article class="pub-card pub-card--space">
           <span class="pub-card__icon" aria-hidden="true"><i [class]="'pi ' + e.icone"></i></span>
           <h2 class="pub-card__title">{{ 'PUBLIC.PROS.' + e.cle + '.TITLE' | translate }}</h2>
-          <p class="pub-card__text">{{ 'PUBLIC.PROS.' + e.cle + '.TEXT' | translate }}</p>
+          <app-texte-riche class="pub-card__text" [cle]="'PUBLIC.PROS.' + e.cle + '.TEXT'" />
         </article>
       }
     </div>
@@ -32,14 +32,14 @@
   <section class="pub-section">
     <div class="pub-section__head">
       <h2 class="pub-section__title">{{ 'PUBLIC.PROS.JOIN_TITLE' | translate }}</h2>
-      <p class="pub-section__sub">{{ 'PUBLIC.PROS.JOIN_SUB' | translate: params() }}</p>
+      <app-texte-riche class="pub-section__sub" cle="PUBLIC.PROS.JOIN_SUB" [params]="params()" />
     </div>
     <ol class="pub-steps">
       @for (s of etapes; track s; let i = $index) {
         <li class="pub-steps__item">
           <span class="pub-steps__num">{{ i + 1 }}</span>
           <h3 class="pub-steps__title">{{ 'PUBLIC.PROS.' + s + '.TITLE' | translate }}</h3>
-          <p class="pub-steps__text">{{ 'PUBLIC.PROS.' + s + '.TEXT' | translate }}</p>
+          <app-texte-riche class="pub-steps__text" [cle]="'PUBLIC.PROS.' + s + '.TEXT'" />
         </li>
       }
     </ol>
@@ -49,7 +49,7 @@
     <div class="pub-panel">
       <div class="pub-panel__text">
         <h2 class="pub-panel__title">{{ 'PUBLIC.PROS.PANEL_TITLE' | translate }}</h2>
-        <p class="pub-panel__sub">{{ 'PUBLIC.PROS.PANEL_TEXT' | translate }}</p>
+        <app-texte-riche class="pub-panel__sub" cle="PUBLIC.PROS.PANEL_TEXT" />
       </div>
       <div class="pub-panel__actions">
         <a routerLink="/securite" class="pub-btn pub-btn--white"><i class="pi pi-shield" aria-hidden="true"></i> {{ 'PUBLIC.LINK_SECURITY' | translate }}</a>

@@ -4,18 +4,18 @@
   <header class="pub-hero">
     <span class="pub-tag">{{ 'PUBLIC.ABOUT.TAG' | translate }}</span>
     <h1 class="pub-hero__title">{{ 'PUBLIC.ABOUT.TITLE_A' | translate }} <span class="pub-hero__accent">{{ 'PUBLIC.ABOUT.TITLE_B' | translate }}</span></h1>
-    <p class="pub-hero__lead">{{ 'PUBLIC.ABOUT.LEAD' | translate: params() }}</p>
+    <app-texte-riche class="pub-hero__lead" cle="PUBLIC.ABOUT.LEAD" [params]="params()" />
   </header>
 
   <section class="pub-section">
     <div class="pub-story">
       <div class="pub-story__block">
         <span class="pub-story__label">{{ 'PUBLIC.ABOUT.PROBLEM_LABEL' | translate }}</span>
-        <p class="pub-story__text">{{ 'PUBLIC.ABOUT.PROBLEM' | translate }}</p>
+        <app-texte-riche class="pub-story__text" cle="PUBLIC.ABOUT.PROBLEM" />
       </div>
       <div class="pub-story__block pub-story__block--accent">
         <span class="pub-story__label">{{ 'PUBLIC.ABOUT.MISSION_LABEL' | translate }}</span>
-        <p class="pub-story__text">{{ 'PUBLIC.ABOUT.MISSION' | translate: params() }}</p>
+        <app-texte-riche class="pub-story__text" cle="PUBLIC.ABOUT.MISSION" [params]="params()" />
       </div>
     </div>
   </section>
@@ -29,7 +29,7 @@
         <article class="pub-card">
           <span class="pub-card__icon" aria-hidden="true"><i [class]="'pi ' + v.icone"></i></span>
           <h3 class="pub-card__title">{{ 'PUBLIC.ABOUT.' + v.cle + '.TITLE' | translate }}</h3>
-          <p class="pub-card__text">{{ 'PUBLIC.ABOUT.' + v.cle + '.TEXT' | translate }}</p>
+          <app-texte-riche class="pub-card__text" [cle]="'PUBLIC.ABOUT.' + v.cle + '.TEXT'" />
         </article>
       }
     </div>
@@ -39,7 +39,7 @@
     <div class="pub-panel">
       <div class="pub-panel__text">
         <h2 class="pub-panel__title">{{ 'PUBLIC.ABOUT.PANEL_TITLE' | translate }}</h2>
-        <p class="pub-panel__sub">{{ 'PUBLIC.ABOUT.PANEL_TEXT' | translate }}</p>
+        <app-texte-riche class="pub-panel__sub" cle="PUBLIC.ABOUT.PANEL_TEXT" />
       </div>
       <div class="pub-panel__actions">
         <a routerLink="/auth/register" class="pub-btn pub-btn--white">{{ 'LANDING.CTA_PRIMARY' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>

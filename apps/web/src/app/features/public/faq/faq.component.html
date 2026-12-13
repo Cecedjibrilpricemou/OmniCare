@@ -2,7 +2,7 @@
   <header class="pub-hero">
     <span class="pub-tag">{{ 'PUBLIC.FAQ.TAG' | translate }}</span>
     <h1 class="pub-hero__title">{{ 'PUBLIC.FAQ.TITLE_A' | translate }} <span class="pub-hero__accent">{{ 'PUBLIC.FAQ.TITLE_B' | translate }}</span></h1>
-    <p class="pub-hero__lead">{{ 'PUBLIC.FAQ.LEAD' | translate: params() }}</p>
+    <app-texte-riche class="pub-hero__lead" cle="PUBLIC.FAQ.LEAD" [params]="params()" />
   </header>
 
   <section class="pub-section pub-faq" aria-label="FAQ">
@@ -17,7 +17,7 @@
                 <span class="pub-faq__toggle" aria-hidden="true"><i class="pi pi-plus"></i></span>
               </summary>
               <div class="pub-faq__answer">
-                <p>{{ 'PUBLIC.FAQ.' + groupe.cle + '.' + question + '.ANSWER' | translate: params() }}</p>
+                <app-texte-riche [cle]="'PUBLIC.FAQ.' + groupe.cle + '.' + question + '.ANSWER'" [params]="params()" />
               </div>
             </details>
           }
@@ -30,7 +30,7 @@
     <div class="pub-panel pub-faq__contact">
       <div class="pub-panel__text">
         <h2 class="pub-panel__title">{{ 'PUBLIC.FAQ.CONTACT_TITLE' | translate }}</h2>
-        <p class="pub-panel__sub">{{ 'PUBLIC.FAQ.CONTACT_TEXT' | translate }}</p>
+        <app-texte-riche class="pub-panel__sub" cle="PUBLIC.FAQ.CONTACT_TEXT" />
       </div>
       <div class="pub-panel__actions">
         @if (plateforme.emailContact()) {

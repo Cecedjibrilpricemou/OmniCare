@@ -4,6 +4,8 @@ export {
   valeursDuTexte, longueurMaxTexteSite, erreurTexteSite,
 } from './textes-site';
 export type { LangueTexteSite, ErreurTexteSite } from './textes-site';
+export { estTexteRiche, lienAutorise, liensInterdits, analyserTexteRiche } from './texte-riche';
+export type { SegmentRiche, BlocRiche } from './texte-riche';
 
 // ─── Common API wrapper types ──────────────────────────────────────────────────
 export interface PaginationMeta {

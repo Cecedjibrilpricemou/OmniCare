@@ -593,7 +593,9 @@ app-public-nav { display: contents; }
   }
   &__answer {
     padding: 0 22px 20px;
-    p {
+    // La reponse, mise en forme par le super-admin (lot B) : le trait et
+    // l'ecart s'appliquent a la reponse entiere, pas a chacun de ses paragraphes.
+    > p, > app-texte-riche {
       max-width: 72ch;
       margin: 0;
       padding-top: 16px;

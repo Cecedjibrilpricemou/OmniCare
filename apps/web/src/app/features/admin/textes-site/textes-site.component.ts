@@ -10,17 +10,26 @@
 // Les regles (vide, balise, longueur, valeurs `{{numero}}`) sont celles de
 // l'API, partagees : l'ecran explique avant meme d'envoyer. Chaque
 // publication va au journal d'audit.
+//
+// Lot B (2026-12-13) : les textes longs des pages publiques se mettent en
+// forme « comme WhatsApp » (*gras*, _italique_, titres, listes, liens), par
+// une barre de boutons ; l'apercu montre le resultat tel que le site l'affiche.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import { erreurTexteSite, longueurMaxTexteSite, valeursDuTexte } from '@baobaoheath/shared-types';
+import { erreurTexteSite, estTexteRiche, lienAutorise, longueurMaxTexteSite, valeursDuTexte } from '@baobaoheath/shared-types';
 import type { ErreurTexteSite, TexteSiteVersionView } from '@baobaoheath/shared-types';
 
 import { AdminService } from '../../../core/services/admin.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService, Lang } from '../../../shared/services/i18n.service';
+import { TexteRicheComponent } from '../../../shared/components/texte-riche/texte-riche.component';
+import { Edition, Format, ajouterLien, completerAdresse, mettreEnForme } from './mise-en-forme';
+
+/** Les boutons de mise en forme, dans l'ordre de la barre ; chacun dit son nom en clair. */
+export const FORMATS: readonly Format[] = ['gras', 'italique', 'titre', 'soustitre', 'puces', 'numeros'];
 
 /** Au-dela, on demande d'affiner : une liste de 6 000 textes ne se lit pas. */
 export const RESULTATS_MAX = 50;
@@ -61,7 +70,7 @@ export interface LigneTexte {
 @Component({
   selector: 'app-textes-site',
   standalone: true,
-  imports: [DatePipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DatePipe, FormsModule, MatButtonModule, TranslatePipe, TexteRicheComponent],
   templateUrl: './textes-site.component.html',
   styleUrl: './textes-site.component.scss',
 })
@@ -71,6 +80,7 @@ export class TextesSiteComponent implements OnInit {
   readonly i18n = inject(I18nService);
 
   readonly langues = LANGUES;
+  readonly formats = FORMATS;
   readonly espaceDe = espaceDe;
   readonly espaces = NOMS_ESPACES;
 
@@ -87,6 +97,10 @@ export class TextesSiteComponent implements OnInit {
   readonly brouillons = signal<Record<Lang, string>>({ fr: '', en: '' });
   readonly historique = signal<Record<Lang, TexteSiteVersionView[] | null>>({ fr: null, en: null });
   readonly enCours = signal<Lang | null>(null);
+  /** Le lien en preparation : la langue et la selection qu'il remplacera. */
+  readonly lien = signal<{ lang: Lang; debut: number; fin: number } | null>(null);
+  readonly adresseLien = signal('');
+  readonly lienRefuse = signal(false);
 
   ngOnInit(): void {
     this.admin.textesSite().subscribe({
@@ -141,7 +155,14 @@ export class TextesSiteComponent implements OnInit {
     return cle ? this.ligne(cle) : null;
   });
 
+  /** Lot B : le texte ouvert accepte la mise en forme. */
+  readonly estRiche = computed(() => {
+    const cle = this.ouvert();
+    return !!cle && estTexteRiche(cle);
+  });
+
   ouvrir(cle: string): void {
+    this.lien.set(null);
     if (this.ouvert() === cle) { this.ouvert.set(null); return; }
     const l = this.ligne(cle);
     this.ouvert.set(cle);
@@ -156,7 +177,7 @@ export class TextesSiteComponent implements OnInit {
   /** Ce qui empeche de publier ce brouillon, ou `null`. */
   erreurDe(lang: Lang): ErreurTexteSite | null {
     const l = this.ligneOuverte();
-    return l ? erreurTexteSite(l.origine[lang], this.brouillons()[lang]) : null;
+    return l ? erreurTexteSite(l.origine[lang], this.brouillons()[lang], this.estRiche()) : null;
   }
 
   messageErreur(e: ErreurTexteSite): string {
@@ -165,13 +186,14 @@ export class TextesSiteComponent implements OnInit {
       case 'VALEUR_MANQUANTE':
       case 'VALEUR_INCONNUE':
         return this.i18n.t('ADMIN.TEXTES.ERR_' + e.code, { valeurs: e.valeurs.map((v) => `{{${v}}}`).join(', ') });
+      case 'LIEN_INTERDIT': return this.i18n.t('ADMIN.TEXTES.ERR_LIEN_INTERDIT', { liens: e.liens.join(', ') });
       default: return this.i18n.t('ADMIN.TEXTES.ERR_' + e.code);
     }
   }
 
   longueurMax(lang: Lang): number {
     const l = this.ligneOuverte();
-    return l ? longueurMaxTexteSite(l.origine[lang]) : 0;
+    return l ? longueurMaxTexteSite(l.origine[lang], this.estRiche()) : 0;
   }
 
   /** Les valeurs que l'ecran remplit, a garder : `{{numero}}`. */
@@ -240,6 +262,39 @@ export class TextesSiteComponent implements OnInit {
       next: (r) => { if (this.ouvert() === cle) this.historique.update((h) => ({ ...h, [lang]: r.data ?? [] })); },
       error: (err) => this.erreur(err, 'ADMIN.TEXTES.ERR_HISTORIQUE'),
     });
+  }
+
+  // ── Lot B : la barre de mise en forme ──────────────────────────────
+
+  /** Le geste d'un bouton : le brouillon change, la selection suit. */
+  private appliquer(zone: HTMLTextAreaElement, lang: Lang, edition: Edition): void {
+    this.ecrire(lang, edition.texte);
+    zone.value = edition.texte;
+    zone.focus();
+    zone.setSelectionRange(edition.debut, edition.fin);
+  }
+
+  formater(zone: HTMLTextAreaElement, lang: Lang, format: Format): void {
+    const exemple = this.i18n.t('ADMIN.TEXTES.EXEMPLE');
+    this.appliquer(zone, lang, mettreEnForme(zone.value, zone.selectionStart, zone.selectionEnd, format, exemple));
+  }
+
+  /** « Lien » : on garde la selection, puis on demande l'adresse, sans fenetre surgissante. */
+  ouvrirLien(zone: HTMLTextAreaElement, lang: Lang): void {
+    const courant = this.lien();
+    if (courant?.lang === lang) { this.lien.set(null); return; }
+    this.lien.set({ lang, debut: zone.selectionStart, fin: zone.selectionEnd });
+    this.adresseLien.set('');
+    this.lienRefuse.set(false);
+  }
+
+  ajouterLien(zone: HTMLTextAreaElement, lang: Lang): void {
+    const l = this.lien();
+    if (!l || l.lang !== lang) return;
+    const adresse = completerAdresse(this.adresseLien());
+    if (!lienAutorise(adresse)) { this.lienRefuse.set(true); return; }
+    this.lien.set(null);
+    this.appliquer(zone, lang, ajouterLien(zone.value, l.debut, l.fin, adresse));
   }
 
   /** Reprendre une ancienne version dans le brouillon ; publier reste un geste a part. */
