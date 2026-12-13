@@ -13,6 +13,7 @@ import { envoyerRappelsTeleconsultation } from './teleconsultation-accueil.servi
 import { interrompreSeancesNonFaites } from './seance-video.service';
 import { marquerAbsents, rembourserSansChoix } from './annulations-teleconsultation.service';
 import { verifierSurveillance } from './alertes-surveillance.service';
+import { expirerVentesEnAttente } from './vente.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -175,6 +176,18 @@ export function startBackgroundJobs() {
     }).catch((error: unknown) => logger.error('[JOB] rapprochement failed', { error }));
   };
   setInterval(runRapprochement, 60 * 60 * 1000).unref();
+
+  // A1 (2026-12-13) : une vente mobile non payee en 30 minutes rend ses
+  // boites au stock, apres une derniere relecture chez l'operateur.
+  const runVentesEnAttente = () => {
+    void withOptionalRedisLock('ventes-en-attente', async () => {
+      const r = await expirerVentesEnAttente();
+      if (r.payees > 0 || r.annulees > 0 || r.reportees > 0 || isVerboseJobsEnabled()) {
+        logger.info('[JOB] ventes mobiles en attente', r);
+      }
+    }).catch((error: unknown) => logger.error('[JOB] ventes en attente failed', { error }));
+  };
+  setInterval(runVentesEnAttente, 5 * 60 * 1000).unref();
 
   // Lot T2 : les rappels des consultations en ligne, la veille et une heure
   // avant. Par e-mail et dans l'espace du patient, jamais par SMS.

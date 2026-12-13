@@ -27,6 +27,7 @@ import { enregistrerMouvementStock } from './mouvement-stock.service';
 import { getValeursParametres } from './parametres.service';
 import { chiffresDesGardes } from './chiffre-equipes.service';
 import { verifyPassword } from '../utils/password.utils';
+import { DELAI_VENTE_EN_ATTENTE_MINUTES } from '@baobaoheath/shared-types';
 import type {
   AnnulerVenteDto,
   RembourserVenteDto,
@@ -655,6 +656,7 @@ async function rendreLesLots(
   motif: string,
   idAuteur: string,
   idAutoriseePar: string | null = null,
+  options: { parLaPlateforme?: boolean } = {},
 ): Promise<void> {
   const vente = await prisma.venteComptoir.findUniqueOrThrow({
     where: { id: idVente },
@@ -667,13 +669,22 @@ async function rendreLesLots(
   await prisma.$transaction(async (tx) => {
     // Prise atomique : deux annulations simultanees donnent une gagnante et
     // une perdante, jamais deux remises en stock.
+    //
+    // **La plateforme n'annule qu'une vente encore en attente** (A1,
+    // 2026-12-13) : un paiement arrive entre la relecture et l'annulation
+    // gagne, et la vente reste payee.
     const prise = await tx.venteComptoir.updateMany({
-      where: { id: idVente, statut: { in: [StatutVente.PAYEE, StatutVente.EN_ATTENTE] } },
+      where: {
+        id: idVente,
+        statut: options.parLaPlateforme ? StatutVente.EN_ATTENTE : { in: [StatutVente.PAYEE, StatutVente.EN_ATTENTE] },
+      },
       data: {
         statut: StatutVente.ANNULEE,
         annuleeLe: new Date(),
         motifAnnulation: motif,
-        idAnnuleePar: idAuteur,
+        // Annulee par la plateforme : personne. Le mouvement de stock, lui,
+        // exige un auteur : le vendeur, dont c'est la vente.
+        idAnnuleePar: options.parLaPlateforme ? null : idAuteur,
         idAutoriseePar,
       },
     });
@@ -708,6 +719,80 @@ async function rendreLesLots(
       }
     }
   });
+}
+
+/**
+ * A1 (2026-12-13) : une vente mobile non payee rend ses boites.
+ *
+ * Les lots sortent du stock des la creation de la vente : on ne vend pas deux
+ * fois la derniere boite pendant que le client tape son code. Mais un client
+ * qui ne paie jamais laissait la vente en attente pour toujours, et ses
+ * boites hors du stock, tant que personne ne pensait a l'annuler.
+ *
+ * Passe ce delai, la tache relit le paiement chez l'operateur :
+ *   - **paye** : la vente est reglee, comme a la relecture du comptoir ;
+ *   - **pas paye** (en cours, refuse, expire) : la vente est annulee et ses
+ *     boites reviennent en stock ;
+ *   - **illisible** (passerelle injoignable) : on reessaie au passage suivant,
+ *     et au-dela du delai maximal on rend les boites quand meme.
+ *
+ * Un client qui paierait apres l'annulation n'a pas eu ses medicaments (ils
+ * ne se remettent qu'au paiement) : le rapprochement de la nuit releve cet
+ * argent comme a rendre.
+ */
+export { DELAI_VENTE_EN_ATTENTE_MINUTES };
+export const DELAI_MAX_VENTE_ILLISIBLE_MINUTES = 120;
+export const MOTIF_VENTE_EXPIREE =
+  `Paiement mobile non abouti en ${DELAI_VENTE_EN_ATTENTE_MINUTES} minutes : vente annulee automatiquement, boites remises en stock`;
+const VENTES_EXPIREES_PAR_PASSAGE = 50;
+
+export async function expirerVentesEnAttente(
+  maintenant = new Date(),
+): Promise<{ payees: number; annulees: number; reportees: number }> {
+  const limite = new Date(maintenant.getTime() - DELAI_VENTE_EN_ATTENTE_MINUTES * 60_000);
+  const limiteIllisible = new Date(maintenant.getTime() - DELAI_MAX_VENTE_ILLISIBLE_MINUTES * 60_000);
+  const ventes = await prisma.venteComptoir.findMany({
+    where: { statut: StatutVente.EN_ATTENTE, idOperation: { not: null }, creeLe: { lt: limite } },
+    select: { id: true, idOperation: true, idVendeur: true, creeLe: true },
+    orderBy: { creeLe: 'asc' },
+    take: VENTES_EXPIREES_PAR_PASSAGE,
+  });
+
+  const bilan = { payees: 0, annulees: 0, reportees: 0 };
+  for (const vente of ventes) {
+    let lue = false;
+    let statut: string | undefined;
+    let referenceTransaction: string | null | undefined;
+    try {
+      const operation = await chapchap.relireOperation(vente.idOperation!);
+      lue = true;
+      statut = operation.statut;
+      referenceTransaction = operation.referenceTransaction;
+    } catch (e) {
+      logger.warn('[VENTE] relecture impossible avant expiration', { idVente: vente.id, erreur: (e as Error).message });
+    }
+
+    try {
+      if (lue && chapchap.estPaye(statut)) {
+        const r = await appliquerPaiementVente(vente.id, statut!, { referenceTransaction });
+        if (r.changee) bilan.payees++;
+        continue;
+      }
+      if (!lue && vente.creeLe >= limiteIllisible) {
+        bilan.reportees++;
+        continue;
+      }
+      await rendreLesLots(vente.id, MOTIF_VENTE_EXPIREE, vente.idVendeur, null, { parLaPlateforme: true });
+      bilan.annulees++;
+    } catch (e) {
+      // Payee ou annulee entre-temps : rien a faire. Une autre erreur ne
+      // doit pas empecher de traiter les ventes suivantes.
+      if (!(e instanceof ConflictError)) {
+        logger.error('[VENTE] expiration impossible', { idVente: vente.id, erreur: (e as Error).message });
+      }
+    }
+  }
+  return bilan;
 }
 
 /** Les ventes de l'officine, de la plus recente a la plus ancienne. */
@@ -890,7 +975,13 @@ export async function appliquerPaiementVente(
   // Un paiement acquis ne redescend jamais : plusieurs rappels portent la
   // meme operation, et dans n'importe quel ordre.
   if (vente.statut === StatutVente.PAYEE) return { changee: false, dejaPayee: true };
-  if (vente.statut === StatutVente.ANNULEE) return { changee: false, dejaPayee: false };
+  if (vente.statut === StatutVente.ANNULEE) {
+    // De l'argent encaisse sur une vente annulee (par exemple payee apres son
+    // delai, A1) : a rendre au client. Le rapprochement de la nuit le releve
+    // comme ecart ; le journal le dit des maintenant.
+    if (chapchap.estPaye(statut)) logger.error('[VENTE] paiement recu sur une vente annulee : a rendre', { idVente });
+    return { changee: false, dejaPayee: false };
+  }
 
   if (!chapchap.estPaye(statut)) {
     if (vente.statutOperateur === statut) return { changee: false, dejaPayee: false };

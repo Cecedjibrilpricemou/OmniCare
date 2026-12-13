@@ -7,6 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
+import { DELAI_VENTE_EN_ATTENTE_MINUTES } from '@baobaoheath/shared-types';
 import type { CreerVenteDto, VenteComptoirView } from '@baobaoheath/shared-types';
 
 import { CaisseComponent } from './caisse.component';
@@ -103,5 +104,19 @@ describe('caisse : le paiement Orange ou MTN', () => {
     const el = rendre();
     expect(el.querySelector('.bb-caisse__attente-lien')!.textContent).toContain('https://chapchappay.com/pay/x');
     expect(el.querySelector('.bb-caisse__attente-direct')).toBeNull();
+  });
+
+  // A1 (2026-12-13) : la plateforme annule une vente mobile non payee en
+  // 30 minutes ; le pharmacien le sait avant que ca arrive.
+  it.each([
+    ['sur le telephone du client', { urlPaiement: null, numeroOperateur: '620000001', statutOperateur: 'pending' }],
+    ['par un lien de paiement', { urlPaiement: 'https://chapchappay.com/pay/x', statutOperateur: 'new' }],
+  ])('l attente dit le delai avant annulation (%s)', (_voie, vente) => {
+    const { c, rendre } = monter();
+    c.attente.set({ id: 'v-1', numero: 'VE-1', statut: 'EN_ATTENTE', ...vente } as VenteComptoirView);
+    const delai = rendre().querySelector('[data-role="delai-attente"]');
+    expect(delai).not.toBeNull();
+    expect(delai!.textContent).toContain(`${DELAI_VENTE_EN_ATTENTE_MINUTES} minutes`);
+    expect(delai!.textContent).not.toContain('{{');
   });
 });

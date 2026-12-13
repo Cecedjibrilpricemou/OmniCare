@@ -4183,6 +4183,13 @@ export interface RembourserVenteDto {
   autorisationTitulaire?: { telephone: string; motDePasse: string };
 }
 
+/**
+ * A1 (2026-12-13) : une vente mobile non payee dans ce delai est annulee par
+ * la plateforme, et ses boites reviennent en stock. L'API l'applique, la
+ * caisse le dit au pharmacien.
+ */
+export const DELAI_VENTE_EN_ATTENTE_MINUTES = 30;
+
 export interface VenteComptoirView {
   id: string;
   numero: string;

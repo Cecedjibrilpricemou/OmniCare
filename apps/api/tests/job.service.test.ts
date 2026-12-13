@@ -43,6 +43,9 @@ jest.mock('../src/services/teleconsultation-accueil.service', () => ({
 jest.mock('../src/services/alertes-surveillance.service', () => ({
   verifierSurveillance: jest.fn().mockResolvedValue(undefined),
 }));
+jest.mock('../src/services/vente.service', () => ({
+  expirerVentesEnAttente: jest.fn().mockResolvedValue({ payees: 0, annulees: 0, reportees: 0 }),
+}));
 jest.mock('../src/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
@@ -55,7 +58,7 @@ import { envoyerReplisSms } from '../src/services/repli-sms.service';
 
 describe('startBackgroundJobs', () => {
   it('unrefs all recurring timers so they do not keep Jest alive', async () => {
-    const timers = Array.from({ length: 11 }, () => ({
+    const timers = Array.from({ length: 12 }, () => ({
       unref: jest.fn(),
     } as unknown as NodeJS.Timeout));
     let nextTimer = 0;
@@ -73,7 +76,8 @@ describe('startBackgroundJobs', () => {
       // Neuf depuis le 2026-11-29 : le rapprochement quotidien des paiements.
       // Dix depuis le lot T2 : les rappels des consultations en ligne.
       // Onze depuis S7a : les alertes de surveillance par e-mail.
-      expect(setIntervalSpy).toHaveBeenCalledTimes(11);
+      // Douze depuis A1 : les ventes mobiles non payees rendent leurs boites.
+      expect(setIntervalSpy).toHaveBeenCalledTimes(12);
       for (const timer of timers) expect(timer.unref).toHaveBeenCalledTimes(1);
 
       // M5 : l'elargissement tourne des le demarrage, avec les delais
