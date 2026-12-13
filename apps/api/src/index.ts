@@ -73,6 +73,7 @@ import { initSentry, captureError } from './config/sentry';
 import { initRedis, getRedis } from './config/redis';
 import { auditRequest } from './services/audit.service';
 import { startBackgroundJobs } from './services/job.service';
+import { surveillerReponses } from './middlewares/surveillance.middleware';
 import { globalErrorHandler } from './middlewares/error.middleware';
 import { requestContextMiddleware } from './middlewares/request-context.middleware';
 import { sansCache } from './middlewares/sans-cache.middleware';
@@ -355,6 +356,8 @@ app.use(cookieParser());
 // S3 : aucune reponse de l'API gardee par le navigateur, sauf les listes
 // publiques (middlewares/sans-cache). En tete, pour couvrir toutes les routes.
 app.use('/api/v1', sansCache);
+// S7a : les refus, les erreurs et les exports, comptes pour les alertes.
+app.use('/api/v1', surveillerReponses);
 
 // Les rappels de la passerelle de paiement, **avant l'analyseur JSON global**.
 // Leur signature porte sur les octets exacts du corps : laisser `express.json()`

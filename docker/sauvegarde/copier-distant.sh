@@ -39,9 +39,18 @@ ETAPE="demarrage"
 TMP="$(mktemp -d /tmp/copie.XXXXXX)"
 umask 077
 
+# S7a : l'etat est aussi publie dans un dossier partage avec l'API, en
+# lecture seule pour elle, qui envoie les alertes par e-mail. Les fichiers
+# d'etat seulement, jamais une archive.
+publier_etat() {
+  [ -n "${SAUVEGARDE_ETAT:-}" ] && [ -d "$SAUVEGARDE_ETAT" ] || return 0
+  cp "$1" "$SAUVEGARDE_ETAT/$2.tmp" && chmod 0644 "$SAUVEGARDE_ETAT/$2.tmp" && mv "$SAUVEGARDE_ETAT/$2.tmp" "$SAUVEGARDE_ETAT/$2"
+}
+
 ecrire_etat() {
   printf '%s %s %s\n' "$1" "$TS" "$2" > "$DEST/DERNIERE_COPIE_DISTANTE.tmp" \
     && mv "$DEST/DERNIERE_COPIE_DISTANTE.tmp" "$DEST/DERNIERE_COPIE_DISTANTE"
+  publier_etat "$DEST/DERNIERE_COPIE_DISTANTE" DERNIERE_COPIE_DISTANTE || true
 }
 
 fin() {

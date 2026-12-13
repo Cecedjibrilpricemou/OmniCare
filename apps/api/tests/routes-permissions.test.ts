@@ -526,6 +526,10 @@ describe('la recherche dans le journal est reservee a l administration nationale
     expect(rolesPour(journal, 'get', '/export')).not.toContain(role);
   });
 
+  it('S7a : l alerte d essai, le super administrateur seul', () => {
+    expect(rolesPour(journal, 'post', '/alertes/essai')).toEqual(['SUPER_ADMIN']);
+  });
+
   it('les trois routes existent bien', () => {
     expect(rolesPour(journal, 'get', '/')).not.toBeNull();
     expect(rolesPour(journal, 'get', '/export')).not.toBeNull();

@@ -3501,7 +3501,10 @@
       "TO": "Au",
       "WHAT": "Quoi",
       "WHEN": "Quand",
-      "WHO": "Qui"
+      "WHO": "Qui",
+      "ALERTE_ESSAI": "Envoyer une alerte d'essai",
+      "ALERTE_ESSAI_OK": "Alerte d'essai envoyée à {{n}} adresse(s). Vérifiez la boîte de réception, et les courriers indésirables.",
+      "ALERTE_ESSAI_AUCUN": "Aucun destinataire : aucun super administrateur actif n'a d'adresse e-mail, et ALERTES_EMAILS est vide."
     },
     "NAV_JOURNAL": "Journal d'audit",
     "NAV_MESSAGES": "Messages de contact",

@@ -27,6 +27,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import type { AnomalieView, FiltreJournalDto, LigneJournalView, Role, SeuilsAnomalies } from '@baobaoheath/shared-types';
 import { AdminService } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -53,6 +54,29 @@ const ROLES: Role[] = [
 export class JournalComponent implements OnInit {
   private admin = inject(AdminService);
   private i18n = inject(I18nService);
+  private auth = inject(AuthService);
+
+  /** S7a : l'alerte d'essai, pour le super administrateur seul. */
+  readonly estSuperAdmin = computed(() => this.auth.userRole() === 'SUPER_ADMIN');
+  readonly essaiEnCours = signal(false);
+  readonly messageEssai = signal('');
+
+  envoyerAlerteEssai(): void {
+    if (this.essaiEnCours()) return;
+    this.essaiEnCours.set(true);
+    this.messageEssai.set('');
+    this.admin.envoyerAlerteEssai().subscribe({
+      next: (r) => {
+        this.essaiEnCours.set(false);
+        const n = r.data?.nombreDestinataires ?? 0;
+        this.messageEssai.set(n > 0 ? this.i18n.t('ADMIN.JOURNAL.ALERTE_ESSAI_OK', { n }) : this.i18n.t('ADMIN.JOURNAL.ALERTE_ESSAI_AUCUN'));
+      },
+      error: (e: { error?: { error?: string } }) => {
+        this.essaiEnCours.set(false);
+        this.messageEssai.set(e?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'));
+      },
+    });
+  }
 
   roles = ROLES;
 

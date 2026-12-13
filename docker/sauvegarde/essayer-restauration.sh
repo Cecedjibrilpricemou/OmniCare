@@ -60,6 +60,14 @@ note() {
   echo "[essai de restauration] $1"
 }
 
+# S7a : l'etat est aussi publie dans un dossier partage avec l'API, en
+# lecture seule pour elle, qui envoie les alertes par e-mail. Les fichiers
+# d'etat seulement, jamais une archive.
+publier_etat() {
+  [ -n "${SAUVEGARDE_ETAT:-}" ] && [ -d "$SAUVEGARDE_ETAT" ] || return 0
+  cp "$1" "$SAUVEGARDE_ETAT/$2.tmp" && chmod 0644 "$SAUVEGARDE_ETAT/$2.tmp" && mv "$SAUVEGARDE_ETAT/$2.tmp" "$SAUVEGARDE_ETAT/$2"
+}
+
 ecrire_etat() {
   printf '%s %s %s\n' "$1" "$TS" "$2" > "$DEST/DERNIER_ESSAI_RESTAURATION.tmp" \
     && mv "$DEST/DERNIER_ESSAI_RESTAURATION.tmp" "$DEST/DERNIER_ESSAI_RESTAURATION"
@@ -79,6 +87,10 @@ fin() {
     note "RESULTAT : ECHEC a l'etape : $ETAPE"
     ecrire_etat ECHEC "$ETAPE" || true
   fi
+  # Le compte rendu d'abord, l'etat ensuite : l'API ne lit jamais un etat
+  # neuf avec le compte rendu d'avant.
+  publier_etat "$RAPPORT" DERNIER_ESSAI_COMPTE_RENDU.txt || true
+  [ -f "$DEST/DERNIER_ESSAI_RESTAURATION" ] && { publier_etat "$DEST/DERNIER_ESSAI_RESTAURATION" DERNIER_ESSAI_RESTAURATION || true; }
   # Les plus recents d'abord ; on garde les GARDER_COMPTES_RENDUS premiers.
   ls -1t "$DEST"/essais/essai_*.txt 2>/dev/null | tail -n +"$((GARDER_COMPTES_RENDUS + 1))" | while read -r vieux; do rm -f "$vieux"; done
   exit "$code"

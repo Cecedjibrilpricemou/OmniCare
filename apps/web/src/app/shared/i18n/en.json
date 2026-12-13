@@ -2677,7 +2677,10 @@
       "TO": "To",
       "WHAT": "What",
       "WHEN": "When",
-      "WHO": "Who"
+      "WHO": "Who",
+      "ALERTE_ESSAI": "Send a test alert",
+      "ALERTE_ESSAI_OK": "Test alert sent to {{n}} address(es). Check the inbox, and the spam folder.",
+      "ALERTE_ESSAI_AUCUN": "No recipient: no active super administrator has an email address, and ALERTES_EMAILS is empty."
     },
     "NAV_JOURNAL": "Audit log",
     "NAV_MESSAGES": "Contact messages",

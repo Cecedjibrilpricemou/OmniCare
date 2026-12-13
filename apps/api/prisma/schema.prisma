@@ -595,6 +595,8 @@ model EvenementConnexion {
 
   @@index([idStructure, creeLe])
   @@index([idUtilisateur, creeLe])
+  /// S7a : les connexions echouees des 15 dernieres minutes, toutes les 5 minutes.
+  @@index([type, creeLe])
   @@map("evenements_connexion")
 }
 
@@ -5617,3 +5619,30 @@ model RegularisationSoin {
 
   @@map("regularisations_soins")
 }
+
+// S7a (2026-12-13) : les alertes de surveillance envoyees par e-mail aux
+// super administrateurs (connexions echouees, refus d'acces, erreurs, export
+// massif, sauvegardes). Une ligne par e-mail parti : alerte, rappel, retour
+// a la normale, information ou essai. **Des chiffres seulement** : jamais un
+// nom, une donnee medicale, un mot de passe ou une adresse IP.
+model AlerteSurveillance {
+  id      String   @id @default(cuid())
+  /// CONNEXIONS_ECHOUEES, REFUS_ACCES, ERREURS_SERVEUR, EXPORT_MASSIF,
+  /// SAUVEGARDE, COPIE_DISTANTE, ESSAI_RESTAURATION, ESSAI.
+  type    String
+  /// ALERTE, RAPPEL, RETOUR_NORMALE, INFO ou ESSAI.
+  etat    String
+  mesure  Int?
+  seuil   Int?
+  /// Ce qui rend un message unique (la date d'un essai de restauration) :
+  /// le meme compte rendu ne part pas deux fois.
+  cle     String?
+  /// Les lignes du message, telles qu'envoyees.
+  details Json?
+  nombreDestinataires Int @default(0)
+  creeLe  DateTime @default(now())
+
+  @@index([type, creeLe])
+  @@map("alertes_surveillance")
+}
+
