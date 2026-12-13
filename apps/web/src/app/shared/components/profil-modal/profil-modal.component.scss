@@ -34,8 +34,15 @@
 .bb-profil-modal {
   display: grid;
   grid-template-columns: 232px 1fr;
+  // Une seule ligne, qui ne grandit pas avec son contenu : c'est la colonne
+  // de droite qui defile.
+  grid-template-rows: minmax(0, 1fr);
   width: min(760px, 100%);
-  max-height: min(88vh, 680px);
+  // 2026-12-13 : une hauteur fixe, et non plus seulement maximale. Avec
+  // `max-height`, la fenetre prenait la hauteur de chaque section : elle
+  // retrecissait ou grandissait a chaque clic dans le menu. Elle garde
+  // maintenant la meme taille, la grande, quelle que soit la section.
+  height: min(88vh, 680px);
   border-radius: var(--bb-radius-xl);
   background: var(--bb-surface-card);
   border: 1px solid var(--bb-border-light);
@@ -360,7 +367,9 @@
   // Sous 720px le rail passe au-dessus, en bandeau horizontal.
   @media (max-width: 720px) {
     grid-template-columns: 1fr;
-    max-height: 92vh;
+    // Le bandeau d'identite en haut, puis le contenu, qui defile.
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 92vh;
 
     &__rail {
       flex-direction: row;
