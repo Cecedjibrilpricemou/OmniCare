@@ -39,6 +39,11 @@ Une vérification toutes les **5 minutes**. Alertes **par e-mail uniquement**.
 | Site admin | HTTP(s) | `https://admin.omnicare.pariso.tech` | l'administration |
 | Relais d'appels | Port | l'adresse du serveur dans `TURN_URLS`, port `3478` | le relais TURN des appels (voir `APPELS-RELAIS-TURN.md`) |
 
+**La sonde « Port » : l'adresse seule dans le premier champ.** Le port va
+dans sa propre case (`TCP port` : `3478`). Écrire `adresse:3478` dans le champ
+de l'adresse donne une sonde toujours rouge (« Gateway Timeout »), alors que le
+relais marche (constaté le 2026-12-13).
+
 Ne mettre ni mot de passe, ni jeton, ni adresse privée dans une sonde : le
 service de surveillance est extérieur.
 
@@ -69,6 +74,10 @@ dépanner : ces boutons effacent les données.
 3. Après chaque changement de domaine, revérifier les adresses des sondes.
 
 ## Vérifié le 2026-12-13
+
+- Les cinq sondes créées chez UptimeRobot (plan gratuit, usage commercial
+  permis par ses conditions), vérification toutes les 5 minutes depuis
+  l'Europe, alertes par e-mail : toutes au vert.
 
 - `GET /api/v1/sante` : `200` quand tout va bien ; `503` avec la base en
   panne, avec Redis en panne, ou avec une base qui ne répond pas en 3
