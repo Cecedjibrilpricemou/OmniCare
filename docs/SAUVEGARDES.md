@@ -163,6 +163,75 @@ Une copie de temps en temps sur un disque à vous reste utile, en plus :
 scp utilisateur@adresse-du-serveur:/var/backups/omnicare/omnicare_*.tar.enc* D:\Sauvegardes\OmniCare\
 ```
 
+## Essai de restauration (chaque mois)
+
+Une sauvegarde qu'on n'a jamais remise en place n'est qu'un espoir. Le
+**1er de chaque mois à 4 h** (heure de Conakry), le service `sauvegarde`
+essaie tout seul de remettre en place la dernière archive.
+
+**La vraie base n'est jamais touchée.** L'essai démarre sa propre base
+PostgreSQL, jetable, dans un dossier temporaire du conteneur, sans aucune
+écoute réseau. Il l'arrête et l'efface à la fin, réussite ou échec. Avant
+d'écrire, il vérifie qu'il parle bien à cette base-là.
+
+**Quelle archive :**
+- la dernière copie partie chez Backblaze, si la clé de lecture est réglée
+  (voir plus bas) : c'est celle qui servira si le serveur disparaît ;
+- sinon, la dernière archive du serveur.
+
+**Ce qui est vérifié :**
+- l'archive correspond à son empreinte, se déchiffre, et son contenu
+  correspond au manifeste ;
+- la base se remet entièrement en place ;
+- les migrations sont là et aucune n'est restée à moitié ;
+- le nombre de lignes de quelques tables principales (il faut au moins un
+  compte) ;
+- les fichiers déposés se remettent en place, au bon nombre ;
+- le temps qu'il a fallu.
+
+### Lire le compte rendu
+
+Chaque essai écrit un compte rendu daté dans
+`/var/backups/omnicare/essais/essai_<date>.txt` (les 24 derniers sont gardés,
+soit deux ans). Il ne contient **que des chiffres** : aucun nom, aucune donnée
+de personne. Le résultat du dernier essai est aussi dans
+`/var/backups/omnicare/DERNIER_ESSAI_RESTAURATION` :
+
+- `OK <date> <archive> <source>` : l'essai a réussi ;
+- `ECHEC <date> <étape>` : l'essai a raté, à cette étape.
+
+**Un essai raté fait passer le service `sauvegarde` en erreur (« unhealthy »)
+dans Dokploy.** Il y reste jusqu'au prochain essai réussi. L'alerte par
+e-mail viendra avec S7a.
+
+### Lancer l'essai à la main
+
+Connectez-vous au serveur (SSH), puis :
+
+```
+docker exec -it $(docker ps -q --filter name=sauvegarde) essayer-restauration.sh
+```
+
+Le compte rendu s'affiche à l'écran et est rangé comme un essai mensuel.
+
+Ajoutez `locale` à la fin pour forcer l'archive du serveur, ou `distante`
+pour forcer la copie de Backblaze.
+
+### Essayer aussi la copie de Backblaze (clé de lecture)
+
+La clé qui dépose les copies chaque nuit est **Write Only** et doit le rester.
+Pour que l'essai lise la copie distante, créez une **deuxième** clé :
+
+1. Backblaze, menu **Application Keys**, **Add a New Application Key**.
+2. Nom : `omnicare-essai-lecture` ; accès au seul compartiment des
+   sauvegardes ; type d'accès **Read Only**.
+3. Mettez ses deux valeurs dans Dokploy, variables
+   `SAUVEGARDE_ESSAI_CLE_ID` (keyID) et `SAUVEGARDE_ESSAI_CLE_SECRETE`
+   (applicationKey), puis redéployez le service `sauvegarde`.
+
+**Jamais « Read and Write »** : ce type donne aussi le droit d'effacer.
+Une clé *Read Only* ne peut ni effacer ni remplacer une copie.
+
 ## Restaurer
 
 À faire le jour d'une panne, ou pour un **exercice** (conseillé tous les trois
@@ -215,6 +284,10 @@ son fichier `.sha256`) dans `/var/backups/omnicare/`.
 | `SAUVEGARDE_DISTANT_CLE_ID` | — | `keyID` de la clé *Write Only* |
 | `SAUVEGARDE_DISTANT_CLE_SECRETE` | — | `applicationKey` de cette clé (jamais affichée) |
 | `SAUVEGARDE_DISTANT_REGION` | déduite de l'adresse | À régler seulement pour un autre stockage compatible S3 |
+| `SAUVEGARDE_ESSAI_CRON` | `0 4 1 * *` | Quand essayer la restauration (format cron) ; `non` l'arrête (déconseillé) |
+| `SAUVEGARDE_ESSAI_SOURCE` | `auto` | `auto` (la copie distante si la clé de lecture est là), `locale` ou `distante` |
+| `SAUVEGARDE_ESSAI_CLE_ID` | — | `keyID` de la clé *Read Only* de l'essai |
+| `SAUVEGARDE_ESSAI_CLE_SECRETE` | — | `applicationKey` de cette clé (jamais affichée) |
 
 ## Vérifié le 2026-11-21
 
@@ -247,3 +320,23 @@ compatible S3 en HTTPS qui vérifie les signatures :
 
 Le verrouillage (Object Lock) est une fonction de Backblaze : il se vérifie
 sur le vrai compartiment, en tentant d'effacer un fichier.
+
+## Essai de restauration vérifié le 2026-12-13
+
+Sur un poste de développement, avec l'image du service et une base de test
+remplie de fausses données :
+
+- sauvegarde puis essai : base remise en place dans la base jetable, tables,
+  migrations, lignes et fichiers retrouvés, compte rendu écrit, état `OK` ;
+- la vraie base n'a pas bougé : aucune base ajoutée, mêmes données ;
+- mauvaise clé, copie distante demandée sans clé de lecture, stockage
+  injoignable : chaque cas donne `ECHEC` avec l'étape, et le service passe
+  « unhealthy » ;
+- clé de lecture absente en mode `auto` : l'essai prend l'archive du serveur
+  et le dit ;
+- la planification mensuelle est posée au démarrage, et `non` la retire.
+
+Le téléchargement depuis Backblaze utilise la même signature que l'envoi
+(S6a), mais il n'a pas encore été essayé sur le vrai compartiment : ce sera
+fait au premier essai, une fois la clé de lecture créée.
+

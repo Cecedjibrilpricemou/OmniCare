@@ -1,5 +1,6 @@
 #!/bin/sh
-# Le service de sauvegarde : une sauvegarde au demarrage, puis chaque nuit.
+# Le service de sauvegarde : une sauvegarde au demarrage, puis chaque nuit ;
+# et un essai de restauration chaque mois (S6b).
 #
 # La premiere au demarrage n'est pas un luxe : elle prouve, des le
 # deploiement, que la cle, la base et les volumes sont bien la. Une
@@ -16,16 +17,28 @@ if [ -z "${BACKUP_ENCRYPTION_KEY:-}" ] || [ "${#BACKUP_ENCRYPTION_KEY}" -lt 32 ]
 fi
 
 CRON="${SAUVEGARDE_CRON:-0 2 * * *}"
+# Le 1er du mois a 4 h, apres la sauvegarde et la copie de la nuit. « non »
+# l'arrete (deconseille : on ne saurait plus si les sauvegardes se remettent
+# en place).
+ESSAI_CRON="${SAUVEGARDE_ESSAI_CRON:-0 4 1 * *}"
 
 # Les variables du conteneur ne passent pas a crond : on les ecrit pour le
 # passage de nuit, lisibles par root seul.
 umask 077
 env | grep -E '^(PG[A-Z]+|BACKUP_ENCRYPTION_KEY|SAUVEGARDE_[A-Z_]+)=' | sed "s/'/'\\\\''/g; s/=\(.*\)/='\1'/; s/^/export /" > /etc/sauvegarde.env
 echo "$CRON . /etc/sauvegarde.env && /usr/local/bin/sauvegarder.sh > /proc/1/fd/1 2>/proc/1/fd/2" > /etc/crontabs/root
+if [ "$ESSAI_CRON" != non ]; then
+  echo "$ESSAI_CRON . /etc/sauvegarde.env && /usr/local/bin/essayer-restauration.sh > /proc/1/fd/1 2>/proc/1/fd/2" >> /etc/crontabs/root
+fi
 
 if [ "${SAUVEGARDE_AU_DEMARRAGE:-oui}" = oui ]; then
   /usr/local/bin/sauvegarder.sh || echo "[sauvegarde] la sauvegarde de demarrage a echoue, voir ci-dessus" >&2
 fi
 
 echo "[sauvegarde] prochaines sauvegardes : « $CRON » (heure UTC, celle de Conakry)"
+if [ "$ESSAI_CRON" = non ]; then
+  echo "[sauvegarde] essai de restauration mensuel : DESACTIVE (SAUVEGARDE_ESSAI_CRON=non)" >&2
+else
+  echo "[sauvegarde] essai de restauration : « $ESSAI_CRON »"
+fi
 exec crond -f -l 8

@@ -303,6 +303,15 @@ services:
       BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
       SAUVEGARDE_CRON: ${SAUVEGARDE_CRON:-0 2 * * *}
       SAUVEGARDE_RETENTION_JOURS: ${SAUVEGARDE_RETENTION_JOURS:-14}
+      # S6b : l'essai de restauration mensuel, dans une base jetable (le 1er
+      # du mois a 4 h). Source : auto (la copie distante si elle est reglee),
+      # locale ou distante. Voir docs/SAUVEGARDES.md.
+      SAUVEGARDE_ESSAI_CRON: ${SAUVEGARDE_ESSAI_CRON:-0 4 1 * *}
+      SAUVEGARDE_ESSAI_SOURCE: ${SAUVEGARDE_ESSAI_SOURCE:-auto}
+      # Une cle Backblaze a part, « Read Only », pour lire la copie distante.
+      # Vides : l'essai prend l'archive du serveur.
+      SAUVEGARDE_ESSAI_CLE_ID: ${SAUVEGARDE_ESSAI_CLE_ID:-}
+      SAUVEGARDE_ESSAI_CLE_SECRETE: ${SAUVEGARDE_ESSAI_CLE_SECRETE:-}
       # S6a : la copie hors du serveur (Backblaze B2, compartiment verrouille).
       # Vides : copie inactive, rien ne change. Voir docs/SAUVEGARDES.md.
       SAUVEGARDE_DISTANT_ENDPOINT: ${SAUVEGARDE_DISTANT_ENDPOINT:-}
