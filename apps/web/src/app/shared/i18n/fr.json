@@ -4,6 +4,7 @@
   },
   "COMMON": {
     "LOADING": "Chargement...",
+    "MISE_A_JOUR": "La plateforme se met à jour. Réessayez dans une minute.",
     "SAVING": "Sauvegarde...",
     "SAVE": "Sauvegarder",
     "CANCEL": "Annuler",

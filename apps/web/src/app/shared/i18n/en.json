@@ -4,6 +4,7 @@
   },
   "COMMON": {
     "LOADING": "Loading...",
+    "MISE_A_JOUR": "The platform is being updated. Please try again in a minute.",
     "SAVING": "Saving...",
     "SAVE": "Save",
     "CANCEL": "Cancel",
