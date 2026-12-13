@@ -2,6 +2,9 @@
 
 > Mis en place le 2026-12-13. Le but : être prévenu **avant les
 > utilisateurs** quand quelque chose ne va pas.
+>
+> Ces alertes partent de l'API : si le serveur entier tombe, aucune ne part.
+> La surveillance extérieure est décrite dans `SURVEILLANCE-DISPONIBILITE.md`.
 
 ## Qui reçoit les alertes
 
