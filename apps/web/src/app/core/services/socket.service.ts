@@ -3,6 +3,12 @@
 // bb_access que les requêtes HTTP (le serveur le lit dans le handshake).
 // Le cycle de vie de la socket suit la session : connectée quand l'utilisateur
 // est authentifié, déconnectée sinon (voir l'effect() du constructeur).
+//
+// 2026-12-13 : elle suit aussi le **compte**. Le serveur retient le compte au
+// moment ou la socket s'ouvre, et ne le relit plus. Un autre compte dans le
+// meme onglet, et la socket parlait encore au nom du precedent : un appel
+// partait au nom de l'ancien compte (« Conversation introuvable »). Quand le
+// compte change, la socket est fermee puis rouverte avec le nouveau cookie.
 import { Injectable, OnDestroy, effect, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
@@ -29,13 +35,22 @@ export class SocketService implements OnDestroy {
     autoConnect: false,
   });
 
+  /** Le compte au nom duquel la socket a ete ouverte. */
+  private compteOuvert: string | null = null;
+
   constructor() {
     effect(() => {
-      if (this.authService.isAuthenticated()) {
-        this.socket.connect();
-      } else {
+      const compte = this.authService.currentUser()?.id ?? null;
+      if (!compte) {
+        this.compteOuvert = null;
         this.socket.disconnect();
+        return;
       }
+      if (compte === this.compteOuvert) return;
+      // Un autre compte : on ferme d'abord, sinon le serveur garderait l'ancien.
+      if (this.compteOuvert !== null) this.socket.disconnect();
+      this.compteOuvert = compte;
+      this.socket.connect();
     });
   }
 
