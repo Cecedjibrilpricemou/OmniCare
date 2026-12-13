@@ -10,8 +10,8 @@ FROM postgres:16-alpine
 
 RUN apk add --no-cache openssl curl
 
-COPY sauvegarder.sh restaurer.sh demarrer.sh copier-distant.sh essayer-restauration.sh /usr/local/bin/
-RUN chmod 0755 /usr/local/bin/sauvegarder.sh /usr/local/bin/restaurer.sh /usr/local/bin/demarrer.sh /usr/local/bin/copier-distant.sh /usr/local/bin/essayer-restauration.sh
+COPY sauvegarder.sh restaurer.sh demarrer.sh copier-distant.sh essayer-restauration.sh empreinte-cle.sh /usr/local/bin/
+RUN chmod 0755 /usr/local/bin/sauvegarder.sh /usr/local/bin/restaurer.sh /usr/local/bin/demarrer.sh /usr/local/bin/copier-distant.sh /usr/local/bin/essayer-restauration.sh /usr/local/bin/empreinte-cle.sh
 
 # Statut : la derniere sauvegarde est reussie et a moins de 26 heures, et la
 # derniere copie hors du serveur n'a pas echoue (INACTIVE, sans reglage, ne

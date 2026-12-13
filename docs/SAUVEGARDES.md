@@ -41,6 +41,9 @@ Rangez-les **toutes les deux** hors du serveur, dans un gestionnaire de mots de
 passe. Une sauvegarde sans ses clés ne vaut rien. Pour `DB_ENCRYPTION_KEY`, le
 script `scripts/sauvegarder-cle.ps1` existe déjà.
 
+Où sont leurs copies, et comment vérifier qu'elles sont justes sans les
+afficher : `FICHE-DES-CLES.md`.
+
 ## Mise en service (une seule fois)
 
 1. **Créer la clé** des sauvegardes, sur votre poste :
