@@ -13,6 +13,18 @@ const t = (cle: string) => cle.split('.').reduce<any>((o, k) => o?.[k], fr) ?? c
 const INJOIGNABLE = fr.AUTH.LOGIN.ERR_SERVEUR_INJOIGNABLE;
 
 describe('message d\'erreur de connexion', () => {
+  // 2026-12-13 : la personne ne sait pas ce qu'est un serveur ni une API. On
+  // lui dit quoi faire : verifier sa connexion internet.
+  it('le message de reseau ne parle ni de serveur ni d API, en francais comme en anglais', () => {
+    const en = JSON.parse(readFileSync(join(process.cwd(), 'src', 'app', 'shared', 'i18n', 'en.json'), 'utf8'));
+    for (const catalogue of [fr, en]) {
+      for (const texte of [catalogue.AUTH.LOGIN.ERR_SERVEUR_INJOIGNABLE, catalogue.AUTH.FORGOT.ERR_RESEAU]) {
+        expect(texte).not.toMatch(/serveur|server|\bAPI\b/i);
+        expect(texte).toMatch(/internet/i);
+      }
+    }
+  });
+
   it('status 0 : serveur injoignable', () => {
     expect(messageErreurConnexion(t, { status: 0 }, 'AUTH.LOGIN.ERR_CREDENTIALS')).toBe(INJOIGNABLE);
   });

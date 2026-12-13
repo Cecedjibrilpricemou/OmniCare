@@ -247,7 +247,7 @@
       "ERR_SPACE_NOT_ACCESSIBLE": "Votre espace n'est pas encore accessible. Votre session va être fermée. Veuillez contacter l'administrateur.",
       "ERR_HORS_ESPACE": "Ce compte ne se connecte pas ici. Utilisez l'adresse de votre espace.",
       "ERR_ESPACE_PRO": "Votre compte professionnel se connecte sur {{adresse}}.",
-      "ERR_SERVEUR_INJOIGNABLE": "Serveur injoignable. Vérifiez que l'API est démarrée, puis réessayez.",
+      "ERR_SERVEUR_INJOIGNABLE": "La connexion a échoué. Vérifiez votre connexion internet, puis réessayez.",
       "ERR_TROP_DE_TENTATIVES": "Trop de tentatives de connexion. Patientez 15 minutes avant de réessayer.",
       "ERR_COMPTE_BLOQUE": "Trop d’essais ratés : ce compte est bloqué pendant encore {{duree}}. Vous pouvez aussi utiliser « Mot de passe oublié ».",
       "DUREE_MINUTES": "{{n}} min",
@@ -280,7 +280,7 @@
       "ERR_EMAIL": "Veuillez entrer une adresse email valide.",
       "ERR_CODE": "Code incorrect ou expiré. Vérifiez le code reçu, ou demandez-en un nouveau.",
       "ERR_TROP": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
-      "ERR_RESEAU": "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."
+      "ERR_RESEAU": "La connexion a échoué. Vérifiez votre connexion internet, puis réessayez."
     },
     "RESET": {
       "TITLE": "Nouveau mot de passe",
