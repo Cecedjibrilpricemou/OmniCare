@@ -1,0 +1,126 @@
+<mat-card class="journal-filtres">
+  <div class="journal-filtres__grille">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'ADMIN.JOURNAL.FROM' | translate }}</mat-label>
+      <input matInput type="date" [ngModel]="du()" (ngModelChange)="du.set($event)" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'ADMIN.JOURNAL.TO' | translate }}</mat-label>
+      <input matInput type="date" [ngModel]="au()" (ngModelChange)="au.set($event)" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'ADMIN.JOURNAL.ALERTES.TYPE' | translate }}</mat-label>
+      <mat-select [ngModel]="type()" (ngModelChange)="type.set($event)">
+        <mat-option value="">{{ 'ADMIN.JOURNAL.ALERTES.TOUS' | translate }}</mat-option>
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ libelleType(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="journal-filtres__actions">
+    <button mat-flat-button color="primary" data-action="chercher-alertes" (click)="rechercher()" [disabled]="chargement()">
+      <mat-icon fontSet="pi" fontIcon="pi-search" aria-hidden="true"></mat-icon>
+      {{ 'ADMIN.JOURNAL.SEARCH' | translate }}
+    </button>
+    <button mat-stroked-button (click)="reinitialiser()" [disabled]="chargement()">
+      {{ 'ADMIN.JOURNAL.RESET' | translate }}
+    </button>
+  </div>
+</mat-card>
+
+@if (erreur()) {
+  <div class="journal-erreur" role="alert">
+    <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+    <span>{{ erreur() }}</span>
+  </div>
+}
+
+<mat-card class="journal-resultats">
+  <div class="journal-resultats__tete">
+    <h2>{{ 'ADMIN.JOURNAL.ALERTES.TITRE' | translate }}</h2>
+    @if (!chargement()) {
+      <span class="journal-resultats__compte">{{ total() }}</span>
+    }
+  </div>
+  <p class="journal-resultats__aide">{{ 'ADMIN.JOURNAL.ALERTES.AIDE' | translate }}</p>
+
+  @if (chargement()) {
+    <div class="bb-empty"><mat-spinner diameter="28"></mat-spinner></div>
+  } @else if (lignes().length === 0) {
+    <div class="bb-empty">
+      <mat-icon fontSet="pi" fontIcon="pi-inbox" aria-hidden="true"></mat-icon>
+      <p>{{ 'ADMIN.JOURNAL.ALERTES.VIDE' | translate }}</p>
+    </div>
+  } @else {
+    <div class="journal-table-wrap">
+      <table class="journal-table">
+        <thead>
+          <tr>
+            <th>{{ 'ADMIN.JOURNAL.WHEN' | translate }}</th>
+            <th>{{ 'ADMIN.JOURNAL.ALERTES.TYPE' | translate }}</th>
+            <th>{{ 'ADMIN.JOURNAL.ALERTES.ETAT' | translate }}</th>
+            <th>{{ 'ADMIN.JOURNAL.ALERTES.MESURE' | translate }}</th>
+            <th>{{ 'ADMIN.JOURNAL.ALERTES.DESTINATAIRES' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of lignes(); track a.id) {
+            <tr class="journal-table__row--cliquable" data-role="ligne-alerte"
+                [class.journal-table__row--refus]="enAlerte(a)"
+                tabindex="0" [attr.aria-expanded]="ouverte() === a.id"
+                (click)="basculer(a.id)" (keydown.enter)="basculer(a.id)" (keydown.space)="$event.preventDefault(); basculer(a.id)">
+              <td class="journal-table__date">{{ a.creeLe | date:'short' }}</td>
+              <td>{{ libelleType(a.type) }}</td>
+              <td>
+                <span class="journal-table__statut" [class.journal-table__statut--refus]="enAlerte(a)">
+                  {{ libelleEtat(a.etat) }}
+                </span>
+              </td>
+              <td class="journal-table__nombre">
+                @if (a.mesure !== null) {
+                  {{ a.mesure }}@if (a.seuil !== null) { <span class="journal-table__role"> / {{ a.seuil }}</span> }
+                } @else { — }
+              </td>
+              <td class="journal-table__nombre">
+                @if (a.nombreDestinataires > 0) {
+                  {{ a.nombreDestinataires }}
+                } @else {
+                  <span class="journal-table__statut--refus" data-role="sans-destinataire">{{ 'ADMIN.JOURNAL.ALERTES.AUCUN_DESTINATAIRE' | translate }}</span>
+                }
+              </td>
+            </tr>
+            @if (ouverte() === a.id) {
+              <tr class="journal-table__detail" data-role="detail-alerte">
+                <td colspan="5">
+                  @if (a.details.length) {
+                    <ul class="journal-detail__lignes">
+                      @for (d of a.details; track $index) { <li>{{ d }}</li> }
+                    </ul>
+                  } @else {
+                    <p class="journal-table__aucun">{{ 'ADMIN.JOURNAL.ALERTES.SANS_DETAIL' | translate }}</p>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="journal-pagination">
+        <button mat-stroked-button (click)="rechercher(page() - 1)" [disabled]="page() <= 1">
+          {{ 'ADMIN.JOURNAL.PREVIOUS' | translate }}
+        </button>
+        <span>{{ 'ADMIN.JOURNAL.PAGE_OF' | translate:{ page: page(), total: totalPages() } }}</span>
+        <button mat-stroked-button (click)="rechercher(page() + 1)" [disabled]="page() >= totalPages()">
+          {{ 'ADMIN.JOURNAL.NEXT' | translate }}
+        </button>
+      </div>
+    }
+  }
+</mat-card>

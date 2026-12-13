@@ -11,6 +11,11 @@
 //     serveur porte le nombre exact de lignes ; on l'affiche tel quel au lieu
 //     d'un « echec de l'export » qui n'apprendrait rien.
 //
+// S7c (2026-12-13) : la page du super admin — qui, quoi, quand, d'ou. Trois
+// onglets : le journal (avec l'appareil et le detail de chaque ligne), les
+// connexions et les alertes de surveillance. L'auteur se choisit par son nom
+// ou son e-mail, plus par son identifiant technique.
+//
 // Tous les champs sont des signaux : l'application est zoneless, et un
 // `[(ngModel)]` sur un champ ordinaire ne previent rien — un formulaire fige
 // et un bouton mort, deja payes sur l'ecran de caisse le 2026-10-01.
@@ -31,6 +36,11 @@ import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { ChoixPersonneComponent } from './choix-personne.component';
+import { JournalConnexionsComponent, appareilLisible } from './journal-connexions.component';
+import { JournalAlertesComponent } from './journal-alertes.component';
+
+export type OngletJournal = 'JOURNAL' | 'CONNEXIONS' | 'ALERTES';
 
 /** Les roles proposes au filtre, dans l'ordre du parcours de soins. */
 const ROLES: Role[] = [
@@ -46,7 +56,7 @@ const ROLES: Role[] = [
     CommonModule, FormsModule, TranslatePipe,
     MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatButtonModule, MatIconModule, MatCheckboxModule, MatProgressSpinnerModule,
-  ExportListeComponent,
+  ExportListeComponent, ChoixPersonneComponent, JournalConnexionsComponent, JournalAlertesComponent,
   ],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
@@ -79,6 +89,29 @@ export class JournalComponent implements OnInit {
   }
 
   roles = ROLES;
+  readonly appareil = appareilLisible;
+
+  // ── Les onglets (S7c) ──────────────────────────────────────────────
+  readonly onglets: OngletJournal[] = ['JOURNAL', 'CONNEXIONS', 'ALERTES'];
+  readonly onglet = signal<OngletJournal>('JOURNAL');
+  /** La personne dont on va voir les connexions, depuis le detail d'une ligne. */
+  readonly personneConnexions = signal<{ id: string; nom: string } | null>(null);
+  /** La ligne du journal ouverte, s'il y en a une. */
+  readonly ligneOuverte = signal<string | null>(null);
+
+  changerOnglet(o: OngletJournal): void {
+    if (o !== 'CONNEXIONS') this.personneConnexions.set(null);
+    this.onglet.set(o);
+  }
+
+  basculerLigne(id: string): void {
+    this.ligneOuverte.set(this.ligneOuverte() === id ? null : id);
+  }
+
+  voirConnexionsDe(l: LigneJournalView): void {
+    this.personneConnexions.set({ id: l.idUtilisateur, nom: `${l.acteur.prenom} ${l.acteur.nom}` });
+    this.onglet.set('CONNEXIONS');
+  }
 
   // ── Les criteres ───────────────────────────────────────────────────
   du = signal('');
@@ -87,6 +120,8 @@ export class JournalComponent implements OnInit {
   ressource = signal('');
   idPatient = signal('');
   idUtilisateur = signal('');
+  /** Le nom de l'auteur choisi, affiche a la place de son identifiant. */
+  nomUtilisateur = signal('');
   echecsSeulement = signal(false);
   parTiers = signal(false);
   page = signal(1);
@@ -111,6 +146,7 @@ export class JournalComponent implements OnInit {
     { titre: 'EXPORT.COL.PATIENT_CONCERNE', valeur: (l) => l.patientConcerne },
     { titre: 'EXPORT.COL.HTTP', valeur: (l) => l.statutHttp, nombre: true },
     { titre: 'EXPORT.COL.ADRESSE_IP', valeur: (l) => l.ipAdresse },
+    { titre: 'EXPORT.COL.APPAREIL', valeur: (l) => appareilLisible(l) },
   ];
   total = signal(0);
   totalPages = signal(0);
@@ -162,6 +198,7 @@ export class JournalComponent implements OnInit {
   enqueterSur(a: AnomalieView) {
     this.reinitialiserCriteres();
     this.idUtilisateur.set(a.idUtilisateur);
+    this.nomUtilisateur.set(a.acteur);
     if (a.type === 'REFUS_REPETES') this.echecsSeulement.set(true);
     this.rechercher();
     document.querySelector('.journal-resultats')?.scrollIntoView({ behavior: 'smooth' });
@@ -174,6 +211,7 @@ export class JournalComponent implements OnInit {
     this.ressource.set('');
     this.idPatient.set('');
     this.idUtilisateur.set('');
+    this.nomUtilisateur.set('');
     this.echecsSeulement.set(false);
     this.parTiers.set(false);
   }
@@ -182,6 +220,7 @@ export class JournalComponent implements OnInit {
     this.page.set(page);
     this.chargement.set(true);
     this.erreur.set('');
+    this.ligneOuverte.set(null);
 
     this.admin.rechercherJournal(this.criteres()).subscribe({
       next: (res) => {

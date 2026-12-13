@@ -511,6 +511,8 @@ describe('la recherche dans le journal est reservee a l administration nationale
     ['get', '/'],
     ['get', '/export'],
     ['get', '/anomalies'],
+    ['get', '/connexions'],
+    ['get', '/alertes'],
   ])('%s %s n est ouverte qu a ADMIN_NATIONAL et SUPER_ADMIN', (methode, chemin) => {
     expect(rolesPour(journal, methode, chemin)).toEqual(['ADMIN_NATIONAL', 'SUPER_ADMIN']);
   });
@@ -524,16 +526,20 @@ describe('la recherche dans le journal est reservee a l administration nationale
   ] as const)('ferme la recherche a %s', (role) => {
     expect(rolesPour(journal, 'get', '/')).not.toContain(role);
     expect(rolesPour(journal, 'get', '/export')).not.toContain(role);
+    expect(rolesPour(journal, 'get', '/connexions')).not.toContain(role);
+    expect(rolesPour(journal, 'get', '/alertes')).not.toContain(role);
   });
 
   it('S7a : l alerte d essai, le super administrateur seul', () => {
     expect(rolesPour(journal, 'post', '/alertes/essai')).toEqual(['SUPER_ADMIN']);
   });
 
-  it('les trois routes existent bien', () => {
+  it('les routes de lecture existent bien', () => {
     expect(rolesPour(journal, 'get', '/')).not.toBeNull();
     expect(rolesPour(journal, 'get', '/export')).not.toBeNull();
     expect(rolesPour(journal, 'get', '/anomalies')).not.toBeNull();
+    expect(rolesPour(journal, 'get', '/connexions')).not.toBeNull();
+    expect(rolesPour(journal, 'get', '/alertes')).not.toBeNull();
   });
 });
 

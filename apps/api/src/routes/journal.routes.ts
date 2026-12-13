@@ -5,8 +5,15 @@ import * as journal from '../services/journal.service';
 import * as anomalie from '../services/anomalie.service';
 import { envoyerAlerteEssai } from '../services/alertes-surveillance.service';
 import { validateQuery } from '../middlewares/validate.middleware';
-import { filtreJournalSchema } from '../validators/api.schemas';
-import type { FiltreJournalDto, PageJournalView } from '@baobaoheath/shared-types';
+import { filtreAlertesSchema, filtreConnexionsSchema, filtreJournalSchema } from '../validators/api.schemas';
+import type {
+  FiltreAlertesDto,
+  FiltreConnexionsDto,
+  FiltreJournalDto,
+  PageAlertesView,
+  PageConnexionsView,
+  PageJournalView,
+} from '@baobaoheath/shared-types';
 
 /**
  * Recherche et export du journal d'audit (EF-12-05).
@@ -69,6 +76,24 @@ router.get('/export', validateQuery(filtreJournalSchema), async (req: AuthReques
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="journal-audit-${jour}.csv"`);
   res.status(200).send(contenu);
+});
+
+/**
+ * S7c : l'historique des connexions — qui, quand, d'ou, et les echecs.
+ *
+ * L'identifiant tape lors d'un echec n'est jamais rendu : pour un compte
+ * inconnu, la ligne dit seulement « identifiant inconnu ». Comme le reste de
+ * `/journal`, cette lecture est elle-meme journalisee.
+ */
+router.get('/connexions', validateQuery(filtreConnexionsSchema), async (req: AuthRequest, res: Response) => {
+  const data: PageConnexionsView = await journal.rechercherConnexions(req.query as FiltreConnexionsDto);
+  res.json({ success: true, data });
+});
+
+/** S7c : l'historique des alertes de surveillance parties par email (S7a). */
+router.get('/alertes', validateQuery(filtreAlertesSchema), async (req: AuthRequest, res: Response) => {
+  const data: PageAlertesView = await journal.listerAlertes(req.query as FiltreAlertesDto);
+  res.json({ success: true, data });
 });
 
 /**

@@ -2016,6 +2016,26 @@ export const filtreJournalSchema = z.object({
   limit: positiveInt.max(200).optional(),
 }).strict();
 
+/** S7c : l'historique des connexions, vu par l'administration nationale. */
+export const filtreConnexionsSchema = z.object({
+  du: z.string().trim().min(1).optional(),
+  au: z.string().trim().min(1).optional(),
+  idUtilisateur: id.optional(),
+  type: z.enum(['CONNEXION_REUSSIE', 'ECHEC_AUTHENTIFICATION', 'ECHEC_CODE', 'DECONNEXION']).optional(),
+  echecsSeulement: booleenDeRequete,
+  page: positiveInt.optional(),
+  limit: positiveInt.max(200).optional(),
+}).strict();
+
+/** S7c : l'historique des alertes de surveillance. */
+export const filtreAlertesSchema = z.object({
+  du: z.string().trim().min(1).optional(),
+  au: z.string().trim().min(1).optional(),
+  type: z.string().trim().regex(/^[A-Z_]{2,40}$/).optional(),
+  page: positiveInt.optional(),
+  limit: positiveInt.max(200).optional(),
+}).strict();
+
 /** P9 : le registre des envois, vu par l'administration. */
 export const filtreEnvoisSchema = z.object({
   statut: z.enum(['ENVOYE', 'ECHEC', 'ABANDONNE']).optional(),

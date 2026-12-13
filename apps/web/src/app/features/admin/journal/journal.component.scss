@@ -145,6 +145,75 @@
   // Un refus est une tentative, pas un acces : c'est souvent la ligne la
   // plus interessante du tableau, elle doit se voir sans etre cherchee.
   &__row--refus { background: color-mix(in srgb, var(--bb-danger) 6%, transparent); }
+
+  // S7c : une ligne s'ouvre au clic ou au clavier.
+  &__row--cliquable {
+    cursor: pointer;
+    &:hover { background: var(--bb-surface-1); }
+    &:focus-visible { outline: 2px solid var(--jrn-accent); outline-offset: -2px; }
+  }
+
+  &__ip { display: block; font-variant-numeric: tabular-nums; color: var(--bb-text-secondary); }
+  &__nombre { font-variant-numeric: tabular-nums; }
+  &__detail td { background: var(--bb-surface-1); }
+}
+
+// ── S7c : les onglets et le detail ──────────────────────────────────
+
+.journal-onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  border-bottom: 1px solid var(--bb-border-light);
+
+  &__onglet {
+    padding: 0.55rem 0.95rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bb-text-secondary);
+    cursor: pointer;
+
+    &:hover { color: var(--bb-text-primary); }
+    &:focus-visible { outline: 2px solid var(--jrn-accent); outline-offset: 2px; }
+
+    &--actif {
+      color: var(--bb-text-primary);
+      border-bottom-color: var(--jrn-accent);
+    }
+  }
+}
+
+.journal-resultats__aide {
+  margin: -0.4rem 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--bb-text-muted);
+}
+
+.journal-detail {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0.2rem 0 0.75rem;
+  font-size: 12.5px;
+
+  dt { font-weight: 700; color: var(--bb-text-muted); }
+  dd { margin: 0; color: var(--bb-text-primary); overflow-wrap: anywhere; }
+  code { font-size: 12px; }
+
+  &__ua { white-space: normal; }
+
+  &__lignes {
+    margin: 0.2rem 0;
+    padding-left: 1.1rem;
+    font-size: 12.5px;
+    color: var(--bb-text-primary);
+    li { margin: 0.15rem 0; }
+  }
 }
 
 .journal-pagination {
