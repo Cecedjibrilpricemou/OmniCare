@@ -3721,6 +3721,7 @@
       "ATTENTE_AIDE": "Turn the screen to the customer: they scan this code with their phone and pay from their own account.",
       "ATTENTE_LIEN": "Or give them this link:",
       "ATTENTE_RAPPEL": "Hand over the medicines only once the payment is confirmed.",
+      "ATTENTE_DELAI": "Without payment within {{minutes}} minutes, the sale is cancelled and the boxes go back into stock automatically.",
       "VERIFICATION": "Checking…",
       "PAS_ENCORE": "The payment has not arrived yet. Give the customer time to confirm on their phone.",
       "PAIEMENT_CONFIRME": "Payment received — sale {{numero}}.",

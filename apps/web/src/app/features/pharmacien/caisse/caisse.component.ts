@@ -20,6 +20,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import QRCode from 'qrcode';
+import { DELAI_VENTE_EN_ATTENTE_MINUTES } from '@baobaoheath/shared-types';
 import { ToastrService } from 'ngx-toastr';
 import type {
   CarteAssuranceVerifieeView,
@@ -59,6 +60,9 @@ export class CaisseComponent implements OnInit, OnDestroy {
   private pharma = inject(PharmacienService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
+
+  /** A1 : passe ce delai sans paiement, la plateforme annule la vente. */
+  readonly delaiAttenteMinutes = DELAI_VENTE_EN_ATTENTE_MINUTES;
 
   /** Le stock de l'officine : il contient aussi des articles non medicamenteux. */
   stocks = signal<PharmacieStock[]>([]);

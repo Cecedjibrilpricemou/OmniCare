@@ -508,6 +508,9 @@
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
         {{ 'PHARMACIEN.CAISSE.ATTENTE_RAPPEL' | translate }}
       </p>
+      <p class="bb-caisse__attente-aide" data-role="delai-attente">
+        {{ 'PHARMACIEN.CAISSE.ATTENTE_DELAI' | translate: { minutes: delaiAttenteMinutes } }}
+      </p>
 
       <div class="bb-caisse__attente-actions">
         <button class="bb-caisse__btn bb-caisse__btn--plat" type="button" (click)="abandonnerAttente()">

@@ -2485,6 +2485,7 @@
       "ATTENTE_AIDE": "Tournez l’écran vers le client : il scanne ce code avec son téléphone et paie depuis son propre compte.",
       "ATTENTE_LIEN": "Ou communiquez-lui ce lien :",
       "ATTENTE_RAPPEL": "Ne remettez les médicaments qu’une fois le paiement confirmé.",
+      "ATTENTE_DELAI": "Sans paiement dans les {{minutes}} minutes, la vente est annulée et les boîtes reviennent en stock, toutes seules.",
       "VERIFICATION": "Vérification…",
       "PAS_ENCORE": "Le paiement n’est pas encore arrivé. Laissez au client le temps de valider sur son téléphone.",
       "PAIEMENT_CONFIRME": "Paiement reçu — vente {{numero}}.",
