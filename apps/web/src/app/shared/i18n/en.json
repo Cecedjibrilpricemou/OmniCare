@@ -6748,12 +6748,15 @@
     "REMBOURSE": "Refunded to customers",
     "PERSONNEL": "Staff",
     "AUCUN_PERSONNEL": "No account in this pharmacy.",
-    "ERREUR": "This pharmacy's activity could not be loaded."
+    "ERREUR": "This pharmacy's activity could not be loaded.",
+    "LISTE_TITRE": "Activity of the clinic's pharmacies",
+    "LISTE_AIDE": "Read-only totals: no sale details, no prescriptions, no customers. Each view is recorded in the log.",
+    "VOIR": "View activity",
+    "MASQUER": "Hide activity"
   },
   "EQUIPES_OFFICINE": {
     "TITRE": "Shift hours",
     "EN_COURS": "Current {{equipe}} shift: from {{debut}}:00 to {{fin}}:00 (Conakry time).",
-    "FIXEES_CLINIQUE": "Hours are set by the clinic administrator: day starts at {{jour}}:00, night at {{nuit}}:00.",
     "FIXEES_TITULAIRE": "Hours are set by the head pharmacist: day starts at {{jour}}:00, night at {{nuit}}:00.",
     "ENREGISTREES": "Shift hours saved.",
     "EQUIPE_AGENT": "Shift",

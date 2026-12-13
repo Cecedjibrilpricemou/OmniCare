@@ -7336,13 +7336,12 @@ export interface EquipesSoinsDto {
 }
 
 /**
- * Les equipes d'une pharmacie (2026-12-05). Le titulaire d'une officine
- * independante regle les heures ; celles d'une pharmacie rattachee a une
- * clinique sont fixees par l'administrateur de la clinique.
+ * Les equipes d'une pharmacie (2026-12-05). Le titulaire regle les heures,
+ * que sa pharmacie soit independante ou rattachee a une clinique (2026-12-13) ;
+ * l'administrateur de la clinique les lit seulement.
  */
 export interface EquipesOfficineView extends EquipesSoinsView {
   modifiable: boolean;
-  regleesParLaClinique: boolean;
 }
 
 /** null : l'agent travaille dans les deux equipes. */
@@ -7350,9 +7349,16 @@ export interface EquipeAgentDto {
   equipe: EquipeSoins | null;
 }
 
+/** Une pharmacie rattachee a la clinique, dans la liste des finances (2026-12-13). */
+export interface PharmacieRattacheeView {
+  id: string;
+  nom: string;
+}
+
 /**
  * L'activite d'une pharmacie rattachee, vue par l'administrateur de sa
- * clinique (2026-12-05). Des totaux seulement : jamais le detail d'une vente,
+ * clinique (2026-12-05), ou par le metier qui a la delegation Finances
+ * (2026-12-13). Des totaux seulement : jamais le detail d'une vente,
  * ni les ordonnances, ni les clients ; du personnel, le nom, le poste et
  * l'etat du compte, sans telephone ni adresse.
  */

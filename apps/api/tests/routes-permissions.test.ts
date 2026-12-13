@@ -658,9 +658,16 @@ describe('les delegations de l administrateur (lot M-b)', () => {
     for (const [methode, chemin] of [
       ['get', '/finances'], ['get', '/assurances/:idAssureur/bordereau'], ['get', '/tarifs'], ['post', '/tarifs'], ['put', '/regles-caisse'],
       ['get', '/chambres'], ['post', '/chambres'], ['patch', '/lits/:id'],
+      // 2026-12-13 : l'activite des pharmacies rattachees, en lecture.
+      ['get', '/finances/pharmacies'], ['get', '/pharmacies/:id/activite'],
     ] as const) {
       expect(rolesPour(adminStructure, methode, chemin)).toEqual(['ADMIN_STRUCTURE', 'AGENT_ACCUEIL', 'CAISSIER']);
     }
+  });
+
+  it('les heures des equipes d une pharmacie rattachee : la clinique les lit, sans route pour les changer', () => {
+    expect(rolesPour(adminStructure, 'get', '/pharmacies/:id/equipes')).toEqual(['ADMIN_STRUCTURE']);
+    expect(rolesPour(adminStructure, 'put', '/pharmacies/:id/equipes')).toBeNull();
   });
 
   it('les comptes et les metiers ne se deleguent jamais', () => {

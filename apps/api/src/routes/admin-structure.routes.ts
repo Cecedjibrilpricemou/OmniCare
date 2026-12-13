@@ -12,7 +12,7 @@ import * as demandes from '../services/demande-agrement.service';
 import { uploadLogoController } from '../controllers/upload.controller';
 import { ValidationError } from '../utils/app-error';
 import * as plateau from '../services/plateau-technique.service';
-import type { StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
+import type { PharmacieRattacheeView, StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
 import * as service from '../services/admin-structure.service';
 import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
@@ -71,11 +71,10 @@ import {
   modifierLitSchema,
   creerMetierSchema,
   modifierMetierSchema,
-  equipesSoinsSchema,
   activitePharmacieQuerySchema,
 } from '../validators/api.schemas';
 import * as equipesOfficine from '../services/equipes-officine.service';
-import { activitePharmacieClinique } from '../services/activite-pharmacies.service';
+import { activitePharmacieClinique, pharmaciesSuivies } from '../services/activite-pharmacies.service';
 
 const router = Router();
 
@@ -116,18 +115,21 @@ router.post('/pharmacies/demandes', requireRole('ADMIN_STRUCTURE'), validateBody
 });
 
 // Les heures des equipes de jour et de nuit d'une pharmacie de la clinique
-// (2026-12-05) : c'est l'administrateur de la clinique qui les fixe.
+// (2026-12-05), en lecture : depuis le 2026-12-13, c'est son titulaire qui
+// les fixe.
 router.get('/pharmacies/:id/equipes', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await equipesOfficine.lireEquipesPharmacieClinique(req.user!, req.params['id'] as string) });
 });
 
-router.put('/pharmacies/:id/equipes', requireRole('ADMIN_STRUCTURE'), validateBody(equipesSoinsSchema), async (req: AuthRequest, res: Response) => {
-  res.json({ success: true, data: await equipesOfficine.enregistrerEquipesPharmacieClinique(req.user!, req.params['id'] as string, req.body) });
+// L'activite d'une pharmacie de la clinique (2026-12-05) : des totaux en
+// lecture seule, jamais le detail d'une vente. L'administrateur, et depuis
+// le 2026-12-13 le metier qui a la delegation Finances.
+router.get('/finances/pharmacies', gardeGestion('GESTION_FINANCES'), async (req: AuthRequest, res: Response) => {
+  const data: PharmacieRattacheeView[] = await pharmaciesSuivies(req.user!);
+  res.json({ success: true, data });
 });
 
-// L'activite d'une pharmacie de la clinique (2026-12-05) : des totaux en
-// lecture seule, jamais le detail d'une vente. L'administrateur seul.
-router.get('/pharmacies/:id/activite', requireRole('ADMIN_STRUCTURE'), validateQuery(activitePharmacieQuerySchema), async (req: AuthRequest, res: Response) => {
+router.get('/pharmacies/:id/activite', gardeGestion('GESTION_FINANCES'), validateQuery(activitePharmacieQuerySchema), async (req: AuthRequest, res: Response) => {
   const { periode } = req.query as { periode: 'JOUR' | 'MOIS' | 'ANNEE' };
   res.json({ success: true, data: await activitePharmacieClinique(req.user!, req.params['id'] as string, periode) });
 });

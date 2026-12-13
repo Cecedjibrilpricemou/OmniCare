@@ -37,8 +37,14 @@ const MARS: FinancesEtablissementView = {
   caisses: [{ id: 'sc-1', caissier: 'Fanta Camara', statut: 'CLOTUREE', ouverteLe: '2026-03-03T08:00:00.000Z', clotureeLe: '2026-03-03T18:00:00.000Z', encaisseGnf: 200000, ecartGnf: -5000, motifEcart: 'billet manquant' }],
 };
 
-function monter(vue: FinancesEtablissementView = MARS) {
-  const api = { get: vi.fn((_u: string, params: Record<string, string>) => of({ success: true, data: { ...vue, periode: params['periode'] } })) };
+function monter(vue: FinancesEtablissementView = MARS, pharmacies: { id: string; nom: string }[] = []) {
+  const api = {
+    get: vi.fn((u: string, params: Record<string, string>) => {
+      if (u === '/admin-structure/finances/pharmacies') return of({ success: true, data: pharmacies });
+      if (u.endsWith('/activite')) return of({ success: true, data: null });
+      return of({ success: true, data: { ...vue, periode: params['periode'] } });
+    }),
+  };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [FinancesComponent],
@@ -154,5 +160,25 @@ describe('le tableau financier', () => {
       expect(ouvrir).toHaveBeenCalledWith(expect.stringMatching(/\/admin-structure\/assurances\/as-1\/bordereau\?mois=2026-11$/), '_blank', 'noopener');
       ouvrir.mockRestore();
     });
+  });
+});
+
+describe('l activite des pharmacies rattachees (2026-12-13)', () => {
+  it('rien sans pharmacie rattachee', () => {
+    const { el, api } = monter();
+    expect(api.get).toHaveBeenCalledWith('/admin-structure/finances/pharmacies');
+    expect(el.querySelector('[data-role="pharmacies-finances"]')).toBeNull();
+  });
+
+  it('chaque pharmacie, son activite a la demande, en lecture seule', () => {
+    const { fixture, el, api } = monter(MARS, [{ id: 'ph-1', nom: 'Pharmacie du CHU' }]);
+    const bloc = el.querySelector('[data-role="pharmacies-finances"]')!;
+    expect(bloc.textContent).toContain('Pharmacie du CHU');
+    expect(el.querySelector('app-activite-pharmacie')).toBeNull();
+    (bloc.querySelector('[data-action="activite"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-activite-pharmacie')).not.toBeNull();
+    expect(api.get).toHaveBeenCalledWith('/admin-structure/pharmacies/ph-1/activite', { periode: 'JOUR' });
+    expect(el.querySelector('app-activite-pharmacie input')).toBeNull();
   });
 });

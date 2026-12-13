@@ -3,7 +3,8 @@
 // Ce que ce fichier tient :
 //   - l'equipe en cours est dite, a l'heure de Conakry (UTC) ;
 //   - qui peut modifier voit les champs et enregistre par SA source ;
-//   - sinon, le composant dit qui fixe les heures, sans aucun champ ;
+//   - sinon, le composant dit que le titulaire fixe les heures, sans aucun
+//     champ ; une source sans ecriture (la clinique) ne montre jamais de champ ;
 //   - le jour doit commencer avant la nuit : rien ne part sinon.
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -24,14 +25,14 @@ const vue = (o: Partial<EquipesOfficineView> = {}): EquipesOfficineView => ({
   debutJour: 7, debutNuit: 19,
   actuelle: { equipe: 'JOUR', debut: '2026-12-05T07:00:00.000Z', fin: '2026-12-05T19:00:00.000Z' },
   precedente: { equipe: 'NUIT', debut: '2026-12-04T19:00:00.000Z', fin: '2026-12-05T07:00:00.000Z' },
-  modifiable: true, regleesParLaClinique: false, ...o,
+  modifiable: true, ...o,
 });
 
-function monter(v: EquipesOfficineView) {
-  const source = {
+function monter(v: EquipesOfficineView, ecriture = true) {
+  const source: SourceHeuresEquipes & { lire: ReturnType<typeof vi.fn>; ecrire?: ReturnType<typeof vi.fn> } = {
     lire: vi.fn(() => of({ success: true, data: v })),
-    ecrire: vi.fn((dto: { debutJour: number; debutNuit: number }) => of({ success: true, data: { ...v, ...dto } })),
-  } satisfies SourceHeuresEquipes;
+    ...(ecriture ? { ecrire: vi.fn((dto: { debutJour: number; debutNuit: number }) => of({ success: true, data: { ...v, ...dto } })) } : {}),
+  };
   const toastr = { success: vi.fn(), error: vi.fn() };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -77,11 +78,13 @@ describe('les heures des equipes d une pharmacie', () => {
     expect(source.ecrire).not.toHaveBeenCalled();
   });
 
-  it('une pharmacie rattachee : les heures se lisent, la clinique les fixe', () => {
-    const { el } = monter(vue({ modifiable: false, regleesParLaClinique: true, debutJour: 8, debutNuit: 20 }));
+  it('la clinique : les heures de sa pharmacie se lisent, son titulaire les fixe', () => {
+    const { el } = monter(vue({ modifiable: false, debutJour: 8, debutNuit: 20 }), false);
     expect(el.querySelector('input')).toBeNull();
     expect(el.querySelector('[data-action="enregistrer-heures"]')).toBeNull();
-    expect(el.querySelector('[data-role="heures-lecture"]')!.textContent).toContain('EQUIPES_OFFICINE.FIXEES_CLINIQUE');
+    const texte = el.querySelector('[data-role="heures-lecture"]')!.textContent!;
+    expect(texte).toContain('EQUIPES_OFFICINE.FIXEES_TITULAIRE');
+    expect(texte).toContain('"jour":8');
   });
 
   it('un agent de l officine : fixees par le titulaire', () => {

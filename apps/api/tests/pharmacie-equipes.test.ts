@@ -7,8 +7,9 @@
 //   - le tableau de bord : la garde en cours jusqu'a maintenant, et la
 //     precedente ;
 //   - une session de caisse ouverte pendant une garde terminee est a cloturer ;
-//   - les heures : le titulaire d'une officine independante les fixe ; celles
-//     d'une pharmacie rattachee, l'administrateur de SA clinique seulement ;
+//   - les heures : le titulaire les fixe, pharmacie independante ou
+//     rattachee (2026-12-13), et chaque changement va au journal ;
+//     l'administrateur de SA clinique les lit seulement ;
 //   - l'equipe d'un agent : jour, nuit, ou les deux.
 jest.mock('../src/config/prisma', () => ({
   prisma: {
@@ -18,6 +19,7 @@ jest.mock('../src/config/prisma', () => ({
     structureSante: { findUnique: jest.fn(), findFirst: jest.fn() },
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
     pharmacienProfile: { update: jest.fn() },
+    journalAudit: { create: jest.fn() },
   },
 }));
 jest.mock('../src/services/vente.service', () => ({ officineDe: jest.fn(async () => 'ph-1'), estTitulaire: jest.fn(async () => true) }));
@@ -25,7 +27,7 @@ jest.mock('../src/services/vente.service', () => ({ officineDe: jest.fn(async ()
 import { ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 import { chiffreParEquipe, chiffresDesGardes, etatGardeSession } from '../src/services/chiffre-equipes.service';
 import {
-  enregistrerEquipesOfficine, enregistrerEquipesPharmacieClinique, lireEquipesOfficine, lireEquipesPharmacieClinique,
+  enregistrerEquipesOfficine, lireEquipesOfficine, lireEquipesPharmacieClinique,
 } from '../src/services/equipes-officine.service';
 import { estTitulaire } from '../src/services/vente.service';
 
@@ -105,14 +107,20 @@ describe('la session de caisse au changement d equipe', () => {
 });
 
 describe('qui fixe les heures', () => {
-  it('le titulaire d une officine independante', async () => {
+  it('le titulaire d une officine independante ; le changement va au journal', async () => {
     const v = await lireEquipesOfficine(qui('PHARMACIEN'), d('2026-12-05T10:00:00Z'));
-    expect(v).toMatchObject({ debutJour: 7, debutNuit: 19, modifiable: true, regleesParLaClinique: false });
+    expect(v).toMatchObject({ debutJour: 7, debutNuit: 19, modifiable: true });
     await enregistrerEquipesOfficine(qui('PHARMACIEN', 'u-tit'), { debutJour: 8, debutNuit: 20 });
     expect(prisma.equipesSoins.upsert).toHaveBeenCalledWith({
       where: { idStructure: 'ph-1' },
       create: { idStructure: 'ph-1', debutJour: 8, debutNuit: 20, idModifiePar: 'u-tit' },
       update: { debutJour: 8, debutNuit: 20, idModifiePar: 'u-tit' },
+    });
+    expect(prisma.journalAudit.create).toHaveBeenCalledWith({
+      data: {
+        action: 'EQUIPES_PHARMACIE_MODIFIEES', ressource: 'equipes_soins', idRessource: 'ph-1', idUtilisateur: 'u-tit',
+        metadonnees: { avant: { debutJour: 7, debutNuit: 19 }, apres: { debutJour: 8, debutNuit: 20 } },
+      },
     });
   });
 
@@ -123,26 +131,33 @@ describe('qui fixe les heures', () => {
     (estTitulaire as M).mockResolvedValue(true);
     await expect(enregistrerEquipesOfficine(qui('PHARMACIEN'), { debutJour: 20, debutNuit: 8 })).rejects.toBeInstanceOf(ValidationError);
     expect(prisma.equipesSoins.upsert).not.toHaveBeenCalled();
+    expect(prisma.journalAudit.create).not.toHaveBeenCalled();
   });
 
-  it('pharmacie rattachee : le titulaire lit, la clinique fixe', async () => {
+  it('pharmacie rattachee : son titulaire fixe aussi les heures (2026-12-13)', async () => {
     prisma.structureSante.findUnique.mockResolvedValue({ idStructureParente: 'cl-1' });
-    expect(await lireEquipesOfficine(qui('PHARMACIEN'))).toMatchObject({ modifiable: false, regleesParLaClinique: true });
-    await expect(enregistrerEquipesOfficine(qui('PHARMACIEN'), { debutJour: 8, debutNuit: 20 })).rejects.toThrow(/administrateur de la clinique/);
-    expect(prisma.equipesSoins.upsert).not.toHaveBeenCalled();
+    prisma.equipesSoins.findUnique.mockResolvedValue({ debutJour: 6, debutNuit: 18 });
+    expect((await lireEquipesOfficine(qui('PHARMACIEN'))).modifiable).toBe(true);
+    await enregistrerEquipesOfficine(qui('PHARMACIEN', 'u-tit'), { debutJour: 8, debutNuit: 20 });
+    expect(prisma.equipesSoins.upsert.mock.calls[0][0].update).toEqual({ debutJour: 8, debutNuit: 20, idModifiePar: 'u-tit' });
+    expect(prisma.journalAudit.create.mock.calls[0][0].data.metadonnees).toEqual({
+      avant: { debutJour: 6, debutNuit: 18 }, apres: { debutJour: 8, debutNuit: 20 },
+    });
   });
 
-  it('l administrateur de SA clinique seulement', async () => {
+  it('l administrateur de SA clinique lit les heures en vigueur, sans les changer', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'cl-1' });
     prisma.structureSante.findFirst.mockResolvedValue({ id: 'ph-1' });
-    await enregistrerEquipesPharmacieClinique(qui('ADMIN_STRUCTURE', 'u-adm'), 'ph-1', { debutJour: 6, debutNuit: 18 });
+    prisma.equipesSoins.findUnique.mockResolvedValue({ debutJour: 8, debutNuit: 20 });
+    const v = await lireEquipesPharmacieClinique(qui('ADMIN_STRUCTURE', 'u-adm'), 'ph-1', d('2026-12-05T10:00:00Z'));
+    expect(v).toMatchObject({ debutJour: 8, debutNuit: 20, modifiable: false });
     expect(prisma.structureSante.findFirst).toHaveBeenCalledWith({
       where: { id: 'ph-1', idStructureParente: 'cl-1', type: 'PHARMACIE' }, select: { id: true },
     });
-    expect(prisma.equipesSoins.upsert.mock.calls[0][0].update).toEqual({ debutJour: 6, debutNuit: 18, idModifiePar: 'u-adm' });
 
     prisma.structureSante.findFirst.mockResolvedValue(null);
     await expect(lireEquipesPharmacieClinique(qui('ADMIN_STRUCTURE', 'u-adm'), 'ph-autre')).rejects.toBeInstanceOf(NotFoundError);
     await expect(lireEquipesPharmacieClinique(qui('MEDECIN'), 'ph-1')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(prisma.equipesSoins.upsert).not.toHaveBeenCalled();
   });
 });

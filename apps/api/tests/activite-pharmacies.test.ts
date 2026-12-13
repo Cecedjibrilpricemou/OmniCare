@@ -1,38 +1,44 @@
 // L'activite d'une pharmacie rattachee, vue par l'administrateur de sa
-// clinique (2026-12-05).
+// clinique (2026-12-05), ou par le metier qui a la delegation Finances
+// (2026-12-13).
 //
 // Ce que ce fichier tient :
-//   - l'administrateur de SA clinique seulement ; une autre pharmacie est
-//     introuvable, un autre role refuse ;
+//   - l'administrateur de SA clinique, ou le metier de l'accueil ou de la
+//     caisse de cette clinique qui a la delegation Finances ; une autre
+//     pharmacie est introuvable, tout autre compte refuse ;
+//   - chaque consultation va au journal d'audit ;
 //   - le chiffre est net des annulations et des remboursements, par mode de
 //     paiement et par equipe ;
 //   - du personnel : nom, poste, equipe, actif — ni telephone ni adresse ;
 //   - aucune vente detaillee, aucun client : seulement des totaux.
 jest.mock('../src/config/prisma', () => ({
   prisma: {
-    structureSante: { findFirst: jest.fn(), findUniqueOrThrow: jest.fn() },
+    structureSante: { findFirst: jest.fn(), findMany: jest.fn(), findUniqueOrThrow: jest.fn() },
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
     venteComptoir: { groupBy: jest.fn(), findMany: jest.fn() },
     remboursementVente: { groupBy: jest.fn(), findMany: jest.fn() },
     equipesSoins: { findUnique: jest.fn() },
     stock: { count: jest.fn(), fields: { seuilAlerte: 'seuilAlerte' } },
     lotStock: { count: jest.fn() },
+    journalAudit: { create: jest.fn() },
   },
 }));
 jest.mock('../src/services/vente.service', () => ({ officineDe: jest.fn(), estTitulaire: jest.fn() }));
 
 import { ForbiddenError, NotFoundError } from '../src/utils/app-error';
-import { activitePharmacieClinique } from '../src/services/activite-pharmacies.service';
+import { activitePharmacieClinique, pharmaciesSuivies } from '../src/services/activite-pharmacies.service';
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> };
 const d = (iso: string) => new Date(iso);
 const qui = (role: string) => ({ userId: 'u-adm', role, sessionId: 's' }) as never;
 const MAINTENANT = d('2026-12-05T10:00:00Z');
+const ADMIN = { role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' }, metier: null };
+const CAISSE_FINANCES = { role: 'CAISSIER', idStructure: 'cl-1', structure: { type: 'CLINIQUE' }, metier: { actif: true, permissions: ['CAISSE_ENCAISSER', 'GESTION_FINANCES'] } };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'cl-1' });
+  prisma.utilisateur.findUnique.mockResolvedValue(ADMIN);
   prisma.structureSante.findFirst.mockResolvedValue({ id: 'ph-1' });
   prisma.structureSante.findUniqueOrThrow.mockResolvedValue({ id: 'ph-1', nom: 'Pharmacie du CHU' });
   prisma.venteComptoir.groupBy.mockResolvedValue([
@@ -102,15 +108,51 @@ describe('l activite d une pharmacie de la clinique', () => {
     expect(texte).not.toMatch(/idVente|idClient|ordonnance|lignes|telephone|email/i);
   });
 
-  it('l administrateur de SA clinique seulement', async () => {
+  it('l administrateur de SA clinique ; chaque lecture au journal', async () => {
     await activitePharmacieClinique(qui('ADMIN_STRUCTURE'), 'ph-1', 'JOUR', MAINTENANT);
     expect(prisma.structureSante.findFirst).toHaveBeenCalledWith({
       where: { id: 'ph-1', idStructureParente: 'cl-1', type: 'PHARMACIE' }, select: { id: true },
     });
+    expect(prisma.journalAudit.create).toHaveBeenCalledWith({
+      data: {
+        action: 'ACTIVITE_PHARMACIE_CONSULTEE', ressource: 'pharmacie', idRessource: 'ph-1', idUtilisateur: 'u-adm',
+        metadonnees: { periode: 'JOUR', delegue: false },
+      },
+    });
 
     prisma.structureSante.findFirst.mockResolvedValue(null);
     await expect(activitePharmacieClinique(qui('ADMIN_STRUCTURE'), 'ph-autre', 'JOUR')).rejects.toBeInstanceOf(NotFoundError);
-    await expect(activitePharmacieClinique(qui('PHARMACIEN'), 'ph-1', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.venteComptoir.groupBy).toHaveBeenCalledTimes(1);
+    expect(prisma.journalAudit.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('le metier qui a la delegation Finances lit aussi, en lecture seule (2026-12-13)', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(CAISSE_FINANCES);
+    const v = await activitePharmacieClinique(qui('CAISSIER'), 'ph-1', 'MOIS', MAINTENANT);
+    expect(v.pharmacie).toEqual({ id: 'ph-1', nom: 'Pharmacie du CHU' });
+    expect(prisma.journalAudit.create.mock.calls[0][0].data.metadonnees).toEqual({ periode: 'MOIS', delegue: true });
+  });
+
+  it('sans la delegation, ou un autre metier : refuse, rien n est lu', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...CAISSE_FINANCES, metier: { actif: true, permissions: ['CAISSE_ENCAISSER'] } });
+    await expect(activitePharmacieClinique(qui('CAISSIER'), 'ph-1', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...CAISSE_FINANCES, metier: { actif: false, permissions: ['GESTION_FINANCES'] } });
+    await expect(activitePharmacieClinique(qui('CAISSIER'), 'ph-1', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...CAISSE_FINANCES, role: 'MEDECIN' });
+    await expect(activitePharmacieClinique(qui('MEDECIN'), 'ph-1', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(prisma.structureSante.findFirst).not.toHaveBeenCalled();
+    expect(prisma.venteComptoir.groupBy).not.toHaveBeenCalled();
+    expect(prisma.journalAudit.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('la liste des pharmacies de la clinique, cote finances', () => {
+  it('les pharmacies rattachees a la clinique de l appelant : un nom, rien d autre', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(CAISSE_FINANCES);
+    prisma.structureSante.findMany.mockResolvedValue([{ id: 'ph-1', nom: 'Pharmacie du CHU' }]);
+    expect(await pharmaciesSuivies(qui('CAISSIER'))).toEqual([{ id: 'ph-1', nom: 'Pharmacie du CHU' }]);
+    expect(prisma.structureSante.findMany).toHaveBeenCalledWith({
+      where: { idStructureParente: 'cl-1', type: 'PHARMACIE' }, select: { id: true, nom: true }, orderBy: { nom: 'asc' },
+    });
   });
 });

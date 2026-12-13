@@ -31,7 +31,7 @@ import type {
   DecrireVisuelDto,
   DossierAgrementView,
   EquipesOfficineView,
-  EquipesSoinsDto,
+  PharmacieRattacheeView,
   StructureAdminView,
   StructureConseilleeView,
   StructurePubliqueView,
@@ -169,13 +169,14 @@ export class AdminService {
     return this.api.get<ApiResponse<DemandePharmacieView[]>>('/admin-structure/pharmacies/demandes');
   }
 
-  /** Les heures des equipes d'une pharmacie de la clinique (2026-12-05). */
+  /** Les heures des equipes d'une pharmacie de la clinique (2026-12-05), en lecture : son titulaire les fixe. */
   equipesPharmacie(idPharmacie: string): Observable<ApiResponse<EquipesOfficineView>> {
     return this.api.get<ApiResponse<EquipesOfficineView>>(`/admin-structure/pharmacies/${idPharmacie}/equipes`);
   }
 
-  enregistrerEquipesPharmacie(idPharmacie: string, dto: EquipesSoinsDto): Observable<ApiResponse<EquipesOfficineView>> {
-    return this.api.put<ApiResponse<EquipesOfficineView>>(`/admin-structure/pharmacies/${idPharmacie}/equipes`, dto);
+  /** Les pharmacies rattachees, pour le directeur ou la delegation Finances (2026-12-13). */
+  pharmaciesSuivies(): Observable<ApiResponse<PharmacieRattacheeView[]>> {
+    return this.api.get<ApiResponse<PharmacieRattacheeView[]>>('/admin-structure/finances/pharmacies');
   }
 
   /** L'activite d'une pharmacie de la clinique : des totaux, en lecture seule (2026-12-05). */

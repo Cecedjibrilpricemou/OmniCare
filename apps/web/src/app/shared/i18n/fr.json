@@ -6748,12 +6748,15 @@
     "REMBOURSE": "Remboursé aux clients",
     "PERSONNEL": "Personnel",
     "AUCUN_PERSONNEL": "Aucun compte dans cette pharmacie.",
-    "ERREUR": "L'activité de cette pharmacie n'a pas pu être chargée."
+    "ERREUR": "L'activité de cette pharmacie n'a pas pu être chargée.",
+    "LISTE_TITRE": "Activité des pharmacies de la clinique",
+    "LISTE_AIDE": "Des totaux en lecture seule : aucune vente détaillée, aucune ordonnance, aucun client. Chaque consultation est notée au journal.",
+    "VOIR": "Voir l'activité",
+    "MASQUER": "Masquer l'activité"
   },
   "EQUIPES_OFFICINE": {
     "TITRE": "Heures des équipes",
     "EN_COURS": "Équipe de {{equipe}} en cours : de {{debut}} h à {{fin}} h (heure de Conakry).",
-    "FIXEES_CLINIQUE": "Les heures sont fixées par l'administrateur de la clinique : le jour commence à {{jour}} h, la nuit à {{nuit}} h.",
     "FIXEES_TITULAIRE": "Les heures sont fixées par le titulaire : le jour commence à {{jour}} h, la nuit à {{nuit}} h.",
     "ENREGISTREES": "Heures des équipes enregistrées.",
     "EQUIPE_AGENT": "Équipe",
