@@ -25,7 +25,7 @@ paiement, relais d'appels) se régénèrent en quelques minutes : voir
 | Exemplaire | Où | Protégé par |
 |---|---|---|
 | 1. En service | Dokploy, variables d'environnement du projet | la sécurité du serveur |
-| 2. Bitwarden | dossier `OmniCare`, une fiche par clé : `OmniCare - <NOM DE LA CLÉ>`, la clé dans le champ « Mot de passe » | le mot de passe maître et la double authentification |
+| 2. Bitwarden | dossier `OmniCare`, une fiche par clé, nommée comme la variable (`DB_ENCRYPTION_KEY`…), la clé dans le champ « Mot de passe » | le mot de passe maître et la double authentification |
 | 3. Clé USB | un export de Bitwarden **protégé par un mot de passe**, sur une clé USB rangée chez soi | le mot de passe de l'export |
 
 **Le papier**, rangé à un autre endroit que la clé USB, porte :
