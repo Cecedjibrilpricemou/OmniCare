@@ -7,18 +7,42 @@
 //   - le personnel : nom, poste, equipe, compte actif ou non — ni telephone,
 //     ni adresse ;
 //   - le nombre de produits en rupture et de lots bientot perimes.
-// Jamais le detail d'une vente, ni les ordonnances, ni les clients. Seul
-// l'administrateur de la clinique a qui la pharmacie est rattachee y a acces.
-import { Role, StatutVente } from '../config/generated/client/client';
+// Jamais le detail d'une vente, ni les ordonnances, ni les clients. Y ont
+// acces l'administrateur de la clinique a qui la pharmacie est rattachee, et
+// le metier de cette clinique qui a recu la delegation Finances (2026-12-13).
+// Chaque consultation va au journal d'audit.
+import { Role, StatutVente, TypeStructure } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
-import type { ActivitePharmacieView } from '@baobaoheath/shared-types';
+import type { ActivitePharmacieView, PharmacieRattacheeView } from '@baobaoheath/shared-types';
 import type { JwtPayload } from '../types/auth.types';
+import { NotFoundError } from '../utils/app-error';
 import { bornes } from './caisse.service';
 import { chiffreParEquipe } from './chiffre-equipes.service';
-import { pharmacieDeLaClinique } from './equipes-officine.service';
+import { structureGeree } from './gestion-deleguee';
 
 const PEREMPTION_ALERTE_JOURS = Number(process.env.STOCK_PEREMPTION_ALERTE_JOURS ?? 90);
 const JOUR_MS = 86_400_000;
+
+/** Les pharmacies rattachees a la clinique de l'appelant : l'administrateur, ou la delegation Finances. */
+export async function pharmaciesSuivies(user: JwtPayload): Promise<PharmacieRattacheeView[]> {
+  const { idStructure } = await structureGeree(user.userId, 'GESTION_FINANCES');
+  return prisma.structureSante.findMany({
+    where: { idStructureParente: idStructure, type: TypeStructure.PHARMACIE },
+    select: { id: true, nom: true },
+    orderBy: { nom: 'asc' },
+  });
+}
+
+/** La pharmacie, si elle est rattachee a la clinique de l'appelant ; sinon introuvable. */
+async function pharmacieSuivie(user: JwtPayload, idPharmacie: string): Promise<{ idStructure: string; delegue: boolean }> {
+  const clinique = await structureGeree(user.userId, 'GESTION_FINANCES');
+  const p = await prisma.structureSante.findFirst({
+    where: { id: idPharmacie, idStructureParente: clinique.idStructure, type: TypeStructure.PHARMACIE },
+    select: { id: true },
+  });
+  if (!p) throw new NotFoundError('Pharmacie introuvable');
+  return { idStructure: p.id, delegue: clinique.delegue };
+}
 
 export async function activitePharmacieClinique(
   user: JwtPayload,
@@ -26,8 +50,15 @@ export async function activitePharmacieClinique(
   periode: 'JOUR' | 'MOIS' | 'ANNEE',
   maintenant = new Date(),
 ): Promise<ActivitePharmacieView> {
-  const idStructure = await pharmacieDeLaClinique(user, idPharmacie);
+  const { idStructure, delegue } = await pharmacieSuivie(user, idPharmacie);
   const { debut, fin } = bornes(periode, undefined, maintenant);
+  // Des totaux, mais l'argent d'une autre equipe : chaque lecture laisse une trace.
+  await prisma.journalAudit.create({
+    data: {
+      action: 'ACTIVITE_PHARMACIE_CONSULTEE', ressource: 'pharmacie', idRessource: idStructure, idUtilisateur: user.userId,
+      metadonnees: { periode, delegue },
+    },
+  });
   const creeLe = { gte: debut, lt: fin };
 
   const [pharmacie, ventes, rendus, parEquipe, personnel, nombreRuptures, lotsAPerimer] = await Promise.all([

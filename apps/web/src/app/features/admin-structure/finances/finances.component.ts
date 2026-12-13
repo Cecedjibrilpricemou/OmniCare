@@ -1,7 +1,8 @@
 // features/admin-structure/finances — l'argent de l'etablissement (l'argent
 // des cliniques, lot 4, 2026-12-04).
 //
-// **L'administrateur seul** voit cette page : ce qui est entre, sur un jour,
+// **L'administrateur** voit cette page, et le metier qui en a la delegation
+// (lot M-b) : ce qui est entre, sur un jour,
 // une semaine, un mois, un semestre ou une annee, et d'ou il vient (especes,
 // Orange Money, MTN ; guichet, telephone, en ligne ; par acte, par caissier).
 // Les caisses de la periode montrent leurs ecarts.
@@ -23,6 +24,7 @@ import { ApiService } from '../../../core/services/api.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { environment } from '../../../../environments/environment';
+import { PharmaciesFinancesComponent } from '../pharmacies/pharmacies-finances.component';
 
 const JOUR_MS = 86_400_000;
 /** AAAA-MM-JJ d'un instant, en UTC : l'heure de Conakry. */
@@ -39,7 +41,7 @@ interface Repartition {
 @Component({
   selector: 'app-admin-finances',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, MatButtonModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, MatButtonModule, TranslatePipe, PharmaciesFinancesComponent],
   templateUrl: './finances.component.html',
   styleUrl: './finances.component.scss',
 })

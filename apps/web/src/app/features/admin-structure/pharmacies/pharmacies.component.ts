@@ -162,14 +162,11 @@ export class PharmaciesComponent implements OnInit {
     this.heuresOuvertes.update((v) => (v === id ? null : id));
   }
 
-  /** Une source stable par pharmacie : c'est l'administrateur de la clinique qui fixe ses heures. */
+  /** Une source stable par pharmacie, en lecture : son titulaire fixe les heures (2026-12-13). */
   sourceHeures(id: string): SourceHeuresEquipes {
     let s = this.sources.get(id);
     if (!s) {
-      s = {
-        lire: () => this.admin.equipesPharmacie(id),
-        ecrire: (dto) => this.admin.enregistrerEquipesPharmacie(id, dto),
-      };
+      s = { lire: () => this.admin.equipesPharmacie(id) };
       this.sources.set(id, s);
     }
     return s;

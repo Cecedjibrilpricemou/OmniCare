@@ -1,8 +1,9 @@
 // shared/components/heures-equipes — les heures des equipes de jour et de nuit
-// d'une pharmacie (2026-12-05). Le meme composant sert au titulaire d'une
-// officine independante et a l'administrateur d'une clinique pour chacune de
-// ses pharmacies : seule la source change. Sans droit de modifier, il dit qui
-// fixe les heures.
+// d'une pharmacie (2026-12-05). Le meme composant sert au titulaire, qui les
+// fixe (pharmacie independante ou rattachee, 2026-12-13), et a
+// l'administrateur d'une clinique, qui les lit pour chacune de ses
+// pharmacies : seule la source change. Sans droit de modifier, il dit que le
+// titulaire fixe les heures.
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +16,8 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 
 export interface SourceHeuresEquipes {
   lire(): Observable<ApiResponse<EquipesOfficineView>>;
-  ecrire(dto: EquipesSoinsDto): Observable<ApiResponse<EquipesOfficineView>>;
+  /** Absente quand on ne fait que lire (l'administrateur de la clinique). */
+  ecrire?(dto: EquipesSoinsDto): Observable<ApiResponse<EquipesOfficineView>>;
 }
 
 @Component({
@@ -64,9 +66,10 @@ export class HeuresEquipesComponent implements OnInit {
   }
 
   enregistrer(): void {
-    if (!this.valide() || this.enCours()) return;
+    const source = this.source();
+    if (!source.ecrire || !this.valide() || this.enCours()) return;
     this.enCours.set(true);
-    this.source().ecrire({ debutJour: this.debutJour()!, debutNuit: this.debutNuit()! }).subscribe({
+    source.ecrire({ debutJour: this.debutJour()!, debutNuit: this.debutNuit()! }).subscribe({
       next: (r) => {
         this.enCours.set(false);
         this.afficher(r.data);
