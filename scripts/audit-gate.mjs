@@ -102,44 +102,6 @@ const EXCEPTIONS = [
       "2026-12-31 : monter alors les outils qui l embarquent.",
   },
   {
-    ghsa: 'GHSA-ghv9-86vm-4v8m',
-    paquet: 'cross-spawn',
-    reexamen: '2026-12-13',
-    motif:
-      "Injection de commande sous Windows, quand cross-spawn lance un fichier " +
-      "batch (.bat, .cmd). Corrige par cross-spawn 7.1.0, publie le " +
-      "2026-11-28 : trop recent pour la regle du projet (une version publiee " +
-      "depuis au moins deux semaines). cross-spawn ne sert qu a l outillage " +
-      "de developpement (eslint, execa, jest par foreground-child) ; le " +
-      "serveur de production tourne sous Linux, dans une image qui ne " +
-      "l execute pas. A reexaminer le 2026-12-13, quand 7.1.2 aura deux " +
-      "semaines : monter alors la version par un override.",
-  },
-  {
-    ghsa: 'GHSA-m6qr-m48x-3xhh',
-    paquet: 'cross-spawn',
-    reexamen: '2026-12-13',
-    motif:
-      "Injection d arguments sous Windows, par des barres obliques inversees " +
-      "placees avant un guillemet. Apparu le 2026-12-04 ; meme correctif que " +
-      "GHSA-ghv9-86vm-4v8m (cross-spawn 7.1.x, publie le 2026-11-28, trop " +
-      "recent pour la regle du projet) et meme exposition : l outillage de " +
-      "developpement seulement, pas l image de production sous Linux. A " +
-      "reexaminer le 2026-12-13 avec lui.",
-  },
-  {
-    ghsa: 'GHSA-w3gc-668g-rf8f',
-    paquet: 'cross-spawn',
-    reexamen: '2026-12-13',
-    motif:
-      "Injection de commande sous Windows quand la commande lancee n est pas " +
-      "un simple nom de programme ou chemin. Apparu le 2026-12-05 ; corrige " +
-      "par cross-spawn 7.1.1, publie le 2026-11-28, trop recent pour la regle " +
-      "du projet. Meme exposition que GHSA-ghv9-86vm-4v8m : l outillage de " +
-      "developpement seulement, pas l image de production sous Linux. Le " +
-      "passage prevu a 7.1.2 le 2026-12-13 le corrige aussi.",
-  },
-  {
     ghsa: 'GHSA-7589-6fvf-x4pw',
     paquet: 'effect',
     reexamen: '2027-01-31',
@@ -165,6 +127,12 @@ const EXCEPTIONS = [
   },
 
   // Historique.
+  //
+  // Le 13/12/2026, les 3 exceptions cross-spawn (GHSA-ghv9-86vm-4v8m,
+  // GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f : injections de commande et
+  // d arguments sous Windows) sont retirees : un override force cross-spawn
+  // 7.1.2, publie le 2026-11-29, pour eslint, execa, foreground-child,
+  // @modelcontextprotocol/sdk et @ionic/utils-subprocess.
   //
   // Le 12/12/2026, les 23 exceptions tar (GHSA-25mm-r35j-6hgm et la vague
   // du 2026-12-02 au 2026-12-07 : liens symboliques, en-tetes PAX forges,
