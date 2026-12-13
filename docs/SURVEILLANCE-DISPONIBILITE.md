@@ -62,6 +62,12 @@ Un déploiement peut provoquer une courte panne (une ou deux minutes) : une
 alerte suivie d'un « retour à la normale » quelques minutes après, pendant un
 déploiement, n'appelle rien.
 
+Pendant ces minutes, les utilisateurs voient « La plateforme se met à jour.
+Réessayez dans une minute. » plutôt qu'une erreur sans rapport, et les écrans
+relisent leurs données tout seuls (après 5, 10 puis 15 secondes). nginx
+répond toujours `502` dans ce cas, avec ce message : le tableau ci-dessus
+reste valable.
+
 **Jamais « Clean unused volumes » ni « Clean all » dans Dokploy** pour
 dépanner : ces boutons effacent les données.
 

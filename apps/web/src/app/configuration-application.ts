@@ -18,6 +18,7 @@ import { provideToastr } from 'ngx-toastr';
 import { catchError, of, switchMap } from 'rxjs';
 import { ESPACE_APPLICATION, type EspaceApplication } from './core/espace/espace-application';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { miseAJourInterceptor } from './core/interceptors/mise-a-jour.interceptor';
 import { AuthService } from './core/services/auth.service';
 import { PlateformeService } from './shared/services/plateforme.service';
 import { MiseAJourApplicationService } from './core/services/mise-a-jour-application.service';
@@ -55,7 +56,8 @@ export function configurationApplication(tableDeRoutes: Routes, espace: EspaceAp
     // n'importe quelle page, et chaque nouvelle page s'ouvre en haut. Les
     // espaces connectes defilent dans leur propre zone : non concernes.
     provideRouter(tableDeRoutes, withViewTransitions(), withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' })),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    // A3 : en premier, pour qu'une lecture relue repasse par l'authentification.
+    provideHttpClient(withInterceptors([miseAJourInterceptor, authInterceptor])),
     { provide: APP_INITIALIZER, useFactory: initializePlateforme, multi: true },
     { provide: APP_INITIALIZER, useFactory: initializeAuth, multi: true },
     provideAnimationsAsync(),
