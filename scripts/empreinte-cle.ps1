@@ -29,7 +29,7 @@ Write-Host "Ne copie rien d'autre pendant que ce script tourne."
 foreach ($nom in $cles) {
   Write-Host ""
   Write-Host "--- $nom ---" -ForegroundColor Cyan
-  Write-Host "Dans Bitwarden, ouvre la fiche 'OmniCare - $nom'"
+  Write-Host "Dans Bitwarden, dossier OmniCare, ouvre la fiche '$nom'"
   Write-Host "et clique sur le bouton Copier du champ Mot de passe."
   $reponse = Read-Host "Puis appuie sur Entree (ou tape p puis Entree pour passer cette cle)"
   if ($reponse -eq 'p') {
