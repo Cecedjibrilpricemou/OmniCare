@@ -247,7 +247,7 @@
       "ERR_SPACE_NOT_ACCESSIBLE": "Your workspace is not available yet. You will be signed out. Please contact your administrator.",
       "ERR_HORS_ESPACE": "This account does not sign in here. Please use the address of your own space.",
       "ERR_ESPACE_PRO": "Your professional account signs in at {{adresse}}.",
-      "ERR_SERVEUR_INJOIGNABLE": "Server unreachable. Check that the API is running, then try again.",
+      "ERR_SERVEUR_INJOIGNABLE": "The connection failed. Check your internet connection, then try again.",
       "ERR_TROP_DE_TENTATIVES": "Too many sign-in attempts. Wait 15 minutes before trying again.",
       "ERR_COMPTE_BLOQUE": "Too many failed attempts: this account is locked for another {{duree}}. You can also use “Forgot password”.",
       "DUREE_MINUTES": "{{n}} min",
@@ -280,7 +280,7 @@
       "ERR_EMAIL": "Please enter a valid email address.",
       "ERR_CODE": "Incorrect or expired code. Check the code you received, or ask for a new one.",
       "ERR_TROP": "Too many attempts. Please wait a few minutes before trying again.",
-      "ERR_RESEAU": "The server is not responding. Check your connection and try again."
+      "ERR_RESEAU": "The connection failed. Check your internet connection, then try again."
     },
     "RESET": {
       "TITLE": "New password",
