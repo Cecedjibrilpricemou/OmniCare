@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { TexteRicheComponent } from '../../../shared/components/texte-riche/texte-riche.component';
 import { PlateformeService } from '../../../shared/services/plateforme.service';
 import { PublicShellComponent } from '../../../shared/components/public-shell/public-shell.component';
 
@@ -20,7 +21,7 @@ const GROUPES_FAQ: readonly FaqGroup[] = [
 @Component({
   selector: 'app-faq',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, PublicShellComponent],
+  imports: [RouterLink, TranslatePipe, TexteRicheComponent, PublicShellComponent],
   templateUrl: './faq.component.html',
 })
 export class FaqComponent {

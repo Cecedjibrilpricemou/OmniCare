@@ -12,7 +12,7 @@
         <span class="hero__title-accent">{{ 'LANDING.HERO_TITLE_B' | translate }}</span>
       </h1>
 
-      <p class="hero__desc">{{ 'LANDING.HERO_DESC' | translate: { nom: plateforme.nom() } }}</p>
+      <app-texte-riche class="hero__desc" cle="LANDING.HERO_DESC" [params]="{ nom: plateforme.nom() }" />
 
       <div class="hero__actions">
         <a routerLink="/auth/register" class="hero-btn hero-btn--primary">
@@ -92,7 +92,7 @@
   <section class="structures" id="structures">
     <div class="structures__band">
       <h2 class="structures__title">{{ 'LANDING.STRUCT_TITLE' | translate }}</h2>
-      <p class="structures__sub">{{ 'LANDING.STRUCT_SUB' | translate: { nom: plateforme.nom() } }}</p>
+      <app-texte-riche class="structures__sub" cle="LANDING.STRUCT_SUB" [params]="{ nom: plateforme.nom() }" />
       <label class="structures__search">
         <i class="pi pi-search" aria-hidden="true"></i>
         <input
@@ -141,7 +141,7 @@
     <div class="cta__inner">
       <div class="cta__text">
         <h2 class="cta__title">{{ 'LANDING.CTA_TITLE' | translate: { nom: plateforme.nom() } }}</h2>
-        <p class="cta__sub">{{ 'LANDING.CTA_SUB' | translate }}</p>
+        <app-texte-riche class="cta__sub" cle="LANDING.CTA_SUB" />
         <div class="cta__chips">
           <span class="cta__chip"><i class="pi pi-mobile" aria-hidden="true"></i> {{ 'LANDING.TRUST_MOBILE' | translate }}</span>
           <span class="cta__chip"><i class="pi pi-wifi" aria-hidden="true"></i> {{ 'LANDING.TRUST_OFFLINE' | translate }}</span>
@@ -165,7 +165,7 @@
         <div class="lfooter__logo">
           <app-brand class="lfooter__logo-name"></app-brand>
         </div>
-        <p class="lfooter__desc">{{ 'LANDING.FOOTER_DESC' | translate }}</p>
+        <app-texte-riche class="lfooter__desc" cle="LANDING.FOOTER_DESC" />
       </div>
 
       <div class="lfooter__col">

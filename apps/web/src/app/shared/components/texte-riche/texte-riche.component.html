@@ -1,0 +1,48 @@
+@for (b of blocs(); track $index) {
+  @if (b.type === 'titre') {
+    @if (b.niveau === 1) {
+      <h3 class="tr__titre"><ng-container [ngTemplateOutlet]="segments" [ngTemplateOutletContext]="{ $implicit: b.contenu }" /></h3>
+    } @else {
+      <h4 class="tr__sous-titre"><ng-container [ngTemplateOutlet]="segments" [ngTemplateOutletContext]="{ $implicit: b.contenu }" /></h4>
+    }
+  } @else if (b.type === 'paragraphe') {
+    <p class="tr__p">
+      @for (ligne of b.lignes; track $index) {
+        @if (!$first) { <br /> }
+        <ng-container [ngTemplateOutlet]="segments" [ngTemplateOutletContext]="{ $implicit: ligne }" />
+      }
+    </p>
+  } @else if (b.type === 'puces') {
+    <ul class="tr__liste">
+      @for (e of b.elements; track $index) {
+        <li><ng-container [ngTemplateOutlet]="segments" [ngTemplateOutletContext]="{ $implicit: e }" /></li>
+      }
+    </ul>
+  } @else {
+    <ol class="tr__liste">
+      @for (e of b.elements; track $index) {
+        <li><ng-container [ngTemplateOutlet]="segments" [ngTemplateOutletContext]="{ $implicit: e }" /></li>
+      }
+    </ol>
+  }
+}
+
+<ng-template #segments let-liste>
+  @for (s of $any(liste); track $index) {
+    @if (s.lien) {
+      @if (estInterne(s)) {
+        <a class="tr__lien" [routerLink]="versPage(s.lien)">{{ s.texte }}</a>
+      } @else {
+        <a class="tr__lien" [href]="s.lien" target="_blank" rel="noopener noreferrer">{{ s.texte }}</a>
+      }
+    } @else if (s.gras && s.italique) {
+      <strong><em>{{ s.texte }}</em></strong>
+    } @else if (s.gras) {
+      <strong>{{ s.texte }}</strong>
+    } @else if (s.italique) {
+      <em>{{ s.texte }}</em>
+    } @else {
+      <ng-container>{{ s.texte }}</ng-container>
+    }
+  }
+</ng-template>

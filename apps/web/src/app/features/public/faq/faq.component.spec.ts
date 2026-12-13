@@ -11,6 +11,7 @@ import { provideRouter } from '@angular/router';
 import { FaqComponent } from './faq.component';
 import { PlateformeService } from '../../../shared/services/plateforme.service';
 import { ThemeService } from '../../../shared/services/theme.service';
+import { I18nService } from '../../../shared/services/i18n.service';
 import fr from '../../../shared/i18n/fr.json';
 import en from '../../../shared/i18n/en.json';
 
@@ -59,6 +60,23 @@ describe('FAQ : le nom de la plateforme', () => {
 
   it('suit un changement de nom', () => {
     expect(monter('Autre Nom').querySelector('summary')?.textContent).toContain('Autre Nom');
+  });
+
+  // Lot B (2026-12-13) : la reponse mise en forme par le super-admin.
+  it('une reponse mise en forme par le super-admin s affiche en gras et en liste, avec le nom', async () => {
+    localStorage.setItem('bb-lang', 'fr');
+    const el = monter('Kènèya');
+    TestBed.inject(I18nService).appliquerTextes({
+      fr: { 'PUBLIC.FAQ.PLATFORM.Q1.ANSWER': '*{{nom}}* sert à :\n- garder le dossier\n- prendre rendez-vous' }, en: {},
+    });
+    TestBed.inject(I18nService).lang.set('fr');
+    const fixture = TestBed.createComponent(FaqComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const reponse = (fixture.nativeElement as HTMLElement).querySelector('.pub-faq__answer')!;
+    expect(reponse.querySelector('strong')?.textContent).toBe('Kènèya');
+    expect([...reponse.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['garder le dossier', 'prendre rendez-vous']);
+    expect(el).toBeTruthy();
   });
 
   // Un texte affiche ne doit jamais porter un nom de plateforme ecrit en dur :

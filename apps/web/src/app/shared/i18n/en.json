@@ -3070,7 +3070,22 @@
       "ERR_VALEUR_INCONNUE": "{{valeurs}} does not exist for this text: remove it.",
       "ERR_CHARGER": "Could not load the changed texts.",
       "ERR_PUBLIER": "Could not publish this text.",
-      "ERR_HISTORIQUE": "Could not load the history."
+      "ERR_HISTORIQUE": "Could not load the history.",
+      "BARRE": "Formatting",
+      "FORMAT_gras": "Bold",
+      "FORMAT_italique": "Italic",
+      "FORMAT_titre": "Heading",
+      "FORMAT_soustitre": "Subheading",
+      "FORMAT_puces": "List",
+      "FORMAT_numeros": "Numbered list",
+      "FORMAT_lien": "Link",
+      "EXEMPLE": "text",
+      "LIEN_ADRESSE": "Link address",
+      "LIEN_PH": "E.g.: https://site.gn, /faq, contact@site.gn, +224 620 00 00 00",
+      "LIEN_AJOUTER": "Add link",
+      "LIEN_REFUSE": "Address refused. Accepted: https://…, a page of the site (/faq), an email or a phone number.",
+      "AIDE_FORME": "Select a word, then click a button. What the buttons write: *bold*, _italic_, “#” or “##” at the start of a line for a heading, “-” or “1.” for a list. A blank line separates two paragraphs.",
+      "ERR_LIEN_INTERDIT": "Link refused: {{liens}}. Only https://, a page of the site, an email or a phone number are accepted."
     }
   },
   "PHARMACIEN": {

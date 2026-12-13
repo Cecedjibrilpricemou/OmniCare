@@ -3894,7 +3894,22 @@
       "ERR_VALEUR_INCONNUE": "{{valeurs}} n’existe pas pour ce texte : retirez-le.",
       "ERR_CHARGER": "Impossible de charger les textes changés.",
       "ERR_PUBLIER": "Impossible de publier ce texte.",
-      "ERR_HISTORIQUE": "Impossible de charger l’historique."
+      "ERR_HISTORIQUE": "Impossible de charger l’historique.",
+      "BARRE": "Mise en forme",
+      "FORMAT_gras": "Gras",
+      "FORMAT_italique": "Italique",
+      "FORMAT_titre": "Titre",
+      "FORMAT_soustitre": "Sous-titre",
+      "FORMAT_puces": "Liste",
+      "FORMAT_numeros": "Liste numérotée",
+      "FORMAT_lien": "Lien",
+      "EXEMPLE": "texte",
+      "LIEN_ADRESSE": "Adresse du lien",
+      "LIEN_PH": "Ex. : https://site.gn, /faq, contact@site.gn, +224 620 00 00 00",
+      "LIEN_AJOUTER": "Ajouter le lien",
+      "LIEN_REFUSE": "Adresse refusée. Acceptées : https://…, une page du site (/faq), un e-mail ou un numéro de téléphone.",
+      "AIDE_FORME": "Sélectionnez un mot puis cliquez sur un bouton. Ce que les boutons écrivent : *gras*, _italique_, « # » ou « ## » au début d’une ligne pour un titre, « - » ou « 1. » pour une liste. Une ligne vide sépare deux paragraphes.",
+      "ERR_LIEN_INTERDIT": "Lien refusé : {{liens}}. Seuls https://, une page du site, un e-mail ou un téléphone sont acceptés."
     }
   },
   "ADMIN_STRUCTURE": {

@@ -4,7 +4,7 @@
   <header class="pub-hero">
     <span class="pub-tag">{{ 'PUBLIC.SECURITY.TAG' | translate }}</span>
     <h1 class="pub-hero__title">{{ 'PUBLIC.SECURITY.TITLE_A' | translate }} <span class="pub-hero__accent">{{ 'PUBLIC.SECURITY.TITLE_B' | translate }}</span></h1>
-    <p class="pub-hero__lead">{{ 'PUBLIC.SECURITY.LEAD' | translate: params() }}</p>
+    <app-texte-riche class="pub-hero__lead" cle="PUBLIC.SECURITY.LEAD" [params]="params()" />
   </header>
 
   <section class="pub-section">
@@ -13,7 +13,7 @@
         <article class="pub-card">
           <span class="pub-card__icon" aria-hidden="true"><i [class]="'pi ' + m.icone"></i></span>
           <h2 class="pub-card__title">{{ 'PUBLIC.SECURITY.' + m.cle + '.TITLE' | translate }}</h2>
-          <p class="pub-card__text">{{ 'PUBLIC.SECURITY.' + m.cle + '.TEXT' | translate }}</p>
+          <app-texte-riche class="pub-card__text" [cle]="'PUBLIC.SECURITY.' + m.cle + '.TEXT'" />
         </article>
       }
     </div>
@@ -23,7 +23,7 @@
     <div class="pub-panel">
       <div class="pub-panel__text">
         <h2 class="pub-panel__title">{{ 'PUBLIC.SECURITY.RIGHTS_TITLE' | translate }}</h2>
-        <p class="pub-panel__sub">{{ 'PUBLIC.SECURITY.RIGHTS_TEXT' | translate }}</p>
+        <app-texte-riche class="pub-panel__sub" cle="PUBLIC.SECURITY.RIGHTS_TEXT" />
       </div>
       <div class="pub-panel__actions">
         <a routerLink="/confidentialite" class="pub-btn pub-btn--white">{{ 'LANDING.FOOTER_PRIVACY' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>

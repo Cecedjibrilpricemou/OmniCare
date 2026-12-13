@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import type { EmplacementVisuel } from '@baobaoheath/shared-types';
 import { PlateformeService } from '../../../../shared/services/plateforme.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { TexteRicheComponent } from '../../../../shared/components/texte-riche/texte-riche.component';
 
 /**
  * Une etape du parcours patient.
@@ -29,7 +30,7 @@ type Etape = {
 @Component({
   selector: 'app-how-it-works',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, TexteRicheComponent],
   templateUrl: './how-it-works.component.html',
   styleUrl: './how-it-works.component.scss'
 })

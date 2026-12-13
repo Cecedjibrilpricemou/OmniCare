@@ -77,11 +77,40 @@
                   @if (origineChangee(o.cle, lang)) {
                     <p class="bb-txt__alerte" data-role="alerte-origine">{{ 'ADMIN.TEXTES.ORIGINE_CHANGEE' | translate }}</p>
                   }
-                  <label class="bb-txt__champ bb-txt__champ--large">
+                  <label class="bb-txt__champ bb-txt__champ--large" [for]="'txt-' + lang">
                     <span>{{ 'ADMIN.TEXTES.VOTRE_TEXTE' | translate }}</span>
-                    <textarea [attr.data-role]="'brouillon-' + lang" [rows]="longueurMax(lang) > 200 ? 5 : 2"
-                              [ngModel]="brouillons()[lang]" (ngModelChange)="ecrire(lang, $event)"></textarea>
                   </label>
+                  @if (estRiche()) {
+                    <!-- Lot B : la barre de mise en forme, au-dessus de la zone. -->
+                    <div class="bb-txt__barre" role="toolbar" [attr.aria-label]="'ADMIN.TEXTES.BARRE' | translate" [attr.aria-controls]="'txt-' + lang">
+                      @for (f of formats; track f) {
+                        <button type="button" [class]="'bb-txt__outil bb-txt__outil--' + f" [attr.data-format]="f"
+                                (mousedown)="$event.preventDefault()" (click)="formater(zone, lang, f)">
+                          {{ ('ADMIN.TEXTES.FORMAT_' + f) | translate }}
+                        </button>
+                      }
+                      <button type="button" class="bb-txt__outil" data-format="lien" [attr.aria-expanded]="lien()?.lang === lang"
+                              (mousedown)="$event.preventDefault()" (click)="ouvrirLien(zone, lang)">
+                        <i class="pi pi-link" aria-hidden="true"></i> {{ 'ADMIN.TEXTES.FORMAT_lien' | translate }}
+                      </button>
+                    </div>
+                    @if (lien()?.lang === lang) {
+                      <div class="bb-txt__lien" data-role="lien">
+                        <label [for]="'lien-' + lang">{{ 'ADMIN.TEXTES.LIEN_ADRESSE' | translate }}</label>
+                        <input type="text" [id]="'lien-' + lang" data-role="adresse-lien" [ngModel]="adresseLien()" (ngModelChange)="adresseLien.set($event); lienRefuse.set(false)"
+                               [placeholder]="'ADMIN.TEXTES.LIEN_PH' | translate" (keydown.enter)="$event.preventDefault(); ajouterLien(zone, lang)" />
+                        <button matButton="outlined" type="button" data-action="ajouter-lien" (click)="ajouterLien(zone, lang)">{{ 'ADMIN.TEXTES.LIEN_AJOUTER' | translate }}</button>
+                        @if (lienRefuse()) {
+                          <p class="bb-txt__erreur" role="alert" data-role="lien-refuse">{{ 'ADMIN.TEXTES.LIEN_REFUSE' | translate }}</p>
+                        }
+                      </div>
+                    }
+                  }
+                  <textarea #zone class="bb-txt__zone" [id]="'txt-' + lang" [attr.data-role]="'brouillon-' + lang" [rows]="longueurMax(lang) > 200 ? (estRiche() ? 8 : 5) : 2"
+                            [ngModel]="brouillons()[lang]" (ngModelChange)="ecrire(lang, $event)"></textarea>
+                  @if (estRiche()) {
+                    <p class="bb-txt__aide" data-role="aide-forme">{{ 'ADMIN.TEXTES.AIDE_FORME' | translate }}</p>
+                  }
                   <p class="bb-txt__aide">
                     {{ 'ADMIN.TEXTES.LONGUEUR' | translate: { n: brouillons()[lang].trim().length, max: longueurMax(lang) } }}
                     @if (valeurs(lang).length) {
@@ -93,7 +122,11 @@
                   } @else {
                     <div class="bb-txt__previsu">
                       <span>{{ 'ADMIN.TEXTES.APERCU' | translate }}</span>
-                      <p data-role="apercu">{{ brouillons()[lang] }}</p>
+                      @if (estRiche()) {
+                        <app-texte-riche data-role="apercu" [texte]="brouillons()[lang]" />
+                      } @else {
+                        <p data-role="apercu">{{ brouillons()[lang] }}</p>
+                      }
                     </div>
                   }
                   <div class="bb-txt__actions">
