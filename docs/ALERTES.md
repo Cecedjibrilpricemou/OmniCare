@@ -46,6 +46,9 @@ fausses alertes. Les vraies tentatives de connexion sont comptées à part
 
 Chaque e-mail parti est gardé dans la table `alertes_surveillance`.
 
+Une alerte qui ressemble à une attaque (un compte volé, un export que personne
+n'a demandé) : suivre `PLAN-INCIDENT.md`.
+
 ## Ce que contient un e-mail
 
 Le type d'alerte, les chiffres, l'heure, et un lien vers le journal.
