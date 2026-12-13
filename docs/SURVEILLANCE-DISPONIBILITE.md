@@ -65,6 +65,9 @@ déploiement, n'appelle rien.
 **Jamais « Clean unused volumes » ni « Clean all » dans Dokploy** pour
 dépanner : ces boutons effacent les données.
 
+Si la panne ressemble à une attaque (un service ou un compte inconnu dans
+Dokploy, des données effacées ou bloquées) : `PLAN-INCIDENT.md`.
+
 ## Vérifier que la surveillance marche
 
 1. Les cinq sondes sont au vert dans le tableau de bord du service.

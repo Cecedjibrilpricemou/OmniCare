@@ -102,7 +102,7 @@ La rotation protège la base vivante, pas les copies déjà faites. Il faut auss
 1. Changer `BACKUP_ENCRYPTION_KEY` : une sauvegarde volée serait alors illisible sans elle.
 2. Faire une sauvegarde neuve après la rotation, puis supprimer les anciennes, en accord avec la durée de conservation obligatoire.
 3. Chercher dans le journal d'audit les accès inhabituels pendant la période où la clé a pu fuiter.
-4. Suivre le plan en cas d'attaque (lot S8) : qui prévenir, et dans quel délai.
+4. Suivre le plan en cas d'attaque, `PLAN-INCIDENT.md` : qui prévenir, et dans quel délai.
 
 ---
 

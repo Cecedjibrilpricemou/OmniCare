@@ -141,6 +141,8 @@ Pour engendrer un secret au hasard :
 - Réutiliser `JWT_SECRET` comme `JWT_REFRESH_SECRET` : le schéma de configuration le refuse, parce qu'avec un secret commun un jeton de rafraîchissement passait pour un jeton d'accès.
 - Recopier dans Dokploy une valeur d'un fichier `.env.example`, de la CI ou d'un test : elle est publique. En production, l'API refuse de démarrer avec (voir section 10).
 
+Un secret a fui, ou on le soupçonne : `PLAN-INCIDENT.md`, rubriques 5 et 6.
+
 ---
 
 ## 9. Le filet du dépôt
