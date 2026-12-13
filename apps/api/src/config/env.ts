@@ -160,6 +160,22 @@ export const envSchema = z.object({
   PRO_URL: adresseFacultative('PRO_URL'),
   ADMIN_URL: adresseFacultative('ADMIN_URL'),
 
+  // ─── Alertes de surveillance par e-mail (S7a) ────────
+  // Elles partent aux super administrateurs actifs, et en plus a ces adresses
+  // (separees par des virgules), facultatives.
+  ALERTES_EMAILS: videCommeAbsent(z.string().optional()),
+  // Les seuils sur 15 minutes (plus de N declenche l'alerte), et les exports
+  // d'un meme compte sur une heure. Des points de depart, a reprendre apres
+  // quelques semaines d'exploitation.
+  ALERTE_SEUIL_CONNEXIONS_ECHOUEES: videCommeAbsent(z.coerce.number().int().min(1).default(30)),
+  ALERTE_SEUIL_REFUS: videCommeAbsent(z.coerce.number().int().min(1).default(50)),
+  ALERTE_SEUIL_ERREURS: videCommeAbsent(z.coerce.number().int().min(1).default(20)),
+  ALERTE_SEUIL_EXPORTS: videCommeAbsent(z.coerce.number().int().min(1).default(5)),
+  // L'etat des sauvegardes, partage en lecture seule par le service
+  // sauvegarde (jamais les archives). Absent en developpement : rien n'est
+  // verifie.
+  ETAT_SAUVEGARDE_DIR: z.string().default('/etat-sauvegarde'),
+
   // ─── Sentry (optionnel) ─────────────────────────────
   // `.env.example` promet « Vide = desactivee » depuis toujours ; le schema
   // refusait la ligne vide, et l'API ne demarrait pas.

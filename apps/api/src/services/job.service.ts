@@ -12,6 +12,7 @@ import { rapprocherJoursManquants } from './rapprochement.service';
 import { envoyerRappelsTeleconsultation } from './teleconsultation-accueil.service';
 import { interrompreSeancesNonFaites } from './seance-video.service';
 import { marquerAbsents, rembourserSansChoix } from './annulations-teleconsultation.service';
+import { verifierSurveillance } from './alertes-surveillance.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -194,4 +195,12 @@ export function startBackgroundJobs() {
     }).catch((error: unknown) => logger.error('[JOB] rappels de teleconsultation failed', { error }));
   };
   setInterval(runRappelsTeleconsultation, 5 * 60 * 1000).unref();
+
+  // S7a (2026-12-13) : les alertes de surveillance, par e-mail aux super
+  // administrateurs. Une seule copie de l'API les envoie (verrou Redis).
+  const runSurveillance = () => {
+    void withOptionalRedisLock('surveillance', () => verifierSurveillance())
+      .catch((error: unknown) => logger.error('[JOB] alertes de surveillance failed', { error }));
+  };
+  setInterval(runSurveillance, 5 * 60 * 1000).unref();
 }

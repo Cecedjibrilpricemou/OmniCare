@@ -1894,3 +1894,47 @@ export async function envoyerCourrielOrdonnanceDisponible(dto: {
     });
     await envoyerCourriel({ destinataire: dto.destinataire, nomDestinataire: dto.prenomNom, sujet: t.sujet, html });
 }
+
+/**
+ * S7a (2026-12-13) : une alerte de surveillance, a un super administrateur.
+ *
+ * **Des chiffres seulement** : le service des alertes ne passe que des lignes
+ * deja sans nom, sans donnee medicale, sans adresse IP. Elles sont echappees
+ * ici quand meme. Le detail se lit dans le journal, une fois connecte : le
+ * lien y mene.
+ */
+export async function envoyerAlerteSurveillance(dto: {
+    destinataire: string;
+    sujet: string;
+    titre: string;
+    lignes: string[];
+    lien: string;
+    couleur: 'alerte' | 'retour' | 'info';
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const teinte = { alerte: '#b91c1c', retour: '#15803d', info: '#1d4ed8' }[dto.couleur];
+    const html = gabaritAgrement({
+        nom: identite.nom,
+        slogan: identite.slogan,
+        titre: echapperHtml(dto.titre),
+        salutation: `<span style="color:${teinte};">${echapperHtml(dto.titre)}</span>`,
+        corps: `
+              <ul style="color:#444;font-size:15px;line-height:1.7;margin:0 0 24px;padding-left:20px;">
+                ${dto.lignes.map((l) => `<li>${echapperHtml(l)}</li>`).join('\n                ')}
+              </ul>
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 24px;">
+                Le détail se lit dans le journal de la plateforme, une fois connecté.
+              </p>
+              <div style="text-align:center;margin:0 0 8px;">
+                <a href="${dto.lien}" style="display:inline-block;background:#1B5E35;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 28px;border-radius:8px;">Ouvrir le journal</a>
+              </div>`,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        sujet: `${dto.sujet} - ${identite.nom}`,
+        html,
+        obligatoire: true,
+    });
+}
+

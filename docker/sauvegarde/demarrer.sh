@@ -31,6 +31,21 @@ if [ "$ESSAI_CRON" != non ]; then
   echo "$ESSAI_CRON . /etc/sauvegarde.env && /usr/local/bin/essayer-restauration.sh > /proc/1/fd/1 2>/proc/1/fd/2" >> /etc/crontabs/root
 fi
 
+# S7a : l'etat deja connu, publie pour l'API des le demarrage (les fichiers
+# d'etat seulement, lisibles par elle ; jamais une archive).
+if [ -n "${SAUVEGARDE_ETAT:-}" ] && [ -d "$SAUVEGARDE_ETAT" ]; then
+  for f in DERNIERE_SAUVEGARDE DERNIERE_COPIE_DISTANTE DERNIER_ESSAI_RESTAURATION; do
+    if [ -f "/sauvegardes/$f" ]; then
+      cp "/sauvegardes/$f" "$SAUVEGARDE_ETAT/$f.tmp" && chmod 0644 "$SAUVEGARDE_ETAT/$f.tmp" && mv "$SAUVEGARDE_ETAT/$f.tmp" "$SAUVEGARDE_ETAT/$f"
+    fi
+  done
+  dernier="$(ls -1t /sauvegardes/essais/essai_*.txt 2>/dev/null | head -1 || true)"
+  if [ -n "$dernier" ]; then
+    cp "$dernier" "$SAUVEGARDE_ETAT/DERNIER_ESSAI_COMPTE_RENDU.txt.tmp" && chmod 0644 "$SAUVEGARDE_ETAT/DERNIER_ESSAI_COMPTE_RENDU.txt.tmp" \
+      && mv "$SAUVEGARDE_ETAT/DERNIER_ESSAI_COMPTE_RENDU.txt.tmp" "$SAUVEGARDE_ETAT/DERNIER_ESSAI_COMPTE_RENDU.txt"
+  fi
+fi
+
 if [ "${SAUVEGARDE_AU_DEMARRAGE:-oui}" = oui ]; then
   /usr/local/bin/sauvegarder.sh || echo "[sauvegarde] la sauvegarde de demarrage a echoue, voir ci-dessus" >&2
 fi

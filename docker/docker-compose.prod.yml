@@ -182,6 +182,16 @@ services:
       # la demande de paiement part directement sur le telephone du client.
       # Vide : on garde le lien de paiement E-Commerce.
       CHAPCHAP_AGENT_CODE: ${CHAPCHAP_AGENT_CODE:-}
+      # S7a : les alertes de surveillance par e-mail. Elles vont aux super
+      # administrateurs actifs, et en plus a ALERTES_EMAILS (facultatif,
+      # adresses separees par des virgules). Les seuils ont des valeurs par
+      # defaut : voir docs/ALERTES.md.
+      ALERTES_EMAILS: ${ALERTES_EMAILS:-}
+      ALERTE_SEUIL_CONNEXIONS_ECHOUEES: ${ALERTE_SEUIL_CONNEXIONS_ECHOUEES:-30}
+      ALERTE_SEUIL_REFUS: ${ALERTE_SEUIL_REFUS:-50}
+      ALERTE_SEUIL_ERREURS: ${ALERTE_SEUIL_ERREURS:-20}
+      ALERTE_SEUIL_EXPORTS: ${ALERTE_SEUIL_EXPORTS:-5}
+      ETAT_SAUVEGARDE_DIR: /etat-sauvegarde
     # Pas de `ports` : l'API n'est joignable que par le proxy nginx du service web.
     #
     # Les fichiers televerses ne vivent **pas** dans le conteneur : sans ces
@@ -195,6 +205,9 @@ services:
       - api_stockage_prive:/repo/apps/api/stockage-prive
       # `uploads/` est servi sans authentification : avatars, logos, photos.
       - api_uploads:/repo/apps/api/uploads
+      # S7a : l'etat des sauvegardes, en lecture seule. Les fichiers d'etat
+      # seulement : les archives restent hors de portee de l'API.
+      - etat_sauvegarde:/etat-sauvegarde:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -318,9 +331,13 @@ services:
       SAUVEGARDE_DISTANT_BUCKET: ${SAUVEGARDE_DISTANT_BUCKET:-}
       SAUVEGARDE_DISTANT_CLE_ID: ${SAUVEGARDE_DISTANT_CLE_ID:-}
       SAUVEGARDE_DISTANT_CLE_SECRETE: ${SAUVEGARDE_DISTANT_CLE_SECRETE:-}
+      # S7a : ou publier l'etat pour l'API, qui envoie les alertes.
+      SAUVEGARDE_ETAT: /etat
     volumes:
       - api_stockage_prive:/donnees/stockage-prive:ro
       - api_uploads:/donnees/uploads:ro
+      # S7a : les fichiers d'etat seulement, partages avec l'API.
+      - etat_sauvegarde:/etat
       # Un dossier du serveur de preference (SAUVEGARDE_DIR=/var/backups/omnicare) :
       # il se copie ailleurs simplement, et survit a la suppression des volumes.
       - ${SAUVEGARDE_DIR:-sauvegardes}:/sauvegardes
@@ -353,5 +370,7 @@ volumes:
   redis_data:
   api_stockage_prive:
   api_uploads:
+  # S7a : l'etat des sauvegardes (quelques lignes), lu par l'API.
+  etat_sauvegarde:
   # Les sauvegardes, quand SAUVEGARDE_DIR n'est pas un dossier du serveur.
   sauvegardes:

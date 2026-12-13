@@ -8,7 +8,16 @@
       <h1 class="bb-page-head__title">{{ 'ADMIN.JOURNAL.TITLE' | translate }}</h1>
       <p class="bb-page-head__sub">{{ 'ADMIN.JOURNAL.SUBTITLE' | translate }}</p>
     </div>
+    <!-- S7a : verifier que les alertes par e-mail arrivent. -->
+    @if (estSuperAdmin()) {
+      <div class="bb-page-head__actions">
+        <button matButton="outlined" type="button" data-action="alerte-essai" (click)="envoyerAlerteEssai()" [disabled]="essaiEnCours()">
+          {{ 'ADMIN.JOURNAL.ALERTE_ESSAI' | translate }}
+        </button>
+      </div>
+    }
   </header>
+  @if (messageEssai()) { <p class="journal-avis" role="status" data-role="alerte-essai-message">{{ messageEssai() }}</p> }
   <app-export-liste
     [titre]="'EXPORT.DOC.JOURNAL_AUDIT'"
     [sousTitre]="'EXPORT.SOUS.PAGE_SUR' | translate: { page: page(), pages: totalPages(), total: total() }"

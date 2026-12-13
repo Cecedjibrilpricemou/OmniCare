@@ -201,8 +201,9 @@ de personne. Le résultat du dernier essai est aussi dans
 - `ECHEC <date> <étape>` : l'essai a raté, à cette étape.
 
 **Un essai raté fait passer le service `sauvegarde` en erreur (« unhealthy »)
-dans Dokploy.** Il y reste jusqu'au prochain essai réussi. L'alerte par
-e-mail viendra avec S7a.
+dans Dokploy.** Il y reste jusqu'au prochain essai réussi. Les super
+administrateurs reçoivent aussi une alerte par e-mail, et le compte rendu de
+chaque essai réussi (voir docs/ALERTES.md).
 
 ### Lancer l'essai à la main
 

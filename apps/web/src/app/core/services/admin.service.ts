@@ -547,6 +547,11 @@ export class AdminService {
     return this.api.post<ApiResponse<DemandeRgpdView>>(`/demandes-rgpd/${id}/repondre`, { satisfaite, reponse });
   }
 
+  /** S7a : une alerte d'essai, pour verifier que les alertes par e-mail arrivent (super administrateur). */
+  envoyerAlerteEssai(): Observable<ApiResponse<{ nombreDestinataires: number }>> {
+    return this.api.post<ApiResponse<{ nombreDestinataires: number }>>('/journal/alertes/essai', {});
+  }
+
   anomalies(fenetreHeures?: number): Observable<
     ApiResponse<{ anomalies: AnomalieView[]; seuils: SeuilsAnomalies; depuis: string }>
   > {
