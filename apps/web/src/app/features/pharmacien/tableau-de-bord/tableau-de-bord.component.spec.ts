@@ -5,13 +5,16 @@
 //
 // Une seule section d'activite, pilotee par la periode ; les alertes de stock
 // a part.
+//
+// B1 : la periode dite en mots, la journee d'hier sous le chiffre du jour, et
+// la periode retenue d'une visite a l'autre.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 
-import { TableauDeBordComponent } from './tableau-de-bord.component';
+import { TableauDeBordComponent, veille } from './tableau-de-bord.component';
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 
 const TB = {
@@ -36,9 +39,12 @@ function rapport(periode: string, ca: number, payees: number) {
 
 function monter() {
   const periodes: string[] = [];
+  const jours: string[] = [];
   const pharma = {
     getTableauDeBord: () => of({ success: true, data: TB }),
-    getRapportCaisse: (p: string) => {
+    getRapportCaisse: (p: string, date?: string) => {
+      // La journee d'hier est notee a part : elle accompagne « Aujourd'hui ».
+      if (date) { jours.push(date); return of({ success: true, data: rapport(p, 250000, 7) }); }
       periodes.push(p);
       return of({ success: true, data: p === 'MOIS' ? rapport(p, 1000000, 40) : rapport(p, 90000, 3) });
     },
@@ -54,15 +60,18 @@ function monter() {
   const fixture = TestBed.createComponent(TableauDeBordComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  return { el, rendre: () => { fixture.detectChanges(); return el; }, periodes };
+  return { el, rendre: () => { fixture.detectChanges(); return el; }, periodes, jours };
 }
 
 const stat = (el: HTMLElement, cle: string) =>
   el.querySelector(`.bb-tdb__stat[data-stat="${cle}"] .bb-tdb__stat-valeur`)?.textContent?.replace(/\D/g, '');
 const titres = (el: HTMLElement) => [...el.querySelectorAll('h2, h3')].map((h) => h.textContent!.trim());
+const bouton = (el: HTMLElement, p: string) =>
+  el.querySelector<HTMLButtonElement>(`.bb-tdb__rapport-filtres button[data-periode="${p}"]`)!;
 
 describe('tableau de bord pharmacien', () => {
-  beforeEach(() => TestBed.resetTestingModule());
+  beforeEach(() => { TestBed.resetTestingModule(); localStorage.clear(); });
+  afterAll(() => localStorage.clear());
 
   it('n’affiche chaque indicateur de vente qu’une seule fois', () => {
     const { el } = monter();
@@ -79,9 +88,7 @@ describe('tableau de bord pharmacien', () => {
   it('suit la période choisie, libellés compris', () => {
     const { el, rendre, periodes } = monter();
     expect(stat(el, 'chiffre')).toBe('90000');
-    const bouton = [...el.querySelectorAll<HTMLButtonElement>('.bb-tdb__rapport-filtres button')]
-      .find((b) => b.textContent!.includes('Mois'))!;
-    bouton.click();
+    bouton(el, 'MOIS').click();
     rendre();
     expect(periodes).toEqual(['JOUR', 'MOIS']);
     expect(stat(el, 'chiffre')).toBe('1000000');
@@ -94,9 +101,49 @@ describe('tableau de bord pharmacien', () => {
   it('calcule le panier moyen sur la période', () => {
     const { el, rendre } = monter();
     expect(stat(el, 'panier')).toBe('30000');
-    [...el.querySelectorAll<HTMLButtonElement>('.bb-tdb__rapport-filtres button')]
-      .find((b) => b.textContent!.includes('Mois'))!.click();
+    bouton(el, 'MOIS').click();
     expect(stat(rendre(), 'panier')).toBe('25000');
+  });
+
+  it('B1 : dit la periode en mots, sans la fin exclue du serveur', () => {
+    const { el, rendre } = monter();
+    const texte = () => el.querySelector('[data-role="periode-texte"]')!.textContent!.trim();
+    expect(texte()).toContain('Aujourd’hui');
+    expect(bouton(el, 'JOUR').textContent).toContain('Aujourd’hui');
+    bouton(el, 'MOIS').click();
+    rendre();
+    // Le mois s'ecrit dans la langue de l'application (francais en vrai, anglais ici).
+    expect(texte()).toMatch(/^Mois de \S+ 2026, depuis le 1er$/);
+    expect(texte()).not.toContain('/');
+  });
+
+  it('B1 : montre la journee d hier sous le chiffre du jour, et seulement pour « Aujourd hui »', () => {
+    const { el, rendre, jours } = monter();
+    expect(jours).toEqual([veille()]);
+    const hier = el.querySelector('.bb-tdb__stat[data-stat="chiffre"] [data-role="hier"]')!.textContent!;
+    expect(hier.replace(/\s/g, '')).toContain('250');
+    expect(hier).toContain('7');
+    bouton(el, 'MOIS').click();
+    rendre();
+    expect(el.querySelector('[data-role="hier"]')).toBeNull();
+  });
+
+  it('B1 : retient la periode choisie pour la prochaine visite', () => {
+    const premier = monter();
+    bouton(premier.el, 'ANNEE').click();
+    expect(localStorage.getItem('bb-pharma-tdb-periode')).toBe('ANNEE');
+
+    TestBed.resetTestingModule();
+    const second = monter();
+    expect(second.periodes).toEqual(['ANNEE']);
+    expect(bouton(second.el, 'ANNEE').getAttribute('aria-pressed')).toBe('true');
+    // Pas de journee d'hier hors « Aujourd'hui ».
+    expect(second.jours).toEqual([]);
+  });
+
+  it('B1 : la veille est le jour d avant, en heure de Conakry (UTC)', () => {
+    expect(veille(new Date('2026-12-14T00:30:00Z'))).toBe('2026-12-13');
+    expect(veille(new Date('2026-03-01T12:00:00Z'))).toBe('2026-02-28');
   });
 
   it('garde les alertes de stock', () => {

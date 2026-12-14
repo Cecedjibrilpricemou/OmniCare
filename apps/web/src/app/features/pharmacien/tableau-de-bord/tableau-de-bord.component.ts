@@ -16,6 +16,26 @@ import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pi
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 
+type Periode = 'JOUR' | 'MOIS' | 'ANNEE';
+const PERIODES: Periode[] = ['JOUR', 'MOIS', 'ANNEE'];
+
+/** B1 : la periode choisie est retenue d'une visite a l'autre, sur cet appareil. */
+const CLE_PERIODE = 'bb-pharma-tdb-periode';
+
+function periodeRetenue(): Periode {
+  try {
+    const v = localStorage.getItem(CLE_PERIODE);
+    return PERIODES.includes(v as Periode) ? (v as Periode) : 'JOUR';
+  } catch {
+    return 'JOUR';
+  }
+}
+
+/** La veille, AAAA-MM-JJ. Heure de Conakry = UTC : le jour UTC est le bon. */
+export function veille(maintenant = new Date()): string {
+  return new Date(maintenant.getTime() - 24 * 60 * 60_000).toISOString().slice(0, 10);
+}
+
 @Component({
   selector: 'app-pharmacien-tableau-de-bord',
   standalone: true,
@@ -30,7 +50,13 @@ export class TableauDeBordComponent implements OnInit {
 
   tb = signal<TableauDeBordOfficineView | null>(null);
   rapport = signal<RapportCaisseView | null>(null);
-  periodeRapport = signal<'JOUR' | 'MOIS' | 'ANNEE'>('JOUR');
+  periodeRapport = signal<Periode>(periodeRetenue());
+  /**
+   * B1 : la journee d'hier, entiere, pour situer celle d'aujourd'hui. Pas de
+   * pourcentage : a 10 h, une journee entamee contre une journee pleine
+   * donnerait toujours une baisse qui n'en est pas une.
+   */
+  rapportHier = signal<RapportCaisseView | null>(null);
 
   /** Ce qu'on emporte chez le grossiste : les produits en manque, et de
    * combien. Le manque est la difference au seuil — c'est le nombre qu'on
@@ -47,7 +73,7 @@ export class TableauDeBordComponent implements OnInit {
   ];
   isLoading = signal(true);
 
-  readonly periodes: ('JOUR' | 'MOIS' | 'ANNEE')[] = ['JOUR', 'MOIS', 'ANNEE'];
+  readonly periodes = PERIODES;
 
   /**
    * La part de chaque moyen de paiement sur la periode, pour la barre de
@@ -67,9 +93,10 @@ export class TableauDeBordComponent implements OnInit {
     return r && r.nombreVentesPayees > 0 ? Math.round(r.chiffreAffairesGnf / r.nombreVentesPayees) : 0;
   });
 
-  choisirPeriode(p: 'JOUR' | 'MOIS' | 'ANNEE') {
+  choisirPeriode(p: Periode) {
     if (this.periodeRapport() === p) return;
     this.periodeRapport.set(p);
+    try { localStorage.setItem(CLE_PERIODE, p); } catch { /* navigation privee : on reviendra sur « Aujourd'hui » */ }
     this.chargerRapport();
   }
 
@@ -104,6 +131,14 @@ export class TableauDeBordComponent implements OnInit {
   }
 
   chargerRapport() {
+    this.rapportHier.set(null);
+    if (this.periodeRapport() === 'JOUR') {
+      // Secondaire : sans hier, le chiffre du jour reste lisible.
+      this.pharma.getRapportCaisse('JOUR', veille()).subscribe({
+        next: (r) => { if (this.periodeRapport() === 'JOUR') this.rapportHier.set(r.data ?? null); },
+        error: () => this.rapportHier.set(null),
+      });
+    }
     this.pharma.getRapportCaisse(this.periodeRapport()).subscribe({
       next: (r) => this.rapport.set(r.data ?? null),
       error: (err) => {

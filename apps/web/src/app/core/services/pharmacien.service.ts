@@ -279,8 +279,9 @@ export class PharmacienService {
     return this.api.post<ApiResponse<SessionCaisseView>>(`/pharmacien/caisse/sessions/${id}/cloturer`, dto);
   }
 
-  getRapportCaisse(periode: 'JOUR' | 'MOIS' | 'ANNEE'): Observable<ApiResponse<RapportCaisseView>> {
-    return this.api.get<ApiResponse<RapportCaisseView>>('/pharmacien/caisse/rapport', { periode });
+  /** `date` (AAAA-MM-JJ) : la periode qui contient ce jour ; sans elle, la periode en cours. */
+  getRapportCaisse(periode: 'JOUR' | 'MOIS' | 'ANNEE', date?: string): Observable<ApiResponse<RapportCaisseView>> {
+    return this.api.get<ApiResponse<RapportCaisseView>>('/pharmacien/caisse/rapport', date ? { periode, date } : { periode });
   }
 
   /**
