@@ -109,6 +109,55 @@
   &__large { grid-column: 1 / -1; }
   &__note { margin: 0; font-size: 0.82rem; color: var(--bb-text-secondary); }
 
+  // ── Lot 2 : les alertes du jour ─────────────────────────────────
+  // Une icone et un texte : la couleur seule ne dit jamais l'alerte.
+  &__alertes ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+
+  &__alerte-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+    padding: 0.65rem 0.9rem;
+    color: var(--bb-text-primary);
+    background: var(--bb-warning-bg);
+    border: 1px solid var(--bb-warning-border);
+    border-radius: var(--bb-radius);
+
+    > i { color: var(--bb-warning); }
+    > span { flex: 1 1 14rem; }
+    &--grave { background: var(--bb-danger-bg); border-color: var(--bb-danger-border); > i { color: var(--bb-danger); } }
+  }
+
+  &__cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  // ── Lot 2 : les chiffres d'un service ──────────────────────────
+  &__chiffres {
+    display: grid;
+    gap: 0.5rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    margin: 0;
+
+    div { display: grid; gap: 0.1rem; }
+    dt { font-size: 0.8rem; color: var(--bb-text-secondary); }
+    dd { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--bb-text-primary); }
+    dd small { font-size: 0.75rem; color: var(--bb-text-secondary); }
+  }
+
+  &__bloc {
+    display: grid;
+    gap: 0.8rem;
+    min-width: 0;
+    align-content: start;
+    padding: 1.1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+  }
+
+  &__bloc-tete { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+  &__titre { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--bb-text-primary); small { font-weight: 400; font-size: 0.85rem; color: var(--bb-text-muted); } }
+
   @media (max-width: 900px) {
     &__grille { grid-template-columns: minmax(0, 1fr); }
   }

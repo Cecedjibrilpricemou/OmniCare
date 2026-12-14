@@ -32,6 +32,24 @@
   </div>
 
   @if (!sansTableau()) {
+    <!-- ── Lot 2 : ce qui demande l'attention aujourd'hui ──────────────── -->
+    @if (services()?.alertes?.length) {
+      <section class="bb-tdb__alertes" data-role="alertes" [attr.aria-label]="'ADMIN_STRUCTURE.DASHBOARD.ALERTES' | translate">
+        <h2 class="bb-tdb__cache">{{ 'ADMIN_STRUCTURE.DASHBOARD.ALERTES' | translate }}</h2>
+        <ul>
+          @for (a of services()!.alertes; track a.code) {
+            <li class="bb-tdb__alerte-ligne" [class.bb-tdb__alerte-ligne--grave]="estGrave(a.code)" [attr.data-alerte]="a.code">
+              <i class="pi" [class.pi-exclamation-circle]="estGrave(a.code)" [class.pi-exclamation-triangle]="!estGrave(a.code)" aria-hidden="true"></i>
+              <span>{{ 'ADMIN_STRUCTURE.DASHBOARD.ALERTE_' + a.code | translate: { n: a.nombre } }}</span>
+              @if (lienAlerte(a.code); as lien) {
+                <a class="bb-tdb__lien" [routerLink]="lien">{{ 'ADMIN_STRUCTURE.DASHBOARD.VOIR' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     <!-- ── La periode : elle regle tout ce qui est en dessous ─────────── -->
     <section class="bb-tdb__activite" aria-labelledby="tdb-activite">
       <h2 id="tdb-activite" class="bb-tdb__section">{{ 'ADMIN_STRUCTURE.DASHBOARD.ACTIVITE' | translate }}</h2>
@@ -147,6 +165,92 @@
               }
             </app-bloc-graphique>
           </div>
+
+          <!-- ── Lot 2 : les services ───────────────────────────────────── -->
+          @if (services(); as s) {
+            <h2 class="bb-tdb__section">{{ 'ADMIN_STRUCTURE.DASHBOARD.SERVICES' | translate }}</h2>
+            <div class="bb-tdb__grille" data-role="services">
+              @if (s.hospitalisation; as h) {
+                <app-bloc-graphique #bLits class="bb-tdb__large" data-role="graphique-lits"
+                                    [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_LITS' | translate"
+                                    [aide]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_LITS_AIDE' | translate">
+                  <dl class="bb-tdb__chiffres">
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.ENTREES' | translate }}</dt><dd>{{ h.entrees | number:'1.0-0' }}</dd></div>
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.SORTIES' | translate }}</dt><dd>{{ h.sorties | number:'1.0-0' }}</dd></div>
+                    <div data-role="duree-moyenne"><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.DUREE_MOYENNE' | translate }}</dt>
+                      <dd>{{ h.dureeMoyenneJours === null ? '—' : ('ADMIN_STRUCTURE.DASHBOARD.JOURS' | translate: { n: (h.dureeMoyenneJours | number:'1.0-1') ?? '' }) }}</dd></div>
+                  </dl>
+                  <app-graphique-colonnes [titre]="('ADMIN_STRUCTURE.DASHBOARD.GRAPH_LITS' | translate) + ' : ' + libellePeriode()"
+                                          [series]="seriesOccupation()" [points]="pointsOccupation()" suffixe=" %" [maxAxe]="100"
+                                          [enTableau]="bLits.enTableau()" />
+                </app-bloc-graphique>
+              }
+
+              <app-bloc-graphique #bLabo data-role="graphique-labo"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_LABO' | translate"
+                                  [avecTableau]="s.laboratoire.demandes > 0">
+                <dl class="bb-tdb__chiffres">
+                  <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.LABO_DEMANDES' | translate }}</dt><dd>{{ s.laboratoire.demandes | number:'1.0-0' }}</dd></div>
+                  <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.LABO_VALIDEES' | translate }}</dt><dd>{{ s.laboratoire.validees | number:'1.0-0' }}</dd></div>
+                  <div data-role="delai-labo"><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.LABO_DELAI' | translate }}</dt>
+                    <dd>{{ s.laboratoire.delaiMoyenHeures === null ? '—' : ('ADMIN_STRUCTURE.DASHBOARD.HEURES' | translate: { n: (s.laboratoire.delaiMoyenHeures | number:'1.0-1') ?? '' }) }}</dd></div>
+                </dl>
+                <app-graphique-colonnes [titre]="('ADMIN_STRUCTURE.DASHBOARD.GRAPH_LABO' | translate) + ' : ' + libellePeriode()"
+                                        [series]="seriesAnalyses()" [points]="pointsAnalyses()" [enTableau]="bLabo.enTableau()" />
+              </app-bloc-graphique>
+
+              <app-bloc-graphique #bExamens data-role="graphique-examens"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_EXAMENS' | translate"
+                                  [avecTableau]="lignesExamens().length > 0">
+                <app-graphique-barres [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_EXAMENS' | translate" [lignes]="lignesExamens()"
+                                      [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.EXAMEN' | translate"
+                                      [libelleValeur]="'GRAPHIQUE.NOMBRE' | translate" [enTableau]="bExamens.enTableau()" />
+              </app-bloc-graphique>
+
+              <app-bloc-graphique #bRdv data-role="graphique-rdv"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_RDV' | translate"
+                                  [avecTableau]="s.rendezVous.venus + s.rendezVous.absents + s.rendezVous.annules > 0">
+                <dl class="bb-tdb__chiffres">
+                  <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.RDV_DEMANDES' | translate }}</dt><dd>{{ s.rendezVous.demandes.recues | number:'1.0-0' }}</dd></div>
+                  <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.RDV_ACCEPTEES' | translate }}</dt><dd>{{ s.rendezVous.demandes.acceptees | number:'1.0-0' }}</dd></div>
+                  <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.RDV_REFUSEES' | translate }}</dt><dd>{{ s.rendezVous.demandes.refusees | number:'1.0-0' }}</dd></div>
+                  <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.RDV_A_VENIR' | translate }}</dt><dd>{{ s.rendezVous.aVenir | number:'1.0-0' }}</dd></div>
+                </dl>
+                <app-graphique-parts [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_RDV' | translate" [parts]="partsRendezVous()"
+                                     [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.RDV_ISSUE' | translate" [enTableau]="bRdv.enTableau()" />
+                @if (tauxAbsence() !== null) {
+                  <p class="bb-tdb__note" data-role="taux-absence">{{ 'ADMIN_STRUCTURE.DASHBOARD.TAUX_ABSENCE' | translate: { taux: tauxAbsence()! } }}</p>
+                }
+              </app-bloc-graphique>
+
+              <app-bloc-graphique #bTele data-role="graphique-tele"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_TELE' | translate"
+                                  [avecTableau]="s.teleconsultation.faites + s.teleconsultation.interrompues + s.teleconsultation.annulees > 0">
+                <app-graphique-parts [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_TELE' | translate" [parts]="partsTele()"
+                                     [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.RDV_ISSUE' | translate" [enTableau]="bTele.enTableau()" />
+                @if (s.teleconsultation.remboursements.nombre > 0) {
+                  <p class="bb-tdb__note" data-role="remboursements">{{ 'ADMIN_STRUCTURE.DASHBOARD.REMBOURSEMENTS' | translate: { n: s.teleconsultation.remboursements.nombre, montant: (s.teleconsultation.remboursements.montantGnf | number:'1.0-0') ?? '' } }}</p>
+                }
+              </app-bloc-graphique>
+
+              @if (s.stock; as st) {
+                <section class="bb-tdb__bloc" data-role="stock" aria-labelledby="tdb-stock">
+                  <div class="bb-tdb__bloc-tete">
+                    <h2 id="tdb-stock" class="bb-tdb__titre">{{ 'ADMIN_STRUCTURE.DASHBOARD.STOCK' | translate }} <small>· {{ 'ADMIN_STRUCTURE.DASHBOARD.AUJOURDHUI' | translate }}</small></h2>
+                    <a class="bb-tdb__lien" routerLink="../stock">{{ 'ADMIN_STRUCTURE.DASHBOARD.VOIR_STOCK' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+                  </div>
+                  <dl class="bb-tdb__chiffres">
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.STOCK_PRODUITS' | translate }}</dt><dd>{{ st.produits | number:'1.0-0' }}</dd></div>
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.STOCK_RUPTURES' | translate }}</dt><dd>{{ st.ruptures | number:'1.0-0' }}</dd></div>
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.STOCK_SOUS_SEUIL' | translate }}</dt><dd>{{ st.sousSeuil | number:'1.0-0' }}</dd></div>
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.STOCK_PERIMES' | translate }}</dt><dd>{{ st.perimes | number:'1.0-0' }}</dd></div>
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.STOCK_BIENTOT' | translate }}</dt><dd>{{ st.bientotPerimes | number:'1.0-0' }}</dd></div>
+                    <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.STOCK_VALEUR' | translate }}</dt><dd>{{ st.valeurGnf | number:'1.0-0' }} <small>GNF</small></dd></div>
+                  </dl>
+                </section>
+              }
+            </div>
+          }
         </div>
       } @else {
         <div class="bb-skeleton" style="width:100%;height:160px"></div>
