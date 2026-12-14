@@ -184,8 +184,10 @@ describe('rapport financier de caisse', () => {
     prisma.venteComptoir.groupBy.mockResolvedValue([]);
     prisma.pharmacienProfile.findUnique.mockResolvedValue({ roleOfficine: 'CAISSIER' });
 
-    await rapportCaisse(titulaire, 'MOIS', '2026-10-15');
+    const vue = await rapportCaisse(titulaire, 'MOIS', '2026-10-15');
 
+    // L'ecran le dit : ce n'est pas le chiffre de toute l'officine.
+    expect(vue.seulementMesVentes).toBe(true);
     expect(prisma.venteComptoir.groupBy).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ idStructure: 'pharmacie-1', idVendeur: 'owner-1' }),
     }));

@@ -4375,6 +4375,12 @@ export interface SessionCaisseView {
 export interface RapportCaisseView {
   /** Rendu aux clients (EF-08-07) : deja deduit des encaissements et du theorique. */
   montantRembourseGnf?: number;
+  /**
+   * Vrai quand le rapport ne compte que les ventes de la personne connectee
+   * (elle n'est pas titulaire) : l'ecran doit le dire, sinon le chiffre passe
+   * pour celui de toute l'officine.
+   */
+  seulementMesVentes?: boolean;
   periode: 'JOUR' | 'MOIS' | 'ANNEE';
   dateDebut: HorodatageApi;
   dateFin: HorodatageApi;

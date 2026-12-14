@@ -3788,6 +3788,7 @@
       "PERIODE_TEXTE_MOIS": "{{mois}}, since the 1st",
       "PERIODE_TEXTE_ANNEE": "Year {{annee}}, since January 1",
       "HIER": "Yesterday, whole day: {{montant}} GNF · {{ventes}} sale(s)",
+      "MES_VENTES": "Your sales only. The pharmacy owner sees those of the whole pharmacy.",
       "EN_ATTENTE": "Pending",
       "ANNULEES": "Voided",
       "SESSIONS": "Till sessions",

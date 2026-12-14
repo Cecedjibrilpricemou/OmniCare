@@ -324,6 +324,7 @@ export async function rapportCaisse(
 
   return {
     periode,
+    seulementMesVentes: !titulaire,
     dateDebut: debut.toISOString(),
     dateFin: new Date(fin.getTime() - 1).toISOString(),
     chiffreAffairesGnf: payees.reduce((total, groupe) => total + (groupe._sum.montantNetGnf ?? 0), 0) - rendu(),
