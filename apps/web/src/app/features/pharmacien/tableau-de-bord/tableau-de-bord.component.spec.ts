@@ -37,7 +37,7 @@ function rapport(periode: string, ca: number, payees: number) {
   };
 }
 
-function monter() {
+function monter(enPlus: Record<string, unknown> = {}) {
   const periodes: string[] = [];
   const jours: string[] = [];
   const pharma = {
@@ -46,7 +46,7 @@ function monter() {
       // La journee d'hier est notee a part : elle accompagne « Aujourd'hui ».
       if (date) { jours.push(date); return of({ success: true, data: rapport(p, 250000, 7) }); }
       periodes.push(p);
-      return of({ success: true, data: p === 'MOIS' ? rapport(p, 1000000, 40) : rapport(p, 90000, 3) });
+      return of({ success: true, data: { ...(p === 'MOIS' ? rapport(p, 1000000, 40) : rapport(p, 90000, 3)), ...enPlus } });
     },
   };
   TestBed.configureTestingModule({
@@ -139,6 +139,15 @@ describe('tableau de bord pharmacien', () => {
     expect(bouton(second.el, 'ANNEE').getAttribute('aria-pressed')).toBe('true');
     // Pas de journee d'hier hors « Aujourd'hui ».
     expect(second.jours).toEqual([]);
+  });
+
+  it('dit a un employe que le rapport ne compte que ses ventes, et pas au titulaire', () => {
+    const { el } = monter();
+    expect(el.querySelector('[data-role="mes-ventes"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const employe = monter({ seulementMesVentes: true });
+    expect(employe.el.querySelector('[data-role="mes-ventes"]')!.textContent).toContain('Vos ventes seulement');
   });
 
   it('B1 : la veille est le jour d avant, en heure de Conakry (UTC)', () => {

@@ -270,3 +270,13 @@
   font-size: 12px;
   color: var(--bb-text-secondary);
 }
+
+// Le rapport d'un employe ne compte que ses ventes : on le dit.
+.bb-tdb__mes-ventes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 12px;
+  font-size: 13px;
+  color: var(--bb-text-secondary);
+}

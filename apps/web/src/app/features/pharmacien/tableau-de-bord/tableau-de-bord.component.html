@@ -64,9 +64,9 @@
         </div>
       </div>
       @if (rapport(); as r) {
-        <!-- B1 : la periode en mots. La fin renvoyee par le serveur est exclue
-             (le lendemain a minuit) : « du 14/12 au 15/12 » pour une seule
-             journee faisait croire a deux jours. -->
+        <!-- B1 : la periode en mots, plus lisible que deux dates (et la fin,
+             23:59:59.999 en UTC, pouvait tomber sur le lendemain une fois
+             affichee a l'heure locale de l'appareil). -->
         <p class="bb-tdb__periode-texte" data-role="periode-texte">
           @switch (r.periode) {
             @case ('JOUR') { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_JOUR' | translate: { date: (r.dateDebut | date:'EEEE d MMMM y':'UTC') ?? '' } }} }
@@ -74,6 +74,11 @@
             @default { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_ANNEE' | translate: { annee: (r.dateDebut | date:'y':'UTC') ?? '' } }} }
           }
         </p>
+        @if (r.seulementMesVentes) {
+          <p class="bb-tdb__mes-ventes" role="note" data-role="mes-ventes">
+            <i class="pi pi-user" aria-hidden="true"></i> {{ 'PHARMACIEN.TDB.MES_VENTES' | translate }}
+          </p>
+        }
         <div class="bb-tdb__stats">
           <article class="bb-tdb__stat bb-tdb__stat--primaire" data-stat="chiffre">
             <span class="bb-tdb__stat-label">{{ 'PHARMACIEN.TDB.CHIFFRE_AFFAIRES' | translate }}</span>

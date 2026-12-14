@@ -2552,6 +2552,7 @@
       "PERIODE_TEXTE_MOIS": "Mois de {{mois}}, depuis le 1er",
       "PERIODE_TEXTE_ANNEE": "Année {{annee}}, depuis le 1er janvier",
       "HIER": "Hier, journée entière : {{montant}} GNF · {{ventes}} vente(s)",
+      "MES_VENTES": "Vos ventes seulement. Le titulaire de la pharmacie voit celles de toute l’officine.",
       "EN_ATTENTE": "En attente",
       "ANNULEES": "Annulées",
       "SESSIONS": "Sessions de caisse",
