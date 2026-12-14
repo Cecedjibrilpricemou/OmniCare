@@ -19,10 +19,7 @@ import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-s
 import { ToastrService } from 'ngx-toastr';
 import { accueilDuRole } from '../../../core/navigation/accueil-par-role';
 import { ESPACE_APPLICATION, inscriptionOuverte, roleDansLEspace } from '../../../core/espace/espace-application';
-import { adresseDeLEspace } from '../../../core/espace/adresses-espaces';
 import { TEXTES_CONNEXION } from '../../../core/espace/textes-connexion';
-import { ESPACE_DU_ROLE, type Role } from '@baobaoheath/shared-types';
-import { DOCUMENT } from '@angular/common';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
 
 
@@ -81,7 +78,6 @@ export class LoginComponent implements OnDestroy {
   private i18nService   = inject(I18nService);
   private toastr        = inject(ToastrService);
   private espace        = inject(ESPACE_APPLICATION);
-  private document      = inject(DOCUMENT);
   /** V2 : l'inscription d'un patient n'apparait pas dans l'espace pro ni au back-office. */
   readonly inscription   = inscriptionOuverte(this.espace);
   /** V2 : le titre et le champ d'identifiant disent dans quel espace on se trouve. */
@@ -179,14 +175,11 @@ export class LoginComponent implements OnDestroy {
    * message par defaut. Le message envoyait chercher l'erreur du mauvais cote.
    */
   private messageErreur(err: unknown, cleParDefaut: string): string {
-    // V2 : le serveur refuse un compte hors de son espace (code HORS_ESPACE).
-    // Il dit l'espace d'un professionnel, jamais celui d'un administrateur.
-    const corps = (err as { error?: { code?: string; espace?: string } })?.error;
-    if (corps?.code === 'HORS_ESPACE') {
-      return this.espace === 'front' && corps.espace === 'pro'
-        ? this.i18nService.t('AUTH.LOGIN.ERR_ESPACE_PRO', { adresse: adresseDeLEspace('pro', this.document.location) })
-        : this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE');
-    }
+    // V2 : a la connexion, un compte hors de son espace recoit la reponse d'un
+    // mot de passe faux. HORS_ESPACE ne vient plus que d'une session deja
+    // ouverte ailleurs : un message general, sans adresse (2026-12-14).
+    const corps = (err as { error?: { code?: string } })?.error;
+    if (corps?.code === 'HORS_ESPACE') return this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE');
     return messageErreurConnexion((cle, params) => this.i18nService.t(cle, params), err, cleParDefaut);
   }
 
@@ -343,13 +336,10 @@ export class LoginComponent implements OnDestroy {
     // V2 : un compte ne se connecte que dans son espace. L'API le refuse
     // aussi ; l'ecran le dit sans laisser entrer.
     if (!roleDansLEspace(this.espace, role)) {
-      // Un professionnel venu au site public apprend l'adresse de son espace.
-      // Un administrateur, non : le site public ne devoile pas le back-office.
-      const versPro = this.espace === 'front' && ESPACE_DU_ROLE[role as Role] === 'pro';
+      // Aucune adresse a l'ecran (2026-12-14) : ni celle de l'espace pro, ni
+      // celle du back-office. Le professionnel connait la sienne.
       this.toastr.error(
-        versPro
-          ? this.i18nService.t('AUTH.LOGIN.ERR_ESPACE_PRO', { adresse: adresseDeLEspace('pro', this.document.location) })
-          : this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE'),
+        this.i18nService.t('AUTH.LOGIN.ERR_HORS_ESPACE'),
         this.i18nService.t('COMMON.ERROR_TITLE'),
         { timeOut: 8000 }
       );

@@ -80,19 +80,46 @@ afterEach(() => jest.resetAllMocks());
 
 // ── login ─────────────────────────────────────────────────────────────────────
 describe('login', () => {
-  // V2 : un compte ne se connecte que dans son espace - apres le mot de
-  // passe, avant tout code envoye.
-  it("refuse un compte hors de l'espace de la demande, sans envoyer de code", async () => {
+  // V2 : un compte ne se connecte que dans son espace, avant tout code
+  // envoye. Hors de son espace, la reponse est celle d'un mot de passe faux :
+  // le site public ne confirme pas qu'un mot de passe professionnel est bon.
+  it("refuse un compte hors de l'espace comme un mot de passe faux, sans envoyer de code", async () => {
     prisma.utilisateur.findUnique.mockResolvedValue({
-      id: 'admin-1', role: 'SUPER_ADMIN', email: 'admin@exemple.gn', estActif: true, motDePasseHash: '$hashed',
+      id: 'medecin-1', role: 'MEDECIN', email: 'medecin@exemple.gn', estActif: true, motDePasseHash: '$hashed',
+      echecsConnexion: 2, niveauBlocage: 0, bloqueJusquA: null,
     });
     verifyPassword.mockResolvedValue(true);
 
-    await expect(login({ identifiant: 'admin@exemple.gn', motDePasse: 'secret' }, { espace: 'front' }))
-      .rejects.toBeInstanceOf(HorsEspaceError);
+    const hors = await login({ identifiant: 'medecin@exemple.gn', motDePasse: 'secret' }, { espace: 'front' }).catch((e: unknown) => e);
+    verifyPassword.mockResolvedValue(false);
+    const faux = await login({ identifiant: 'medecin@exemple.gn', motDePasse: 'faux' }, { espace: 'front' }).catch((e: unknown) => e);
+
+    expect(hors).not.toBeInstanceOf(HorsEspaceError);
+    expect(hors).toBeInstanceOf(UnauthorizedError);
+    // Meme statut, meme message, memes details : rien ne les distingue.
+    const forme = (e: unknown) => {
+      const a = e as AppError;
+      return { statut: a.statusCode, message: a.message, details: (a as { details?: unknown }).details };
+    };
+    expect(forme(hors)).toEqual(forme(faux));
     expect(prisma.authOtp.create).not.toHaveBeenCalled();
     expect(prisma.session.create).not.toHaveBeenCalled();
     expect(prisma.evenementConnexion.create).toHaveBeenCalled();
+  });
+
+  it("un essai hors de l'espace compte dans le blocage, et n'efface pas les essais rates", async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({
+      id: 'medecin-1', role: 'MEDECIN', email: 'medecin@exemple.gn', estActif: true, motDePasseHash: '$hashed',
+      echecsConnexion: 2, niveauBlocage: 0, bloqueJusquA: null,
+    });
+    verifyPassword.mockResolvedValue(true);
+
+    await expect(login({ identifiant: 'medecin@exemple.gn', motDePasse: 'secret' }, { espace: 'front' }))
+      .rejects.toBeInstanceOf(UnauthorizedError);
+    expect(prisma.utilisateur.update).toHaveBeenCalledTimes(1);
+    expect(prisma.utilisateur.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'medecin-1' }, data: { echecsConnexion: { increment: 1 } },
+    }));
   });
 
   it("un mauvais mot de passe reste « identifiants invalides », meme hors de l'espace", async () => {

@@ -308,6 +308,25 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
     throw new UnauthorizedError('Identifiants invalides');
   }
 
+  // V2 : un compte ne se connecte que dans son espace, avant tout code envoye.
+  //
+  // **Hors de son espace, la reponse est celle d'un mot de passe faux**
+  // (2026-12-14) : meme message, meme code, et l'essai compte dans le
+  // blocage. Un refus a part (« votre compte se connecte sur... ») disait a
+  // qui essayait des mots de passe sur le site public qu'il avait trouve le
+  // bon, que le compte etait celui d'un professionnel, et ou aller. Le
+  // professionnel connait son adresse : on la lui donne, pas l'ecran.
+  //
+  // Le controle vient donc **avant** la remise a zero des compteurs : un bon
+  // mot de passe tape a la mauvaise porte ne doit pas effacer les essais
+  // rates.
+  if (!roleDansLEspace(contexte.espace ?? null, utilisateur.role)) {
+    await enregistrerEvenementConnexion(TypeEvenementConnexion.ECHEC_AUTHENTIFICATION, contexte, utilisateur, identifiant);
+    const bloque = await noterEchecConnexion(utilisateur);
+    if (bloque) throw compteBloque(bloque);
+    throw new UnauthorizedError('Identifiants invalides');
+  }
+
   // Le bon mot de passe remet les compteurs a zero. S1d : sauf pour un compte
   // qui a encore son code d'application a donner. Les codes faux comptent
   // alors dans le blocage, et rien ne doit l'effacer avant le bon code :
@@ -315,14 +334,6 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
   const attendCodeApplication = exigeCodeApplication(utilisateur.role) && utilisateur.twoFaActive;
   if (!attendCodeApplication && (utilisateur.echecsConnexion > 0 || utilisateur.niveauBlocage > 0 || utilisateur.bloqueJusquA)) {
     await prisma.utilisateur.update({ where: { id: utilisateur.id }, data: COMPTEURS_BLOCAGE_A_ZERO });
-  }
-
-  // V2 : un compte ne se connecte que dans son espace. Le controle vient
-  // apres le mot de passe - il ne revele rien a qui ne le connait pas - et
-  // avant tout code envoye.
-  if (!roleDansLEspace(contexte.espace ?? null, utilisateur.role)) {
-    await enregistrerEvenementConnexion(TypeEvenementConnexion.ECHEC_AUTHENTIFICATION, contexte, utilisateur, identifiant);
-    throw new HorsEspaceError(utilisateur.role);
   }
 
   // Les livreurs de Conakry n'ont pas toujours d'adresse professionnelle :
