@@ -20,6 +20,9 @@ import { ApiService } from './api.service';
 
 export type { TypePieceLivreur, DepotCandidatureLivreurView };
 
+/** Le filtre de la liste : un etat, `EN_COURS` (recue ou en analyse), ou tout. */
+export type FiltreCandidature = StatutCandidatureLivreur | 'EN_COURS' | 'TOUTES';
+
 /** Les champs texte du formulaire, hors fichiers. */
 export interface DepotCandidatureLivreurDto {
   prenom: string;
@@ -118,7 +121,7 @@ export class CandidatureLivreurService {
   // ── L'examen ──────────────────────────────────────────────────
 
   /** Le filtre est applique par le serveur, pas sur ce qu'on a deja recu. */
-  lister(statut?: StatutCandidatureLivreur | 'TOUTES'): Observable<ApiResponse<CandidatureLivreurListeView[]>> {
+  lister(statut?: FiltreCandidature): Observable<ApiResponse<CandidatureLivreurListeView[]>> {
     const params = statut && statut !== 'TOUTES' ? { statut } : undefined;
     return this.api.get<ApiResponse<CandidatureLivreurListeView[]>>('/livreurs/candidatures', params);
   }

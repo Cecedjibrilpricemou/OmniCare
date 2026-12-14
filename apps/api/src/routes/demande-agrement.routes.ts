@@ -78,7 +78,7 @@ router.post(
 
 router.use(authenticate);
 
-/** La liste, filtrable par etat : `?statut=RECUE`, ou rien pour tout voir. */
+/** La liste, filtrable par etat : `?statut=RECUE`, `?statut=EN_COURS`, ou rien pour tout voir. */
 router.get('/', requireRole('SUPER_ADMIN', 'ADMIN_NATIONAL'), async (req: AuthRequest, res: Response) => {
   const data = await service.lister(req.query['statut'] as string | undefined);
   res.json({ success: true, data });

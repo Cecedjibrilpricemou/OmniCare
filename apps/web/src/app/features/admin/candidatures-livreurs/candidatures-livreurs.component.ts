@@ -33,10 +33,9 @@ import type {
   CandidatureLivreurListeView,
   CandidatureLivreurView,
   PieceCandidatureLivreurView,
-  StatutCandidatureLivreur,
 } from '@baobaoheath/shared-types';
 
-import { CandidatureLivreurService } from '../../../core/services/candidature-livreur.service';
+import { CandidatureLivreurService, type FiltreCandidature } from '../../../core/services/candidature-livreur.service';
 import { GeographieService } from '../../../core/services/geographie.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -61,16 +60,22 @@ export class CandidaturesLivreursComponent implements OnInit, OnDestroy {
   /** « Commune », « Préfecture »... selon le pays installe. */
   readonly geo = inject(GeographieService);
 
-  readonly etats: readonly (StatutCandidatureLivreur | 'TOUTES')[] = [
-    'TOUTES',
+  /**
+   * `EN_COURS` d'abord : l'agent arrive sur ce qui attend une decision. Un
+   * dossier valide ou refuse quitte cette liste ; on le retrouve en
+   * choisissant son etat, ou « Tous les etats ».
+   */
+  readonly etats: readonly FiltreCandidature[] = [
+    'EN_COURS',
     'RECUE',
     'EN_ANALYSE',
     'VALIDEE',
     'REFUSEE',
+    'TOUTES',
   ];
 
   readonly candidatures = signal<CandidatureLivreurListeView[]>([]);
-  readonly filtreEtat = signal<StatutCandidatureLivreur | 'TOUTES'>('TOUTES');
+  readonly filtreEtat = signal<FiltreCandidature>('EN_COURS');
   readonly chargement = signal(false);
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
@@ -124,7 +129,7 @@ export class CandidaturesLivreursComponent implements OnInit, OnDestroy {
 
   /** Changer de filtre recharge : le serveur sait ce qu'il n'a pas envoye. */
   changerFiltre(valeur: string): void {
-    this.filtreEtat.set(valeur as StatutCandidatureLivreur | 'TOUTES');
+    this.filtreEtat.set(valeur as FiltreCandidature);
     this.charger();
   }
 

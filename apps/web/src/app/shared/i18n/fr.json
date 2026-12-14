@@ -2774,6 +2774,7 @@
       "PIECES_COUNT": "{{nombre}} pièce(s)",
       "LOADING": "Chargement des dossiers…",
       "EMPTY": "Aucune demande pour cet état.",
+      "STATE_EN_COURS": "En cours (à traiter)",
       "STATE_TOUTES": "Tous les états",
       "STATE_RECUE": "Reçue",
       "STATE_EN_ANALYSE": "En cours de vérification",

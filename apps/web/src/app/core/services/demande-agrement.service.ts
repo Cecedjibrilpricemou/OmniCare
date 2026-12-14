@@ -17,9 +17,13 @@ import type {
   DemandeAgrementView,
   DepotDemandeView,
   PiecesAttenduesView,
+  StatutDemandeAgrement,
   TypePieceAgrement,
 } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
+
+/** Le filtre de la liste : un etat, `EN_COURS` (recue ou en analyse), ou tout. */
+export type FiltreAgrement = StatutDemandeAgrement | 'EN_COURS' | 'TOUTES';
 
 /** Ce que le formulaire envoie, hors fichiers. */
 export interface DepotDemandeDto {
@@ -88,7 +92,7 @@ export class DemandeAgrementService {
   // ── L'examen, pour l'administration nationale ──────────────────
 
   /** La liste, filtrable par etat. Sans filtre, tout. */
-  lister(statut?: string): Observable<ApiResponse<DemandeAgrementListeView[]>> {
+  lister(statut?: FiltreAgrement): Observable<ApiResponse<DemandeAgrementListeView[]>> {
     const params = statut && statut !== 'TOUTES' ? { statut } : undefined;
     return this.api.get<ApiResponse<DemandeAgrementListeView[]>>('/demandes-agrement', params);
   }

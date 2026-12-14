@@ -1943,6 +1943,7 @@
       "PIECES_COUNT": "{{nombre}} document(s)",
       "LOADING": "Loading files…",
       "EMPTY": "There are no requests in this state.",
+      "STATE_EN_COURS": "In progress (to handle)",
       "STATE_TOUTES": "All statuses",
       "STATE_RECUE": "Received",
       "STATE_EN_ANALYSE": "Under review",

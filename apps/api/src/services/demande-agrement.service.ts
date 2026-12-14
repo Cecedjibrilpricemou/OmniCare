@@ -544,12 +544,25 @@ export async function listerDemandesPharmacie(auteur: JwtPayload) {
 
 // ── L'examen, cote administration ────────────────────────────────
 
+/**
+ * Le filtre de la liste. `EN_COURS` : ce qui attend encore une decision
+ * (recue ou en analyse), ce que l'agent ouvre d'abord. Un etat inconnu ne
+ * part pas tel quel a la base : il vaut « tout ».
+ */
+function filtreAgrement(statut?: string) {
+  if (statut === 'EN_COURS') {
+    return { where: { statut: { in: [StatutDemandeAgrement.RECUE, StatutDemandeAgrement.EN_ANALYSE] } } };
+  }
+  if (statut && (Object.values(StatutDemandeAgrement) as string[]).includes(statut)) {
+    return { where: { statut: statut as StatutDemandeAgrement } };
+  }
+  return {};
+}
+
 /** Ce que la liste affiche : de quoi trier, pas de quoi instruire. */
 export async function lister(statut?: string) {
   const demandes = await prisma.demandeAgrement.findMany({
-    ...(statut && statut !== 'TOUTES'
-      ? { where: { statut: statut as StatutDemandeAgrement } }
-      : {}),
+    ...filtreAgrement(statut),
     orderBy: { deposeLe: 'desc' },
     select: {
       id: true, numero: true, statut: true, type: true, nom: true,
