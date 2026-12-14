@@ -35,7 +35,7 @@ export interface PointColonnes { etiquette: string; detail: string; valeurs: num
           @if (totaux()[i] > 0) {
             <tr>
               <th scope="row">{{ p.detail }}</th>
-              @for (v of p.valeurs; track $index) { <td class="bb-graph__nombre">{{ v | number:'1.0-0' }}</td> }
+              @for (v of p.valeurs; track $index) { <td class="bb-graph__nombre">{{ v | number:'1.0-0' }}{{ suffixe() }}</td> }
               @if (series().length > 1) { <td class="bb-graph__nombre"><strong>{{ totaux()[i] | number:'1.0-0' }}</strong></td> }
             </tr>
           }
@@ -53,7 +53,7 @@ export interface PointColonnes { etiquette: string; detail: string; valeurs: num
   }
   <div class="bb-graph__cadre">
     <div class="bb-graph__axe" aria-hidden="true">
-      @for (g of axeHautBas(); track $index) { <span>{{ g }}</span> }
+      @for (g of axeHautBas(); track $index) { <span>{{ g }}{{ suffixe() }}</span> }
     </div>
     <div class="bb-graph__zone" tabindex="0" role="img" [attr.aria-label]="titre()"
          (mouseleave)="survol.set(null)" (blur)="survol.set(null)" (keydown)="touche($event)">
@@ -65,7 +65,7 @@ export interface PointColonnes { etiquette: string; detail: string; valeurs: num
           @for (k of ordreBulle(); track k) {
             <span class="bb-graph__bulle-ligne">
               @if (series().length > 1) { <i class="bb-graph__trait" [class]="'bb-graph__s' + k" aria-hidden="true"></i> }
-              <strong>{{ p.valeurs[k] | number:'1.0-0' }}</strong> <span>{{ series()[k].libelle }}</span>
+              <strong>{{ p.valeurs[k] | number:'1.0-0' }}{{ suffixe() }}</strong> <span>{{ series()[k].libelle }}</span>
             </span>
           }
           @if (series().length > 1) {
@@ -101,13 +101,17 @@ export class GraphiqueColonnesComponent {
   readonly series = input.required<SerieGraphique[]>();
   readonly points = input.required<PointColonnes[]>();
   readonly enTableau = input(false);
+  /** Ajoute aux valeurs : ' %' pour un taux. */
+  readonly suffixe = input('');
+  /** Le haut de l'axe ne descend pas sous cette valeur : 100 pour un taux. */
+  readonly maxAxe = input(0);
 
   /** Le point sous la souris, le doigt ou le clavier. */
   readonly survol = signal<number | null>(null);
 
   readonly totaux = computed(() => this.points().map((p) => p.valeurs.reduce((a, b) => a + b, 0)));
   readonly max = computed(() => Math.max(0, ...this.totaux()));
-  private readonly axe = computed(() => graduations(this.max()));
+  private readonly axe = computed(() => graduations(Math.max(this.max(), this.maxAxe())));
   private readonly haut = computed(() => this.axe()[this.axe().length - 1] || 1);
   readonly intervalles = computed(() => Math.max(1, this.axe().length - 1));
   /** Les graduations de haut en bas, comme on les lit. */

@@ -6,6 +6,9 @@
 //   - la case des lits n'existe que pour un etablissement qui a des lits ;
 //   - les quatre graphiques, et leurs noms ;
 //   - un etablissement sans tableau (403) garde l'accueil d'avant ;
+//   - lot 2 : les alertes du jour (une icone, un texte, un lien quand il y a
+//     ou aller), les services, sans les blocs des lits ou du stock quand
+//     l'etablissement n'en a pas ;
 //   - chaque cle existe en francais et en anglais.
 import { LOCALE_ID, provideZonelessChangeDetection, signal } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
@@ -16,7 +19,7 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { TableauDeBordCliniqueView } from '@baobaoheath/shared-types';
+import { ALERTES_TABLEAU_DE_BORD, type ServicesCliniqueView, type TableauDeBordCliniqueView } from '@baobaoheath/shared-types';
 
 import { AdminStructureDashboardComponent } from './dashboard.component';
 import { ApiService } from '../../../core/services/api.service';
@@ -47,13 +50,31 @@ const DECEMBRE: TableauDeBordCliniqueView = {
   nonRenseignes: 2,
 };
 
+const SERVICES: ServicesCliniqueView = {
+  periode: 'MOIS', dateDebut: '2026-12-01T00:00:00.000Z', dateFin: '2027-01-01T00:00:00.000Z', pas: 'JOUR',
+  alertes: [{ code: 'RUPTURES', nombre: 2 }, { code: 'DEMANDES_ANCIENNES', nombre: 3 }],
+  hospitalisation: {
+    serie: Array.from({ length: 31 }, (_, i) => ({ debut: new Date(Date.UTC(2026, 11, i + 1)).toISOString(), taux: i < 14 ? 60 : 0 })),
+    entrees: 9, sorties: 7, dureeMoyenneJours: 3.5,
+  },
+  laboratoire: {
+    demandes: 12, validees: 10, delaiMoyenHeures: 5.2,
+    serie: Array.from({ length: 31 }, (_, i) => ({ debut: new Date(Date.UTC(2026, 11, i + 1)).toISOString(), nombre: i === 4 ? 12 : 0 })),
+    examens: [{ libelle: 'NFS', nombre: 8 }, { libelle: 'Glycemie', nombre: 4 }],
+  },
+  stock: { produits: 40, ruptures: 2, sousSeuil: 3, perimes: 0, bientotPerimes: 1, valeurGnf: 1500000 },
+  rendezVous: { demandes: { recues: 10, acceptees: 7, refusees: 1, enAttente: 2, annulees: 0 }, venus: 15, absents: 5, annules: 1, aVenir: 4 },
+  teleconsultation: { faites: 3, interrompues: 0, annulees: 1, remboursements: { nombre: 1, montantGnf: 50000 } },
+};
+
 const STATS = { structure: { id: 's1', nom: 'Clinique Essai', type: 'CLINIQUE', prefecture: 'Conakry' }, totalAgents: 8, totalConsultations: 100, totalPatients: 50 };
 
-function monter(vue: TableauDeBordCliniqueView | 'interdit' = DECEMBRE) {
+function monter(vue: TableauDeBordCliniqueView | 'interdit' = DECEMBRE, services: ServicesCliniqueView = SERVICES) {
   const api = {
     get: vi.fn((u: string, params?: Record<string, string>) => {
       if (u === '/admin-structure/stats') return of({ success: true, data: STATS });
       if (vue === 'interdit') return throwError(() => ({ status: 403 }));
+      if (u === '/admin-structure/tableau-de-bord/services') return of({ success: true, data: services });
       return of({ success: true, data: { ...vue, periode: params?.['periode'] ?? 'MOIS' } });
     }),
   };
@@ -80,7 +101,8 @@ describe('le tableau de bord du directeur', () => {
     expect(api.get).toHaveBeenCalledWith('/admin-structure/tableau-de-bord', { periode: 'MOIS', date: aujourdhui });
     el.querySelector<HTMLButtonElement>('[data-periode="ANNEE"]')!.click();
     fixture.detectChanges();
-    expect(api.get).toHaveBeenLastCalledWith('/admin-structure/tableau-de-bord', { periode: 'ANNEE', date: aujourdhui });
+    expect(api.get).toHaveBeenCalledWith('/admin-structure/tableau-de-bord', { periode: 'ANNEE', date: aujourdhui });
+    expect(api.get).toHaveBeenLastCalledWith('/admin-structure/tableau-de-bord/services', { periode: 'ANNEE', date: aujourdhui });
   });
 
   it('les chiffres et leur evolution', () => {
@@ -128,6 +150,45 @@ describe('le tableau de bord du directeur', () => {
     expect(el.querySelector('[data-role="non-renseignes"]')).not.toBeNull();
   });
 
+  it('lot 2 : les alertes du jour, avec une icone et un lien quand il y a ou aller', () => {
+    const { el } = monter();
+    const alertes = el.querySelectorAll('[data-role="alertes"] li');
+    expect(alertes).toHaveLength(2);
+    const rupture = el.querySelector('[data-alerte="RUPTURES"]')!;
+    expect(rupture.classList).toContain('bb-tdb__alerte-ligne--grave');
+    expect(rupture.querySelector('.pi-exclamation-circle')).not.toBeNull();
+    expect(rupture.textContent).toContain('ADMIN_STRUCTURE.DASHBOARD.ALERTE_RUPTURES {"n":2}');
+    expect(rupture.querySelector('a')!.getAttribute('href')).toContain('stock');
+    const demandes = el.querySelector('[data-alerte="DEMANDES_ANCIENNES"]')!;
+    expect(demandes.querySelector('.pi-exclamation-triangle')).not.toBeNull();
+    expect(demandes.querySelector('a')).toBeNull();
+  });
+
+  it('lot 2 : rien a signaler, pas de bande d alertes', () => {
+    const { el } = monter(DECEMBRE, { ...SERVICES, alertes: [] });
+    expect(el.querySelector('[data-role="alertes"]')).toBeNull();
+  });
+
+  it('lot 2 : les services, et le taux d absence', () => {
+    const { el, c } = monter();
+    for (const g of ['lits', 'labo', 'examens', 'rdv', 'tele']) {
+      expect(el.querySelector(`[data-role="graphique-${g}"]`), g).not.toBeNull();
+    }
+    expect(el.querySelector('[data-role="stock"]')!.textContent).toMatch(/1\s500\s000/);
+    expect(el.querySelector('[data-role="duree-moyenne"]')!.textContent).toContain('3,5');
+    expect(c.tauxAbsence()).toBe(25);
+    expect(c.pointsOccupation()[0]!.valeurs).toEqual([60]);
+    expect(c.partsRendezVous().map((p) => p.valeur)).toEqual([15, 5, 1]);
+    expect(el.querySelector('[data-role="remboursements"]')).not.toBeNull();
+  });
+
+  it('lot 2 : sans lits ni stock, pas de blocs vides', () => {
+    const { el } = monter(DECEMBRE, { ...SERVICES, hospitalisation: null, stock: null });
+    expect(el.querySelector('[data-role="graphique-lits"]')).toBeNull();
+    expect(el.querySelector('[data-role="stock"]')).toBeNull();
+    expect(el.querySelector('[data-role="graphique-labo"]')).not.toBeNull();
+  });
+
   it('un etablissement sans tableau garde l accueil d avant', () => {
     const { el } = monter('interdit');
     expect(el.querySelector('.bb-tdb__activite')).toBeNull();
@@ -141,11 +202,12 @@ describe('les traductions du tableau de bord', () => {
     const dossier = join(process.cwd(), 'src/app/shared/i18n');
     const source = readFileSync(join(process.cwd(), 'src/app/features/admin-structure/dashboard/dashboard.component.html'), 'utf-8')
       + readFileSync(join(process.cwd(), 'src/app/features/admin-structure/dashboard/dashboard.component.ts'), 'utf-8');
-    const cles = [...new Set([...source.matchAll(/ADMIN_STRUCTURE\.DASHBOARD\.([A-Z_]+)(?=['"`])/g)].map((m) => m[1]!))];
+    // Les cles completees a l'execution (ALERTE_ + code) sont verifiees a part.
+    const cles = [...new Set([...source.matchAll(/ADMIN_STRUCTURE\.DASHBOARD\.([A-Z_]*[A-Z])(?=['"`])/g)].map((m) => m[1]!))];
     expect(cles.length).toBeGreaterThan(20);
     for (const langue of ['fr', 'en']) {
       const d = JSON.parse(readFileSync(join(dossier, `${langue}.json`), 'utf-8'))['ADMIN_STRUCTURE']['DASHBOARD'];
-      for (const cle of [...cles, 'CAT_MEDICAMENT', 'CAT_HOSPITALISATION']) {
+      for (const cle of [...cles, 'CAT_MEDICAMENT', 'CAT_HOSPITALISATION', ...ALERTES_TABLEAU_DE_BORD.map((a) => `ALERTE_${a}`)]) {
         expect(typeof d[cle], `${langue} ADMIN_STRUCTURE.DASHBOARD.${cle}`).toBe('string');
       }
     }

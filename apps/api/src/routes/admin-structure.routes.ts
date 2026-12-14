@@ -38,7 +38,7 @@ import type {
   ReinitialisationMotDePasseView,
   ServiceHospitalierView,
   StructureAdminView,
-  MaStructureView, StatsStructureView, TableauDeBordCliniqueView,
+  MaStructureView, ServicesCliniqueView, StatsStructureView, TableauDeBordCliniqueView,
   StructurePubliqueView,
   SuppressionStructureView,
 } from '@baobaoheath/shared-types';
@@ -301,6 +301,14 @@ router.get('/finances', gardeGestion('GESTION_FINANCES'), validateQuery(finances
 router.get('/tableau-de-bord', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
   const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
   const data: TableauDeBordCliniqueView = await tableauDeBord.tableauDeBord(req.user!.userId, periode, date);
+  res.json({ success: true, data });
+});
+
+// Lot 2 (2026-12-14) : les lits, le laboratoire, le stock, les rendez-vous,
+// la consultation en ligne, et les alertes du jour.
+router.get('/tableau-de-bord/services', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
+  const data: ServicesCliniqueView = await tableauDeBord.servicesClinique(req.user!.userId, periode, date);
   res.json({ success: true, data });
 });
 

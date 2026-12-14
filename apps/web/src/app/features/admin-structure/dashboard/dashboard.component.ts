@@ -4,6 +4,9 @@
 // un jour, une semaine, un mois, un semestre ou une annee, comparee a la
 // periode d'avant. Des nombres, jamais un nom ni un motif.
 //
+// Lot 2 (2026-12-14) : les alertes du jour, puis les services (lits,
+// laboratoire, rendez-vous, consultation en ligne, stock).
+//
 // Chaque graphique a son tableau : les memes chiffres, lisibles sans la
 // couleur ni la souris.
 import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
@@ -12,8 +15,10 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import {
   PERIODES_FINANCES,
+  type AlerteTableauDeBord,
   type ApiResponse,
   type PeriodeFinances,
+  type ServicesCliniqueView,
   type StatsStructureView,
   type TableauDeBordCliniqueView,
 } from '@baobaoheath/shared-types';
@@ -54,6 +59,8 @@ export class AdminStructureDashboardComponent implements OnInit {
   /** Un jour de la periode affichee. */
   readonly date = signal(jourDe(new Date()));
   readonly tableau = signal<TableauDeBordCliniqueView | null>(null);
+  /** Lot 2 : les services, sur la meme periode. */
+  readonly services = signal<ServicesCliniqueView | null>(null);
   readonly chargement = signal(true);
   readonly erreur = signal(false);
   /** Un etablissement sans soins (une pharmacie...) n'a pas ce tableau. */
@@ -133,6 +140,61 @@ export class AdminStructureDashboardComponent implements OnInit {
   readonly lignesActivite = computed<LigneBarres[]>(() =>
     (this.tableau()?.activite ?? []).map((a) => ({ libelle: this.libelleCategorie(a.categorie), valeur: a.nombre })));
 
+  // ── Lot 2 : les services ───────────────────────────────────────────
+  readonly seriesOccupation = computed(() => [{ libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.SERIE_OCCUPATION') }]);
+
+  readonly pointsOccupation = computed<PointColonnes[]>(() =>
+    (this.services()?.hospitalisation?.serie ?? []).map((p) => ({ etiquette: this.etiquette(p.debut), detail: this.libelleTranche(p.debut), valeurs: [p.taux] })));
+
+  readonly seriesAnalyses = computed(() => [{ libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.SERIE_ANALYSES') }]);
+
+  readonly pointsAnalyses = computed<PointColonnes[]>(() =>
+    (this.services()?.laboratoire.serie ?? []).map((p) => ({ etiquette: this.etiquette(p.debut), detail: this.libelleTranche(p.debut), valeurs: [p.nombre] })));
+
+  readonly lignesExamens = computed<LigneBarres[]>(() =>
+    (this.services()?.laboratoire.examens ?? []).map((e) => ({ libelle: e.libelle, valeur: e.nombre })));
+
+  readonly partsRendezVous = computed<PartGraphique[]>(() => {
+    const r = this.services()?.rendezVous;
+    if (!r) return [];
+    return [
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.RDV_VENUS'), valeur: r.venus },
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.RDV_ABSENTS'), valeur: r.absents },
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.RDV_ANNULES'), valeur: r.annules },
+    ];
+  });
+
+  /** Les absents parmi les rendez-vous passes (venus ou absents). */
+  readonly tauxAbsence = computed(() => {
+    const r = this.services()?.rendezVous;
+    return r && r.venus + r.absents > 0 ? part(r.absents, r.venus + r.absents) : null;
+  });
+
+  readonly partsTele = computed<PartGraphique[]>(() => {
+    const t = this.services()?.teleconsultation;
+    if (!t) return [];
+    return [
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.TELE_FAITES'), valeur: t.faites },
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.TELE_INTERROMPUES'), valeur: t.interrompues },
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.TELE_ANNULEES'), valeur: t.annulees },
+    ];
+  });
+
+  /** Ou aller pour traiter une alerte ; null : rien a ouvrir d'ici. */
+  lienAlerte(code: AlerteTableauDeBord): string | null {
+    switch (code) {
+      case 'LITS_PRESQUE_PLEINS': return '../chambres';
+      case 'RUPTURES': case 'PERIMES': return '../stock';
+      case 'ECART_CAISSE': return '../finances';
+      default: return null;
+    }
+  }
+
+  /** Les alertes graves : un lit ou un produit qui manque. */
+  estGrave(code: AlerteTableauDeBord): boolean {
+    return code === 'LITS_PRESQUE_PLEINS' || code === 'RUPTURES' || code === 'PERIMES';
+  }
+
   readonly lignesAges = computed<LignePyramide[]>(() =>
     (this.tableau()?.ages ?? []).map((a) => ({
       libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.ANS', { tranche: a.tranche }), gauche: a.femmes, droite: a.hommes,
@@ -149,12 +211,18 @@ export class AdminStructureDashboardComponent implements OnInit {
   charger(): void {
     this.chargement.set(true);
     this.erreur.set(false);
-    this.api.get<ApiResponse<TableauDeBordCliniqueView>>('/admin-structure/tableau-de-bord', { periode: this.periode(), date: this.date() }).subscribe({
+    const params = { periode: this.periode(), date: this.date() };
+    const echec = (e: { status?: number }) => {
+      this.chargement.set(false);
+      if (e?.status === 403) this.sansTableau.set(true); else this.erreur.set(true);
+    };
+    this.api.get<ApiResponse<TableauDeBordCliniqueView>>('/admin-structure/tableau-de-bord', params).subscribe({
       next: (r) => { this.tableau.set(r.data ?? null); this.chargement.set(false); },
-      error: (e: { status?: number }) => {
-        this.chargement.set(false);
-        if (e?.status === 403) this.sansTableau.set(true); else this.erreur.set(true);
-      },
+      error: echec,
+    });
+    this.api.get<ApiResponse<ServicesCliniqueView>>('/admin-structure/tableau-de-bord/services', params).subscribe({
+      next: (r) => this.services.set(r.data ?? null),
+      error: echec,
     });
   }
 

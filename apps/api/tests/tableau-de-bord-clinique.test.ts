@@ -6,7 +6,11 @@
 //     pyramide des ages ;
 //   - le graphique a toutes ses tranches, meme a zero ;
 //   - un etablissement sans lits n'a pas de case « lits » ;
-//   - seul un etablissement de soins a un tableau de bord.
+//   - seul un etablissement de soins a un tableau de bord ;
+//   - lot 2 : le taux d'occupation des lits (le temps passe dans les lits
+//     rapporte au temps des lits en service), l'alerte « presque plein », le
+//     stock du jour, les rendez-vous et la consultation en ligne, les alertes
+//     dans l'ordre de gravite.
 import { ForbiddenError } from '../src/utils/app-error';
 
 jest.mock('../src/config/prisma', () => {
@@ -14,10 +18,16 @@ jest.mock('../src/config/prisma', () => {
     utilisateur: { findUnique: jest.fn() },
     consultation: { count: jest.fn() },
     encaissementVisite: { aggregate: jest.fn() },
-    demandeRendezVous: { count: jest.fn() },
+    demandeRendezVous: { count: jest.fn(), groupBy: jest.fn() },
     ligneFactureVisite: { groupBy: jest.fn() },
     lit: { count: jest.fn() },
     sejour: { count: jest.fn() },
+    mouvementLit: { findMany: jest.fn() },
+    demandeAnalyse: { count: jest.fn() },
+    stock: { findMany: jest.fn() },
+    rendezVous: { groupBy: jest.fn() },
+    remboursementSeance: { aggregate: jest.fn(), count: jest.fn() },
+    sessionCaisse: { count: jest.fn() },
     $queryRaw: jest.fn(),
   };
   return { prisma };
@@ -26,7 +36,9 @@ jest.mock('../src/config/prisma', () => {
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $queryRaw: M } };
 
-import { sexeLu, tableauDeBord, trancheAge } from '../src/services/tableau-de-bord-clinique.service';
+import {
+  litsPresquePleins, servicesClinique, sexeLu, tableauDeBord, tauxOccupation, trancheAge,
+} from '../src/services/tableau-de-bord-clinique.service';
 
 /** Le texte SQL d'un appel a $queryRaw (gabarit balise). */
 const sqlDe = (appel: unknown[]) => (appel[0] as string[]).join('?');
@@ -139,5 +151,114 @@ describe('le tableau de bord', () => {
   it('une pharmacie n a pas de tableau de soins', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'ph-1', structure: { type: 'PHARMACIE' } });
     await expect(tableauDeBord('adm', 'MOIS')).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+const H = (j: number, h: number) => new Date(Date.UTC(2026, 11, j, h));
+
+describe('le taux d occupation des lits', () => {
+  const jours = [H(3, 0), H(4, 0), H(5, 0), H(8, 0)];
+
+  it('le temps passe dans les lits, rapporte au temps des lits en service', () => {
+    const mouvements = [
+      { debut: H(3, 10), fin: H(5, 10) },
+      { debut: H(5, 8), fin: null },
+    ];
+    // Le 3 : 14 h sur 48 ; le 4 : 24 sur 48 ; le 5 : 10 + 16 sur 48 ; le 8 est a venir.
+    expect(tauxOccupation(mouvements, jours, 'JOUR', 2, H(7, 8))).toEqual([29, 50, 54, 0]);
+  });
+
+  it('sans lit en service, zero ; jamais plus de 100 %', () => {
+    expect(tauxOccupation([{ debut: H(1, 0), fin: null }], jours, 'JOUR', 0, H(7, 8))).toEqual([0, 0, 0, 0]);
+    expect(tauxOccupation([{ debut: H(1, 0), fin: null }, { debut: H(1, 0), fin: null }], [H(3, 0)], 'JOUR', 1, H(7, 8))).toEqual([100]);
+  });
+
+  it('presque plein : un lit libre sur dix au plus, et au moins un', () => {
+    expect(litsPresquePleins(20, 18)).toBe(2);
+    expect(litsPresquePleins(20, 17)).toBeNull();
+    expect(litsPresquePleins(5, 4)).toBe(1);
+    expect(litsPresquePleins(5, 3)).toBeNull();
+    expect(litsPresquePleins(0, 0)).toBeNull();
+  });
+});
+
+describe('les services', () => {
+  const MAINTENANT = H(14, 9);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } });
+    prisma.mouvementLit.findMany.mockResolvedValue([]);
+    prisma.lit.count.mockImplementation(async ({ where }: { where: Record<string, unknown> }) => (where['mouvements'] ? 10 : 10));
+    prisma.sejour.count.mockImplementation(async ({ where }: { where: Record<string, unknown> }) => (where['entreeLe'] ? 4 : 3));
+    prisma.$queryRaw.mockImplementation(async (...appel: unknown[]) => {
+      const sql = sqlDe(appel);
+      if (sql.includes('"jours"')) return [{ jours: 2.46 }];
+      if (sql.includes('"heures"')) return [{ heures: 5.04 }];
+      if (sql.includes('date_trunc')) return [{ tranche: H(5, 0), nombre: 2n }];
+      return [{ libelle: 'NFS', nombre: 3n }];
+    });
+    prisma.demandeAnalyse.count.mockImplementation(async ({ where }: { where: Record<string, unknown> }) => (where['creeLe'] ? 5 : 3));
+    prisma.stock.findMany.mockResolvedValue([
+      { quantite: 0, seuilAlerte: 5, lots: [] },
+      { quantite: 3, seuilAlerte: 5, lots: [{ quantite: 3, datePeremption: H(20, 0), prixAchatGnf: 1000 }] },
+      { quantite: 50, seuilAlerte: 5, lots: [{ quantite: 10, datePeremption: H(1, 0), prixAchatGnf: 500 }, { quantite: 40, datePeremption: null, prixAchatGnf: 200 }] },
+    ]);
+    prisma.demandeRendezVous.groupBy.mockResolvedValue([
+      { statut: 'ACCEPTEE', _count: { _all: 6 } }, { statut: 'REFUSEE', _count: { _all: 1 } }, { statut: 'EN_ATTENTE', _count: { _all: 2 } },
+    ]);
+    prisma.rendezVous.groupBy.mockImplementation(async ({ where }: { where: Record<string, unknown> }) => (where['mode'] === 'EN_LIGNE'
+      ? [{ statut: 'TERMINE', _count: { _all: 4 } }, { statut: 'INTERROMPU', _count: { _all: 1 } }, { statut: 'ANNULE', _count: { _all: 1 } }]
+      : [{ statut: 'TERMINE', _count: { _all: 20 } }, { statut: 'PRESENT', _count: { _all: 1 } }, { statut: 'ABSENT', _count: { _all: 3 } },
+        { statut: 'ANNULE', _count: { _all: 2 } }, { statut: 'PLANIFIE', _count: { _all: 7 } }]));
+    prisma.remboursementSeance.aggregate.mockResolvedValue({ _sum: { montantGnf: 150000 }, _count: { _all: 2 } });
+    prisma.remboursementSeance.count.mockResolvedValue(1);
+    prisma.demandeRendezVous.count.mockResolvedValue(2);
+    prisma.sessionCaisse.count.mockResolvedValue(0);
+  });
+
+  it('les lits, le laboratoire, les rendez-vous et la consultation en ligne', async () => {
+    const v = await servicesClinique('adm', 'MOIS', '2026-12-10', MAINTENANT);
+    expect(v.hospitalisation).toMatchObject({ entrees: 4, sorties: 3, dureeMoyenneJours: 2.5 });
+    expect(v.hospitalisation!.serie).toHaveLength(31);
+    expect(v.laboratoire).toMatchObject({ demandes: 5, validees: 3, delaiMoyenHeures: 5, examens: [{ libelle: 'NFS', nombre: 3 }] });
+    expect(v.laboratoire.serie[4]).toEqual({ debut: '2026-12-05T00:00:00.000Z', nombre: 2 });
+    expect(v.rendezVous).toEqual({
+      demandes: { recues: 9, acceptees: 6, refusees: 1, enAttente: 2, annulees: 0 },
+      venus: 21, absents: 3, annules: 2, aVenir: 7,
+    });
+    expect(v.teleconsultation).toEqual({ faites: 4, interrompues: 1, annulees: 1, remboursements: { nombre: 2, montantGnf: 150000 } });
+  });
+
+  it('le stock du jour : ruptures, sous le seuil, perimes, bientot perimes, valeur au prix d achat', async () => {
+    const v = await servicesClinique('adm', 'MOIS', '2026-12-10', MAINTENANT);
+    expect(v.stock).toEqual({ produits: 3, ruptures: 1, sousSeuil: 1, perimes: 1, bientotPerimes: 1, valeurGnf: 3000 + 5000 + 8000 });
+  });
+
+  it('les alertes du jour, les plus graves d abord ; rien a signaler, rien d affiche', async () => {
+    const v = await servicesClinique('adm', 'MOIS', '2026-12-10', MAINTENANT);
+    // 10 lits en service, 10 occupes : presque plein, zero lit libre.
+    expect(v.alertes).toEqual([
+      { code: 'LITS_PRESQUE_PLEINS', nombre: 0 },
+      { code: 'RUPTURES', nombre: 1 },
+      { code: 'PERIMES', nombre: 1 },
+      { code: 'DEMANDES_ANCIENNES', nombre: 2 },
+      { code: 'REMBOURSEMENTS_A_FAIRE', nombre: 1 },
+    ]);
+    // Les demandes anciennes : en attente depuis plus de 24 h.
+    const anciennes = prisma.demandeRendezVous.count.mock.calls[0][0].where;
+    expect(anciennes.creeLe.lt).toEqual(H(13, 9));
+    // L'ecart de caisse regarde la veille.
+    const caisse = prisma.sessionCaisse.count.mock.calls[0][0].where;
+    expect(caisse.clotureeLe).toEqual({ gte: H(13, 0), lt: H(14, 0) });
+
+    prisma.lit.count.mockResolvedValue(0);
+    prisma.stock.findMany.mockResolvedValue([]);
+    prisma.demandeRendezVous.count.mockResolvedValue(0);
+    prisma.remboursementSeance.count.mockResolvedValue(0);
+    const calme = await servicesClinique('adm', 'MOIS', '2026-12-10', MAINTENANT);
+    expect(calme.alertes).toEqual([]);
+    expect(calme.hospitalisation).toBeNull();
+    expect(calme.stock).toBeNull();
   });
 });

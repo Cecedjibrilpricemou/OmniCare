@@ -6702,6 +6702,60 @@ export interface TableauDeBordCliniqueView {
   nonRenseignes: number;
 }
 
+// ── Le tableau de bord du directeur, lot 2 : les services (2026-12-14) ───────
+
+/** Ce qui demande l attention du directeur aujourd hui. */
+export const ALERTES_TABLEAU_DE_BORD = [
+  'LITS_PRESQUE_PLEINS', 'RUPTURES', 'PERIMES', 'DEMANDES_ANCIENNES', 'ECART_CAISSE', 'REMBOURSEMENTS_A_FAIRE',
+] as const;
+export type AlerteTableauDeBord = (typeof ALERTES_TABLEAU_DE_BORD)[number];
+
+/** GET /admin-structure/tableau-de-bord/services : les services de l etablissement sur une periode. */
+export interface ServicesCliniqueView {
+  periode: PeriodeFinances;
+  dateDebut: HorodatageApi;
+  dateFin: HorodatageApi;
+  pas: 'HEURE' | 'JOUR' | 'MOIS';
+  /** Aujourd hui, toutes periodes confondues. Les plus graves d abord. */
+  alertes: { code: AlerteTableauDeBord; nombre: number }[];
+  /** null : l etablissement n a pas de lits. */
+  hospitalisation: {
+    /** Le taux d occupation des lits en service, en %, par tranche. */
+    serie: { debut: HorodatageApi; taux: number }[];
+    entrees: number;
+    sorties: number;
+    /** La duree moyenne des sejours finis dans la periode, en jours ; null sans sortie. */
+    dureeMoyenneJours: number | null;
+  } | null;
+  /** Les analyses demandees par les medecins de l etablissement. */
+  laboratoire: {
+    demandes: number;
+    validees: number;
+    /** Entre la demande et le resultat valide, en heures ; null sans resultat. */
+    delaiMoyenHeures: number | null;
+    serie: { debut: HorodatageApi; nombre: number }[];
+    /** Les dix examens les plus demandes. */
+    examens: { libelle: string; nombre: number }[];
+  };
+  /** Aujourd hui. null : l etablissement n a pas de stock interne. */
+  stock: { produits: number; ruptures: number; sousSeuil: number; perimes: number; bientotPerimes: number; valeurGnf: number } | null;
+  rendezVous: {
+    /** Les demandes recues dans la periode, selon ce qu elles sont devenues. */
+    demandes: { recues: number; acceptees: number; refusees: number; enAttente: number; annulees: number };
+    /** Les rendez-vous prevus dans la periode. */
+    venus: number;
+    absents: number;
+    annules: number;
+    aVenir: number;
+  };
+  teleconsultation: {
+    faites: number;
+    interrompues: number;
+    annulees: number;
+    remboursements: { nombre: number; montantGnf: number };
+  };
+}
+
 export interface DefinirPositionDto {
   latitude: number | null;
   longitude: number | null;

@@ -15,8 +15,8 @@
 //   - un nouveau patient : sa premiere visite dans l'etablissement tombe dans
 //     la periode ;
 //   - les lits et les demandes de rendez-vous : l'etat d'aujourd'hui.
-import type { PeriodeFinances, TableauDeBordCliniqueView, TrancheAge } from '@baobaoheath/shared-types';
-import { TRANCHES_AGE } from '@baobaoheath/shared-types';
+import type { AlerteTableauDeBord, PeriodeFinances, ServicesCliniqueView, TableauDeBordCliniqueView, TrancheAge } from '@baobaoheath/shared-types';
+import { ALERTES_TABLEAU_DE_BORD, TRANCHES_AGE } from '@baobaoheath/shared-types';
 import { prisma } from '../config/prisma';
 import { bornesPeriode, periodePrecedente, tranches } from './finances-clinique.service';
 import { etablissementDe } from './tarifs-clinique.service';
@@ -159,5 +159,212 @@ export async function tableauDeBord(idUtilisateur: string, periode: PeriodeFinan
       .sort((a, b) => b.nombre - a.nombre || a.categorie.localeCompare(b.categorie)),
     ages: TRANCHES_AGE.map((tranche) => ({ tranche, ...ages.get(tranche)! })),
     nonRenseignes,
+  };
+}
+
+// ── Lot 2 : les services (2026-12-14) ──────────────────────────────────────
+//
+// Les lits, le laboratoire, le stock, les rendez-vous, la consultation en
+// ligne ; et ce qui demande l'attention du directeur aujourd'hui.
+
+const HEURE_MS = 3_600_000;
+const JOUR_MS = 86_400_000;
+/** Un lit libre sur dix au plus (et au moins un) : l'etablissement est presque plein. */
+const PART_LITS_LIBRES = 0.1;
+
+/** La fin d'une tranche qui commence a `t`. */
+function finTranche(pas: TableauDeBordCliniqueView['pas'], t: Date): Date {
+  if (pas === 'HEURE') return new Date(t.getTime() + HEURE_MS);
+  if (pas === 'JOUR') return new Date(t.getTime() + JOUR_MS);
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1));
+}
+
+/**
+ * Le taux d'occupation de chaque tranche, en % : le temps passe par les
+ * patients dans les lits, rapporte au temps des lits en service. Une tranche
+ * a venir vaut 0 ; celle qui court s'arrete a maintenant. Le nombre de lits
+ * est celui d'aujourd'hui : un lit ajoute en cours de mois compte pour tout
+ * le mois.
+ */
+export function tauxOccupation(
+  mouvements: readonly { debut: Date; fin: Date | null }[],
+  debuts: readonly Date[],
+  pas: TableauDeBordCliniqueView['pas'],
+  litsEnService: number,
+  maintenant: Date,
+): number[] {
+  return debuts.map((t) => {
+    const a = t.getTime();
+    const b = Math.min(finTranche(pas, t).getTime(), maintenant.getTime());
+    if (b <= a || litsEnService <= 0) return 0;
+    let occupe = 0;
+    for (const m of mouvements) {
+      const debut = Math.max(a, m.debut.getTime());
+      const fin = Math.min(b, (m.fin ?? maintenant).getTime());
+      if (fin > debut) occupe += fin - debut;
+    }
+    return Math.min(100, Math.round((occupe * 100) / (litsEnService * (b - a))));
+  });
+}
+
+/** Presque plein : il reste un lit libre sur dix, ou moins (au moins un). */
+export function litsPresquePleins(enService: number, occupes: number): number | null {
+  if (enService <= 0) return null;
+  const libres = Math.max(0, enService - occupes);
+  return libres <= Math.max(1, Math.floor(enService * PART_LITS_LIBRES)) ? libres : null;
+}
+
+const arrondi1 = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(Number(v)) ? null : Math.round(Number(v) * 10) / 10);
+
+export async function servicesClinique(idUtilisateur: string, periode: PeriodeFinances, date?: string, maintenant = new Date()): Promise<ServicesCliniqueView> {
+  const idStructure = await etablissementDe(idUtilisateur, 'GESTION_FINANCES');
+  const { debut, fin } = bornesPeriode(periode, date);
+  const pas = PAS[periode];
+  const tronque = pas === 'HEURE' ? 'hour' : pas === 'JOUR' ? 'day' : 'month';
+  const aujourdhui = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), maintenant.getUTCDate()));
+  const hier = new Date(aujourdhui.getTime() - JOUR_MS);
+
+  const dansLaPeriode = { gte: debut, lt: fin };
+  const litsEnService = { actif: true, etat: { not: 'HORS_SERVICE' as const }, chambre: { idStructure, actif: true } };
+  const rdvDeLaStructure = { OR: [{ episode: { idStructure } }, { medecin: { idStructure } }] };
+  const demandesAnalyse = { episode: { idStructure }, statut: { not: 'ANNULEE' as const } };
+
+  const [
+    mouvements, enService, occupes, entrees, sorties, dureeBrute,
+    demandesLabo, valideesLabo, delaiBrut, serieLabo, examens,
+    stocks, demandesRdv, rdv, tele, remboursements,
+    demandesAnciennes, ecarts, aRembourser,
+  ] = await Promise.all([
+    // Les passages dans les lits qui touchent la periode : des dates, rien d'autre.
+    prisma.mouvementLit.findMany({
+      where: { lit: { chambre: { idStructure } }, debut: { lt: fin }, OR: [{ fin: null }, { fin: { gt: debut } }] },
+      select: { debut: true, fin: true },
+      take: 50_000,
+    }),
+    prisma.lit.count({ where: litsEnService }),
+    prisma.lit.count({ where: { ...litsEnService, mouvements: { some: { fin: null } } } }),
+    prisma.sejour.count({ where: { idStructure, entreeLe: dansLaPeriode } }),
+    prisma.sejour.count({ where: { idStructure, sortieLe: dansLaPeriode } }),
+    prisma.$queryRaw<{ jours: number | null }[]>`
+      SELECT AVG(EXTRACT(EPOCH FROM ("sortieLe" - "entreeLe"))) / 86400 AS "jours"
+      FROM "sejours"
+      WHERE "idStructure" = ${idStructure} AND "entreeLe" IS NOT NULL
+        AND "sortieLe" >= ${debut} AND "sortieLe" < ${fin}`,
+    prisma.demandeAnalyse.count({ where: { ...demandesAnalyse, creeLe: dansLaPeriode } }),
+    prisma.demandeAnalyse.count({ where: { ...demandesAnalyse, valideeLe: dansLaPeriode } }),
+    prisma.$queryRaw<{ heures: number | null }[]>`
+      SELECT AVG(EXTRACT(EPOCH FROM (d."valideeLe" - d."creeLe"))) / 3600 AS "heures"
+      FROM "demandes_analyse" d JOIN "episodes_soins" e ON e."id" = d."idEpisode"
+      WHERE e."idStructure" = ${idStructure} AND d."statut" <> 'ANNULEE'
+        AND d."valideeLe" >= ${debut} AND d."valideeLe" < ${fin}`,
+    prisma.$queryRaw<{ tranche: Date; nombre: bigint }[]>`
+      SELECT date_trunc(${tronque}, d."creeLe") AS "tranche", COUNT(*) AS "nombre"
+      FROM "demandes_analyse" d JOIN "episodes_soins" e ON e."id" = d."idEpisode"
+      WHERE e."idStructure" = ${idStructure} AND d."statut" <> 'ANNULEE'
+        AND d."creeLe" >= ${debut} AND d."creeLe" < ${fin}
+      GROUP BY 1`,
+    // Le catalogue des examens, pas les resultats.
+    prisma.$queryRaw<{ libelle: string; nombre: bigint }[]>`
+      SELECT x."libelle" AS "libelle", COUNT(*) AS "nombre"
+      FROM "lignes_demande_analyse" l
+        JOIN "demandes_analyse" d ON d."id" = l."idDemande"
+        JOIN "episodes_soins" e ON e."id" = d."idEpisode"
+        JOIN "examens" x ON x."id" = l."idExamen"
+      WHERE e."idStructure" = ${idStructure} AND d."statut" <> 'ANNULEE'
+        AND d."creeLe" >= ${debut} AND d."creeLe" < ${fin}
+      GROUP BY x."libelle"
+      ORDER BY 2 DESC, 1
+      LIMIT 10`,
+    prisma.stock.findMany({
+      where: { idStructure },
+      select: { quantite: true, seuilAlerte: true, lots: { where: { quantite: { gt: 0 } }, select: { quantite: true, datePeremption: true, prixAchatGnf: true } } },
+      take: 5000,
+    }),
+    prisma.demandeRendezVous.groupBy({ by: ['statut'], where: { idStructure, creeLe: dansLaPeriode }, _count: { _all: true } }),
+    prisma.rendezVous.groupBy({ by: ['statut'], where: { ...rdvDeLaStructure, prevuLe: dansLaPeriode }, _count: { _all: true } }),
+    prisma.rendezVous.groupBy({ by: ['statut'], where: { ...rdvDeLaStructure, mode: 'EN_LIGNE', prevuLe: dansLaPeriode }, _count: { _all: true } }),
+    prisma.remboursementSeance.aggregate({ where: { idStructure, creeLe: dansLaPeriode }, _sum: { montantGnf: true }, _count: { _all: true } }),
+    // Les alertes regardent aujourd'hui, quelle que soit la periode.
+    prisma.demandeRendezVous.count({ where: { idStructure, statut: 'EN_ATTENTE', creeLe: { lt: new Date(maintenant.getTime() - JOUR_MS) } } }),
+    prisma.sessionCaisse.count({ where: { idStructure, clotureeLe: { gte: hier, lt: aujourdhui }, ecartGnf: { not: 0 } } }),
+    prisma.remboursementSeance.count({ where: { idStructure, statut: 'A_FAIRE' } }),
+  ]);
+
+  // ── Le stock, aujourd'hui ──
+  const bientot = maintenant.getTime() + 30 * JOUR_MS;
+  let stock: ServicesCliniqueView['stock'] = null;
+  if (stocks.length > 0) {
+    stock = { produits: stocks.length, ruptures: 0, sousSeuil: 0, perimes: 0, bientotPerimes: 0, valeurGnf: 0 };
+    for (const s of stocks) {
+      if (s.quantite <= 0) stock.ruptures++;
+      else if (s.quantite <= s.seuilAlerte) stock.sousSeuil++;
+      const dates = s.lots.map((l) => l.datePeremption?.getTime()).filter((t): t is number => t !== undefined);
+      if (dates.some((t) => t <= maintenant.getTime())) stock.perimes++;
+      else if (dates.some((t) => t <= bientot)) stock.bientotPerimes++;
+      for (const l of s.lots) stock.valeurGnf += l.quantite * l.prixAchatGnf;
+    }
+  }
+
+  const compte = <S extends string>(lignes: { statut: S; _count: { _all: number } }[], ...statuts: S[]) =>
+    lignes.filter((l) => statuts.includes(l.statut)).reduce((a, l) => a + l._count._all, 0);
+
+  // ── Les alertes, les plus graves d'abord ──
+  const libres = litsPresquePleins(enService, occupes);
+  const brutes: Record<AlerteTableauDeBord, number | null> = {
+    LITS_PRESQUE_PLEINS: libres,
+    RUPTURES: stock?.ruptures || null,
+    PERIMES: stock?.perimes || null,
+    DEMANDES_ANCIENNES: demandesAnciennes || null,
+    ECART_CAISSE: ecarts || null,
+    REMBOURSEMENTS_A_FAIRE: aRembourser || null,
+  };
+  const alertes = ALERTES_TABLEAU_DE_BORD.filter((c) => brutes[c] !== null).map((code) => ({ code, nombre: brutes[code]! }));
+
+  const debuts = tranches(pas, debut, fin);
+  const parTranche = new Map(serieLabo.map((p) => [new Date(p.tranche).getTime(), n(p.nombre)]));
+  const aLits = enService > 0 || mouvements.length > 0;
+  const taux = tauxOccupation(mouvements, debuts, pas, enService, maintenant);
+
+  return {
+    periode,
+    dateDebut: debut.toISOString(),
+    dateFin: fin.toISOString(),
+    pas,
+    alertes,
+    hospitalisation: aLits
+      ? {
+        serie: debuts.map((t, i) => ({ debut: t.toISOString(), taux: taux[i]! })),
+        entrees,
+        sorties,
+        dureeMoyenneJours: arrondi1(dureeBrute[0]?.jours),
+      }
+      : null,
+    laboratoire: {
+      demandes: demandesLabo,
+      validees: valideesLabo,
+      delaiMoyenHeures: arrondi1(delaiBrut[0]?.heures),
+      serie: debuts.map((t) => ({ debut: t.toISOString(), nombre: parTranche.get(t.getTime()) ?? 0 })),
+      examens: examens.map((e) => ({ libelle: e.libelle, nombre: n(e.nombre) })),
+    },
+    stock,
+    rendezVous: {
+      demandes: {
+        recues: demandesRdv.reduce((a, l) => a + l._count._all, 0),
+        acceptees: compte(demandesRdv, 'ACCEPTEE'),
+        refusees: compte(demandesRdv, 'REFUSEE'),
+        enAttente: compte(demandesRdv, 'EN_ATTENTE'),
+        annulees: compte(demandesRdv, 'ANNULEE'),
+      },
+      venus: compte(rdv, 'PRESENT', 'EN_CONSULTATION', 'TERMINE'),
+      absents: compte(rdv, 'ABSENT'),
+      annules: compte(rdv, 'ANNULE', 'INTERROMPU'),
+      aVenir: compte(rdv, 'PLANIFIE'),
+    },
+    teleconsultation: {
+      faites: compte(tele, 'TERMINE', 'EN_CONSULTATION'),
+      interrompues: compte(tele, 'INTERROMPU'),
+      annulees: compte(tele, 'ANNULE', 'ABSENT'),
+      remboursements: { nombre: remboursements._count._all, montantGnf: remboursements._sum.montantGnf ?? 0 },
+    },
   };
 }
