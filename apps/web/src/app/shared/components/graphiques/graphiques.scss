@@ -1,0 +1,238 @@
+// Les graphiques des tableaux de bord (2026-12-14).
+//
+// Des marques fines, la donnee seule en couleur : la grille et les axes
+// restent discrets, le texte garde les couleurs du texte. Deux pixels de la
+// couleur de la carte separent ce qui se touche.
+
+:host { display: block; min-width: 0; }
+
+.bb-graph {
+  &__muet { margin: 0; color: var(--bb-text-secondary); }
+
+  // ── La legende : une pastille de la couleur, le nom en couleur de texte ──
+  &__legende {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin: 0 0 0.6rem;
+    padding: 0;
+    font-size: 0.82rem;
+    color: var(--bb-text-secondary);
+    list-style: none;
+
+    li { display: inline-flex; gap: 0.4rem; align-items: center; }
+  }
+
+  &__pastille {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  // Les trois series, dans l'ordre.
+  &__s0 { background: var(--bb-graph-1); }
+  &__s1 { background: var(--bb-graph-2); }
+  &__s2 { background: var(--bb-graph-3); }
+  &__seule { background: var(--bb-primary); }
+
+  // ── Les colonnes : posees sur l'axe, empilees ─────────────────────
+  &__cadre { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; min-width: 0; }
+
+  &__axe {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 200px;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--bb-text-muted);
+    text-align: right;
+
+    span { line-height: 1; transform: translateY(-50%); }
+    span:last-child { transform: translateY(50%); }
+  }
+
+  &__zone {
+    position: relative;
+    min-width: 0;
+    border-radius: 4px;
+
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__colonnes {
+    display: flex;
+    gap: 2px;
+    align-items: stretch;
+    height: 200px;
+    // La grille : une ligne fine a chaque graduation.
+    background-image: linear-gradient(to bottom, var(--bb-border-light) 1px, transparent 1px);
+    border-bottom: 1px solid var(--bb-border);
+  }
+
+  &__colonne {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column-reverse;
+    gap: 2px;
+    align-items: center;
+    min-width: 0;
+    cursor: pointer;
+    border-radius: 4px 4px 0 0;
+
+    &--survol { background: var(--bb-surface-1); }
+  }
+
+  &__segment {
+    display: block;
+    flex: none;
+    width: 100%;
+    max-width: 24px;
+
+    &--haut { border-radius: 4px 4px 0 0; }
+  }
+
+  &__etiquettes {
+    display: flex;
+    gap: 2px;
+    margin-top: 0.3rem;
+    font-size: 0.72rem;
+    color: var(--bb-text-muted);
+
+    span { flex: 1 1 0; min-width: 0; overflow: visible; text-align: center; white-space: nowrap; }
+  }
+
+  // ── L'infobulle : la valeur d'abord, le nom ensuite ────────────────
+  &__bulle {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    display: grid;
+    gap: 0.2rem;
+    min-width: 9rem;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.8rem;
+    color: var(--bb-text-primary);
+    white-space: nowrap;
+    pointer-events: none;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius);
+    box-shadow: var(--bb-shadow, 0 4px 12px rgb(0 0 0 / 12%));
+
+    &--droite { transform: translateX(-100%); }
+    &--haut { top: auto; bottom: calc(100% + 6px); transform: translateX(-50%); }
+  }
+
+  &__bulle-titre { color: var(--bb-text-secondary); }
+
+  &__bulle-ligne {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+
+    span { color: var(--bb-text-secondary); }
+  }
+
+  // La cle d'une ligne d'infobulle : un trait court, pas une case.
+  &__trait { display: inline-block; flex: none; width: 12px; height: 3px; border-radius: 2px; }
+
+  // ── Les barres couchees : le nom, la barre, la valeur au bout ─────
+  &__barres { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+
+  &__barre-ligne {
+    display: grid;
+    grid-template-columns: minmax(7rem, 38%) 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    font-size: 0.88rem;
+    color: var(--bb-text-primary);
+    border-radius: 4px;
+
+    &:hover { background: var(--bb-surface-1); }
+  }
+
+  &__barre-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__barre-piste { display: flex; gap: 0.45rem; align-items: center; min-width: 0; }
+
+  &__barre {
+    display: block;
+    flex: none;
+    height: 14px;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  &__valeur { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--bb-text-primary); }
+
+  // ── Une barre en parts : un tout, decoupe ─────────────────────────
+  &__parts { position: relative; display: flex; gap: 2px; height: 28px; }
+
+  &__part {
+    display: flex;
+    align-items: center;
+    min-width: 2px;
+    padding: 0 0.5rem;
+    overflow: hidden;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    border-radius: 4px;
+    box-sizing: border-box;
+
+    &:hover, &:focus-visible { filter: brightness(1.08); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__parts-legende { margin: 0.6rem 0 0; }
+
+  // ── La pyramide des ages : les femmes a gauche, les hommes a droite ──
+  &__pyramide { display: grid; gap: 0.35rem; }
+
+  &__pyr-ligne {
+    display: grid;
+    grid-template-columns: 1fr 3.5rem 1fr;
+    gap: 0.4rem;
+    align-items: center;
+    font-size: 0.85rem;
+
+    &:hover { background: var(--bb-surface-1); border-radius: 4px; }
+  }
+
+  &__pyr-tete { font-size: 0.82rem; color: var(--bb-text-secondary); }
+  &__pyr-tete &__pyr-gauche, &__pyr-tete &__pyr-droite { gap: 0.4rem; }
+  &__pyr-age { text-align: center; color: var(--bb-text-secondary); font-variant-numeric: tabular-nums; }
+  &__pyr-gauche { display: flex; flex-direction: row-reverse; gap: 0.4rem; align-items: center; min-width: 0; }
+  &__pyr-droite { display: flex; gap: 0.4rem; align-items: center; min-width: 0; }
+
+  &__pyr-barre {
+    display: block;
+    flex: none;
+    height: 14px;
+    min-width: 2px;
+
+    &--gauche { border-radius: 4px 0 0 4px; }
+    &--droite { border-radius: 0 4px 4px 0; }
+  }
+
+  // ── Le tableau : les memes chiffres, sans la couleur ni la souris ──
+  &__defile { overflow-x: auto; }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+
+    th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--bb-border-light); }
+    thead th { font-size: 0.8rem; font-weight: 700; color: var(--bb-text-secondary); }
+    tbody th { font-weight: 400; color: var(--bb-text-primary); }
+    td { color: var(--bb-text-primary); }
+  }
+
+  &__nombre { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  &__note { margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--bb-text-secondary); }
+}

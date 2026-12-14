@@ -18,6 +18,7 @@ import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
 import * as reglesTele from '../services/regles-teleconsultation.service';
 import * as finances from '../services/finances-clinique.service';
+import * as tableauDeBord from '../services/tableau-de-bord-clinique.service';
 import * as chambres from '../services/chambres.service';
 import * as metiers from '../services/metiers.service';
 import { gardeGestion } from '../services/metiers.service';
@@ -37,7 +38,7 @@ import type {
   ReinitialisationMotDePasseView,
   ServiceHospitalierView,
   StructureAdminView,
-  MaStructureView, StatsStructureView,
+  MaStructureView, StatsStructureView, TableauDeBordCliniqueView,
   StructurePubliqueView,
   SuppressionStructureView,
 } from '@baobaoheath/shared-types';
@@ -292,6 +293,14 @@ router.put('/teleconsultation', requireRole('ADMIN_STRUCTURE'), validateBody(reg
 router.get('/finances', gardeGestion('GESTION_FINANCES'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
   const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
   const data = await finances.financesEtablissement(req.user!.userId, periode, date);
+  res.json({ success: true, data });
+});
+
+// Le tableau de bord du directeur, lot 1 (2026-12-14) : l activite de
+// l etablissement sur une periode, en nombres. Lui seul le voit.
+router.get('/tableau-de-bord', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
+  const data: TableauDeBordCliniqueView = await tableauDeBord.tableauDeBord(req.user!.userId, periode, date);
   res.json({ success: true, data });
 });
 

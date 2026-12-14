@@ -1,0 +1,115 @@
+// L'accueil du directeur : le tableau de bord (2026-12-14).
+
+.bb-tdb {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+
+  &__activite { display: grid; gap: 1rem; min-width: 0; }
+  &__section { margin: 0.5rem 0 0; font-size: 1.2rem; font-weight: 800; color: var(--bb-text-primary); }
+
+  // ── La periode ──────────────────────────────────────────────────
+  &__filtres { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+  &__periodes { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; background: var(--bb-surface-1); border-radius: var(--bb-radius-pill); }
+
+  &__periode {
+    min-height: 40px;
+    padding: 0 0.9rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--bb-text-secondary);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: var(--bb-radius-pill);
+
+    &--choisie { color: var(--bb-text-inverse); background: var(--bb-primary); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  &__nav { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  &__libelle { min-width: 10rem; text-align: center; color: var(--bb-text-primary); text-transform: capitalize; }
+
+  &__fleche {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    color: var(--bb-text-primary);
+    cursor: pointer;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border);
+    border-radius: 50%;
+
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+  }
+
+  // Pendant le rechargement, l'ancien rendu reste, plus pale : pas de saut.
+  &__contenu { display: grid; gap: 1.25rem; min-width: 0; transition: opacity 0.15s; &--charge { opacity: 0.55; } }
+  &__alerte { margin: 0; color: var(--bb-danger); }
+
+  // ── Les chiffres ────────────────────────────────────────────────
+  &__tuiles { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+  &__tuile {
+    display: grid;
+    gap: 0.3rem;
+    align-content: start;
+    padding: 1rem;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+
+    h3 { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+    h3 small { font-weight: 400; color: var(--bb-text-muted); }
+  }
+
+  &__valeur {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--bb-text-primary);
+
+    small { font-size: 0.85rem; font-weight: 700; color: var(--bb-text-secondary); }
+  }
+
+  &__detail { margin: 0; font-size: 0.85rem; color: var(--bb-text-secondary); }
+
+  &__evolution {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: center;
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--bb-success);
+
+    span { font-weight: 400; color: var(--bb-text-secondary); }
+    &--baisse { color: var(--bb-danger); }
+  }
+
+  &__lien { font-size: 0.85rem; font-weight: 700; color: var(--bb-primary); text-decoration: none; &:hover { text-decoration: underline; } }
+
+  // La jauge des lits : la piste est une teinte claire de la meme couleur.
+  &__jauge {
+    display: block;
+    height: 8px;
+    margin: 0.2rem 0;
+    overflow: hidden;
+    background: var(--bb-surface-2);
+    border-radius: 4px;
+
+    span { display: block; height: 100%; background: var(--bb-primary); border-radius: 4px; }
+  }
+
+  // ── Les graphiques ──────────────────────────────────────────────
+  &__grille { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  &__large { grid-column: 1 / -1; }
+  &__note { margin: 0; font-size: 0.82rem; color: var(--bb-text-secondary); }
+
+  @media (max-width: 900px) {
+    &__grille { grid-template-columns: minmax(0, 1fr); }
+  }
+}

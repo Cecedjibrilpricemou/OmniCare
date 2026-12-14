@@ -6678,6 +6678,48 @@ export interface FinancesEtablissementView {
   caisses: CaisseDeLaPeriodeView[];
 }
 
+// ── Le tableau de bord du directeur, lot 1 (2026-12-14) ─────────────────────
+//
+// Des nombres, jamais un nom ni un motif : le directeur pilote son
+// etablissement, il ne lit pas les dossiers.
+
+export const TRANCHES_AGE = ['0-4', '5-14', '15-24', '25-49', '50-64', '65+'] as const;
+export type TrancheAge = (typeof TRANCHES_AGE)[number];
+
+/** Un point du graphique des visites : une heure, un jour ou un mois. */
+export interface PointVisitesView {
+  debut: HorodatageApi;
+  /** Les visites de patients venus pour la premiere fois dans l etablissement. */
+  nouveaux: number;
+  /** Les visites de patients deja venus. */
+  revenus: number;
+}
+
+/** GET /admin-structure/tableau-de-bord : l activite de l etablissement sur une periode. */
+export interface TableauDeBordCliniqueView {
+  periode: PeriodeFinances;
+  /** Debut inclus, fin exclue. */
+  dateDebut: HorodatageApi;
+  dateFin: HorodatageApi;
+  pas: 'HEURE' | 'JOUR' | 'MOIS';
+  /** Les patients recus (une personne compte une fois), leurs visites, et ceux venus pour la premiere fois. */
+  patients: { recus: number; visites: number; nouveaux: number; recusAvant: number; visitesAvant: number; nouveauxAvant: number };
+  consultations: { cabinet: number; enLigne: number; totalAvant: number };
+  /** Aujourd hui, pas sur la periode. null : l etablissement n a pas de lits. */
+  lits: { total: number; horsService: number; occupes: number; sejoursEnCours: number } | null;
+  /** L argent entre (confirme, hors annulations), comme sur la page Finances. */
+  recettes: { encaisseGnf: number; encaisseAvantGnf: number };
+  /** Aujourd hui : les demandes de rendez-vous que personne n a encore prises. */
+  demandesEnAttente: number;
+  serie: PointVisitesView[];
+  /** Les actes factures sur la periode, par categorie, en nombre. */
+  activite: { categorie: string; nombre: number }[];
+  /** Les patients recus, par tranche d age et par sexe. */
+  ages: { tranche: TrancheAge; femmes: number; hommes: number }[];
+  /** Les patients dont l age ou le sexe n est pas encore renseigne. */
+  nonRenseignes: number;
+}
+
 export interface DefinirPositionDto {
   latitude: number | null;
   longitude: number | null;

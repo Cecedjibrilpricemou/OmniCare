@@ -150,6 +150,23 @@
   --bb-transition-slow: 0.35s var(--bb-ease);
 }
 
+// ── Les couleurs des graphiques (2026-12-14) ──────────────────────
+// Trois series, toujours dans cet ordre, jamais tirees au hasard. Verifiees
+// pour les trois daltonismes : sur le blanc des cartes en clair, sur la carte
+// sombre en sombre. Le texte ne prend jamais ces couleurs : une pastille a
+// cote du libelle porte l'identite.
+:root {
+  --bb-graph-1: #257de0;
+  --bb-graph-2: #f47230;
+  --bb-graph-3: #00b894;
+}
+
+[data-theme="dark"] {
+  --bb-graph-1: #338ced;
+  --bb-graph-2: #e76624;
+  --bb-graph-3: #00a888;
+}
+
 // ── TOKENS MODE SOMBRE ────────────────────────────────────────────
 [data-theme="dark"] {
   --bb-surface-ground: #0A1810;
