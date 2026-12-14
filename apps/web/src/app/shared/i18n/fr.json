@@ -3746,6 +3746,7 @@
     "NAV_LIVREURS": "Livreurs",
     "NAV_LIVREUR_REQUESTS": "Candidatures livreurs",
     "RGPD": {
+      "OPEN_STATES": "À traiter (reçues et en cours)",
       "ALL_STATES": "Tous les états",
       "ALL_TYPES": "Tous les types",
       "ANSWER": "Votre réponse au patient",

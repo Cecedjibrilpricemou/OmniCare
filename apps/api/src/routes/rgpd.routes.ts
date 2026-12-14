@@ -27,7 +27,7 @@ router.use(requireRole('ADMIN_NATIONAL', 'SUPER_ADMIN'));
 
 /** La file, les ouvertes d'abord puis la plus urgente. */
 router.get('/', validateQuery(filtreDemandesRgpdSchema), async (req: AuthRequest, res: Response) => {
-  const q = req.query as { statut?: StatutDemandeRgpd; type?: TypeDemandeRgpd };
+  const q = req.query as { statut?: StatutDemandeRgpd | 'OUVERTES'; type?: TypeDemandeRgpd };
   const data: FileDemandesView = await rgpd.file(q);
   res.json({ success: true, data });
 });

@@ -534,7 +534,7 @@ export class AdminService {
   // Rien ne s execute automatiquement : ces routes enregistrent une decision
   // humaine, et la reponse ecrite est obligatoire des que la demande est close.
 
-  demandesRgpd(filtres: { statut?: StatutDemandeRgpd; type?: TypeDemandeRgpd }):
+  demandesRgpd(filtres: { statut?: StatutDemandeRgpd | 'OUVERTES'; type?: TypeDemandeRgpd }):
     Observable<ApiResponse<FileDemandesView>> {
     return this.api.get<ApiResponse<FileDemandesView>>('/demandes-rgpd', enParametres(filtres));
   }

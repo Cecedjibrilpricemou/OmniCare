@@ -1920,7 +1920,8 @@ export const repondreDemandeRgpdSchema = z.object({
 }).strict();
 
 export const filtreDemandesRgpdSchema = z.object({
-  statut: z.nativeEnum(StatutDemandeRgpd).optional(),
+  // OUVERTES : ce qui attend encore une reponse (recue ou en cours).
+  statut: z.union([z.nativeEnum(StatutDemandeRgpd), z.literal('OUVERTES')]).optional(),
   type: z.nativeEnum(TypeDemandeRgpd).optional(),
 }).strict();
 

@@ -58,7 +58,9 @@ export class DemandesRgpdComponent implements OnInit {
   reponseMin = REPONSE_MIN;
 
   // ── Les critères ───────────────────────────────────────────────────
-  statut = signal<StatutDemandeRgpd | ''>('');
+  // OUVERTES par defaut : l'agent arrive sur ce qui attend une reponse. Une
+  // demande close se retrouve en choisissant son etat, ou « Tous les etats ».
+  statut = signal<StatutDemandeRgpd | 'OUVERTES' | ''>('OUVERTES');
   type = signal<TypeDemandeRgpd | ''>('');
 
   // ── L'état ─────────────────────────────────────────────────────────

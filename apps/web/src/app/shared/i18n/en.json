@@ -2915,6 +2915,7 @@
     "NAV_LIVREURS": "Couriers",
     "NAV_LIVREUR_REQUESTS": "Courier applications",
     "RGPD": {
+      "OPEN_STATES": "To handle (received and in progress)",
       "ALL_STATES": "All states",
       "ALL_TYPES": "All types",
       "ANSWER": "Your answer to the patient",

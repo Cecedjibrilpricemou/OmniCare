@@ -142,11 +142,13 @@ export async function mesDemandes(userId: string, maintenant = new Date()): Prom
 // ── Cote administration ──────────────────────────────────────────────
 
 export async function file(
-  filtres: { statut?: StatutDemandeRgpd; type?: TypeDemandeRgpd },
+  filtres: { statut?: StatutDemandeRgpd | 'OUVERTES'; type?: TypeDemandeRgpd },
   maintenant = new Date()
 ): Promise<FileDemandesView> {
   const where: Record<string, unknown> = {};
-  if (filtres.statut) where['statut'] = filtres.statut;
+  // OUVERTES : ce qui attend encore une reponse, l'ecran s'ouvre dessus.
+  if (filtres.statut === 'OUVERTES') where['statut'] = { in: ['RECUE', 'EN_COURS'] };
+  else if (filtres.statut) where['statut'] = filtres.statut;
   if (filtres.type) where['type'] = filtres.type;
 
   const lignes = await prisma.demandeRgpd.findMany({
