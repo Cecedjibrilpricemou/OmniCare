@@ -55,7 +55,7 @@
         <h2 class="bb-tdb__section">{{ 'PHARMACIEN.TDB.RAPPORT_CAISSE' | translate }}</h2>
         <div class="bb-tdb__rapport-filtres" role="group" [attr.aria-label]="'PHARMACIEN.TDB.PERIODE_ARIA' | translate">
           @for (p of periodes; track p) {
-            <button matButton type="button" [attr.aria-pressed]="periodeRapport() === p"
+            <button matButton type="button" [attr.data-periode]="p" [attr.aria-pressed]="periodeRapport() === p"
                     [class.bb-tdb__periode--active]="periodeRapport() === p"
                     (click)="choisirPeriode(p)">
               {{ ('PHARMACIEN.TDB.PERIODE_' + p) | translate }}
@@ -64,12 +64,26 @@
         </div>
       </div>
       @if (rapport(); as r) {
-        <p class="bb-tdb__muted">{{ r.dateDebut | date:'dd/MM/yyyy' }} – {{ r.dateFin | date:'dd/MM/yyyy' }}</p>
+        <!-- B1 : la periode en mots. La fin renvoyee par le serveur est exclue
+             (le lendemain a minuit) : « du 14/12 au 15/12 » pour une seule
+             journee faisait croire a deux jours. -->
+        <p class="bb-tdb__periode-texte" data-role="periode-texte">
+          @switch (r.periode) {
+            @case ('JOUR') { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_JOUR' | translate: { date: (r.dateDebut | date:'EEEE d MMMM y':'UTC') ?? '' } }} }
+            @case ('MOIS') { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_MOIS' | translate: { mois: (r.dateDebut | date:'MMMM y':'UTC') ?? '' } }} }
+            @default { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_ANNEE' | translate: { annee: (r.dateDebut | date:'y':'UTC') ?? '' } }} }
+          }
+        </p>
         <div class="bb-tdb__stats">
           <article class="bb-tdb__stat bb-tdb__stat--primaire" data-stat="chiffre">
             <span class="bb-tdb__stat-label">{{ 'PHARMACIEN.TDB.CHIFFRE_AFFAIRES' | translate }}</span>
             <span class="bb-tdb__stat-valeur">{{ r.chiffreAffairesGnf | number }}</span>
             <span class="bb-tdb__stat-unite">GNF</span>
+            @if (rapportHier(); as h) {
+              <span class="bb-tdb__stat-hier" data-role="hier">
+                {{ 'PHARMACIEN.TDB.HIER' | translate: { montant: (h.chiffreAffairesGnf | number) ?? '', ventes: h.nombreVentesPayees } }}
+              </span>
+            }
           </article>
           <article class="bb-tdb__stat" data-stat="ventes">
             <span class="bb-tdb__stat-label">{{ 'PHARMACIEN.TDB.VENTES' | translate }}</span>

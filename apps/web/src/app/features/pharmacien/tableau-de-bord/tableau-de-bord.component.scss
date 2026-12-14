@@ -254,3 +254,19 @@
 // ✦ Refonte UI : les couleurs codees en dur du mode sombre sont retirees :
 // --bb-danger, --bb-warning et --bb-success sont desormais redefinis en
 // sombre (styles.scss) avec un contraste AA.
+
+// B1 : la periode en mots, et la journee d'hier sous le chiffre du jour.
+.bb-tdb__periode-texte {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bb-text-primary);
+  &::first-letter { text-transform: uppercase; }
+}
+
+.bb-tdb__stat-hier {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--bb-text-secondary);
+}
