@@ -1,0 +1,166 @@
+<div class="bb-tdb">
+  <!-- Classes partagees (styles/_hopital.scss) : en-tete, compteurs. -->
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-building" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.ROLE' | translate }}</span>
+      <!-- La structure vient d'un findUnique : le contrat en garde la
+           nullabilite, l'alias evite de la supposer presente partout. -->
+      @if (stats()?.structure; as structure) {
+        <h1 class="bb-page-head__title">{{ structure.nom }}</h1>
+        <p class="bb-page-head__sub">{{ structure.prefecture }} · {{ 'ADMIN.STRUCTURES.TYPE_' + structure.type | translate }}</p>
+      } @else {
+        <div class="bb-skeleton" style="width:300px;height:32px"></div>
+      }
+    </div>
+    <div class="bb-page-head__actions">
+      <a matButton="filled" routerLink="../agents"><i class="pi pi-users" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.DASHBOARD.MANAGE_LINK' | translate }}</a>
+      @if (estHospital()) {
+        <a matButton="outlined" routerLink="../pharmacies"><i class="pi pi-plus" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.PHARMACIES.MANAGE_LINK' | translate }}</a>
+      }
+    </div>
+  </header>
+
+  <div class="bb-stats">
+    <a class="bb-stat bb-stat--primary bb-stat--link" routerLink="../agents">
+      <span class="bb-stat__icon"><i class="pi pi-users"></i></span>
+      <div><div class="bb-stat__value">{{ stats()?.totalAgents ?? 0 }}</div><div class="bb-stat__label">{{ 'ADMIN_STRUCTURE.DASHBOARD.ACTIVE_AGENTS' | translate }}</div></div>
+    </a>
+    <div class="bb-stat bb-stat--info">
+      <span class="bb-stat__icon"><i class="pi pi-user"></i></span>
+      <div><div class="bb-stat__value">{{ stats()?.totalPatients ?? 0 }}</div><div class="bb-stat__label">{{ 'ADMIN_STRUCTURE.DASHBOARD.PATIENTS_LINKED' | translate }}</div></div>
+    </div>
+  </div>
+
+  @if (!sansTableau()) {
+    <!-- ── La periode : elle regle tout ce qui est en dessous ─────────── -->
+    <section class="bb-tdb__activite" aria-labelledby="tdb-activite">
+      <h2 id="tdb-activite" class="bb-tdb__section">{{ 'ADMIN_STRUCTURE.DASHBOARD.ACTIVITE' | translate }}</h2>
+
+      <div class="bb-tdb__filtres">
+        <div class="bb-tdb__periodes" role="radiogroup" [attr.aria-label]="'ADMIN_STRUCTURE.FINANCES.PERIODE' | translate">
+          @for (p of periodes; track p) {
+            <button type="button" role="radio" class="bb-tdb__periode" [class.bb-tdb__periode--choisie]="periode() === p"
+                    [attr.aria-checked]="periode() === p" [attr.data-periode]="p" (click)="choisir(p)">
+              {{ 'ADMIN_STRUCTURE.FINANCES.PERIODE_' + p | translate }}
+            </button>
+          }
+        </div>
+        <div class="bb-tdb__nav">
+          <button type="button" class="bb-tdb__fleche" data-action="precedente" (click)="precedente()" [disabled]="!tableau()"
+                  [attr.aria-label]="'ADMIN_STRUCTURE.FINANCES.PRECEDENTE' | translate"><i class="pi pi-chevron-left" aria-hidden="true"></i></button>
+          <strong class="bb-tdb__libelle" data-role="libelle-periode">{{ libellePeriode() }}</strong>
+          <button type="button" class="bb-tdb__fleche" data-action="suivante" (click)="suivante()" [disabled]="estCourante()"
+                  [attr.aria-label]="'ADMIN_STRUCTURE.FINANCES.SUIVANTE' | translate"><i class="pi pi-chevron-right" aria-hidden="true"></i></button>
+          @if (!estCourante()) {
+            <button matButton type="button" data-action="aujourdhui" (click)="aujourdhui()">{{ 'ADMIN_STRUCTURE.FINANCES.AUJOURDHUI' | translate }}</button>
+          }
+        </div>
+      </div>
+
+      @if (erreur()) {
+        <p class="bb-tdb__alerte" role="alert" data-role="erreur">{{ 'COMMON.ERROR_GENERIC' | translate }}
+          <button matButton type="button" (click)="charger()">{{ 'ADMIN_STRUCTURE.FINANCES.REESSAYER' | translate }}</button>
+        </p>
+      } @else if (tableau(); as t) {
+        <div class="bb-tdb__contenu" [class.bb-tdb__contenu--charge]="chargement()" [attr.aria-busy]="chargement()">
+          <!-- ── Les chiffres ───────────────────────────────────────────── -->
+          <div class="bb-tdb__tuiles">
+            <article class="bb-tdb__tuile" data-role="patients-recus">
+              <h3>{{ 'ADMIN_STRUCTURE.DASHBOARD.PATIENTS_RECUS' | translate }}</h3>
+              <p class="bb-tdb__valeur">{{ t.patients.recus | number:'1.0-0' }}</p>
+              <p class="bb-tdb__detail">{{ 'ADMIN_STRUCTURE.DASHBOARD.NB_VISITES' | translate: { n: t.patients.visites } }}</p>
+              <ng-container *ngTemplateOutlet="delta; context: { $implicit: evolutions()?.recus }" />
+            </article>
+            <article class="bb-tdb__tuile" data-role="nouveaux">
+              <h3>{{ 'ADMIN_STRUCTURE.DASHBOARD.NOUVEAUX' | translate }}</h3>
+              <p class="bb-tdb__valeur">{{ t.patients.nouveaux | number:'1.0-0' }}</p>
+              <p class="bb-tdb__detail">{{ 'ADMIN_STRUCTURE.DASHBOARD.NOUVEAUX_AIDE' | translate }}</p>
+              <ng-container *ngTemplateOutlet="delta; context: { $implicit: evolutions()?.nouveaux }" />
+            </article>
+            <article class="bb-tdb__tuile" data-role="consultations">
+              <h3>{{ 'ADMIN_STRUCTURE.DASHBOARD.CONSULTATIONS' | translate }}</h3>
+              <p class="bb-tdb__valeur">{{ consultations() | number:'1.0-0' }}</p>
+              <p class="bb-tdb__detail">{{ 'ADMIN_STRUCTURE.DASHBOARD.CONSULT_DETAIL' | translate: { cabinet: t.consultations.cabinet, enLigne: t.consultations.enLigne } }}</p>
+              <ng-container *ngTemplateOutlet="delta; context: { $implicit: evolutions()?.consultations }" />
+            </article>
+            @if (occupation(); as o) {
+              <article class="bb-tdb__tuile" data-role="lits">
+                <h3>{{ 'ADMIN_STRUCTURE.DASHBOARD.LITS' | translate }} <small>· {{ 'ADMIN_STRUCTURE.DASHBOARD.AUJOURDHUI' | translate }}</small></h3>
+                <p class="bb-tdb__valeur">{{ o.occupes }} <small>/ {{ o.enService }}</small></p>
+                <span class="bb-tdb__jauge" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="o.taux"
+                      [attr.aria-label]="'ADMIN_STRUCTURE.DASHBOARD.TAUX' | translate: { taux: o.taux }">
+                  <span [style.width.%]="o.taux"></span>
+                </span>
+                <p class="bb-tdb__detail">{{ 'ADMIN_STRUCTURE.DASHBOARD.TAUX' | translate: { taux: o.taux } }} · {{ 'ADMIN_STRUCTURE.DASHBOARD.HOSPITALISES' | translate: { n: o.sejoursEnCours } }}</p>
+                @if (o.horsService > 0) {
+                  <p class="bb-tdb__detail" data-role="hors-service">{{ 'ADMIN_STRUCTURE.DASHBOARD.HORS_SERVICE' | translate: { n: o.horsService } }}</p>
+                }
+              </article>
+            }
+            <article class="bb-tdb__tuile" data-role="recettes">
+              <h3>{{ 'ADMIN_STRUCTURE.DASHBOARD.RECETTES' | translate }}</h3>
+              <p class="bb-tdb__valeur">{{ t.recettes.encaisseGnf | number:'1.0-0' }} <small>GNF</small></p>
+              <ng-container *ngTemplateOutlet="delta; context: { $implicit: evolutions()?.recettes }" />
+              <a class="bb-tdb__lien" routerLink="../finances">{{ 'ADMIN_STRUCTURE.DASHBOARD.VOIR_FINANCES' | translate }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+            </article>
+            <article class="bb-tdb__tuile" data-role="demandes">
+              <h3>{{ 'ADMIN_STRUCTURE.DASHBOARD.DEMANDES' | translate }} <small>· {{ 'ADMIN_STRUCTURE.DASHBOARD.AUJOURDHUI' | translate }}</small></h3>
+              <p class="bb-tdb__valeur">{{ t.demandesEnAttente | number:'1.0-0' }}</p>
+              <p class="bb-tdb__detail">{{ 'ADMIN_STRUCTURE.DASHBOARD.DEMANDES_AIDE' | translate }}</p>
+            </article>
+          </div>
+
+          <!-- ── Les graphiques ─────────────────────────────────────────── -->
+          <div class="bb-tdb__grille">
+            <app-bloc-graphique #bVisites class="bb-tdb__large" data-role="graphique-visites"
+                                [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_VISITES' | translate"
+                                [aide]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_VISITES_AIDE' | translate"
+                                [avecTableau]="t.patients.visites > 0">
+              <app-graphique-colonnes [titre]="('ADMIN_STRUCTURE.DASHBOARD.GRAPH_VISITES' | translate) + ' : ' + libellePeriode()"
+                                      [series]="seriesVisites()" [points]="pointsVisites()" [enTableau]="bVisites.enTableau()" />
+            </app-bloc-graphique>
+
+            <app-bloc-graphique #bMode data-role="graphique-mode"
+                                [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_MODE' | translate"
+                                [avecTableau]="consultations() > 0">
+              <app-graphique-parts [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_MODE' | translate" [parts]="partsMode()"
+                                   [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.MODE' | translate" [enTableau]="bMode.enTableau()" />
+            </app-bloc-graphique>
+
+            <app-bloc-graphique #bActivite data-role="graphique-activite"
+                                [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_ACTIVITE' | translate"
+                                [avecTableau]="lignesActivite().length > 0">
+              <app-graphique-barres [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_ACTIVITE' | translate" [lignes]="lignesActivite()"
+                                    [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.ACTE' | translate"
+                                    [libelleValeur]="'GRAPHIQUE.NOMBRE' | translate" [enTableau]="bActivite.enTableau()" />
+            </app-bloc-graphique>
+
+            <app-bloc-graphique #bAges data-role="graphique-ages"
+                                [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_AGES' | translate"
+                                [avecTableau]="t.patients.recus > t.nonRenseignes">
+              <app-graphique-pyramide [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_AGES' | translate" [lignes]="lignesAges()"
+                                      [libelleLigne]="'ADMIN_STRUCTURE.DASHBOARD.TRANCHE' | translate"
+                                      [libelleGauche]="'ADMIN_STRUCTURE.DASHBOARD.FEMMES' | translate"
+                                      [libelleDroite]="'ADMIN_STRUCTURE.DASHBOARD.HOMMES' | translate" [enTableau]="bAges.enTableau()" />
+              @if (t.nonRenseignes > 0) {
+                <p class="bb-tdb__note" data-role="non-renseignes">{{ 'ADMIN_STRUCTURE.DASHBOARD.NON_RENSEIGNES' | translate: { n: t.nonRenseignes } }}</p>
+              }
+            </app-bloc-graphique>
+          </div>
+        </div>
+      } @else {
+        <div class="bb-skeleton" style="width:100%;height:160px"></div>
+      }
+    </section>
+  }
+</div>
+
+<!-- L'evolution : une fleche et un signe, pas seulement une couleur. -->
+<ng-template #delta let-e>
+  @if (e !== null && e !== undefined) {
+    <p class="bb-tdb__evolution" [class.bb-tdb__evolution--baisse]="e < 0" data-role="evolution">
+      <i class="pi" [class.pi-arrow-up-right]="e > 0" [class.pi-arrow-down-right]="e < 0" [class.pi-minus]="e === 0" aria-hidden="true"></i>
+      {{ e > 0 ? '+' : '' }}{{ e }} % <span>{{ 'ADMIN_STRUCTURE.FINANCES.VS_PRECEDENTE' | translate }}</span>
+    </p>
+  }
+</ng-template>
