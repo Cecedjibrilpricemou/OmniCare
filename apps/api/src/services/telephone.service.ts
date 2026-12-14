@@ -23,6 +23,8 @@ import { hashPassword, verifyPassword } from '../utils/password.utils';
 import { peutRenvoyerOtpEnClair } from '../utils/otp-developpement';
 import { envoyerAvisNumeroChange, envoyerCodeChangementNumero } from './email.service';
 import { langueDe } from './message-sortant.service';
+import { normaliserTelephone } from './doublon.service';
+import { getValeursParametres } from './parametres.service';
 
 export const CODE_VALIDE_MINUTES = 10;
 const TENTATIVES_MAX = 5;
@@ -157,6 +159,11 @@ export async function confirmerChangementTelephone(
   const avant = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { telephone: true, langue: true, email: true, prenom: true, nom: true } });
   if (!avant) throw new NotFoundError('Utilisateur non trouve');
 
+  // La fiche d'assure garde le numero sous la forme saisie par l'assureur :
+  // les seuls chiffres nationaux.
+  const { pays } = await getValeursParametres();
+  const telephoneFiche = normaliserTelephone(demande.nouveauTelephone, pays);
+
   try {
     await prisma.$transaction(async (tx) => {
       // Conditionnelle : un double envoi du meme code ne change rien deux fois.
@@ -166,6 +173,12 @@ export async function confirmerChangementTelephone(
       });
       if (consommee.count !== 1) throw new ValidationError('Ce code a deja ete utilise. Demandez un nouveau code');
       await tx.utilisateur.update({ where: { id: userId }, data: { telephone: demande.nouveauTelephone } });
+      // La fiche d'assure recopie le numero du patient : elle suit, chez
+      // chaque assureur, dans la meme transaction. Rien ne change a moitie.
+      await tx.personneAssuree.updateMany({
+        where: { patient: { idUtilisateur: userId } },
+        data: { telephone: telephoneFiche },
+      });
       // Si ce n'etait pas le titulaire, l'intrus perd ses autres sessions.
       await tx.session.deleteMany({ where: { idUtilisateur: userId, NOT: { id: sessionId } } });
     });

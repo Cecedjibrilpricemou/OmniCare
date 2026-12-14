@@ -12,6 +12,11 @@ jest.mock('../src/config/prisma', () => ({
 jest.mock('../src/utils/password.utils', () => ({ hashPassword: jest.fn(), verifyPassword: jest.fn() }));
 jest.mock('../src/services/email.service', () => ({ envoyerCodeChangementNumero: jest.fn(), envoyerAvisNumeroChange: jest.fn() }));
 jest.mock('../src/utils/otp-developpement', () => ({ peutRenvoyerOtpEnClair: jest.fn() }));
+// La numerotation vient des parametres du pays installe.
+jest.mock('../src/services/parametres.service', () => {
+  const vrai = jest.requireActual('../src/services/parametres.service');
+  return { ...vrai, getValeursParametres: async () => ({ pays: vrai.PARAMETRES_PAR_DEFAUT.pays }) };
+});
 
 import {
   confirmerChangementTelephone, demanderChangementTelephone, masquerEmail, masquerTelephone, DEMANDES_PAR_HEURE,
@@ -38,7 +43,10 @@ const DEMANDE = {
   expireLe: new Date('2026-11-12T10:10:00Z'), tentatives: 0, maxTentatives: 5, utiliseLe: null,
 };
 
-let tx: { changementTelephone: { updateMany: M }; utilisateur: { update: M }; session: { deleteMany: M } };
+let tx: {
+  changementTelephone: { updateMany: M }; utilisateur: { update: M }; session: { deleteMany: M };
+  personneAssuree: { updateMany: M };
+};
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -55,6 +63,7 @@ beforeEach(() => {
     changementTelephone: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     utilisateur: { update: jest.fn().mockResolvedValue({}) },
     session: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) },
+    personneAssuree: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
   };
   prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) => fn(tx));
 });
@@ -156,6 +165,25 @@ describe('confirmer avec le code', () => {
       destinataire: 'awa@exemple.gn', prenomNom: 'Awa Camara', nouveauNumeroMasque: '•••••••99', langue: 'fr',
     });
     expect(res).toEqual({ telephone: '620999999' });
+  });
+
+  // L'assureur voit le numero du patient sur sa fiche : il suit le changement,
+  // chez chaque assureur, dans la meme transaction que le compte.
+  it('met a jour la fiche d assure chez chaque assureur, au format de la fiche', async () => {
+    prisma.changementTelephone.findFirst.mockResolvedValue({ ...DEMANDE, nouveauTelephone: '+224 620 99 99 99' });
+
+    await confirmerChangementTelephone('u1', 's', { code: '123456' }, MAINTENANT);
+
+    expect(tx.personneAssuree.updateMany).toHaveBeenCalledWith({
+      where: { patient: { idUtilisateur: 'u1' } },
+      data: { telephone: '620999999' },
+    });
+  });
+
+  it('un code deja utilise ne touche pas la fiche d assure', async () => {
+    tx.changementTelephone.updateMany.mockResolvedValue({ count: 0 });
+    await expect(confirmerChangementTelephone('u1', 's', { code: '123456' }, MAINTENANT)).rejects.toThrow();
+    expect(tx.personneAssuree.updateMany).not.toHaveBeenCalled();
   });
 
   it('un avis qui ne part pas ne defait pas le changement', async () => {

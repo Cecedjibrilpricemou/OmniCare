@@ -336,7 +336,8 @@ export async function obtenirPersonne(user: JwtPayload, idPersonne: string, main
 
 /**
  * Mettre a jour une fiche : piece renouvelee, faute de saisie. Le telephone
- * ne change pas ici, car c'est l'identifiant de connexion du patient.
+ * ne change pas ici, car c'est l'identifiant de connexion du patient : il suit
+ * le compte quand le patient change lui-meme de numero (telephone.service).
  */
 export async function modifierPersonne(
   user: JwtPayload,
