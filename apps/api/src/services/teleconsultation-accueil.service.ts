@@ -61,7 +61,7 @@ export async function demandesEnLigne(user: JwtPayload): Promise<DemandeRendezVo
 async function demandeEnAttente(idStructure: string, idDemande: string) {
   const d = await prisma.demandeRendezVous.findFirst({
     where: { id: idDemande, idStructure, mode: 'EN_LIGNE' },
-    select: { id: true, statut: true, motif: true, idPatient: true },
+    select: { id: true, statut: true, motif: true, idPatient: true, idActeEnLigne: true, prixEnLigneGnf: true },
   });
   if (!d) throw new NotFoundError('Demande en ligne introuvable dans votre etablissement');
   if (d.statut !== 'EN_ATTENTE') throw new ConflictError('Cette demande a deja ete traitee');
@@ -106,6 +106,10 @@ export async function accepterEnLigne(
 
   const d = await demandeEnAttente(idStructure, idDemande);
   const regles = await exigerProposee(idStructure);
+  const acte = d.idActeEnLigne
+    ? { idActe: d.idActeEnLigne, prixGnf: d.prixEnLigneGnf ?? undefined }
+    : regles.idActeAncien ? { idActe: regles.idActeAncien, prixGnf: undefined } : null;
+  if (!acte) throw new ValidationError("Cette demande n'indique pas de consultation : refusez-la, le patient en enverra une nouvelle");
 
   const medecin = await prisma.utilisateur.findFirst({
     where: {
@@ -144,8 +148,9 @@ export async function accepterEnLigne(
         remboursementTardifPourcent: regles.remboursementTardifPourcent,
       },
     });
-    // Le prix du moment, fige sur la ligne de la facture.
-    await facturerConsultation(tx, { id: visite.idEpisode, idStructure, idPatient: d.idPatient }, regles.idActe, user.userId);
+    // Lot T7 : la consultation choisie par le patient, au prix qu'il a vu.
+    // Une demande d'avant le lot T7 garde l'ancien acte, au prix du moment.
+    await facturerConsultation(tx, { id: visite.idEpisode, idStructure, idPatient: d.idPatient }, acte.idActe, user.userId, acte.prixGnf);
     return visite;
   });
 

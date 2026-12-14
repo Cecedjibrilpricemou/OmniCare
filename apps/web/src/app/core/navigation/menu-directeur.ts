@@ -148,6 +148,11 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     // Nom, logo, coordonnees et mot de passe (2026-12-05).
     { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil` },
   ];
+  // Lot T7 (2026-12-14) : la consultation en ligne a sa page, facile a
+  // retrouver, plutot qu'un bloc en bas des tarifs.
+  if (accueil) {
+    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_REGLAGES_TELE', icon: 'pi-video', route: `${R}/teleconsultation` });
+  }
   // EF-11-01 : les structures de la carte publique s'y posent elles-memes ;
   // toutes depuis le 2026-12-02 (hopitaux et centres compris).
   if (accueil || type === 'LABORATOIRE') {

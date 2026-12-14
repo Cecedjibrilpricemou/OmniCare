@@ -27,6 +27,7 @@ jest.mock('../src/config/prisma', () => {
     texteConsentement: { findFirst: jest.fn() },
     consentementPatient: { findMany: jest.fn() },
     reglesTeleconsultation: { findUnique: jest.fn(), findMany: jest.fn() },
+    acteTarife: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn() },
   };
   prisma['$transaction'] = jest.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
   return { prisma };
@@ -52,6 +53,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     texteConsentement: { findFirst: M };
     consentementPatient: { findMany: M };
     reglesTeleconsultation: { findUnique: M; findMany: M };
+    acteTarife: { findFirst: M; findMany: M; count: M };
   };
 };
 const { getValeursParametres } = jest.requireMock('../src/services/parametres.service') as { getValeursParametres: M };
@@ -94,9 +96,12 @@ beforeEach(() => {
   prisma.demandeRendezVous.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
     Promise.resolve(ligneCreee({ mode: data['mode'] })));
   notifierSansBloquer.mockResolvedValue(undefined);
-  // Lot T2 : la clinique A propose la consultation en ligne.
-  prisma.reglesTeleconsultation.findUnique.mockResolvedValue({ proposee: true, idActe: 'acte-1', dureeMinutes: 20, acte: { actif: true } });
-  prisma.reglesTeleconsultation.findMany.mockResolvedValue([{ idStructure: 'struct-A' }]);
+  // Lot T2 : la clinique A propose la consultation en ligne. Lot T7 : avec
+  // une consultation cochee, que le patient choisit.
+  prisma.reglesTeleconsultation.findUnique.mockResolvedValue({ proposee: true, idActe: null, dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0 });
+  prisma.acteTarife.count.mockResolvedValue(1);
+  prisma.acteTarife.findFirst.mockResolvedValue({ id: 'acte-1', prixGnf: 120_000 });
+  prisma.acteTarife.findMany.mockResolvedValue([{ id: 'acte-1', libelle: 'Consultation generale', prixGnf: 120_000, idStructure: 'struct-A' }]);
 });
 
 describe('raisonsConseilCabinet — un conseil, calcule pareil des deux cotes', () => {
@@ -133,13 +138,15 @@ describe('le schema de la demande', () => {
   it('accepte une demande en ligne complete', () => {
     const r = creerDemandeRendezVousSchema.safeParse({
       ...base, mode: 'EN_LIGNE', preparation: BONNE, idTexteConsentement: 'texte-tele-fr-1', aucunSigneUrgence: true,
+      idActeEnLigne: 'acte-1',
     });
     expect(r.success).toBe(true);
   });
 
-  it.each(['preparation', 'idTexteConsentement', 'aucunSigneUrgence'])('refuse une demande en ligne sans %s', (champ) => {
+  it.each(['preparation', 'idTexteConsentement', 'aucunSigneUrgence', 'idActeEnLigne'])('refuse une demande en ligne sans %s', (champ) => {
     const complet: Record<string, unknown> = {
       ...base, mode: 'EN_LIGNE', preparation: BONNE, idTexteConsentement: 'texte-tele-fr-1', aucunSigneUrgence: true,
+      idActeEnLigne: 'acte-1',
     };
     delete complet[champ];
     expect(creerDemandeRendezVousSchema.safeParse(complet).success).toBe(false);
@@ -155,6 +162,7 @@ describe('le schema de la demande', () => {
 
   it('refuse des reponses en ligne sur une demande au cabinet', () => {
     expect(creerDemandeRendezVousSchema.safeParse({ ...base, preparation: BONNE }).success).toBe(false);
+    expect(creerDemandeRendezVousSchema.safeParse({ ...base, idActeEnLigne: 'acte-1' }).success).toBe(false);
   });
 
   it('refuse une reponse hors liste et un champ inconnu', () => {
@@ -168,15 +176,31 @@ describe('creerDemande — en ligne', () => {
   const dto = {
     motif: 'Toux depuis une semaine', idStructure: 'struct-A', mode: 'EN_LIGNE' as const,
     preparation: BONNE, idTexteConsentement: 'texte-tele-fr-1', aucunSigneUrgence: true as const,
+    idActeEnLigne: 'acte-1',
   };
 
-  it('enregistre le mode, les reponses, le conseil et la version acceptee', async () => {
+  it('enregistre le mode, les reponses, le conseil, la version acceptee et la consultation choisie au prix vu', async () => {
     await creerDemande('u-1', dto);
     const data = prisma.demandeRendezVous.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
       mode: 'EN_LIGNE', idMedecin: null,
       preparation: { create: { ...BONNE, conseilCabinet: false, idTexteConsentement: 'texte-tele-fr-1' } },
+      idActeEnLigne: 'acte-1', prixEnLigneGnf: 120_000,
     });
+  });
+
+  // Lot T7 : le patient choisit parmi les consultations cochees par la clinique.
+  it('verifie la consultation choisie : proposee en ligne par cette clinique', async () => {
+    await creerDemande('u-1', dto);
+    expect(prisma.acteTarife.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'acte-1', idStructure: 'struct-A', actif: true, categorie: 'CONSULTATION', proposeEnLigne: true,
+    });
+  });
+
+  it('refuse une consultation que la clinique ne propose pas en ligne', async () => {
+    prisma.acteTarife.findFirst.mockResolvedValue(null);
+    await expect(creerDemande('u-1', dto)).rejects.toBeInstanceOf(ValidationError);
+    expect(prisma.demandeRendezVous.create).not.toHaveBeenCalled();
   });
 
   it('enregistre le conseil sans refuser la demande', async () => {
@@ -196,15 +220,15 @@ describe('creerDemande — en ligne', () => {
 
   // Lot T2 : l'ouverture a deux niveaux, le pays et la clinique.
   it('refuse dans une clinique qui ne la propose pas', async () => {
-    prisma.reglesTeleconsultation.findUnique.mockResolvedValue({ proposee: false, idActe: 'acte-1', dureeMinutes: 20, acte: { actif: true } });
+    prisma.reglesTeleconsultation.findUnique.mockResolvedValue({ proposee: false, idActe: null, dureeMinutes: 20 });
     await expect(creerDemande('u-1', dto)).rejects.toBeInstanceOf(ConflictError);
     prisma.reglesTeleconsultation.findUnique.mockResolvedValue(null);
     await expect(creerDemande('u-1', dto)).rejects.toBeInstanceOf(ConflictError);
     expect(prisma.demandeRendezVous.create).not.toHaveBeenCalled();
   });
 
-  it('refuse quand l acte choisi par la clinique est desactive', async () => {
-    prisma.reglesTeleconsultation.findUnique.mockResolvedValue({ proposee: true, idActe: 'acte-1', dureeMinutes: 20, acte: { actif: false } });
+  it('refuse quand la clinique n a plus aucune consultation en ligne active', async () => {
+    prisma.acteTarife.count.mockResolvedValue(0);
     await expect(creerDemande('u-1', dto)).rejects.toBeInstanceOf(ConflictError);
   });
 
@@ -279,7 +303,11 @@ describe('infoTeleconsultation et le test de l appareil', () => {
   // Lot T2 : « En ligne » seulement pour les cliniques qui la proposent.
   it('liste les cliniques qui la proposent, et dit si le patient a un e-mail', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue({ langue: 'fr', email: null });
-    expect(await infoTeleconsultation('u-1')).toMatchObject({ etablissements: ['struct-A'], aUnEmail: false });
+    expect(await infoTeleconsultation('u-1')).toMatchObject({
+      etablissements: ['struct-A'], aUnEmail: false,
+      // Lot T7 : chaque clinique avec ses consultations en ligne et leur prix.
+      consultations: { 'struct-A': [{ id: 'acte-1', libelle: 'Consultation generale', prixGnf: 120_000 }] },
+    });
     prisma.utilisateur.findUnique.mockResolvedValue({ langue: 'fr', email: 'a@exemple.gn' });
     expect((await infoTeleconsultation('u-1')).aUnEmail).toBe(true);
   });
@@ -287,7 +315,7 @@ describe('infoTeleconsultation et le test de l appareil', () => {
   it('aucune clinique quand le pays ne l a pas ouverte', async () => {
     ouverte(false);
     expect((await infoTeleconsultation('u-1')).etablissements).toEqual([]);
-    expect(prisma.reglesTeleconsultation.findMany).not.toHaveBeenCalled();
+    expect(prisma.acteTarife.findMany).not.toHaveBeenCalled();
   });
 
   it('fermee sans texte publie, meme si le reglage est ouvert', async () => {

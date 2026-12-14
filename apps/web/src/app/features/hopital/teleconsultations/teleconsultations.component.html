@@ -27,6 +27,13 @@
         </div>
 
         <p class="bb-htele__motif">{{ d.motif }}</p>
+        <!-- Lot T7 : la consultation choisie par le patient, au prix qu'il a vu. -->
+        @if (d.consultationEnLigne; as c) {
+          <p class="bb-htele__consultation" data-role="consultation-choisie">
+            <i class="pi pi-tag" aria-hidden="true"></i>
+            {{ 'PATIENT.RDV.TELE.CONSULTATION_CHOISIE' | translate: { libelle: c.libelle, prix: (c.prixGnf | number) ?? '' } }}
+          </p>
+        }
 
         @if (d.preparation; as p) {
           <ul class="bb-htele__prep">
@@ -41,7 +48,7 @@
           }
         }
 
-        <!-- L'accueil choisit le médecin et l'heure ; le prix est celui de la clinique. -->
+        <!-- L'accueil choisit le médecin et l'heure ; le patient a choisi sa consultation. -->
         <div class="bb-htele__actions">
           <div class="bb-htele__select">
             <app-liste-recherche [inputId]="'htele-medecin-' + d.id" [options]="optionsMedecins()"

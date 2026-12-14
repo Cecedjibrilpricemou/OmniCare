@@ -3223,6 +3223,8 @@ export interface CreerDemandeRendezVousDto {
   idTexteConsentement?: string;
   /** Lot T1, en ligne seulement : le patient a dit n'avoir aucun signe d'urgence. */
   aucunSigneUrgence?: true;
+  /** Lot T7, en ligne seulement : la consultation choisie parmi celles de la clinique. */
+  idActeEnLigne?: string;
 }
 
 // ── Lot T1 (2026-12-11) : la demande de teleconsultation ─────────────
@@ -3320,22 +3322,35 @@ export interface TeleconsultationInfoView {
    * patient ne voit « En ligne » que pour eux.
    */
   etablissements: string[];
+  /**
+   * Lot T7 : les consultations en ligne de chaque etablissement, avec leur
+   * prix. Le patient choisit la sienne a la derniere etape.
+   */
+  consultations: Record<string, ConsultationEnLigneView[]>;
   /** Lot T2 : sans adresse e-mail, le patient est invite a en ajouter une. */
   aUnEmail: boolean;
+}
+
+/** Lot T7 : une consultation proposee en ligne, au prix du cabinet. */
+export interface ConsultationEnLigneView {
+  id: string;
+  libelle: string;
+  prixGnf: number;
 }
 
 /** Lot T2 : les regles d'une clinique, posees par son responsable. */
 export interface ReglesTeleconsultationView {
   /** La clinique propose la consultation en ligne. */
   proposee: boolean;
-  /** L'acte facture a l'acceptation (categorie CONSULTATION). */
-  idActe: string | null;
   /** La duree d'une seance, de 10 a 60 minutes. */
   dureeMinutes: number;
   /** L'ouverture nationale, posee par l'administration. */
   ouverteNationalement: boolean;
-  /** Les actes de consultation actifs de la clinique, a choisir. */
-  actes: { id: string; libelle: string; prixGnf: number }[];
+  /**
+   * Les consultations actives de la clinique, au prix de ses tarifs. Lot T7 :
+   * cochees, elles sont proposees en ligne et le patient choisit.
+   */
+  actes: { id: string; libelle: string; prixGnf: number; proposeEnLigne: boolean }[];
   /** Lot T6 : annulation sans frais jusqu'a ce delai avant l'heure (0 a 72 h). */
   delaiAnnulationHeures: number;
   /** Lot T6 : la part rendue apres ce delai ou en cas d'absence (0 a 100 %). */
@@ -3344,7 +3359,8 @@ export interface ReglesTeleconsultationView {
 
 export interface ReglesTeleconsultationDto {
   proposee: boolean;
-  idActe: string | null;
+  /** Lot T7 : les consultations proposees en ligne ; les autres ne le sont plus. */
+  idsActesEnLigne: string[];
   dureeMinutes: number;
   delaiAnnulationHeures: number;
   remboursementTardifPourcent: number;
@@ -3595,6 +3611,8 @@ export interface DemandeRendezVousView {
   mode?: ModeConsultation;
   /** Lot T1 : pour une demande en ligne, les reponses et le conseil. */
   preparation?: PreparationTeleconsultationView | null;
+  /** Lot T7 : la consultation choisie par le patient, au prix qu'il a vu. */
+  consultationEnLigne?: { libelle: string; prixGnf: number } | null;
   /** Lot T2 : la seance fixee d'une demande en ligne acceptee. */
   /**
    * Lot T2 : la seance fixee. Les declarations du patient (lot T4) n'y sont

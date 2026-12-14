@@ -41,6 +41,11 @@
         </p>
         <p class="bb-rdvp__attente">{{ 'PATIENT.RDV.EN_COURS_AIDE' | translate }}</p>
         @if (d.mode === 'EN_LIGNE') {
+          @if (d.consultationEnLigne; as c) {
+            <p class="bb-rdvp__attente" data-role="consultation-choisie">
+              {{ 'PATIENT.RDV.TELE.CONSULTATION_CHOISIE' | translate: { libelle: c.libelle, prix: (c.prixGnf | number) ?? '' } }}
+            </p>
+          }
           <p class="bb-rdvp__attente">{{ 'PATIENT.RDV.TELE.ATTENTE_AIDE' | translate }}</p>
           @if (sansEmail()) {
             <p class="bb-rdvp__email" data-role="sans-email">
@@ -127,7 +132,7 @@
       } @else if (etape() === 'urgence') {
         <!-- Étape 1 : les signes d'urgence, avant tout le reste. -->
         <section class="bb-rdvp__carte bb-rdvp__carte--urgence" aria-labelledby="rdv-urgence-titre">
-          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 1, total: 5 } }}</p>
+          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 1, total: 6 } }}</p>
           <h2 class="bb-rdvp__titre-etape" id="rdv-urgence-titre">{{ 'PATIENT.RDV.TELE.URGENCE_TITRE' | translate }}</h2>
           <p class="bb-rdvp__aide">{{ 'PATIENT.RDV.TELE.URGENCE_AIDE' | translate }}</p>
           <ul class="bb-rdvp__signes">
@@ -170,7 +175,7 @@
       } @else if (etape() === 'questions') {
         <!-- Étape 2 : des choix fermés. Ils conseillent, ils ne bloquent pas. -->
         <section class="bb-rdvp__carte" aria-labelledby="rdv-questions-titre">
-          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 2, total: 5 } }}</p>
+          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 2, total: 6 } }}</p>
           <h2 class="bb-rdvp__titre-etape" id="rdv-questions-titre">{{ 'PATIENT.RDV.TELE.QUESTIONS_TITRE' | translate }}</h2>
 
           <fieldset class="bb-rdvp__question">
@@ -225,7 +230,7 @@
       } @else if (etape() === 'test') {
         <!-- Étape 3 : tester son appareil. Rien n'est envoyé ni enregistré. -->
         <section class="bb-rdvp__carte" aria-labelledby="rdv-test-titre">
-          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 3, total: 5 } }}</p>
+          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 3, total: 6 } }}</p>
           <h2 class="bb-rdvp__titre-etape" id="rdv-test-titre">{{ 'PATIENT.RDV.TELE.TEST_TITRE' | translate }}</h2>
           <app-test-appareil (termine)="testAppareil.set($event)" />
           <div class="bb-rdvp__actions">
@@ -238,7 +243,7 @@
       } @else if (etape() === 'conseil') {
         <!-- Étape 4 : un conseil, jamais un refus. -->
         <section class="bb-rdvp__carte bb-rdvp__carte--attente" aria-labelledby="rdv-conseil-titre">
-          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 4, total: 5 } }}</p>
+          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 4, total: 6 } }}</p>
           <h2 class="bb-rdvp__titre-etape" id="rdv-conseil-titre">{{ 'PATIENT.RDV.TELE.CONSEIL_TITRE' | translate }}</h2>
           <ul class="bb-rdvp__raisons">
             @for (r of raisons(); track r) {
@@ -259,7 +264,7 @@
       } @else if (etape() === 'consentement') {
         <!-- Étape 5 : les conditions en vigueur, acceptées à chaque demande. -->
         <section class="bb-rdvp__carte" aria-labelledby="rdv-conditions-titre">
-          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 5, total: 5 } }}</p>
+          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 5, total: 6 } }}</p>
           @if (info()?.texteConsentement; as t) {
             <h2 class="bb-rdvp__titre-etape" id="rdv-conditions-titre">{{ t.titre }}</h2>
             @if (t.dansUneAutreLangue) {
@@ -273,7 +278,35 @@
           }
           <div class="bb-rdvp__actions">
             <button matButton type="button" (click)="precedent()">{{ 'PATIENT.RDV.TELE.RETOUR' | translate }}</button>
-            <button matButton="filled" type="button" [disabled]="enCours() || !accepte()" (click)="envoyer()">
+            <button matButton="filled" type="button" data-action="vers-choix" [disabled]="!accepte()" (click)="allerAuChoix()">
+              {{ 'PATIENT.RDV.TELE.CONTINUER' | translate }}
+            </button>
+          </div>
+        </section>
+      } @else if (etape() === 'consultation') {
+        <!-- Lot T7 — étape 6 : le patient choisit sa consultation, et voit son prix. -->
+        <section class="bb-rdvp__carte" aria-labelledby="rdv-choix-titre">
+          <p class="bb-rdvp__etape">{{ 'PATIENT.RDV.TELE.ETAPE' | translate: { n: 6, total: 6 } }}</p>
+          <h2 class="bb-rdvp__titre-etape" id="rdv-choix-titre">{{ 'PATIENT.RDV.TELE.CHOIX_TITRE' | translate }}</h2>
+          <p class="bb-rdvp__aide">{{ 'PATIENT.RDV.TELE.CHOIX_AIDE' | translate }}</p>
+          @if (consultationsDuLieu().length === 0) {
+            <p class="bb-rdvp__aide" role="alert">{{ 'PATIENT.RDV.TELE.CHOIX_AUCUNE' | translate }}</p>
+          } @else {
+            <div class="bb-rdvp__offres" role="radiogroup" [attr.aria-label]="'PATIENT.RDV.TELE.CHOIX_TITRE' | translate">
+              @for (c of consultationsDuLieu(); track c.id) {
+                <label class="bb-rdvp__offre" [class.bb-rdvp__offre--choisie]="idActeEnLigne() === c.id">
+                  <input type="radio" name="consultation-en-ligne" [attr.data-consultation]="c.id"
+                         [checked]="idActeEnLigne() === c.id" (change)="idActeEnLigne.set(c.id)" />
+                  <span class="bb-rdvp__offre-nom">{{ c.libelle }}</span>
+                  <span class="bb-rdvp__offre-prix">{{ c.prixGnf | number }} GNF</span>
+                </label>
+              }
+            </div>
+          }
+          <p class="bb-rdvp__aide"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.TELE.CHOIX_PAIEMENT' | translate }}</p>
+          <div class="bb-rdvp__actions">
+            <button matButton type="button" (click)="precedent()">{{ 'PATIENT.RDV.TELE.RETOUR' | translate }}</button>
+            <button matButton="filled" type="button" data-action="envoyer-en-ligne" [disabled]="enCours() || !idActeEnLigne()" (click)="envoyer()">
               {{ (enCours() ? 'COMMON.LOADING' : 'PATIENT.RDV.ENVOYER') | translate }}
             </button>
           </div>

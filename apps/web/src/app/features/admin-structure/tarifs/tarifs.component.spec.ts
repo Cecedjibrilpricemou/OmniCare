@@ -1,6 +1,7 @@
 // Les prix et les regles de caisse de l'etablissement (2026-12-02).
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
@@ -21,18 +22,11 @@ const ACTES: ActeTarifeView[] = [
   { id: 'a-2', libelle: 'Pansement simple', categorie: 'SOIN', specialite: null, prixGnf: 15000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z' },
 ];
 
-/** Lot T2 : les reglages de la consultation en ligne de la clinique. */
-const REGLES_TELE = {
-  proposee: false, idActe: null, dureeMinutes: 20, ouverteNationalement: true,
-  delaiAnnulationHeures: 2, remboursementTardifPourcent: 0,
-  actes: [{ id: 'a-1', libelle: 'Consultation de médecine générale', prixGnf: 50000 }],
-};
-
 function monter(role = 'ADMIN_STRUCTURE') {
   const api = {
     get: vi.fn((url: string) => of({ success: true, data: url.endsWith('regles-caisse')
       ? { paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], plafondRemisePourcent: 0, cautionHospitalisationGnf: 0 }
-      : url.endsWith('/teleconsultation') ? REGLES_TELE : ACTES })),
+      : ACTES })),
     post: vi.fn((_url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...dto, id: 'a-3', actif: true, modifieLe: '' } })),
     patch: vi.fn((url: string, dto: Record<string, unknown>) => of({ success: true, data: { ...ACTES[0], ...dto } })),
     put: vi.fn((_url: string, dto: unknown) => of({ success: true, data: dto })),
@@ -42,6 +36,7 @@ function monter(role = 'ADMIN_STRUCTURE') {
     imports: [TarifsComponent],
     providers: [
       provideZonelessChangeDetection(),
+      provideRouter([]),
       { provide: ApiService, useValue: api },
       { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },
@@ -115,63 +110,19 @@ describe('tarifs et paiement', () => {
   });
 });
 
-// Lot T2 (2026-12-11) : la consultation en ligne, reglee par le responsable seul.
+// Lot T7 (2026-12-14) : la consultation en ligne a sa page ; les tarifs y menent.
 describe('la consultation en ligne de la clinique', () => {
-  it('le responsable voit le reglage', () => {
+  it('le responsable trouve le lien vers sa page', () => {
     const { el, fixture } = monter('ADMIN_STRUCTURE');
     fixture.detectChanges();
-    expect(el.querySelector('app-reglages-teleconsultation')).not.toBeNull();
-    expect(el.querySelector('[data-role="proposee"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="lien-tele"] a')?.getAttribute('href')).toContain('teleconsultation');
+    expect(el.querySelector('[data-role="proposee"]')).toBeNull();
   });
 
   it('un metier qui gere les tarifs par delegation ne le voit pas', () => {
     const { el, fixture, api } = monter('AGENT_ACCUEIL');
     fixture.detectChanges();
-    expect(el.querySelector('app-reglages-teleconsultation')).toBeNull();
+    expect(el.querySelector('[data-role="lien-tele"]')).toBeNull();
     expect(api.get).not.toHaveBeenCalledWith('/admin-structure/teleconsultation');
-  });
-
-  it('refuse de proposer sans acte, puis enregistre l acte et la duree', () => {
-    const { el, fixture, api } = monter('ADMIN_STRUCTURE');
-    fixture.detectChanges();
-    const case_ = el.querySelector('[data-role="proposee"]') as HTMLInputElement;
-    case_.checked = true;
-    case_.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    const bouton = el.querySelector('[data-action="enregistrer-tele"]') as HTMLButtonElement;
-    expect(bouton.disabled).toBe(true);
-
-    const select = el.querySelector('[data-role="acte"]') as HTMLSelectElement;
-    select.selectedIndex = 1;
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(bouton.disabled).toBe(false);
-    bouton.click();
-    expect(api.put).toHaveBeenCalledWith('/admin-structure/teleconsultation', {
-      proposee: true, idActe: 'a-1', dureeMinutes: 20, delaiAnnulationHeures: 2, remboursementTardifPourcent: 0,
-    });
-  });
-
-  // Lot T6 : la regle d'annulation, 2 h et 0 % par defaut, reglable.
-  it('regle d annulation : bornes verifiees, valeurs envoyees', async () => {
-    const { el, fixture, api } = monter('ADMIN_STRUCTURE');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const bouton = el.querySelector('[data-action="enregistrer-tele"]') as HTMLButtonElement;
-    const delai = el.querySelector('[data-role="delai"]') as HTMLInputElement;
-    const pourcent = el.querySelector('[data-role="pourcent"]') as HTMLInputElement;
-    expect(delai.value).toBe('2');
-    expect(pourcent.value).toBe('0');
-
-    delai.value = '80'; delai.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(bouton.disabled).toBe(true);
-
-    delai.value = '6'; delai.dispatchEvent(new Event('input'));
-    pourcent.value = '25'; pourcent.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(bouton.disabled).toBe(false);
-    bouton.click();
-    expect(api.put).toHaveBeenCalledWith('/admin-structure/teleconsultation', expect.objectContaining({ delaiAnnulationHeures: 6, remboursementTardifPourcent: 25 }));
   });
 });

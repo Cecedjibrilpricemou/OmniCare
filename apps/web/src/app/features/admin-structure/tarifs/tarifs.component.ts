@@ -7,6 +7,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import {
   CATEGORIES_ACTE,
@@ -20,7 +21,6 @@ import {
 
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { ReglagesTeleconsultationComponent } from './teleconsultation/reglages-teleconsultation.component';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
@@ -45,7 +45,7 @@ type LigneActe = ActeTarifeView & { prixSaisi: number | null };
 @Component({
   selector: 'app-admin-tarifs',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, TranslatePipe, ReglagesTeleconsultationComponent],
+  imports: [FormsModule, MatButtonModule, RouterLink, TranslatePipe],
   templateUrl: './tarifs.component.html',
   styleUrl: './tarifs.component.scss',
 })

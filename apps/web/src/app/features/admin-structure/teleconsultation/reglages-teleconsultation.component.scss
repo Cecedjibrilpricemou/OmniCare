@@ -1,0 +1,71 @@
+// La consultation en ligne de la clinique, sur sa propre page (lot T7).
+// Couleurs par variables, redefinies en mode sombre.
+.bb-tele-reg {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-lg);
+
+  &__titre {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--bb-text-primary);
+  }
+  &__sous-titre { margin: 0.4rem 0 0; font-size: 1rem; font-weight: 700; color: var(--bb-text-primary); }
+  &__aide { margin: 0; color: var(--bb-text-secondary); font-size: 0.875rem; line-height: 1.5; }
+  &__erreur { margin: 0; color: var(--bb-danger); font-size: 0.875rem; }
+  &__alerte {
+    margin: 0; padding: 0.6rem 0.8rem; border-radius: var(--bb-radius);
+    color: var(--bb-warning); background: var(--bb-warning-bg); font-size: 0.875rem;
+  }
+
+  &__case {
+    display: flex; gap: 0.6rem; align-items: center; color: var(--bb-text-primary);
+    input { width: 18px; height: 18px; accent-color: var(--bb-primary); }
+  }
+
+  // Lot T7 : l'interrupteur, en haut de la page.
+  &__interrupteur {
+    position: relative; display: flex; gap: 0.8rem; align-items: center; cursor: pointer;
+    padding: 0.8rem 1rem; border-radius: var(--bb-radius);
+    border: 1px solid var(--bb-border-light); background: var(--bb-surface-ground, transparent);
+    color: var(--bb-text-primary);
+    input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    small { display: block; color: var(--bb-text-secondary); font-size: 0.8rem; }
+  }
+  &__piste {
+    flex: none; position: relative; width: 44px; height: 24px; border-radius: 999px;
+    background: var(--bb-border); transition: background 0.15s ease;
+    &::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--bb-surface-card); transition: transform 0.15s ease;
+    }
+  }
+  &__interrupteur input:checked + &__piste { background: var(--bb-primary); }
+  &__interrupteur input:checked + &__piste::after { transform: translateX(20px); }
+  &__interrupteur input:focus-visible + &__piste { outline: 2px solid var(--bb-primary); outline-offset: 2px; }
+
+  // Lot T7 : les consultations a cocher, avec leur prix.
+  &__liste {
+    list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; max-width: 620px;
+    li { padding: 0.5rem 0.7rem; border: 1px solid var(--bb-border-light); border-radius: var(--bb-radius); }
+  }
+  &__libelle { flex: 1; }
+  &__prix { font-weight: 700; white-space: nowrap; color: var(--bb-text-primary); }
+  &__lien {
+    display: inline-flex; gap: 0.4rem; align-items: center; width: fit-content;
+    color: var(--bb-primary); font-size: 0.9rem; font-weight: 600;
+  }
+
+  &__champ {
+    display: grid; gap: 0.3rem; max-width: 520px;
+    span { font-weight: 700; color: var(--bb-text-primary); font-size: 0.9rem; }
+    select, input {
+      padding: 0.5rem 0.6rem; border-radius: var(--bb-radius);
+      border: 1px solid var(--bb-border); background: var(--bb-surface-card);
+      color: var(--bb-text-primary); font: inherit;
+    }
+    &--court { max-width: 260px; }
+  }
+}
