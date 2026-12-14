@@ -14,6 +14,8 @@ import { AvatarComponent } from '../avatar/avatar.component';
 import { AppareilsConnectesComponent } from '../appareils-connectes/appareils-connectes.component';
 import { CodeApplicationProfilComponent } from '../code-application/code-application-profil.component';
 
+const sansEspaces = (s: string) => s.replace(/\s+/g, '');
+
 type Tab = 'profil' | 'password' | 'notifications' | 'appareils' | 'code-application';
 
 /** Le titre et l'aide de chaque section, dans l'en-tete du panneau. */
@@ -126,21 +128,34 @@ export class ProfilModalComponent implements OnInit {
   // ── Changer de numero ─────────────────────────────────────────────
   //
   // Le numero est la cle du compte (connexion, codes, USSD). Il ne change
-  // qu'en deux temps : le mot de passe actuel, puis le code envoye au nouveau
-  // numero. Une session restee ouverte ne suffit plus a le detourner.
+  // qu'en deux temps : le mot de passe actuel, puis le code envoye a l'adresse
+  // e-mail du compte (A4 : aucun SMS ne part). Une session restee ouverte ne
+  // suffit plus a le detourner. Le code ne prouve plus qu'on tient le nouveau
+  // telephone : le numero est donc tape deux fois, contre la faute de frappe.
   etapeTel = signal<'ferme' | 'saisie' | 'code'>('ferme');
   nouveauTel = signal('');
+  confirmationTel = signal('');
   motDePasseTel = signal('');
   codeTel = signal('');
   demandeTel = signal<DemandeChangementTelephoneView | null>(null);
   telEnCours = signal(false);
 
+  /** Sans adresse e-mail, le code n'arriverait nulle part. */
+  sansEmailTel = computed(() => !this.currentUser()?.email?.trim());
+  /** Les deux saisies, espaces retires, ne disent pas le meme numero. */
+  telsDifferents = computed(() => {
+    const confirmation = sansEspaces(this.confirmationTel());
+    return confirmation.length > 0 && confirmation !== sansEspaces(this.nouveauTel());
+  });
   peutDemanderCodeTel = computed(() =>
-    !this.telEnCours() && this.nouveauTel().trim().length >= 6 && this.motDePasseTel().length > 0);
+    !this.telEnCours() && !this.sansEmailTel() && this.nouveauTel().trim().length >= 6
+    && sansEspaces(this.confirmationTel()) === sansEspaces(this.nouveauTel())
+    && this.motDePasseTel().length > 0);
   peutConfirmerTel = computed(() => !this.telEnCours() && /^\d{6}$/.test(this.codeTel().trim()));
 
   ouvrirChangementTel() {
     this.nouveauTel.set('');
+    this.confirmationTel.set('');
     this.motDePasseTel.set('');
     this.codeTel.set('');
     this.demandeTel.set(null);

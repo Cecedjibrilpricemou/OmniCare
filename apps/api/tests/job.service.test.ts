@@ -34,9 +34,6 @@ jest.mock('../src/services/relance-envois.service', () => ({
 jest.mock('../src/services/rapprochement.service', () => ({
   rapprocherJoursManquants: jest.fn().mockResolvedValue(0),
 }));
-jest.mock('../src/services/repli-sms.service', () => ({
-  envoyerReplisSms: jest.fn().mockResolvedValue({ sms: 0, couvertes: 0 }),
-}));
 jest.mock('../src/services/teleconsultation-accueil.service', () => ({
   envoyerRappelsTeleconsultation: jest.fn().mockResolvedValue({ veille: 0, uneHeure: 0 }),
 }));
@@ -54,11 +51,10 @@ import { startBackgroundJobs } from '../src/services/job.service';
 import { conclureCommandesExpirees, elargirCommandesEnAttente } from '../src/services/commande.service';
 import { conclureCoursesExpirees, elargirCoursesEnAttente } from '../src/services/course.service';
 import { purgerEnvois, relancerEnvois } from '../src/services/relance-envois.service';
-import { envoyerReplisSms } from '../src/services/repli-sms.service';
 
 describe('startBackgroundJobs', () => {
   it('unrefs all recurring timers so they do not keep Jest alive', async () => {
-    const timers = Array.from({ length: 12 }, () => ({
+    const timers = Array.from({ length: 11 }, () => ({
       unref: jest.fn(),
     } as unknown as NodeJS.Timeout));
     let nextTimer = 0;
@@ -77,7 +73,8 @@ describe('startBackgroundJobs', () => {
       // Dix depuis le lot T2 : les rappels des consultations en ligne.
       // Onze depuis S7a : les alertes de surveillance par e-mail.
       // Douze depuis A1 : les ventes mobiles non payees rendent leurs boites.
-      expect(setIntervalSpy).toHaveBeenCalledTimes(12);
+      // Onze depuis A4 : plus de repli par SMS (aucun SMS ne part, tout passe par e-mail).
+      expect(setIntervalSpy).toHaveBeenCalledTimes(11);
       for (const timer of timers) expect(timer.unref).toHaveBeenCalledTimes(1);
 
       // M5 : l'elargissement tourne des le demarrage, avec les delais
@@ -91,7 +88,6 @@ describe('startBackgroundJobs', () => {
       // P9 : la relance des envois et la purge du registre tournent aussi.
       expect(relancerEnvois).toHaveBeenCalled();
       expect(purgerEnvois).toHaveBeenCalled();
-      expect(envoyerReplisSms).toHaveBeenCalled();
       // Lot T2 : les rappels de teleconsultation tournent toutes les 5 minutes.
       expect(setIntervalSpy).toHaveBeenCalledWith(expect.any(Function), 5 * 60 * 1000);
     } finally {

@@ -1938,3 +1938,115 @@ export async function envoyerAlerteSurveillance(dto: {
     });
 }
 
+
+/**
+ * A4 (2026-12-14) : le code pour changer le numero de telephone du compte.
+ *
+ * Il part a l'adresse du compte, pas au nouveau numero : aucun SMS ne part
+ * (tout passe par e-mail). Le code n'est pas dans l'objet : l'objet s'affiche
+ * sur l'ecran verrouille, et ce code change la cle du compte. Aucun lien.
+ */
+export async function envoyerCodeChangementNumero(dto: {
+    destinataire: string;
+    prenomNom: string;
+    code: string;
+    expireDansMinutes: number;
+    /** Le nouveau numero, masque : la personne reconnait sa demande. */
+    nouveauNumeroMasque: string;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const numero = echapperHtml(dto.nouveauNumeroMasque);
+    const t = en
+        ? {
+            titre: 'Change of phone number',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+            p1: `You asked to replace the phone number of your ${nom} account with the number ending in ${numero}. Enter this code in the “My profile” window to confirm:`,
+            p2: `This code expires in ${dto.expireDansMinutes} minutes. Never give it to anyone.`,
+            p3: 'If you did not ask for this, someone knows your password: sign in and change it right away.',
+            sujet: `${nom}: change of phone number`,
+        }
+        : {
+            titre: 'Changement de numéro de téléphone',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+            p1: `Vous avez demandé à remplacer le numéro de téléphone de votre compte ${nom} par le numéro qui finit par ${numero}. Saisissez ce code dans la fenêtre « Mon profil » pour confirmer :`,
+            p2: `Ce code expire dans ${dto.expireDansMinutes} minutes. Ne le donnez à personne.`,
+            p3: 'Si ce n’est pas vous, quelqu’un connaît votre mot de passe : connectez-vous et changez-le tout de suite.',
+            sujet: `${nom} : changement de numéro de téléphone`,
+        };
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+    const code = `<div style="text-align:center;margin:20px 0;"><span style="display:inline-block;background:#f0fdf4;border:1px solid #86efac;color:#14532d;font-size:34px;font-weight:800;letter-spacing:8px;padding:16px 24px;border-radius:8px;font-family:Consolas,monospace;">${echapperHtml(dto.code)}</span></div>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: t.salutation,
+        corps: paragraphe(t.p1) + code + paragraphe(t.p2) + paragraphe(t.p3),
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+        sensible: true,
+    });
+}
+
+/**
+ * A4 (2026-12-14) : l'avis qui suit un changement de numero. Si ce n'etait pas
+ * le titulaire, il le sait. Aucun lien : on n'apprend pas a cliquer sur un
+ * lien recu par courriel.
+ */
+export async function envoyerAvisNumeroChange(dto: {
+    destinataire: string;
+    prenomNom: string;
+    nouveauNumeroMasque: string;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const numero = echapperHtml(dto.nouveauNumeroMasque);
+    const t = en
+        ? {
+            titre: 'Your phone number was changed',
+            salutation: `Hello ${echapperHtml(dto.prenomNom)},`,
+            p1: `The phone number of your ${nom} account is now the number ending in ${numero}. Your other devices were signed out.`,
+            p2: 'If it was you, there is nothing to do.',
+            p3: 'If it was not you: sign in, change your password right away, then check “Devices” in your profile.',
+            sujet: `${nom}: your phone number was changed`,
+        }
+        : {
+            titre: 'Votre numéro de téléphone a changé',
+            salutation: `Bonjour ${echapperHtml(dto.prenomNom)},`,
+            p1: `Le numéro de téléphone de votre compte ${nom} est désormais celui qui finit par ${numero}. Vos autres appareils ont été déconnectés.`,
+            p2: 'Si c’était vous, vous n’avez rien à faire.',
+            p3: 'Si ce n’était pas vous : connectez-vous, changez tout de suite votre mot de passe, puis vérifiez « Appareils » dans votre profil.',
+            sujet: `${nom} : votre numéro de téléphone a changé`,
+        };
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: t.titre,
+        salutation: t.salutation,
+        corps: paragraphe(t.p1) + paragraphe(t.p2) + paragraphe(t.p3),
+        langue: dto.langue,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: t.sujet,
+        html,
+        obligatoire: true,
+    });
+}

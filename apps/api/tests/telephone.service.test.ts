@@ -1,6 +1,7 @@
 // Changer de numero de telephone : le mot de passe prouve le titulaire, un
-// code envoye au nouveau numero prouve qu'il le detient. L'ancien numero est
-// averti, les autres sessions sont fermees.
+// code envoye a l'adresse e-mail du compte prouve qu'il a acces a sa boite
+// (A4 : aucun SMS ne part). Un avis suit par e-mail, les autres sessions sont
+// fermees.
 jest.mock('../src/config/prisma', () => ({
   prisma: {
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
@@ -9,11 +10,11 @@ jest.mock('../src/config/prisma', () => ({
   },
 }));
 jest.mock('../src/utils/password.utils', () => ({ hashPassword: jest.fn(), verifyPassword: jest.fn() }));
-jest.mock('../src/services/notification.service', () => ({ envoyerSms: jest.fn(), envoyerSmsSimule: jest.fn() }));
+jest.mock('../src/services/email.service', () => ({ envoyerCodeChangementNumero: jest.fn(), envoyerAvisNumeroChange: jest.fn() }));
 jest.mock('../src/utils/otp-developpement', () => ({ peutRenvoyerOtpEnClair: jest.fn() }));
 
 import {
-  confirmerChangementTelephone, demanderChangementTelephone, masquerTelephone, DEMANDES_PAR_HEURE,
+  confirmerChangementTelephone, demanderChangementTelephone, masquerEmail, masquerTelephone, DEMANDES_PAR_HEURE,
 } from '../src/services/telephone.service';
 import { ConflictError, UnauthorizedError, ValidationError } from '../src/utils/app-error';
 
@@ -26,11 +27,12 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
   };
 };
 const { hashPassword, verifyPassword } = jest.requireMock('../src/utils/password.utils') as { hashPassword: M; verifyPassword: M };
-const { envoyerSms, envoyerSmsSimule } = jest.requireMock('../src/services/notification.service') as { envoyerSms: M; envoyerSmsSimule: M };
+const { envoyerCodeChangementNumero: envoyerCode, envoyerAvisNumeroChange: envoyerAvis } =
+  jest.requireMock('../src/services/email.service') as { envoyerCodeChangementNumero: M; envoyerAvisNumeroChange: M };
 const { peutRenvoyerOtpEnClair } = jest.requireMock('../src/utils/otp-developpement') as { peutRenvoyerOtpEnClair: M };
 
 const MAINTENANT = new Date('2026-11-12T10:00:00Z');
-const MOI = { id: 'u1', telephone: '620100010', motDePasseHash: '$hash', estActif: true };
+const MOI = { id: 'u1', telephone: '620100010', motDePasseHash: '$hash', estActif: true, email: 'awa@exemple.gn', prenom: 'Awa', nom: 'Camara' };
 const DEMANDE = {
   id: 'd1', idUtilisateur: 'u1', nouveauTelephone: '620999999', codeHash: '$code',
   expireLe: new Date('2026-11-12T10:10:00Z'), tentatives: 0, maxTentatives: 5, utiliseLe: null,
@@ -46,7 +48,8 @@ beforeEach(() => {
   prisma.changementTelephone.create.mockResolvedValue({ id: 'd1' });
   hashPassword.mockResolvedValue('$code');
   verifyPassword.mockResolvedValue(true);
-  envoyerSms.mockResolvedValue({});
+  envoyerCode.mockResolvedValue(undefined);
+  envoyerAvis.mockResolvedValue(undefined);
   peutRenvoyerOtpEnClair.mockReturnValue(false);
   tx = {
     changementTelephone: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -65,7 +68,7 @@ describe('demander un changement de numero', () => {
     await expect(demander()).rejects.toBeInstanceOf(UnauthorizedError);
     expect(verifyPassword).toHaveBeenCalledWith('secret', '$hash');
     expect(prisma.changementTelephone.create).not.toHaveBeenCalled();
-    expect(envoyerSms).not.toHaveBeenCalled();
+    expect(envoyerCode).not.toHaveBeenCalled();
   });
 
   it('refuse le numero actuel, et un numero deja pris par un autre compte', async () => {
@@ -75,19 +78,28 @@ describe('demander un changement de numero', () => {
     expect(prisma.utilisateur.findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: { telephone: '620999999', NOT: { id: 'u1' } },
     }));
-    expect(envoyerSms).not.toHaveBeenCalled();
+    expect(envoyerCode).not.toHaveBeenCalled();
   });
 
-  it('limite les demandes pour qu on ne bombarde pas un numero de SMS', async () => {
+  it('limite les demandes pour qu on ne bombarde pas une boite de codes', async () => {
     prisma.changementTelephone.count.mockResolvedValue(DEMANDES_PAR_HEURE);
     await expect(demander()).rejects.toMatchObject({ statusCode: 429 });
     expect(prisma.changementTelephone.count).toHaveBeenCalledWith({
       where: { idUtilisateur: 'u1', creeLe: { gte: new Date('2026-11-12T09:00:00Z') } },
     });
-    expect(envoyerSms).not.toHaveBeenCalled();
+    expect(envoyerCode).not.toHaveBeenCalled();
   });
 
-  it('envoie un code au nouveau numero, ne le garde que hache, et annule le precedent', async () => {
+  it('A4 : sans adresse e-mail, refuse et dit quoi faire, sans rien creer', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...MOI, email: null });
+    await expect(demander()).rejects.toThrow('adresse e-mail');
+    prisma.utilisateur.findUnique.mockResolvedValue({ ...MOI, email: '  ' });
+    await expect(demander()).rejects.toBeInstanceOf(ValidationError);
+    expect(prisma.changementTelephone.create).not.toHaveBeenCalled();
+    expect(envoyerCode).not.toHaveBeenCalled();
+  });
+
+  it('envoie un code a l adresse du compte, ne le garde que hache, et annule le precedent', async () => {
     const vue = await demander();
 
     expect(prisma.changementTelephone.updateMany).toHaveBeenCalledWith({
@@ -100,17 +112,19 @@ describe('demander un changement de numero', () => {
       expireLe: new Date('2026-11-12T10:10:00Z'),
     }) });
     expect(JSON.stringify(prisma.changementTelephone.create.mock.calls)).not.toContain(code);
-    // P9 : le code est sensible, le registre des envois n'en garde rien.
-    expect(envoyerSms).toHaveBeenCalledWith(expect.objectContaining({ telephone: '620999999' }), { sensible: true });
-    expect(envoyerSms.mock.calls[0][0].message).toContain(code);
+    // A4 : par e-mail, a l'adresse du compte, avec le nouveau numero masque.
+    expect(envoyerCode).toHaveBeenCalledWith({
+      destinataire: 'awa@exemple.gn', prenomNom: 'Awa Camara', code,
+      expireDansMinutes: 10, nouveauNumeroMasque: '•••••••99', langue: 'fr',
+    });
     // Le code ne revient pas a l'ecran hors developpement.
-    expect(vue).toEqual({ telephoneMasque: '•••••••99', expireDansMinutes: 10 });
+    expect(vue).toEqual({ telephoneMasque: '•••••••99', emailMasque: 'a••@exemple.gn', expireDansMinutes: 10 });
   });
 
   it('P9 : le code part dans la langue du compte', async () => {
     prisma.utilisateur.findUnique.mockResolvedValue({ ...MOI, langue: 'en' });
     await demander();
-    expect(envoyerSms.mock.calls[0][0].message).toMatch(/^Your phone number change code: \d{6}\./);
+    expect(envoyerCode).toHaveBeenCalledWith(expect.objectContaining({ langue: 'en' }));
   });
 
   it('ne rend le code a l ecran qu en developpement explicite', async () => {
@@ -120,7 +134,7 @@ describe('demander un changement de numero', () => {
   });
 
   it('annule un code qu on n a pas pu envoyer', async () => {
-    envoyerSms.mockRejectedValue(new Error('operateur'));
+    envoyerCode.mockRejectedValue(new Error('Brevo injoignable'));
     await expect(demander()).rejects.toMatchObject({ statusCode: 503 });
     expect(prisma.changementTelephone.update).toHaveBeenCalledWith({ where: { id: 'd1' }, data: { utiliseLe: MAINTENANT } });
   });
@@ -129,7 +143,7 @@ describe('demander un changement de numero', () => {
 describe('confirmer avec le code', () => {
   beforeEach(() => prisma.changementTelephone.findFirst.mockResolvedValue(DEMANDE));
 
-  it('change le numero, ferme les autres sessions, et previent l ancien numero', async () => {
+  it('change le numero, ferme les autres sessions, et previent par e-mail', async () => {
     const res = await confirmerChangementTelephone('u1', 'session-courante', { code: ' 123456 ' }, MAINTENANT);
 
     expect(verifyPassword).toHaveBeenCalledWith('123456', '$code');
@@ -138,9 +152,16 @@ describe('confirmer avec le code', () => {
     });
     expect(tx.utilisateur.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { telephone: '620999999' } });
     expect(tx.session.deleteMany).toHaveBeenCalledWith({ where: { idUtilisateur: 'u1', NOT: { id: 'session-courante' } } });
-    // P9 : securite, part meme si la personne a coupe les SMS.
-    expect(envoyerSmsSimule).toHaveBeenCalledWith('620100010', expect.stringContaining('•••••••99'), { obligatoire: true });
+    expect(envoyerAvis).toHaveBeenCalledWith({
+      destinataire: 'awa@exemple.gn', prenomNom: 'Awa Camara', nouveauNumeroMasque: '•••••••99', langue: 'fr',
+    });
     expect(res).toEqual({ telephone: '620999999' });
+  });
+
+  it('un avis qui ne part pas ne defait pas le changement', async () => {
+    envoyerAvis.mockRejectedValue(new Error('Brevo injoignable'));
+    await expect(confirmerChangementTelephone('u1', 's', { code: '123456' }, MAINTENANT)).resolves.toEqual({ telephone: '620999999' });
+    expect(tx.utilisateur.update).toHaveBeenCalled();
   });
 
   it('compte les essais faux et brule la demande au dernier', async () => {
@@ -168,13 +189,20 @@ describe('confirmer avec le code', () => {
     tx.changementTelephone.updateMany.mockResolvedValue({ count: 0 });
     await expect(confirmerChangementTelephone('u1', 's', { code: '123456' }, MAINTENANT)).rejects.toThrow('deja ete utilise');
     expect(tx.utilisateur.update).not.toHaveBeenCalled();
-    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerAvis).not.toHaveBeenCalled();
   });
 
   it('dit que le numero est pris s il l a ete entre-temps', async () => {
     tx.utilisateur.update.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }));
     await expect(confirmerChangementTelephone('u1', 's', { code: '123456' }, MAINTENANT)).rejects.toBeInstanceOf(ConflictError);
-    expect(envoyerSmsSimule).not.toHaveBeenCalled();
+    expect(envoyerAvis).not.toHaveBeenCalled();
+  });
+});
+
+describe('masquerEmail', () => {
+  it('laisse reconnaitre l adresse sans la recopier', () => {
+    expect(masquerEmail('awa@exemple.gn')).toBe('a••@exemple.gn');
+    expect(masquerEmail('pas-une-adresse')).toBe('•••');
   });
 });
 

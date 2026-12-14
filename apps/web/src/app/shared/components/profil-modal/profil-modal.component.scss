@@ -449,6 +449,13 @@
   color: var(--bb-text-secondary);
 }
 
+.bb-profil-modal__tel-alerte {
+  display: block;
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: var(--bb-danger);
+}
+
 .bb-profil-modal__tel-dev {
   margin: 0 0 12px;
   padding: 6px 10px;

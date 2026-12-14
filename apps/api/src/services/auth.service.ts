@@ -878,14 +878,14 @@ export async function updateProfil(userId: string, dto: {
     if (existing) throw new ConflictError('Cette adresse email est deja utilisee');
   }
   // Le numero est la cle du compte : il ne change plus ici, sans preuve, mais
-  // par le parcours dedie (mot de passe, puis code au nouveau numero - voir
+  // par le parcours dedie (mot de passe, puis code a l'adresse e-mail du compte - voir
   // telephone.service.ts). Renvoyer le meme numero avec le reste du
   // formulaire reste sans effet.
   const { telephone, ...reste } = dto;
   if (telephone !== undefined) {
     const actuel = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { telephone: true } });
     if (telephone.trim() !== actuel?.telephone) {
-      throw new ValidationError('Le numero de telephone se change avec votre mot de passe et un code envoye au nouveau numero');
+      throw new ValidationError('Le numero de telephone se change avec votre mot de passe et un code envoye a votre adresse e-mail');
     }
   }
 

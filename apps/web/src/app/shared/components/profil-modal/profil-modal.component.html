@@ -188,6 +188,9 @@
               <h3 id="profil-tel-titre">{{ 'PROFIL_MODAL.TEL_TITRE' | translate }}</h3>
               @if (etapeTel() === 'saisie') {
                 <p class="bb-profil-modal__tel-aide">{{ 'PROFIL_MODAL.TEL_AIDE' | translate }}</p>
+                @if (sansEmailTel()) {
+                  <p class="bb-profil-modal__tel-alerte" role="alert" data-role="tel-sans-email">{{ 'PROFIL_MODAL.TEL_SANS_EMAIL' | translate }}</p>
+                }
                 <div class="bb-profil-modal__grid">
                   <div class="bb-profil-modal__field">
                     <label for="profil-tel-nouveau">{{ 'PROFIL_MODAL.TEL_NOUVEAU' | translate }}</label>
@@ -196,6 +199,19 @@
                              [ngModel]="nouveauTel()" (ngModelChange)="nouveauTel.set($event)"
                              [placeholder]="'PROFIL_MODAL.TEL_PH' | translate" />
                     </mat-form-field>
+                  </div>
+                  <div class="bb-profil-modal__field">
+                    <label for="profil-tel-confirmation">{{ 'PROFIL_MODAL.TEL_CONFIRMATION' | translate }}</label>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+                      <input matInput id="profil-tel-confirmation" type="tel" autocomplete="off"
+                             [ngModel]="confirmationTel()" (ngModelChange)="confirmationTel.set($event)"
+                             [attr.aria-invalid]="telsDifferents()"
+                             [attr.aria-describedby]="telsDifferents() ? 'profil-tel-differents' : null"
+                             [placeholder]="'PROFIL_MODAL.TEL_PH' | translate" />
+                    </mat-form-field>
+                    @if (telsDifferents()) {
+                      <small id="profil-tel-differents" class="bb-profil-modal__tel-alerte" data-role="tel-differents">{{ 'PROFIL_MODAL.TEL_DIFFERENTS' | translate }}</small>
+                    }
                   </div>
                   <div class="bb-profil-modal__field">
                     <label for="profil-tel-mdp">{{ 'PROFIL_MODAL.TEL_MDP' | translate }}</label>
@@ -216,7 +232,7 @@
                 </div>
               } @else {
                 <p class="bb-profil-modal__tel-aide">
-                  {{ 'PROFIL_MODAL.TEL_CODE_ENVOYE' | translate:{ numero: demandeTel()?.telephoneMasque ?? '', minutes: demandeTel()?.expireDansMinutes ?? 10 } }}
+                  {{ 'PROFIL_MODAL.TEL_CODE_ENVOYE' | translate:{ email: demandeTel()?.emailMasque ?? '', minutes: demandeTel()?.expireDansMinutes ?? 10 } }}
                 </p>
                 @if (demandeTel()?.codeDeveloppement) {
                   <p class="bb-profil-modal__tel-dev" role="note">

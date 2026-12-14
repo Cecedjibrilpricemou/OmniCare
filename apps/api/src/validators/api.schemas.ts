@@ -105,7 +105,7 @@ export const updateProfileSchema = z.object({
   photoUrl: photoProfil.optional(),
 }).strict();
 
-// Changement de numero : mot de passe actuel, puis code envoye au nouveau numero.
+// Changement de numero : mot de passe actuel, puis code envoye a l'adresse e-mail du compte (A4).
 export const demanderChangementTelephoneSchema = z.object({
   nouveauTelephone: phone,
   motDePasse: z.string().min(1).max(128),

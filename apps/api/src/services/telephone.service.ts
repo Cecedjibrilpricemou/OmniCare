@@ -8,9 +8,12 @@
 //
 // Desormais, deux preuves :
 // 1. le **mot de passe actuel** - c'est bien le titulaire ;
-// 2. un **code envoye au nouveau numero** - il detient bien ce telephone, et
-//    une faute de frappe ne l'enferme pas dehors.
-// L'ancien numero est averti du changement, et les autres sessions sont
+// 2. un **code envoye a l'adresse e-mail du compte** - il a bien acces a sa
+//    boite. Jusqu'a A4 (2026-12-14), le code partait par SMS au nouveau
+//    numero ; mais aucun SMS ne part (simule), et le changement etait
+//    impossible. La faute de frappe est evitee a l'ecran, ou le nouveau
+//    numero est saisi deux fois.
+// Un avis part ensuite a la meme adresse, et les autres sessions sont
 // fermees : si ce n'etait pas lui, il le sait, et l'intrus est deconnecte.
 import { randomInt } from 'crypto';
 import { prisma } from '../config/prisma';
@@ -18,12 +21,12 @@ import { logger } from '../config/logger';
 import { AppError, ConflictError, NotFoundError, UnauthorizedError, ValidationError } from '../utils/app-error';
 import { hashPassword, verifyPassword } from '../utils/password.utils';
 import { peutRenvoyerOtpEnClair } from '../utils/otp-developpement';
-import { envoyerSms, envoyerSmsSimule } from './notification.service';
-import { langueDe, messageCodeChangementNumero, messageNumeroRemplace } from './message-sortant.service';
+import { envoyerAvisNumeroChange, envoyerCodeChangementNumero } from './email.service';
+import { langueDe } from './message-sortant.service';
 
 export const CODE_VALIDE_MINUTES = 10;
 const TENTATIVES_MAX = 5;
-/** Trois demandes par heure : assez pour une faute de frappe, trop peu pour bombarder un numero de SMS. */
+/** Trois demandes par heure : assez pour une faute de frappe, trop peu pour bombarder une boite de codes. */
 export const DEMANDES_PAR_HEURE = 3;
 
 /** Les deux derniers chiffres suffisent a reconnaitre son numero, pas a le recopier. */
@@ -32,8 +35,17 @@ export function masquerTelephone(telephone: string): string {
   return t.length <= 2 ? '••' : '•'.repeat(t.length - 2) + t.slice(-2);
 }
 
+/** Assez pour reconnaitre son adresse, pas pour la recopier. */
+export function masquerEmail(email: string): string {
+  const [local, domaine] = email.split('@');
+  if (!local || !domaine) return '•••';
+  return `${local[0]}${'•'.repeat(Math.max(2, local.length - 1))}@${domaine}`;
+}
+
 export interface DemandeChangementTelephoneView {
   telephoneMasque: string;
+  /** L'adresse ou le code est parti (A4). */
+  emailMasque: string;
   expireDansMinutes: number;
   /** Developpement seulement (EMAIL_OTP_DEV_FALLBACK=true, jamais en production). */
   codeDeveloppement?: string;
@@ -50,6 +62,12 @@ export async function demanderChangementTelephone(
 
   const valide = await verifyPassword(dto.motDePasse, utilisateur.motDePasseHash);
   if (!valide) throw new UnauthorizedError('Mot de passe incorrect');
+
+  // A4 : le code part par e-mail ; sans adresse, il n'arriverait nulle part.
+  const email = utilisateur.email?.trim();
+  if (!email) {
+    throw new ValidationError("Ajoutez d'abord une adresse e-mail a votre compte : le code y est envoye");
+  }
 
   if (nouveau === utilisateur.telephone) {
     throw new ValidationError("C'est deja le numero de votre compte");
@@ -83,20 +101,25 @@ export async function demanderChangementTelephone(
   });
 
   try {
-    await envoyerSms({
-      telephone: nouveau,
+    await envoyerCodeChangementNumero({
+      destinataire: email,
+      prenomNom: `${utilisateur.prenom} ${utilisateur.nom}`.trim(),
+      code,
+      expireDansMinutes: CODE_VALIDE_MINUTES,
+      nouveauNumeroMasque: masquerTelephone(nouveau),
       // P9 : dans la langue du compte.
-      message: messageCodeChangementNumero(code, CODE_VALIDE_MINUTES, langueDe(utilisateur)),
-    }, { sensible: true });
+      langue: langueDe(utilisateur),
+    });
   } catch (error: unknown) {
     // Un code qu'on n'a pas pu envoyer ne doit pas rester valable.
     await prisma.changementTelephone.update({ where: { id: demande.id }, data: { utiliseLe: maintenant } });
     logger.error('[TELEPHONE] envoi du code echoue', { userId, erreur: error instanceof Error ? error.message : String(error) });
-    throw new AppError("Le code n'a pas pu etre envoye a ce numero. Verifiez-le et reessayez", 503);
+    throw new AppError("Le code n'a pas pu etre envoye a votre adresse e-mail. Reessayez dans quelques minutes", 503);
   }
 
   return {
     telephoneMasque: masquerTelephone(nouveau),
+    emailMasque: masquerEmail(email),
     expireDansMinutes: CODE_VALIDE_MINUTES,
     ...(peutRenvoyerOtpEnClair() ? { codeDeveloppement: code } : {}),
   };
@@ -131,7 +154,7 @@ export async function confirmerChangementTelephone(
     throw new ValidationError(`Code incorrect. Il vous reste ${restantes} tentative(s)`);
   }
 
-  const avant = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { telephone: true, langue: true } });
+  const avant = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { telephone: true, langue: true, email: true, prenom: true, nom: true } });
   if (!avant) throw new NotFoundError('Utilisateur non trouve');
 
   try {
@@ -152,13 +175,19 @@ export async function confirmerChangementTelephone(
     throw error;
   }
 
-  // Hors transaction, et sans faire echouer le changement : l'ancien numero
-  // est prevenu. Si ce n'etait pas lui, il sait qu'il doit reagir.
-  await envoyerSmsSimule(
-    avant.telephone,
-    messageNumeroRemplace(masquerTelephone(demande.nouveauTelephone), langueDe(avant)),
-    // Securite : part meme si la personne a coupe les SMS.
-    { obligatoire: true },
-  );
+  // Hors transaction, et sans faire echouer le changement : le titulaire est
+  // prevenu par e-mail. Si ce n'etait pas lui, il sait qu'il doit reagir.
+  if (avant.email) {
+    try {
+      await envoyerAvisNumeroChange({
+        destinataire: avant.email,
+        prenomNom: `${avant.prenom} ${avant.nom}`.trim(),
+        nouveauNumeroMasque: masquerTelephone(demande.nouveauTelephone),
+        langue: langueDe(avant),
+      });
+    } catch (error: unknown) {
+      logger.warn('[TELEPHONE] avis de changement non envoye', { userId, erreur: error instanceof Error ? error.message : String(error) });
+    }
+  }
   return { telephone: demande.nouveauTelephone };
 }

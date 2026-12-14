@@ -1,5 +1,6 @@
 // Le numero de telephone ne se change plus dans le formulaire du profil : il
-// faut le mot de passe actuel, puis le code envoye au nouveau numero.
+// faut le mot de passe actuel, puis le code envoye a l'adresse e-mail du
+// compte (A4). Le nouveau numero est tape deux fois.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
@@ -10,11 +11,11 @@ import { AuthService } from '../../../core/services/auth.service';
 function monter() {
   const appels = { profil: [] as unknown[], demande: [] as unknown[][], confirmation: [] as string[] };
   const auth = {
-    currentUser: signal({ id: 'u1', prenom: 'Awa', nom: 'Diallo', telephone: '620100010', email: '', role: 'PATIENT' }),
+    currentUser: signal({ id: 'u1', prenom: 'Awa', nom: 'Diallo', telephone: '620100010', email: 'awa@exemple.gn', role: 'PATIENT' }),
     updateProfil: (dto: unknown) => { appels.profil.push(dto); return of({}); },
     demanderChangementTelephone: (tel: string, mdp: string) => {
       appels.demande.push([tel, mdp]);
-      return of({ telephoneMasque: '•••••••99', expireDansMinutes: 10 });
+      return of({ telephoneMasque: '•••••••99', emailMasque: 'a••@exemple.gn', expireDansMinutes: 10 });
     },
     confirmerChangementTelephone: (code: string) => { appels.confirmation.push(code); return of({}); },
   };
@@ -34,22 +35,43 @@ describe('profil : changement de numero', () => {
   it('le formulaire du profil n envoie plus le numero', () => {
     const { c, appels } = monter();
     c.saveProfil();
-    expect(appels.profil[0]).toEqual({ prenom: 'Awa', nom: 'Diallo', email: '' });
+    expect(appels.profil[0]).toEqual({ prenom: 'Awa', nom: 'Diallo', email: 'awa@exemple.gn' });
   });
 
-  it('exige un numero et le mot de passe avant de demander un code', () => {
+  it('exige le numero deux fois, identique, et le mot de passe avant de demander un code', () => {
     const { c } = monter();
     c.ouvrirChangementTel();
     c.nouveauTel.set('620999999');
-    expect(c.peutDemanderCodeTel()).toBe(false);
     c.motDePasseTel.set('secret');
+    expect(c.peutDemanderCodeTel()).toBe(false);
+    expect(c.telsDifferents()).toBe(false);
+
+    c.confirmationTel.set('620999998');
+    expect(c.telsDifferents()).toBe(true);
+    expect(c.peutDemanderCodeTel()).toBe(false);
+
+    // Les espaces ne comptent pas.
+    c.confirmationTel.set('620 99 99 99');
+    expect(c.telsDifferents()).toBe(false);
     expect(c.peutDemanderCodeTel()).toBe(true);
+  });
+
+  it('A4 : sans adresse e-mail, le dit et ne demande pas de code', () => {
+    const { c, auth } = monter();
+    auth.currentUser.set({ ...auth.currentUser(), email: '' });
+    c.ouvrirChangementTel();
+    c.nouveauTel.set('620999999');
+    c.confirmationTel.set('620999999');
+    c.motDePasseTel.set('secret');
+    expect(c.sansEmailTel()).toBe(true);
+    expect(c.peutDemanderCodeTel()).toBe(false);
   });
 
   it('demande le code, oublie le mot de passe, puis confirme avec six chiffres', () => {
     const { c, appels } = monter();
     c.ouvrirChangementTel();
     c.nouveauTel.set(' 620999999 ');
+    c.confirmationTel.set('620999999');
     c.motDePasseTel.set('secret');
 
     c.demanderCodeTel();
@@ -79,6 +101,7 @@ describe('profil : changement de numero', () => {
     auth.demanderChangementTelephone = () => throwError(() => ({ error: { error: 'Mot de passe incorrect' } }));
     c.ouvrirChangementTel();
     c.nouveauTel.set('620999999');
+    c.confirmationTel.set('620999999');
     c.motDePasseTel.set('faux');
 
     c.demanderCodeTel();
