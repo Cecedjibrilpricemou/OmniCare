@@ -8,7 +8,10 @@
 //     sans les lignes vides ;
 //   - la barre en parts : la part ecrite quand elle tient, l'infobulle au
 //     clavier, le tableau ;
-//   - les barres et la pyramide : la valeur au bout, le tableau ;
+//   - les barres et la pyramide : la valeur au bout, le tableau ; le detail
+//     d'une barre en colonne du tableau ;
+//   - la carte de chaleur : cinq marches, la case vide a part, les heures
+//     vides des bords retirees, le nombre sous la souris, le tableau ;
 //   - rien a montrer : un message, pas un graphique vide ;
 //   - chaque cle existe en francais et en anglais.
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
@@ -25,6 +28,7 @@ import { GraphiqueColonnesComponent, type PointColonnes } from './graphique-colo
 import { GraphiquePartsComponent, type PartGraphique } from './graphique-parts.component';
 import { GraphiqueBarresComponent, type LigneBarres } from './graphique-barres.component';
 import { GraphiquePyramideComponent, type LignePyramide } from './graphique-pyramide.component';
+import { GraphiqueChaleurComponent } from './graphique-chaleur.component';
 import { evolution, graduations, nombreAxe, part, pasEtiquettes } from './graphiques.util';
 
 registerLocaleData(localeFr);
@@ -153,13 +157,13 @@ describe('les colonnes', () => {
   imports: [GraphiquePartsComponent, GraphiqueBarresComponent, GraphiquePyramideComponent],
   template: `
 <app-graphique-parts titre="Mode" libelleNom="Mode" [parts]="parts" [enTableau]="enTableau()" />
-<app-graphique-barres titre="Actes" libelleNom="Acte" libelleValeur="Nombre" [lignes]="barres" [enTableau]="enTableau()" />
+<app-graphique-barres titre="Actes" libelleNom="Acte" libelleValeur="Nombre" libelleDetail="En ligne" [lignes]="barres" [enTableau]="enTableau()" />
 <app-graphique-pyramide titre="Ages" libelleLigne="Age" libelleGauche="Femmes" libelleDroite="Hommes" [lignes]="pyramide" [enTableau]="enTableau()" />`,
 })
 class HoteAutres {
   readonly enTableau = signal(false);
   readonly parts: PartGraphique[] = [{ libelle: 'Cabinet', valeur: 19 }, { libelle: 'En ligne', valeur: 1 }];
-  readonly barres: LigneBarres[] = [{ libelle: 'Consultations', valeur: 10 }, { libelle: 'Soins', valeur: 4 }];
+  readonly barres: LigneBarres[] = [{ libelle: 'Consultations', valeur: 10, detail: 'dont 2 en ligne' }, { libelle: 'Soins', valeur: 4 }];
   readonly pyramide: LignePyramide[] = [{ libelle: '0-4 ans', gauche: 0, droite: 2 }, { libelle: '65+ ans', gauche: 3, droite: 1 }];
 }
 
@@ -203,6 +207,52 @@ describe('les parts, les barres, la pyramide', () => {
     expect(tables).toHaveLength(3);
     expect(tables[0]!.textContent).toContain('95 %');
     expect(tables[2]!.querySelectorAll('tbody tr')[1]!.textContent).toContain('4');
+    expect(tables[1]!.querySelectorAll('thead th')).toHaveLength(3);
+    expect(tables[1]!.textContent).toContain('dont 2 en ligne');
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [GraphiqueChaleurComponent],
+  template: `<app-graphique-chaleur titre="Affluence" libelleLigne="Jour" unite="visites" [lignes]="jours" [colonnes]="heures"
+                                    [valeurs]="valeurs" [enTableau]="enTableau()" />`,
+})
+class HoteChaleur {
+  readonly enTableau = signal(false);
+  readonly jours = ['lundi', 'mardi'];
+  readonly heures = Array.from({ length: 24 }, (_, h) => `${h}h`);
+  readonly valeurs = [
+    Array.from({ length: 24 }, (_, h) => (h === 8 ? 10 : h === 10 ? 1 : 0)),
+    Array.from({ length: 24 }, (_, h) => (h === 9 ? 5 : 0)),
+  ];
+}
+
+describe('la carte de chaleur', () => {
+  beforeEach(configurer);
+
+  it('de 8 h a 10 h seulement ; cinq marches ; la case vide a part', () => {
+    const fixture = TestBed.createComponent(HoteChaleur);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const cols = [...el.querySelectorAll('.bb-graph__chaleur-col')].map((c) => c.textContent!.trim());
+    expect(cols).toEqual(['8h', '9h', '10h']);
+    const cases = [...el.querySelectorAll('.bb-graph__chaleur .bb-graph__case')].map((c) => c.getAttribute('data-marche'));
+    // lundi : 10 (fonce), 0 (vide), 1 (clair) ; mardi : 0, 5 (a mi-chemin), 0.
+    expect(cases).toEqual(['5', '0', '1', '0', '3', '0']);
+  });
+
+  it('la souris donne le nombre ; le tableau toutes les cases', () => {
+    const fixture = TestBed.createComponent(HoteChaleur);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelectorAll<HTMLElement>('.bb-graph__chaleur .bb-graph__case')[0]!.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(el.querySelector('[data-role="bulle"]')!.textContent).toMatch(/lundi · 8h : 10\s+visites/);
+    fixture.componentInstance.enTableau.set(true);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-role="table"] tbody tr')).toHaveLength(2);
+    expect(el.querySelectorAll('[data-role="table"] thead th')).toHaveLength(4);
   });
 });
 
@@ -211,7 +261,7 @@ describe('les traductions', () => {
     const dossier = join(process.cwd(), 'src/app/shared/i18n');
     for (const langue of ['fr', 'en']) {
       const g = JSON.parse(readFileSync(join(dossier, `${langue}.json`), 'utf-8'))['GRAPHIQUE'];
-      for (const cle of ['VOIR_TABLEAU', 'VOIR_GRAPHIQUE', 'RIEN', 'QUAND', 'TOTAL', 'NOMBRE', 'PART']) {
+      for (const cle of ['VOIR_TABLEAU', 'VOIR_GRAPHIQUE', 'RIEN', 'QUAND', 'TOTAL', 'NOMBRE', 'PART', 'MOINS', 'PLUS']) {
         expect(typeof g[cle], `${langue} GRAPHIQUE.${cle}`).toBe('string');
       }
     }

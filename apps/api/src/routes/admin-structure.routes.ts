@@ -38,7 +38,7 @@ import type {
   ReinitialisationMotDePasseView,
   ServiceHospitalierView,
   StructureAdminView,
-  MaStructureView, ServicesCliniqueView, StatsStructureView, TableauDeBordCliniqueView,
+  DetailsCliniqueView, MaStructureView, ServicesCliniqueView, StatsStructureView, TableauDeBordCliniqueView,
   StructurePubliqueView,
   SuppressionStructureView,
 } from '@baobaoheath/shared-types';
@@ -309,6 +309,14 @@ router.get('/tableau-de-bord', requireRole('ADMIN_STRUCTURE'), validateQuery(fin
 router.get('/tableau-de-bord/services', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
   const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
   const data: ServicesCliniqueView = await tableauDeBord.servicesClinique(req.user!.userId, periode, date);
+  res.json({ success: true, data });
+});
+
+// Lot 3 (2026-12-14) : l affluence, l origine des patients, les consultations
+// de chaque medecin, le temps de reponse de l accueil, l argent.
+router.get('/tableau-de-bord/details', requireRole('ADMIN_STRUCTURE'), validateQuery(financesQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { periode, date } = req.query as unknown as { periode: 'JOUR' | 'SEMAINE' | 'MOIS' | 'SEMESTRE' | 'ANNEE'; date?: string };
+  const data: DetailsCliniqueView = await tableauDeBord.detailsClinique(req.user!.userId, periode, date);
   res.json({ success: true, data });
 });
 

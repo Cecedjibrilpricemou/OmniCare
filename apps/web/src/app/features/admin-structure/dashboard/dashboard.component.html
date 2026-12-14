@@ -75,6 +75,15 @@
         </div>
       </div>
 
+      <!-- Lot 3 : le rapport de la periode, a imprimer (ou en PDF) et pour un tableur. -->
+      @if (lignesRapport().length > 0) {
+        <div class="bb-tdb__rapport" data-role="rapport">
+          <span>{{ 'ADMIN_STRUCTURE.DASHBOARD.RAPPORT' | translate }}</span>
+          <app-export-liste titre="EXPORT.DOC.RAPPORT_ACTIVITE" [sousTitre]="sousTitreRapport()" [colonnes]="colonnesRapport"
+                            [lignes]="lignesRapport()" [nomFichier]="'rapport-' + date()" />
+        </div>
+      }
+
       @if (erreur()) {
         <p class="bb-tdb__alerte" role="alert" data-role="erreur">{{ 'COMMON.ERROR_GENERIC' | translate }}
           <button matButton type="button" (click)="charger()">{{ 'ADMIN_STRUCTURE.FINANCES.REESSAYER' | translate }}</button>
@@ -249,6 +258,71 @@
                   </dl>
                 </section>
               }
+            </div>
+          }
+
+          <!-- ── Lot 3 : l'affluence, l'equipe, l'argent ────────────────── -->
+          @if (details(); as d) {
+            <h2 class="bb-tdb__section">{{ 'ADMIN_STRUCTURE.DASHBOARD.EQUIPE_ARGENT' | translate }}</h2>
+            <div class="bb-tdb__grille" data-role="details">
+              <app-bloc-graphique #bAffluence class="bb-tdb__large" data-role="graphique-affluence"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_AFFLUENCE' | translate"
+                                  [aide]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_AFFLUENCE_AIDE' | translate"
+                                  [avecTableau]="t.patients.visites > 0">
+                <app-graphique-chaleur [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_AFFLUENCE' | translate" [lignes]="joursSemaine()"
+                                       [colonnes]="heures" [valeurs]="d.affluence" [enTableau]="bAffluence.enTableau()"
+                                       [libelleLigne]="'ADMIN_STRUCTURE.DASHBOARD.JOUR' | translate"
+                                       [unite]="'ADMIN_STRUCTURE.DASHBOARD.UNITE_VISITES' | translate" />
+              </app-bloc-graphique>
+
+              <app-bloc-graphique #bCommunes data-role="graphique-communes"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_COMMUNES' | translate"
+                                  [avecTableau]="lignesCommunes().length > 0">
+                <app-graphique-barres [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_COMMUNES' | translate" [lignes]="lignesCommunes()"
+                                      [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.COMMUNE' | translate"
+                                      [libelleValeur]="'ADMIN_STRUCTURE.DASHBOARD.PATIENTS' | translate" [enTableau]="bCommunes.enTableau()" />
+                @if (d.autresCommunes > 0 || d.communeInconnue > 0) {
+                  <p class="bb-tdb__note" data-role="autres-communes">{{ 'ADMIN_STRUCTURE.DASHBOARD.AUTRES_COMMUNES' | translate: { autres: d.autresCommunes, inconnue: d.communeInconnue } }}</p>
+                }
+              </app-bloc-graphique>
+
+              <app-bloc-graphique #bMedecins data-role="graphique-medecins"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_MEDECINS' | translate"
+                                  [avecTableau]="lignesMedecins().length > 0">
+                <app-graphique-barres [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_MEDECINS' | translate" [lignes]="lignesMedecins()"
+                                      [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.MEDECIN' | translate"
+                                      [libelleValeur]="'ADMIN_STRUCTURE.DASHBOARD.CONSULTATIONS' | translate"
+                                      [libelleDetail]="'ADMIN_STRUCTURE.DASHBOARD.MODE_EN_LIGNE' | translate" [enTableau]="bMedecins.enTableau()" />
+                @if (d.sansMedecin > 0) {
+                  <p class="bb-tdb__note" data-role="sans-medecin">{{ 'ADMIN_STRUCTURE.DASHBOARD.SANS_MEDECIN' | translate: { n: d.sansMedecin } }}</p>
+                }
+              </app-bloc-graphique>
+
+              <section class="bb-tdb__bloc" data-role="accueil" aria-labelledby="tdb-accueil">
+                <h2 id="tdb-accueil" class="bb-tdb__titre">{{ 'ADMIN_STRUCTURE.DASHBOARD.ACCUEIL' | translate }}</h2>
+                <dl class="bb-tdb__chiffres">
+                  <div><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.ACCUEIL_TRAITEES' | translate }}</dt><dd>{{ d.accueil.traitees | number:'1.0-0' }}</dd></div>
+                  <div data-role="delai-accueil"><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.ACCUEIL_DELAI' | translate }}</dt>
+                    <dd>{{ d.accueil.delaiMoyenHeures === null ? '—' : ('ADMIN_STRUCTURE.DASHBOARD.HEURES' | translate: { n: (d.accueil.delaiMoyenHeures | number:'1.0-1') ?? '' }) }}</dd></div>
+                  <div data-role="accueil-24h"><dt>{{ 'ADMIN_STRUCTURE.DASHBOARD.ACCUEIL_24H' | translate }}</dt>
+                    <dd>{{ partDans24h() === null ? '—' : partDans24h() + ' %' }}</dd></div>
+                </dl>
+              </section>
+
+              <app-bloc-graphique #bArgent class="bb-tdb__large" data-role="graphique-argent"
+                                  [titre]="'ADMIN_STRUCTURE.DASHBOARD.GRAPH_ARGENT' | translate"
+                                  [avecTableau]="t.recettes.encaisseGnf > 0 || d.argent.factureGnf > 0">
+                <app-graphique-colonnes [titre]="('ADMIN_STRUCTURE.DASHBOARD.GRAPH_ARGENT' | translate) + ' : ' + libellePeriode()"
+                                        [series]="seriesArgent()" [points]="pointsArgent()" [enTableau]="bArgent.enTableau()" />
+                <h3 class="bb-tdb__sous-titre">{{ 'ADMIN_STRUCTURE.DASHBOARD.QUI_PAIE' | translate: { montant: (d.argent.factureGnf | number:'1.0-0') ?? '0' } }}</h3>
+                <app-graphique-parts [titre]="'ADMIN_STRUCTURE.DASHBOARD.QUI_PAIE' | translate: { montant: (d.argent.factureGnf | number:'1.0-0') ?? '0' }"
+                                     [parts]="partsArgent()" [libelleNom]="'ADMIN_STRUCTURE.DASHBOARD.PAYEUR' | translate"
+                                     [enTableau]="bArgent.enTableau()" />
+                <p class="bb-tdb__note" data-role="impayes">
+                  {{ 'ADMIN_STRUCTURE.DASHBOARD.IMPAYES' | translate: { n: d.argent.impayes.nombreFactures, montant: (d.argent.impayes.montantGnf | number:'1.0-0') ?? '0' } }}
+                  · <a class="bb-tdb__lien" routerLink="../finances">{{ 'ADMIN_STRUCTURE.DASHBOARD.VOIR_FINANCES' | translate }}</a>
+                </p>
+              </app-bloc-graphique>
             </div>
           }
         </div>
