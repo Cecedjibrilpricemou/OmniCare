@@ -5417,11 +5417,13 @@ export interface NoterTraitsDto {
 }
 
 /**
- * Changement de numero de telephone, etape 1 : un code est parti au nouveau
- * numero. Le numero n est montre que masque.
+ * Changement de numero de telephone, etape 1 : un code est parti a l adresse
+ * e-mail du compte (A4). Le numero et l adresse ne sont montres que masques.
  */
 export interface DemandeChangementTelephoneView {
   telephoneMasque: string;
+  /** L'adresse e-mail ou le code est parti (A4). */
+  emailMasque: string;
   expireDansMinutes: number;
   /** Developpement seulement (EMAIL_OTP_DEV_FALLBACK=true, jamais en production). */
   codeDeveloppement?: string;

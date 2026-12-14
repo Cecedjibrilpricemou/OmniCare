@@ -813,11 +813,10 @@ ajouté demain les suive sans qu'on y pense :
   part pas et ne laisse pas de ligne. **`obligatoire: true`** passe outre :
   sécurité, alertes de résultat critique et leurs escalades, réponse à sa
   propre demande (agrément, candidature).
-- **Le SMS en repli** (`repli-sms.service.ts`, toutes les 5 min) : une
-  notification importante non lue depuis 30 min déclenche un SMS neutre. Un
-  seul pour tout ce qui attend, pas de second pour ce qu'un SMS a déjà couvert,
-  au plus un toutes les six heures par numéro, rien au-delà de 24 h, jamais pour
-  le formulaire de contact. La liste `TYPES_IMPORTANTS` dit lesquelles.
+- **Plus de SMS en repli** (retiré en A4, 2026-12-14) : aucun opérateur SMS
+  n'est branché, et la règle est « tout par e-mail ». La tâche notait « SMS
+  envoyé » au registre sans que rien ne parte. La colonne
+  `Notification.repliSmsLe` reste en base, inutilisée.
 - **La langue** (`Utilisateur.langue`) : chaque constructeur prend la langue du
   destinataire en dernier paramètre (`langueDe(utilisateur)`), le français par
   défaut ; les dates passent par `formaterQuand`. **Sélectionnez `langue`** là où
@@ -1395,9 +1394,8 @@ Du plus récent au plus ancien, tout est sur `main` sauf mention contraire.
    supprimer ; la création d'agent pour une compagnie a été retirée de la page
    Assurance du super admin, les compagnies sans administrateur n'ont donc plus
    de porte.
-8. **Le SMS est simulé** (section 6) : aucun opérateur n'est branché. À la
-   mise en service du repli, les notifications importantes non lues des
-   dernières 24 heures recevront leur SMS au premier passage.
+8. **Le SMS est simulé** (section 6) : aucun opérateur n'est branché. Le code
+   de changement de numéro et l'avis qui suit partent donc par e-mail (A4).
 9. **Les notifications dans l'application restent en français**, même pour un
    compte en anglais : elles sont rédigées à une trentaine d'endroits du
    serveur. Et l'écran ne reprend pas la langue enregistrée à la connexion : sur

@@ -60,7 +60,7 @@ describe('PUT /auth/profile et le numero de telephone', () => {
   beforeEach(() => prisma.utilisateur.findUnique.mockResolvedValue({ telephone: '620100010' }));
 
   it('refuse un autre numero, sans rien ecrire', async () => {
-    await expect(updateProfil('u1', { telephone: '620999999' })).rejects.toThrow('code envoye au nouveau numero');
+    await expect(updateProfil('u1', { telephone: '620999999' })).rejects.toThrow('code envoye a votre adresse e-mail');
     expect(prisma.utilisateur.update).not.toHaveBeenCalled();
   });
 

@@ -52,7 +52,7 @@ router.get('/sessions', authenticate, mesSessionsController);
 router.post('/sessions/fermer-les-autres', authenticate, fermerLesAutresSessionsController);
 router.delete('/sessions/:id', authenticate, fermerSessionController);
 router.put('/profile', authenticate, validateBody(updateProfileSchema), updateProfilController);
-// Le numero : mot de passe d'abord, puis code au nouveau numero.
+// Le numero : mot de passe d'abord, puis code envoye a l'adresse e-mail du compte (A4).
 router.post('/telephone/demande', authenticate, validateBody(demanderChangementTelephoneSchema), async (req: AuthRequest, res: Response) => {
   const data = await telephone.demanderChangementTelephone(req.user!.userId, req.body);
   res.status(200).json({ success: true, data, message: `Code envoye au ${data.telephoneMasque}` });

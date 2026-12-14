@@ -19,16 +19,12 @@ import type {
 import { logger } from '../config/logger';
 import { prisma } from '../config/prisma';
 import { NotFoundError } from '../utils/app-error';
-import { masquerTelephone } from './telephone.service';
+import { masquerEmail, masquerTelephone } from './telephone.service';
 
 const CHAMPS = { notifSms: true, notifEmail: true, langue: true, telephone: true, email: true } as const;
 
-/** Assez pour reconnaitre son adresse, pas pour la recopier. */
-export function masquerEmail(email: string): string {
-  const [local, domaine] = email.split('@');
-  if (!local || !domaine) return '•••';
-  return `${local[0]}${'•'.repeat(Math.max(2, local.length - 1))}@${domaine}`;
-}
+// A4 : rangee avec masquerTelephone ; reexportee pour les appelants d'ici.
+export { masquerEmail };
 
 type Ligne = { notifSms: boolean; notifEmail: boolean; langue: string; telephone: string; email: string | null };
 
