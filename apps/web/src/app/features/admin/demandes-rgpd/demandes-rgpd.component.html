@@ -22,6 +22,7 @@
       <mat-form-field appearance="outline">
         <mat-label>{{ 'ADMIN.RGPD.STATE' | translate }}</mat-label>
         <mat-select [ngModel]="statut()" (ngModelChange)="statut.set($event); charger()">
+          <mat-option value="OUVERTES">{{ 'ADMIN.RGPD.OPEN_STATES' | translate }}</mat-option>
           <mat-option value="">{{ 'ADMIN.RGPD.ALL_STATES' | translate }}</mat-option>
           @for (s of statuts; track s) {
             <mat-option [value]="s">{{ 'ADMIN.RGPD.STATUT_' + s | translate }}</mat-option>

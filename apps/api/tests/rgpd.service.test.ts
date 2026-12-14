@@ -194,6 +194,12 @@ describe('file', () => {
     const [args] = prisma.demandeRgpd.findMany.mock.calls[0] as [{ where: Record<string, unknown> }];
     expect(args.where).toEqual({ statut: 'RECUE', type: 'EFFACEMENT' });
   });
+
+  it('OUVERTES : seulement ce qui attend une reponse', async () => {
+    await file({ statut: 'OUVERTES' }, MAINTENANT);
+    const [args] = prisma.demandeRgpd.findMany.mock.calls[0] as [{ where: Record<string, unknown> }];
+    expect(args.where).toEqual({ statut: { in: ['RECUE', 'EN_COURS'] } });
+  });
 });
 
 // ── La prise en charge ───────────────────────────────────────────────
