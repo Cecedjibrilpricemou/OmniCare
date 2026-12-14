@@ -109,8 +109,11 @@ export function limiteDuChoix(s: SeanceTeleconsultationView): string | null {
   return s.annuleeLe ? limiteChoixApresAnnulation(new Date(s.annuleeLe)).toISOString() : null;
 }
 
-/** Lot T1 : les étapes d'une demande en ligne, après le formulaire. */
-export type EtapeDemande = 'formulaire' | 'urgence' | 'urgence_stop' | 'questions' | 'test' | 'conseil' | 'consentement';
+/**
+ * Lot T1 : les étapes d'une demande en ligne, après le formulaire. Lot T7 :
+ * la dernière, le choix de la consultation, avec son prix.
+ */
+export type EtapeDemande = 'formulaire' | 'urgence' | 'urgence_stop' | 'questions' | 'test' | 'conseil' | 'consentement' | 'consultation';
 
 @Component({
   selector: 'app-patient-rendez-vous',
@@ -300,6 +303,11 @@ export class RendezVousComponent implements OnInit {
   /** « Non fait » tant que le patient n'a pas lance le test. */
   readonly testAppareil = signal<ResultatTestAppareil>('NON_FAIT');
   readonly accepte = signal(false);
+  /** Lot T7 : la consultation choisie, parmi celles de l'établissement. */
+  readonly idActeEnLigne = signal<string | null>(null);
+
+  /** Lot T7 : les consultations en ligne de l'établissement choisi, avec leur prix. */
+  readonly consultationsDuLieu = computed(() => this.info()?.consultations?.[this.idStructure()] ?? []);
 
   /** L'administration l'a ouverte pour le pays, et un texte de conditions est publie. */
   readonly enLigneNationale = computed(() => {
@@ -422,10 +430,19 @@ export class RendezVousComponent implements OnInit {
     this.etape.set('formulaire');
   }
 
+  /** Lot T7 : après les conditions, le choix de la consultation. Une seule : déjà choisie. */
+  allerAuChoix() {
+    if (!this.accepte()) return;
+    const offre = this.consultationsDuLieu();
+    if (offre.length === 1) this.idActeEnLigne.set(offre[0]!.id);
+    this.etape.set('consultation');
+  }
+
   precedent() {
     const avant: Partial<Record<EtapeDemande, EtapeDemande>> = {
       urgence: 'formulaire', questions: 'urgence', test: 'questions',
       conseil: 'test', consentement: this.raisons().length ? 'conseil' : 'test',
+      consultation: 'consentement',
     };
     this.etape.set(avant[this.etape()] ?? 'formulaire');
   }
@@ -446,6 +463,7 @@ export class RendezVousComponent implements OnInit {
     this.peutMontrer.set(null);
     this.testAppareil.set('NON_FAIT');
     this.accepte.set(false);
+    this.idActeEnLigne.set(null);
   }
 
   private charger(avecChargement = true) {
@@ -503,8 +521,9 @@ export class RendezVousComponent implements OnInit {
     if (this.mode() === 'EN_LIGNE') {
       const preparation = this.preparation();
       const idTexteConsentement = this.info()?.texteConsentement?.id;
-      if (!preparation || !idTexteConsentement || !this.accepte()) return;
-      dto = { ...dto, mode: 'EN_LIGNE', preparation, idTexteConsentement, aucunSigneUrgence: true };
+      const idActeEnLigne = this.idActeEnLigne();
+      if (!preparation || !idTexteConsentement || !this.accepte() || !idActeEnLigne) return;
+      dto = { ...dto, mode: 'EN_LIGNE', preparation, idTexteConsentement, aucunSigneUrgence: true, idActeEnLigne };
     }
     this.enCours.set(true);
 
@@ -522,7 +541,17 @@ export class RendezVousComponent implements OnInit {
         // texte, et le patient le relit avant de renvoyer.
         if (this.mode() === 'EN_LIGNE' && (err as { status?: number })?.status === 409) {
           this.accepte.set(false);
+          this.etape.set('consentement');
           this.patient.infoTeleconsultation().subscribe({ next: (r) => this.info.set(r.data ?? null) });
+        } else if (this.mode() === 'EN_LIGNE' && (err as { status?: number })?.status === 400) {
+          // Lot T7 : la clinique a pu retirer ou changer une consultation : la
+          // liste est relue, et un choix qui n'y est plus est defait.
+          this.patient.infoTeleconsultation().subscribe({
+            next: (r) => {
+              this.info.set(r.data ?? null);
+              if (!this.consultationsDuLieu().some((c) => c.id === this.idActeEnLigne())) this.idActeEnLigne.set(null);
+            },
+          });
         }
       },
     });

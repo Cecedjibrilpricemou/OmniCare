@@ -60,6 +60,8 @@ export const PAGES_DIRECTEUR_ETABLISSEMENT: Routes = [
   ...PAGES_DIRECTEUR,
   // L'argent de l'etablissement, lot 1 (2026-12-02) : ses prix et ses regles de caisse.
   { path: 'tarifs', ...DELEGUE('GESTION_TARIFS'), loadComponent: () => import('./tarifs/tarifs.component').then(m => m.TarifsComponent) },
+  // Lot T7 (2026-12-14) : la consultation en ligne, sa page. Le responsable seul.
+  { path: 'teleconsultation', ...DIRECTEUR, loadComponent: () => import('./teleconsultation/reglages-teleconsultation.component').then(m => m.ReglagesTeleconsultationComponent) },
   // Lot 4 (2026-12-04) : l'argent de l'etablissement, jour, semaine, mois, semestre, annee.
   // Lot 6a (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
   { path: 'chambres', ...DELEGUE('GESTION_CHAMBRES'), loadComponent: () => import('./chambres/chambres.component').then(m => m.ChambresComponent) },

@@ -140,9 +140,13 @@
     }
   </section>
 
-  <!-- Lot T2 : la consultation en ligne. Le responsable seul : un metier qui
-       gere les tarifs par delegation ne la voit pas. -->
+  <!-- Lot T7 : la consultation en ligne a sa page. Le responsable seul : un
+       metier qui gere les tarifs par delegation n'y va pas. -->
   @if (estResponsable()) {
-    <app-reglages-teleconsultation />
+    <p class="bb-tarifs__note" data-role="lien-tele">
+      <i class="pi pi-video" aria-hidden="true"></i>
+      {{ 'ADMIN_STRUCTURE.TARIFS.TELE_DEPLACEE' | translate }}
+      <a routerLink="../teleconsultation">{{ 'ADMIN_STRUCTURE.NAV_REGLAGES_TELE' | translate }}</a>
+    </p>
   }
 </div>

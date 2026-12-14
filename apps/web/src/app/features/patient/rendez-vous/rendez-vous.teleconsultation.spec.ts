@@ -76,15 +76,24 @@ function monter(info: TeleconsultationInfoView, demandes: DemandeRendezVousView[
   return { el, rendre, bouton, cliquer, radioEnLigne, preparerFormulaire, repondre, envois, salle, c: fixture.componentInstance };
 }
 
+/** Lot T7 : les consultations en ligne de la clinique, avec leur prix. */
+const CONSULTATIONS = {
+  chu: [
+    { id: 'c-gen', libelle: 'Consultation générale', prixGnf: 50000 },
+    { id: 'c-spe', libelle: 'Consultation de spécialiste', prixGnf: 100000 },
+  ],
+};
+
 const OUVERTE: TeleconsultationInfoView = {
-  ouverte: true, numeroUrgence: '117', structureUrgence: null, texteConsentement: TEXTE, etablissements: ['chu'], aUnEmail: true,
+  ouverte: true, numeroUrgence: '117', structureUrgence: null, texteConsentement: TEXTE, etablissements: ['chu'],
+  consultations: CONSULTATIONS, aUnEmail: true,
 };
 
 describe('demande de consultation en ligne', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
   it('« En ligne » est grisé tant que la consultation en ligne est fermée', async () => {
-    const { cliquer, radioEnLigne, rendre, el } = monter({ ouverte: false, numeroUrgence: '', structureUrgence: null, texteConsentement: null, etablissements: [], aUnEmail: true });
+    const { cliquer, radioEnLigne, rendre, el } = monter({ ouverte: false, numeroUrgence: '', structureUrgence: null, texteConsentement: null, etablissements: [], consultations: {}, aUnEmail: true });
     await cliquer('Demander');
     await rendre();
     expect(radioEnLigne().disabled).toBe(true);
@@ -103,8 +112,8 @@ describe('demande de consultation en ligne', () => {
     expect(envois).toEqual([]);
   });
 
-  it('le parcours complet envoie les réponses, le test et la version acceptée', async () => {
-    const { preparerFormulaire, cliquer, repondre, el, envois, c, rendre, bouton } = monter(OUVERTE);
+  it('le parcours complet envoie les réponses, le test, la version acceptée et la consultation choisie', async () => {
+    const { preparerFormulaire, cliquer, repondre, el, envois, c, rendre } = monter(OUVERTE);
     await preparerFormulaire();
     await cliquer('Continuer');
     await cliquer('Non, aucun de ces signes');
@@ -116,17 +125,38 @@ describe('demande de consultation en ligne', () => {
     await cliquer('Continuer');
     // Tout est bon : pas de conseil, directement les conditions.
     expect(el.textContent).toContain('Conditions de la consultation en ligne');
-    const envoyer = bouton('Envoyer')!;
-    expect(envoyer.disabled).toBe(true);
+    const versChoix = el.querySelector<HTMLButtonElement>('[data-action="vers-choix"]')!;
+    expect(versChoix.disabled).toBe(true);
     el.querySelector<HTMLInputElement>('.bb-rdvp__accepte-case input')!.click();
+    await rendre();
+    expect(versChoix.disabled).toBe(false);
+    versChoix.click();
+    await rendre();
+
+    // Lot T7 — dernière étape : les consultations de la clinique, avec leur prix.
+    expect(el.textContent).toContain('Choisissez votre consultation');
+    expect(el.textContent).toContain('Consultation de spécialiste');
+    expect(el.querySelectorAll('[data-consultation]')).toHaveLength(2);
+    const envoyer = el.querySelector<HTMLButtonElement>('[data-action="envoyer-en-ligne"]')!;
+    expect(envoyer.disabled).toBe(true);
+    el.querySelector<HTMLInputElement>('[data-consultation="c-spe"]')!.click();
     await rendre();
     expect(envoyer.disabled).toBe(false);
     envoyer.click();
     expect(envois).toEqual([{
       motif: 'Toux depuis une semaine', idStructure: 'chu', mode: 'EN_LIGNE',
       preparation: { appareil: 'ANDROID', connexion: 'WIFI', endroitCalme: true, peutMontrer: 'OUI', testAppareil: 'OK' },
-      idTexteConsentement: 'texte-1', aucunSigneUrgence: true,
+      idTexteConsentement: 'texte-1', aucunSigneUrgence: true, idActeEnLigne: 'c-spe',
     }]);
+  });
+
+  it('une seule consultation proposée : elle est déjà choisie', async () => {
+    const { c } = monter({ ...OUVERTE, consultations: { chu: [CONSULTATIONS.chu[0]!] } });
+    c.idStructure.set('chu');
+    c.accepte.set(true);
+    c.allerAuChoix();
+    expect(c.etape()).toBe('consultation');
+    expect(c.idActeEnLigne()).toBe('c-gen');
   });
 
   it('sans test, le cabinet est conseillé, mais on peut continuer en ligne', async () => {

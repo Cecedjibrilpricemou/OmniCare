@@ -361,6 +361,7 @@ export const creerDemandeRendezVousSchema = z.object({
   preparation: preparationTeleconsultationSchema.optional(),
   idTexteConsentement: id.optional(),
   aucunSigneUrgence: z.literal(true).optional(),
+  idActeEnLigne: id.optional(),
 }).strict().superRefine((dto, ctx) => {
   if (dto.mode === 'EN_LIGNE') {
     // En ligne : les reponses, les conditions acceptees, et aucun signe
@@ -368,7 +369,9 @@ export const creerDemandeRendezVousSchema = z.object({
     if (!dto.preparation) ctx.addIssue({ code: 'custom', path: ['preparation'], message: 'Repondez aux questions de la consultation en ligne' });
     if (!dto.idTexteConsentement) ctx.addIssue({ code: 'custom', path: ['idTexteConsentement'], message: 'Acceptez les conditions de la consultation en ligne' });
     if (dto.aucunSigneUrgence !== true) ctx.addIssue({ code: 'custom', path: ['aucunSigneUrgence'], message: "En cas de signe d'urgence, rendez-vous aux urgences" });
-  } else if (dto.preparation || dto.idTexteConsentement || dto.aucunSigneUrgence !== undefined) {
+    // Lot T7 : le patient choisit sa consultation, et donc son prix.
+    if (!dto.idActeEnLigne) ctx.addIssue({ code: 'custom', path: ['idActeEnLigne'], message: 'Choisissez votre consultation' });
+  } else if (dto.preparation || dto.idTexteConsentement || dto.aucunSigneUrgence !== undefined || dto.idActeEnLigne) {
     ctx.addIssue({ code: 'custom', path: ['mode'], message: 'Ces champs ne valent que pour une consultation en ligne' });
   }
 });
@@ -2218,7 +2221,7 @@ export const modifierActeTarifeSchema = z.object({
 /** Lot T2 : les regles de la consultation en ligne d'une clinique. */
 export const reglesTeleconsultationSchema = z.object({
   proposee: z.boolean(),
-  idActe: id.nullable(),
+  idsActesEnLigne: z.array(id).max(50),
   dureeMinutes: z.number().int().min(DUREE_SEANCE_MIN).max(DUREE_SEANCE_MAX),
   // Lot T6 : la regle d'annulation de la clinique.
   delaiAnnulationHeures: z.number().int().min(0).max(DELAI_ANNULATION_MAX_HEURES),

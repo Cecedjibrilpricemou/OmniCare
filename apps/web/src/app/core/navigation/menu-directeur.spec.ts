@@ -70,6 +70,8 @@ describe('le menu du directeur', () => {
     for (const type of ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'LABORATOIRE'] as TypeStructure[]) {
       expect(routes(type, true)
         .filter((r) => r !== '/hopital/teleconsultations')
+        // Lot T7 : les reglages de la consultation en ligne, pas un soin.
+        .filter((r) => !r.endsWith('/teleconsultation'))
         .filter((r) => /consultation|ordonnance|resultat|dossier-medical|medecin|alertes/.test(r))).toEqual([]);
     }
   });
@@ -151,7 +153,7 @@ describe('les rubriques depliantes du directeur', () => {
       LABO: ['tableau-de-bord', 'plateau-technique', 'demandes'],
       PHARMACIE: ['pharmacies', 'stock'],
       EQUIPE: ['agents', 'metiers', 'services', 'acces-urgence'],
-      ETABLISSEMENT: ['profil', 'horaires', 'position', 'conseillees', 'dossier', 'apparence'],
+      ETABLISSEMENT: ['profil', 'teleconsultation', 'horaires', 'position', 'conseillees', 'dossier', 'apparence'],
     });
   });
 

@@ -32,7 +32,7 @@ import type {
 } from '@baobaoheath/shared-types';
 import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 import { preparationPourDemande, vuePreparation } from './teleconsultation.service';
-import { exigerProposee } from './regles-teleconsultation.service';
+import { consultationChoisie, exigerProposee } from './regles-teleconsultation.service';
 import { CHAMPS_DECLARES_PATIENT, CHAMPS_SEANCE, SELECTION_FACTURE_SEANCE, vueSeance as vueSeanceCommune } from './seance-teleconsultation';
 
 /**
@@ -76,6 +76,8 @@ export const DEMANDE_INCLUDE = {
   },
   // Lot T1 : les reponses d'une demande en ligne, et la version acceptee.
   preparation: { include: { texteConsentement: { select: { version: true } } } },
+  // Lot T7 : la consultation choisie par le patient.
+  acteEnLigne: { select: { libelle: true } },
 } satisfies Prisma.DemandeRendezVousInclude;
 
 type DemandeRow = Prisma.DemandeRendezVousGetPayload<{ include: typeof DEMANDE_INCLUDE }>;
@@ -117,6 +119,9 @@ export function versVue(d: DemandeRow): DemandeRendezVousView {
     numeroEpisode: d.episode?.numero ?? null,
     mode: d.mode,
     preparation: d.preparation ? vuePreparation(d.preparation) : null,
+    consultationEnLigne: d.acteEnLigne && d.prixEnLigneGnf !== null
+      ? { libelle: d.acteEnLigne.libelle, prixGnf: d.prixEnLigneGnf }
+      : null,
     seance: vueSeance(d.episode),
   };
 }
@@ -187,7 +192,13 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
     );
   }
   // Lot T2 : en ligne, seulement dans un etablissement qui la propose.
-  if (enLigne) await exigerProposee(idStructure);
+  // Lot T7 : et pour une consultation qu'il propose ; son prix est retenu.
+  let choix: { id: string; prixGnf: number } | null = null;
+  if (enLigne) {
+    await exigerProposee(idStructure);
+    if (!dto.idActeEnLigne) throw new ValidationError('Choisissez votre consultation');
+    choix = await consultationChoisie(idStructure, dto.idActeEnLigne);
+  }
 
   // Le medecin souhaite, s'il y en a un, doit appartenir a cet etablissement :
   // sinon la demande partirait vers quelqu'un qui n'y consulte pas.
@@ -218,6 +229,7 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
       motif: dto.motif.trim(),
       mode: enLigne ? 'EN_LIGNE' : 'CABINET',
       ...(preparation && { preparation: { create: preparation } }),
+      ...(choix && { idActeEnLigne: choix.id, prixEnLigneGnf: choix.prixGnf }),
     },
     include: DEMANDE_INCLUDE,
   });

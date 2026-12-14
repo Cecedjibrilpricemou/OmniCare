@@ -2104,6 +2104,12 @@ model DemandeRendezVous {
   mode        ModeConsultation             @default(CABINET)
   /// Lot T1 : pour une demande en ligne seulement.
   preparation PreparationTeleconsultation?
+  /// Lot T7 (2026-12-14) : la consultation en ligne choisie par le patient,
+  /// et le prix qu'il a vu en la choisissant. La facture reprend ce prix a
+  /// l'acceptation. Nuls pour les demandes d'avant, et au cabinet.
+  idActeEnLigne  String?
+  acteEnLigne    ActeTarife? @relation("ConsultationEnLigneChoisie", fields: [idActeEnLigne], references: [id], onDelete: Restrict)
+  prixEnLigneGnf Int?
 
   @@index([idPatient, creeLe(sort: Desc)])
   /// File du medecin : les demandes qui le visent et attendent.
@@ -4892,6 +4898,11 @@ model ActeTarife {
   lignesFacture LigneFactureVisite[]
   /// Lot T2 : les etablissements qui facturent leurs teleconsultations avec cet acte.
   reglesTeleconsultation ReglesTeleconsultation[]
+  /// Lot T7 (2026-12-14) : une consultation que la clinique propose en ligne.
+  /// Le patient choisit parmi elles, au prix de cet acte (le meme qu'au cabinet).
+  proposeEnLigne Boolean @default(false)
+  /// Lot T7 : les demandes en ligne ou le patient a choisi cette consultation.
+  demandesEnLigne DemandeRendezVous[] @relation("ConsultationEnLigneChoisie")
 
   @@unique([idStructure, libelle])
   @@index([idStructure, actif])
@@ -4924,9 +4935,9 @@ model ReglesTeleconsultation {
   idStructure  String         @id
   structure    StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
   proposee     Boolean        @default(false)
-  /// L'acte tarife (categorie consultation) qui fixe le prix. Son montant est
-  /// fige sur la facture a l'acceptation : un changement de tarif ensuite ne
-  /// touche pas une seance deja fixee.
+  /// L'ancien choix unique de l'acte facture. Depuis le lot T7, la clinique
+  /// coche ses consultations en ligne (`ActeTarife.proposeEnLigne`) et le
+  /// patient choisit. Ne sert plus qu'aux demandes envoyees avant le lot T7.
   idActe       String?
   acte         ActeTarife?    @relation(fields: [idActe], references: [id], onDelete: SetNull)
   /// La duree d'une seance, de 10 a 60 minutes : elle sert au controle des

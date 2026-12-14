@@ -101,12 +101,15 @@ export async function facturerConsultation(
   episode: { id: string; idStructure: string; idPatient: string },
   idActe: string,
   idAuteur: string,
+  /** Lot T7 : le prix vu par le patient en ligne ; a defaut, celui du tarif. */
+  prixConvenuGnf?: number,
 ): Promise<void> {
   const acte = await acteDeLaStructure(tx, episode.idStructure, idActe);
   if (!CATEGORIES_ADMISSION.includes(acte.categorie as CategorieActe)) {
     throw new ValidationError('A l admission, choisissez une consultation ou une urgence');
   }
-  await ajouterLigneActe(tx, await factureDe(tx, episode), acte, 1, idAuteur);
+  const prixGnf = prixConvenuGnf ?? acte.prixGnf;
+  await ajouterLigneActe(tx, await factureDe(tx, episode), { ...acte, prixGnf }, 1, idAuteur);
 }
 
 /**

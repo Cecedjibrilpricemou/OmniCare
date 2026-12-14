@@ -1,5 +1,5 @@
 <section class="bb-tele-reg" aria-labelledby="tele-reg-titre">
-  <h2 id="tele-reg-titre" class="bb-tele-reg__titre"><i class="pi pi-video" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TELE.TITRE' | translate }}</h2>
+  <h1 id="tele-reg-titre" class="bb-tele-reg__titre"><i class="pi pi-video" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TELE.TITRE' | translate }}</h1>
   <p class="bb-tele-reg__aide">{{ 'ADMIN_STRUCTURE.TELE.AIDE' | translate }}</p>
 
   @if (chargement()) {
@@ -11,36 +11,47 @@
       <p class="bb-tele-reg__alerte" role="note">{{ 'ADMIN_STRUCTURE.TELE.FERMEE_PAYS' | translate }}</p>
     }
 
-    <label class="bb-tele-reg__case">
-      <input type="checkbox" data-role="proposee" [checked]="proposee()" (change)="proposee.set($any($event.target).checked)" />
-      <span><strong>{{ 'ADMIN_STRUCTURE.TELE.PROPOSER' | translate }}</strong></span>
+    <!-- Lot T7 : un seul interrupteur, en haut. -->
+    <label class="bb-tele-reg__interrupteur">
+      <input type="checkbox" role="switch" data-role="proposee" [checked]="proposee()" (change)="proposee.set($any($event.target).checked)" />
+      <span class="bb-tele-reg__piste" aria-hidden="true"></span>
+      <span>
+        <strong>{{ 'ADMIN_STRUCTURE.TELE.PROPOSER' | translate }}</strong>
+        <small>{{ (proposee() ? 'ADMIN_STRUCTURE.TELE.ETAT_OUI' : 'ADMIN_STRUCTURE.TELE.ETAT_NON') | translate }}</small>
+      </span>
     </label>
 
-    <label class="bb-tele-reg__champ">
-      <span>{{ 'ADMIN_STRUCTURE.TELE.ACTE' | translate }}</span>
-      <select data-role="acte" [ngModel]="idActe()" (ngModelChange)="idActe.set($event || null)">
-        <option [ngValue]="null">{{ 'ADMIN_STRUCTURE.TELE.ACTE_CHOISIR' | translate }}</option>
-        @for (a of actes(); track a.id) {
-          <option [ngValue]="a.id">{{ a.libelle }} — {{ a.prixGnf | number }} GNF</option>
-        }
-      </select>
-    </label>
+    <!-- Lot T7 : les consultations que le patient pourra choisir, au prix des tarifs. -->
+    <h3 class="bb-tele-reg__sous-titre">{{ 'ADMIN_STRUCTURE.TELE.CONSULTATIONS_TITRE' | translate }}</h3>
+    <p class="bb-tele-reg__aide">{{ 'ADMIN_STRUCTURE.TELE.CONSULTATIONS_AIDE' | translate }}</p>
     @if (actes().length === 0) {
-      <p class="bb-tele-reg__aide">{{ 'ADMIN_STRUCTURE.TELE.AUCUN_ACTE' | translate }}</p>
+      <p class="bb-tele-reg__alerte" role="note">{{ 'ADMIN_STRUCTURE.TELE.AUCUN_ACTE' | translate }}</p>
+    } @else {
+      <ul class="bb-tele-reg__liste">
+        @for (a of actes(); track a.id) {
+          <li>
+            <label class="bb-tele-reg__case">
+              <input type="checkbox" [attr.data-acte]="a.id" [checked]="estCochee(a.id)" (change)="basculer(a.id, $any($event.target).checked)" />
+              <span class="bb-tele-reg__libelle">{{ a.libelle }}</span>
+              <span class="bb-tele-reg__prix">{{ a.prixGnf | number }} GNF</span>
+            </label>
+          </li>
+        }
+      </ul>
+    }
+    <a class="bb-tele-reg__lien" routerLink="../tarifs"><i class="pi pi-wallet" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TELE.LIEN_TARIFS' | translate }}</a>
+    @if (sansConsultation()) {
+      <p class="bb-tele-reg__erreur" data-role="erreur-consultations">{{ 'ADMIN_STRUCTURE.TELE.ERR_CONSULTATIONS' | translate }}</p>
     }
 
+    <h3 class="bb-tele-reg__sous-titre">{{ 'ADMIN_STRUCTURE.TELE.SEANCE_TITRE' | translate }}</h3>
     <label class="bb-tele-reg__champ bb-tele-reg__champ--court">
       <span>{{ 'ADMIN_STRUCTURE.TELE.DUREE' | translate: { min: dureeMin, max: dureeMax } }}</span>
       <input type="number" data-role="duree" [min]="dureeMin" [max]="dureeMax" step="5" [ngModel]="duree()" (ngModelChange)="duree.set($event)" />
     </label>
-
-    @if (proposee() && !idActe()) {
-      <p class="bb-tele-reg__erreur">{{ 'ADMIN_STRUCTURE.TELE.ERR_ACTE' | translate }}</p>
-    }
     @if (!dureeValide()) {
       <p class="bb-tele-reg__erreur">{{ 'ADMIN_STRUCTURE.TELE.ERR_DUREE' | translate: { min: dureeMin, max: dureeMax } }}</p>
     }
-
     <!-- Lot T6 : la règle d'annulation, montrée au patient avant de payer. -->
     <h3 class="bb-tele-reg__sous-titre">{{ 'ADMIN_STRUCTURE.TELE.ANNULATION_TITRE' | translate }}</h3>
     <p class="bb-tele-reg__aide">{{ 'ADMIN_STRUCTURE.TELE.ANNULATION_AIDE' | translate }}</p>

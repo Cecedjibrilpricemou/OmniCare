@@ -24,7 +24,7 @@ import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError } from '../utils/app-error';
 import { LANGUE_DE_REPLI, texteEnVigueur, vueTexte } from './consentement.service';
 import { getValeursParametres } from './parametres.service';
-import { structuresProposant } from './regles-teleconsultation.service';
+import { consultationsProposees } from './regles-teleconsultation.service';
 
 /** La taille du bloc qui mesure la connexion : 256 Ko. */
 export const OCTETS_TEST_DEBIT = 256 * 1024;
@@ -70,12 +70,15 @@ export async function infoTeleconsultation(userId: string): Promise<Teleconsulta
   const [{ teleconsultation }, { langue, aUnEmail }] = await Promise.all([getValeursParametres(), compte(userId)]);
   const trouve = await texteEnVigueur(ConsentScope.TELECONSULTATION, langue);
   const ouverte = teleconsultation.ouverte && trouve !== null;
+  // Lot T2 : fermee pour le pays, elle l'est partout. Lot T7 : chaque
+  // etablissement vient avec ses consultations en ligne et leur prix.
+  const consultations = ouverte ? await consultationsProposees() : {};
   return {
     ouverte,
     ...(await urgenceDuPatient(userId, teleconsultation.numeroUrgence)),
     texteConsentement: trouve ? vueTexte(trouve.texte, trouve.langueDemandee) : null,
-    // Lot T2 : fermee pour le pays, elle l'est partout.
-    etablissements: ouverte ? await structuresProposant() : [],
+    etablissements: Object.keys(consultations),
+    consultations,
     aUnEmail,
   };
 }

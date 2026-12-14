@@ -34,7 +34,7 @@ jest.mock('../src/config/prisma', () => {
     encaissementVisite: { findUnique: jest.fn(), findFirst: jest.fn() },
     factureVisite: { updateMany: jest.fn(), findMany: jest.fn() },
     reglesTeleconsultation: { findUnique: jest.fn(), upsert: jest.fn() },
-    acteTarife: { findFirst: jest.fn(), findMany: jest.fn() },
+    acteTarife: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(), updateMany: jest.fn() },
     journalAudit: { create: jest.fn() },
   };
   prisma['$transaction'] = jest.fn();
@@ -61,7 +61,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     encaissementVisite: { findUnique: M; findFirst: M };
     factureVisite: { updateMany: M; findMany: M };
     reglesTeleconsultation: { findUnique: M; upsert: M };
-    acteTarife: { findFirst: M; findMany: M };
+    acteTarife: { findFirst: M; findMany: M; count: M; updateMany: M };
     journalAudit: { create: M };
     $transaction: M;
   };
@@ -629,11 +629,11 @@ describe('l accueil reprogramme, sans nouveau paiement', () => {
 describe('la regle d annulation de la clinique', () => {
   beforeEach(() => {
     prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'struct-A', structure: { type: 'CLINIQUE' } });
-    prisma.acteTarife.findFirst.mockResolvedValue({ id: 'acte-1' });
+    prisma.acteTarife.count.mockResolvedValue(1);
     prisma.acteTarife.findMany.mockResolvedValue([]);
     prisma.reglesTeleconsultation.findUnique.mockResolvedValue(null);
   });
-  const dto = (delai: number, pourcent: number) => ({ proposee: true, idActe: 'acte-1', dureeMinutes: 20, delaiAnnulationHeures: delai, remboursementTardifPourcent: pourcent });
+  const dto = (delai: number, pourcent: number) => ({ proposee: true, idsActesEnLigne: ['acte-1'], dureeMinutes: 20, delaiAnnulationHeures: delai, remboursementTardifPourcent: pourcent });
 
   it.each([[-1, 0], [73, 0], [1.5, 0], [2, -1], [2, 101], [2, 12.5]])('refuse %s h / %s %%', async (delai, pourcent) => {
     await expect(definirReglesTeleconsultation('resp-1', dto(delai, pourcent))).rejects.toBeInstanceOf(ValidationError);

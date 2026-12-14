@@ -8,9 +8,14 @@
 // « En ligne » que pour les cliniques qui la proposent.
 //
 // **Seul le responsable de la clinique** (ADMIN_STRUCTURE) coche la case,
-// choisit l'acte facture et la duree d'une seance. Pas de delegation : un
-// metier qui gere les tarifs ne decide pas d'ouvrir un nouveau mode de soin.
-// Chaque changement va au journal d'audit, avec l'avant et l'apres.
+// choisit ses consultations en ligne et la duree d'une seance. Pas de
+// delegation : un metier qui gere les tarifs ne decide pas d'ouvrir un
+// nouveau mode de soin. Chaque changement va au journal d'audit, avec l'avant
+// et l'apres.
+//
+// Lot T7 (2026-12-14) : la clinique coche **plusieurs** consultations, au
+// prix de ses tarifs (le meme qu'au cabinet). Le patient choisit la sienne a
+// la derniere etape de sa demande ; la facture reprend le prix qu'il a vu.
 //
 // Lot T6 (2026-12-12) : la regle d'annulation (delai sans frais, part rendue
 // apres ce delai ou en cas d'absence). Figee sur chaque seance a
@@ -19,7 +24,7 @@
 import {
   DELAI_ANNULATION_DEFAUT_HEURES, DELAI_ANNULATION_MAX_HEURES, REMBOURSEMENT_TARDIF_DEFAUT_POURCENT,
   DUREE_SEANCE_DEFAUT, DUREE_SEANCE_MAX, DUREE_SEANCE_MIN,
-  type ReglesTeleconsultationDto, type ReglesTeleconsultationView,
+  type ConsultationEnLigneView, type ReglesTeleconsultationDto, type ReglesTeleconsultationView,
 } from '@baobaoheath/shared-types';
 import { Role } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
@@ -48,13 +53,16 @@ async function etablissementDuResponsable(idUtilisateur: string): Promise<string
 async function actesDeConsultation(idStructure: string) {
   return prisma.acteTarife.findMany({
     where: { idStructure, actif: true, categorie: CATEGORIE_SEANCE },
-    select: { id: true, libelle: true, prixGnf: true },
+    select: { id: true, libelle: true, prixGnf: true, proposeEnLigne: true },
     orderBy: { libelle: 'asc' },
   });
 }
 
+/** Ce qu'un patient peut choisir en ligne : actif, consultation, coche. */
+const PROPOSE_EN_LIGNE = { actif: true, categorie: CATEGORIE_SEANCE, proposeEnLigne: true } as const;
+
 const CHAMPS_REGLES = {
-  proposee: true, idActe: true, dureeMinutes: true, delaiAnnulationHeures: true, remboursementTardifPourcent: true,
+  proposee: true, dureeMinutes: true, delaiAnnulationHeures: true, remboursementTardifPourcent: true,
 } as const;
 
 async function reglesBrutes(idStructure: string) {
@@ -63,7 +71,7 @@ async function reglesBrutes(idStructure: string) {
     select: CHAMPS_REGLES,
   });
   return r ?? {
-    proposee: false, idActe: null, dureeMinutes: DUREE_SEANCE_DEFAUT,
+    proposee: false, dureeMinutes: DUREE_SEANCE_DEFAUT,
     delaiAnnulationHeures: DELAI_ANNULATION_DEFAUT_HEURES, remboursementTardifPourcent: REMBOURSEMENT_TARDIF_DEFAUT_POURCENT,
   };
 }
@@ -85,12 +93,12 @@ export async function definirReglesTeleconsultation(
   if (!Number.isInteger(duree) || duree < DUREE_SEANCE_MIN || duree > DUREE_SEANCE_MAX) {
     throw new ValidationError(`La duree d une seance va de ${DUREE_SEANCE_MIN} a ${DUREE_SEANCE_MAX} minutes`);
   }
-  if (dto.idActe) {
-    const acte = await prisma.acteTarife.findFirst({
-      where: { id: dto.idActe, idStructure, actif: true, categorie: CATEGORIE_SEANCE },
-      select: { id: true },
+  const ids = [...new Set(dto.idsActesEnLigne)];
+  if (ids.length > 0) {
+    const trouves = await prisma.acteTarife.count({
+      where: { id: { in: ids }, idStructure, actif: true, categorie: CATEGORIE_SEANCE },
     });
-    if (!acte) throw new ValidationError('Choisissez un acte de consultation actif de votre etablissement');
+    if (trouves !== ids.length) throw new ValidationError('Choisissez des consultations actives de votre etablissement');
   }
   const delai = dto.delaiAnnulationHeures;
   if (!Number.isInteger(delai) || delai < 0 || delai > DELAI_ANNULATION_MAX_HEURES) {
@@ -100,27 +108,42 @@ export async function definirReglesTeleconsultation(
   if (!Number.isInteger(pourcent) || pourcent < 0 || pourcent > 100) {
     throw new ValidationError('La part remboursee va de 0 a 100 %');
   }
-  // Proposer sans prix ferait une seance gratuite par oubli.
-  if (dto.proposee && !dto.idActe) throw new ValidationError('Choisissez l acte facture pour une seance en ligne');
+  // Proposer sans consultation laisserait le patient sans rien a choisir.
+  if (dto.proposee && ids.length === 0) throw new ValidationError('Cochez au moins une consultation a proposer en ligne');
 
-  const apres = {
-    proposee: dto.proposee, idActe: dto.idActe ?? null, dureeMinutes: duree,
+  const reglage = {
+    proposee: dto.proposee, dureeMinutes: duree,
     delaiAnnulationHeures: delai, remboursementTardifPourcent: pourcent,
   };
   await prisma.$transaction(async (tx) => {
-    const avant = await tx.reglesTeleconsultation.findUnique({
+    const avantRegles = await tx.reglesTeleconsultation.findUnique({
       where: { idStructure },
       select: CHAMPS_REGLES,
     });
+    const avantActes = await tx.acteTarife.findMany({
+      where: { idStructure, proposeEnLigne: true }, select: { id: true }, orderBy: { id: 'asc' },
+    });
     await tx.reglesTeleconsultation.upsert({
       where: { idStructure },
-      create: { idStructure, ...apres, idModifiePar: idUtilisateur },
-      update: { ...apres, idModifiePar: idUtilisateur },
+      create: { idStructure, ...reglage, idModifiePar: idUtilisateur },
+      update: { ...reglage, idModifiePar: idUtilisateur },
     });
+    // Les cochees le sont, toutes les autres de la clinique ne le sont plus.
+    await tx.acteTarife.updateMany({
+      where: { idStructure, proposeEnLigne: true, id: { notIn: ids } },
+      data: { proposeEnLigne: false },
+    });
+    if (ids.length > 0) {
+      await tx.acteTarife.updateMany({ where: { idStructure, id: { in: ids } }, data: { proposeEnLigne: true } });
+    }
     await tx.journalAudit.create({
       data: {
         action: 'REGLAGE_TELECONSULTATION', ressource: 'regles_teleconsultation', idRessource: idStructure,
-        idUtilisateur, metadonnees: { avant: avant ?? null, apres },
+        idUtilisateur,
+        metadonnees: {
+          avant: avantRegles ? { ...avantRegles, idsActesEnLigne: avantActes.map((a) => a.id) } : null,
+          apres: { ...reglage, idsActesEnLigne: [...ids].sort() },
+        },
       },
     });
   });
@@ -128,35 +151,59 @@ export async function definirReglesTeleconsultation(
 }
 
 /**
- * Les etablissements qui proposent la consultation en ligne, pour l'ecran du
- * patient. Une clinique dont l'acte a ete desactive ne la propose plus.
+ * Les consultations en ligne de chaque etablissement qui la propose, pour
+ * l'ecran du patient. Une clinique sans consultation cochee active ne la
+ * propose plus.
  */
-export async function structuresProposant(): Promise<string[]> {
-  const rows = await prisma.reglesTeleconsultation.findMany({
-    where: { proposee: true, acte: { actif: true }, structure: { estActive: true } },
-    select: { idStructure: true },
+export async function consultationsProposees(): Promise<Record<string, ConsultationEnLigneView[]>> {
+  const actes = await prisma.acteTarife.findMany({
+    where: {
+      ...PROPOSE_EN_LIGNE,
+      structure: { estActive: true, reglesTeleconsultation: { is: { proposee: true } } },
+    },
+    select: { id: true, libelle: true, prixGnf: true, idStructure: true },
+    orderBy: [{ prixGnf: 'asc' }, { libelle: 'asc' }],
   });
-  return rows.map((r) => r.idStructure);
+  const parStructure: Record<string, ConsultationEnLigneView[]> = {};
+  for (const a of actes) {
+    (parStructure[a.idStructure] ??= []).push({ id: a.id, libelle: a.libelle, prixGnf: a.prixGnf });
+  }
+  return parStructure;
 }
 
 /**
  * Refuse si la consultation en ligne n'est pas ouverte dans cet
- * etablissement ; sinon rend l'acte et la duree d'une seance.
+ * etablissement ; sinon rend la duree d'une seance et la regle d'annulation.
+ * `idActeAncien` : l'acte de l'ancien choix unique, pour les demandes
+ * envoyees avant le lot T7.
  */
 export async function exigerProposee(idStructure: string): Promise<{
-  idActe: string; dureeMinutes: number; delaiAnnulationHeures: number; remboursementTardifPourcent: number;
+  idActeAncien: string | null; dureeMinutes: number; delaiAnnulationHeures: number; remboursementTardifPourcent: number;
 }> {
   const { teleconsultation } = await getValeursParametres();
   if (!teleconsultation.ouverte) throw new ForbiddenError("La consultation en ligne n'est pas encore ouverte");
-  const r = await prisma.reglesTeleconsultation.findUnique({
-    where: { idStructure },
-    select: { ...CHAMPS_REGLES, acte: { select: { actif: true } } },
-  });
-  if (!r?.proposee || !r.idActe || !r.acte?.actif) {
+  const [r, offertes] = await Promise.all([
+    prisma.reglesTeleconsultation.findUnique({ where: { idStructure }, select: { ...CHAMPS_REGLES, idActe: true } }),
+    prisma.acteTarife.count({ where: { idStructure, ...PROPOSE_EN_LIGNE } }),
+  ]);
+  if (!r?.proposee || offertes === 0) {
     throw new ConflictError("Cet etablissement ne propose pas la consultation en ligne");
   }
   return {
-    idActe: r.idActe, dureeMinutes: r.dureeMinutes,
+    idActeAncien: r.idActe, dureeMinutes: r.dureeMinutes,
     delaiAnnulationHeures: r.delaiAnnulationHeures, remboursementTardifPourcent: r.remboursementTardifPourcent,
   };
+}
+
+/**
+ * La consultation choisie par le patient : proposee en ligne par cet
+ * etablissement, aujourd'hui. Rend son prix, que la facture reprendra.
+ */
+export async function consultationChoisie(idStructure: string, idActe: string): Promise<{ id: string; prixGnf: number }> {
+  const acte = await prisma.acteTarife.findFirst({
+    where: { id: idActe, idStructure, ...PROPOSE_EN_LIGNE },
+    select: { id: true, prixGnf: true },
+  });
+  if (!acte) throw new ValidationError("Cette consultation n'est pas proposee en ligne par cet etablissement : choisissez-en une autre");
+  return acte;
 }
