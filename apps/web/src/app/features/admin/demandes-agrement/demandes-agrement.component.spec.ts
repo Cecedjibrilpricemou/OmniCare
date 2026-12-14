@@ -114,12 +114,16 @@ function monter(options: {
   /** La reponse du serveur a une action : un echec, ou un dossier rendu. */
   decision?: Observable<unknown>;
 } = {}) {
-  // Le double filtre comme la vraie API : sans filtre, tout ; avec un statut,
-  // les seuls dossiers de ce statut.
+  // Le double filtre comme la vraie API : sans filtre, tout ; EN_COURS, ce
+  // qui attend une decision ; avec un statut, les seuls dossiers de ce statut.
   const lister = vi.fn((statut?: string) =>
     of({
       success: true,
-      data: statut && statut !== 'TOUTES' ? LISTE.filter((d) => d.statut === statut) : LISTE,
+      data: !statut || statut === 'TOUTES'
+        ? LISTE
+        : statut === 'EN_COURS'
+          ? LISTE.filter((d) => d.statut === 'RECUE' || d.statut === 'EN_ANALYSE')
+          : LISTE.filter((d) => d.statut === statut),
     }),
   );
 
@@ -176,10 +180,21 @@ describe('examen des demandes de rattachement', () => {
     URL.revokeObjectURL = vi.fn();
   });
 
-  it('charge les dossiers au demarrage, sans filtre', () => {
+  // Un dossier deja valide ne reste pas sous les yeux de l'agent : il arrive
+  // sur ce qui attend encore une decision.
+  it('charge au demarrage les seuls dossiers en cours', () => {
     const { component, appels } = monter();
 
-    expect(appels.lister).toHaveBeenCalledWith('TOUTES');
+    expect(appels.lister).toHaveBeenCalledWith('EN_COURS');
+    expect(component.demandes().map((d) => d.numero)).toEqual(['DA-2026-0041']);
+  });
+
+  it('retrouve tous les dossiers en le demandant', () => {
+    const { component, appels } = monter();
+
+    component.changerFiltre('TOUTES');
+
+    expect(appels.lister).toHaveBeenLastCalledWith('TOUTES');
     expect(component.demandes().length).toBe(2);
   });
 

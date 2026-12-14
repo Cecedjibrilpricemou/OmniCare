@@ -429,6 +429,15 @@ describe('droits', () => {
   });
 });
 
+describe('lister', () => {
+  it('EN_COURS : seulement ce qui attend une decision', async () => {
+    bd.candidatureLivreur['findMany']!.mockResolvedValue([]);
+    await service.lister(AGENT, 'EN_COURS');
+    expect(bd.candidatureLivreur['findMany']!.mock.calls[0][0].where)
+      .toEqual({ statut: { in: ['RECUE', 'EN_ANALYSE'] } });
+  });
+});
+
 // ── La creation directe par l'administration ────────────────────
 
 describe('creerAvecDossier', () => {

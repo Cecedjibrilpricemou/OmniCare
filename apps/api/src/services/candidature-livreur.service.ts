@@ -549,9 +549,12 @@ export async function creerAvecDossier(
 /** Ce que la liste affiche : de quoi trier, pas de quoi instruire. */
 export async function lister(user: JwtPayload, statut?: string) {
   exigerRoleRecrutement(user);
-  const filtre = statut && (Object.values(StatutCandidatureLivreur) as string[]).includes(statut)
-    ? { where: { statut: statut as StatutCandidatureLivreur } }
-    : {};
+  // `EN_COURS` : ce qui attend encore une decision (recue ou en analyse).
+  const filtre = statut === 'EN_COURS'
+    ? { where: { statut: { in: [StatutCandidatureLivreur.RECUE, StatutCandidatureLivreur.EN_ANALYSE] } } }
+    : statut && (Object.values(StatutCandidatureLivreur) as string[]).includes(statut)
+      ? { where: { statut: statut as StatutCandidatureLivreur } }
+      : {};
   const candidatures = await prisma.candidatureLivreur.findMany({
     ...filtre,
     orderBy: { deposeLe: 'desc' },

@@ -82,9 +82,9 @@ function monter(options: { ouvert?: CandidatureLivreurView; motDePasse?: string 
 }
 
 describe('examen des candidatures de livreurs', () => {
-  it('liste les dossiers recus', () => {
+  it('liste d abord les seuls dossiers en cours', () => {
     const { rendre, service } = monter();
-    expect(service.lister).toHaveBeenCalledWith('TOUTES');
+    expect(service.lister).toHaveBeenCalledWith('EN_COURS');
     expect(rendre().textContent).toContain('DL-2026-0001');
   });
 

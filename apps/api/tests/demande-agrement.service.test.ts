@@ -910,6 +910,28 @@ describe('refuser', () => {
   });
 });
 
+describe('lister', () => {
+  const filtreDe = () => bd.demandeAgrement.findMany.mock.calls[0][0].where;
+
+  it('EN_COURS : seulement ce qui attend une decision', async () => {
+    bd.demandeAgrement.findMany.mockResolvedValue([]);
+    await service.lister('EN_COURS');
+    expect(filtreDe()).toEqual({ statut: { in: ['RECUE', 'EN_ANALYSE'] } });
+  });
+
+  it('un etat precis filtre sur cet etat', async () => {
+    bd.demandeAgrement.findMany.mockResolvedValue([]);
+    await service.lister('VALIDEE');
+    expect(filtreDe()).toEqual({ statut: 'VALIDEE' });
+  });
+
+  it('un etat inconnu ne part pas a la base : tout', async () => {
+    bd.demandeAgrement.findMany.mockResolvedValue([]);
+    await service.lister('N_IMPORTE_QUOI');
+    expect(filtreDe()).toBeUndefined();
+  });
+});
+
 describe('detail', () => {
   it('recalcule ce qui manque a la lecture, avec les libelles du type', async () => {
     bd.demandeAgrement.findUnique.mockResolvedValue(
