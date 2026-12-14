@@ -12,6 +12,9 @@ SET "telephone" = RIGHT(REGEXP_REPLACE(u."telephone", '[^0-9]', '', 'g'), LENGTH
 FROM "patients" AS p
 JOIN "utilisateurs" AS u ON u."id" = p."idUtilisateur"
 WHERE pa."idPatient" = p."id"
+  -- Un compte supprime porte `supprime-<id>` : ce n'est pas un numero.
+  AND u."supprimeLe" IS NULL
+  AND u."telephone" NOT LIKE 'supprime-%'
   AND LENGTH(pa."telephone") > 0
   AND LENGTH(REGEXP_REPLACE(u."telephone", '[^0-9]', '', 'g')) >= LENGTH(pa."telephone")
   AND RIGHT(REGEXP_REPLACE(u."telephone", '[^0-9]', '', 'g'), LENGTH(pa."telephone")) <> pa."telephone";
