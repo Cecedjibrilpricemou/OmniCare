@@ -5,6 +5,8 @@
   "COMMON": {
     "LOADING": "Chargement...",
     "MISE_A_JOUR": "La plateforme se met à jour. Réessayez dans une minute.",
+    "ERR_CHARGEMENT": "Le chargement n’a pas abouti.",
+    "REESSAYER": "Réessayer",
     "SAVING": "Sauvegarde...",
     "SAVE": "Sauvegarder",
     "CANCEL": "Annuler",

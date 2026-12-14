@@ -11,11 +11,14 @@ import type { PatientEnVisiteView } from '@baobaoheath/shared-types';
 
 import { InfirmierService } from '../../../core/services/infirmier.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { I18nService } from '../../../shared/services/i18n.service';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-infirmier-patients',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, MatFormFieldModule, MatInputModule, TranslatePipe],
+  imports: [DatePipe, FormsModule, RouterLink, MatFormFieldModule, MatInputModule, TranslatePipe, ErreurChargementComponent],
   template: `
     <header class="bb-page-head">
       <div class="bb-page-head__text">
@@ -35,6 +38,8 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
     @if (chargement()) {
       <div class="bb-hop-list">@for (i of [1,2,3]; track i) { <div class="bb-skeleton" style="height:84px;border-radius:18px"></div> }</div>
+    } @else if (erreurChargement(); as message) {
+      <app-erreur-chargement [message]="message" (reessayer)="charger()" />
     } @else if (visibles().length === 0) {
       <div class="bb-hop-empty"><i class="pi pi-users"></i><p>{{ 'INFIRMIER.PATIENTS.EMPTY' | translate }}</p><span>{{ 'INFIRMIER.PATIENTS.EMPTY_SUB' | translate }}</span></div>
     } @else {
@@ -67,10 +72,13 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
   `,
 })
 export class InfirmierPatientsComponent implements OnInit {
+  private readonly i18n = inject(I18nService);
   private readonly service = inject(InfirmierService);
 
   readonly patients = signal<PatientEnVisiteView[]>([]);
   readonly chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly recherche = signal('');
 
   /** Filtre local : nom, numero de visite, motif ou service. */
@@ -83,9 +91,15 @@ export class InfirmierPatientsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.charger();
+  }
+
+  charger(): void {
+    this.chargement.set(true);
+    this.erreurChargement.set(null);
     this.service.patients().subscribe({
       next: (r) => { this.patients.set(r.data ?? []); this.chargement.set(false); },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

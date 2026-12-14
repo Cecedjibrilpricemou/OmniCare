@@ -17,6 +17,8 @@ import {
 import type {
   AgentStructureView, CreationAgentView, HorodatageApi, MetierStructureView, ReinitialisationMotDePasseView, ServiceHospitalierView, SpecialiteMedicale, TypeStructure,
 } from '@baobaoheath/shared-types';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 // Contenu de la modale du mot de passe temporaire : assemble cote client.
 // Elle sert a la creation d'un compte et a la reinitialisation.
@@ -33,7 +35,7 @@ interface MotDePasseAffiche {
   selector: 'app-agents',
   standalone: true,
   imports: [
-    MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, CommonModule, FormsModule, TranslatePipe, ExportListeComponent],
+    MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatDialogModule, CommonModule, FormsModule, TranslatePipe, ExportListeComponent, ErreurChargementComponent],
   templateUrl: './agents.component.html',
   styleUrl: './agents.component.scss'
 })
@@ -44,6 +46,8 @@ export class AgentsComponent implements OnInit {
 
   agents = signal<AgentStructureView[]>([]);
   isLoading = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   showForm = signal(false);
   isSaving = signal(false);
   successMsg = signal('');
@@ -208,9 +212,10 @@ export class AgentsComponent implements OnInit {
 
   loadAgents() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
     this.api.get<{ data?: AgentStructureView[]; success?: boolean } | AgentStructureView[]>('/admin-structure/agents').subscribe({
       next: r => { this.agents.set(Array.isArray(r) ? r : (r as { data?: AgentStructureView[] })?.data ?? []); this.isLoading.set(false); },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

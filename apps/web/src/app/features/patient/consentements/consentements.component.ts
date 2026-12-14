@@ -20,6 +20,8 @@ import type {
 import { PrivacyService } from '../../../core/services/privacy.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 interface ScopeItem {
   scope: ConsentScope;
@@ -60,7 +62,7 @@ const SCOPES: { scope: ConsentScope; icon: string }[] = [
   imports: [
     CommonModule, FormsModule, TranslatePipe,
     MatCardModule, MatIconModule, MatSlideToggleModule, MatProgressSpinnerModule,
-    MatFormFieldModule, MatSelectModule, MatInputModule, MatButtonModule,
+    MatFormFieldModule, MatSelectModule, MatInputModule, MatButtonModule, ErreurChargementComponent
   ],
   templateUrl: './consentements.component.html',
   styleUrl: './consentements.component.scss',
@@ -82,6 +84,8 @@ export class ConsentementsComponent implements OnInit {
   totalAcces = signal(0);
   isLoading = signal(true);
   isLoadingAcces = signal(true);
+  /** A2 : le journal des acces n'a pas pu etre charge ; le message a montrer. */
+  readonly erreurChargementAcces = signal<string | null>(null);
   /**
    * Ne montrer que les acces d'autrui.
    *
@@ -202,15 +206,16 @@ export class ConsentementsComponent implements OnInit {
     this.chargerAcces();
   }
 
-  private chargerAcces() {
+  chargerAcces() {
     this.isLoadingAcces.set(true);
+    this.erreurChargementAcces.set(null);
     this.privacyService.getAuditLogs(1, 20, this.parTiersSeulement()).subscribe({
       next: res => {
         this.acces.set(res.data ?? []);
         this.totalAcces.set(res.meta?.total ?? (res.data?.length ?? 0));
         this.isLoadingAcces.set(false);
       },
-      error: () => { this.isLoadingAcces.set(false); }
+      error: (err) => { this.isLoadingAcces.set(false); this.erreurChargementAcces.set(messageDErreur(err, this.i18n)); }
     });
   }
 

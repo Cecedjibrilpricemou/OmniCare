@@ -14,6 +14,9 @@ import { I18nService } from '../../../shared/services/i18n.service';
 import { Patient, Vaccination as ApiVaccination } from '../../../core/models/patient.model';
 import type { FactureView } from '@baobaoheath/shared-types';
 import type { HorodatageApi } from '@baobaoheath/shared-types';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
+import { ToastrService } from 'ngx-toastr';
 
 // Interface alignée sur les champs utilisés dans le template HTML
 interface Consultation {
@@ -37,11 +40,12 @@ interface DashboardVaccination {
   standalone: true,
   imports: [
     SeveriteVariantePipe,
-    MatIconModule,CommonModule, RouterLink, TranslatePipe],
+    MatIconModule,CommonModule, RouterLink, TranslatePipe, ErreurChargementComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
 })
 export class DashboardComponent implements OnInit {
+  private readonly toastr = inject(ToastrService);
   private authService = inject(AuthService);
   private patientService = inject(PatientService);
   private vaccinationService = inject(VaccinationService);
@@ -56,6 +60,8 @@ export class DashboardComponent implements OnInit {
   vaccinations       = signal<DashboardVaccination[]>([]);
   factures           = signal<FactureView[]>([]);
   isLoading          = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   errorMessage       = signal('');
   totalConsultations = signal(0);  
   totalVaccinations  = signal(0);
@@ -63,8 +69,9 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() { this.loadDashboard(); }
 
-  private loadDashboard() {
+  loadDashboard() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
 
     // Profil patient
     this.patientService.getMe().subscribe({
@@ -74,7 +81,7 @@ export class DashboardComponent implements OnInit {
         }
         this.isLoading.set(false);
       },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
 
     // Consultations récentes
@@ -92,7 +99,7 @@ export class DashboardComponent implements OnInit {
         // Le total pagine est dans meta, pas dans data (qui est le tableau).
         this.totalConsultations.set(response?.meta?.total ?? list.length);
       },
-      error: () => {}
+      error: (err) => this.erreurChargement.set(messageDErreur(err, this.i18n)),
     });
 
     // Carnet vaccinal
@@ -140,7 +147,8 @@ export class DashboardComponent implements OnInit {
         a.click();
         URL.revokeObjectURL(url);
       },
-      error: () => {}
+      // A2 : un export qui echoue le dit, au lieu de ne rien faire.
+      error: (err) => this.toastr.error(messageDErreur(err, this.i18n, 'COMMON.ERROR_GENERIC'), this.i18n.t('COMMON.ERROR_TITLE')),
     });
   }
 

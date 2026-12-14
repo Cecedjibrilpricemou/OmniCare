@@ -41,6 +41,10 @@
     </div>
     }
 
+    @if (erreurChargement(); as message) {
+      <app-erreur-chargement [message]="message" (reessayer)="loadDashboard()" />
+    }
+
     <!-- Stats -->
     <div class="stats-row">
 
@@ -102,7 +106,7 @@
                 <div class="bb-skeleton" style="width:4rem;height:1.5rem"></div>
               </div>
             }
-          } @else if (consultations().length === 0) {
+          } @else if (!erreurChargement() && consultations().length === 0) {
             <div class="empty-state">
               <div class="empty-state__icon">📋</div>
               <p class="empty-state__title">{{ 'PATIENT.DASHBOARD.NO_CONSULT' | translate }}</p>

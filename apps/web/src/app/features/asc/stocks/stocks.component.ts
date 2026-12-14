@@ -15,6 +15,8 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import type { CreateStockDto, HorodatageApi, MedicamentView, StockAscView } from '@baobaoheath/shared-types';
 import { QuantiteUnitePipe, formaterQuantite } from '../../../shared/pipes/quantite-unite.pipe';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-stocks',
@@ -23,7 +25,7 @@ import { QuantiteUnitePipe, formaterQuantite } from '../../../shared/pipes/quant
     CommonModule, FormsModule,
     MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     TranslatePipe,
-  ExportListeComponent],
+  ExportListeComponent, ErreurChargementComponent],
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss'
 })
@@ -46,6 +48,8 @@ export class StocksComponent implements OnInit {
       valeur: (s) => (s.peremptionLaPlusProche ? new Date(s.peremptionLaPlusProche) : null) },
   ];
   isLoading        = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   isSaving         = signal(false);
   successMessage   = signal('');
   errorMessage     = signal('');
@@ -137,8 +141,9 @@ export class StocksComponent implements OnInit {
     return m.libelle;
   }
 
-  private loadStocks() {
+  loadStocks() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
     this.ascService.getStocks().subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -152,7 +157,7 @@ export class StocksComponent implements OnInit {
         }
         this.isLoading.set(false);
       },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

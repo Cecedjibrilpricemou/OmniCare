@@ -4,20 +4,26 @@ import { CommonModule } from '@angular/common';
 import { AscService } from '../../../core/services/asc.service';
 import type { HorodatageApi, RendezVousAscView } from '@baobaoheath/shared-types';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { I18nService } from '../../../shared/services/i18n.service';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 
 @Component({
   selector: 'app-planning',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [CommonModule, TranslatePipe, ErreurChargementComponent],
   templateUrl: './planning.component.html',
   styleUrl: './planning.component.scss'
 })
 export class PlanningComponent implements OnInit {
+  private readonly i18n = inject(I18nService);
   private ascService = inject(AscService);
 
   rendezVous    = signal<RendezVousAscView[]>([]);
   isLoading     = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   errorMessage  = signal('');
   totalRdv      = signal(0);
   rdvAujourdhui = signal(0);
@@ -26,8 +32,9 @@ export class PlanningComponent implements OnInit {
 
   ngOnInit() { this.loadPlanning(); }
 
-  private loadPlanning() {
+  loadPlanning() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
     this.ascService.getPlanning().subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -43,7 +50,7 @@ export class PlanningComponent implements OnInit {
         }
         this.isLoading.set(false);
       },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

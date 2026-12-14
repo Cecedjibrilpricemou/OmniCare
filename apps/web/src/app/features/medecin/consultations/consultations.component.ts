@@ -10,11 +10,13 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import type { ConsultationAValiderView, HorodatageApi } from '@baobaoheath/shared-types';
 import { roleDeLEspace } from '../../../shared/utils/role-espace';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-medecin-consultations',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, TranslatePipe, ExportListeComponent],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, TranslatePipe, ExportListeComponent, ErreurChargementComponent],
   templateUrl: './consultations.component.html',
   styleUrl: './consultations.component.scss'
 })
@@ -49,6 +51,8 @@ export class MedecinConsultationsComponent implements OnInit {
   ];
   selected        = signal<ConsultationAValiderView | null>(null);
   isLoading       = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   isValidating    = signal(false);
   successMessage  = signal('');
   errorMessage    = signal('');
@@ -60,8 +64,9 @@ export class MedecinConsultationsComponent implements OnInit {
 
   ngOnInit() { this.loadConsultations(); }
 
-  private loadConsultations() {
+  loadConsultations() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
     this.medecinService.getConsultations().subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -71,7 +76,7 @@ export class MedecinConsultationsComponent implements OnInit {
         }
         this.isLoading.set(false);
       },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

@@ -1,3 +1,6 @@
+@if (erreurChargement(); as message) {
+  <app-erreur-chargement [message]="message" (reessayer)="charger()" />
+}
 @if (factures().length) {
   <section class="bb-fvp" aria-labelledby="fvp-titre">
     <h2 id="fvp-titre" class="bb-fvp__titre">{{ 'PATIENT.FACTURES_VISITE.TITRE' | translate }}</h2>

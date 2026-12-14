@@ -25,6 +25,8 @@ import type {
 import { ApiService } from '../../../core/services/api.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 /** Proposees en un clic la premiere fois ; l'administrateur tape les siennes s'il veut. */
 export const CATEGORIES_SUGGEREES = ['Commune', 'Individuelle', 'VIP'];
@@ -35,7 +37,7 @@ interface GroupeService { cle: string; nom: string | null; chambres: ChambreView
 @Component({
   selector: 'app-admin-chambres',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DecimalPipe, FormsModule, MatButtonModule, TranslatePipe, ErreurChargementComponent],
   templateUrl: './chambres.component.html',
   styleUrl: './chambres.component.scss',
 })
@@ -46,6 +48,8 @@ export class ChambresComponent implements OnInit {
 
   readonly genres = GENRES;
   readonly chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly enCours = signal(false);
   readonly categories = signal<CategorieChambreView[]>([]);
   readonly chambres = signal<ChambreView[]>([]);
@@ -99,6 +103,7 @@ export class ChambresComponent implements OnInit {
 
   charger(): void {
     this.chargement.set(true);
+    this.erreurChargement.set(null);
     this.api.get<ApiResponse<CategorieChambreView[]>>('/admin-structure/categories-chambre').subscribe({
       next: (r) => {
         this.categories.set(r.data ?? []);
@@ -110,7 +115,7 @@ export class ChambresComponent implements OnInit {
     });
     this.api.get<ApiResponse<ChambreView[]>>('/admin-structure/chambres').subscribe({
       next: (r) => { this.chambres.set(r.data ?? []); this.chargement.set(false); },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

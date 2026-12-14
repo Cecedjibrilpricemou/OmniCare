@@ -4,6 +4,8 @@
 
   @if (chargement()) {
     <p class="bb-tele-reg__aide">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="charger()" />
   } @else {
     @if (!ouverteNationalement()) {
       <p class="bb-tele-reg__alerte" role="note">{{ 'ADMIN_STRUCTURE.TELE.FERMEE_PAYS' | translate }}</p>

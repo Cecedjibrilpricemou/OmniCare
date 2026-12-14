@@ -32,6 +32,8 @@ import { QuantiteUnitePipe } from '../../../shared/pipes/quantite-unite.pipe';
 import { codeScanne } from '../../../shared/utils/code-scanne';
 import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
 import { ImportStockComponent } from './import-stock.component';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 type FiltreEtat = 'TOUS' | 'CRITIQUE' | 'FAIBLE' | 'NORMAL' | 'PEREMPTION' | 'A_COMMANDER' | 'SANS_VENTE';
 type ColonneTri = 'produit' | 'quantite' | 'ventes' | 'etat' | 'prix' | 'peremption';
@@ -64,7 +66,7 @@ const ORDRE_CATEGORIES: CategorieProduit[] = [
   standalone: true,
   imports: [ListeRechercheComponent, QuantiteUnitePipe, 
     CategorieProduitPipe, SeveriteVariantePipe,
-    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent, ImportStockComponent],
+    MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent, ImportStockComponent, ErreurChargementComponent],
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss'
 })
@@ -78,6 +80,8 @@ export class PharmacienStocksComponent implements OnInit {
   stocks           = signal<StockPharmacieView[]>([]);
   medicaments      = signal<MedicamentTarifeView[]>([]);
   isLoading        = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   isSaving         = signal(false);
   searchQuery      = signal('');
   totalMedicaments = signal(0);
@@ -261,8 +265,9 @@ export class PharmacienStocksComponent implements OnInit {
     return this.i18n.t(`PHARMACIEN.STOCKS.MOVEMENT_${type}`);
   }
 
-  private loadStocks() {
+  loadStocks() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
     this.pharmacienService.getStocks().subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -274,7 +279,7 @@ export class PharmacienStocksComponent implements OnInit {
         }
         this.isLoading.set(false);
       },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

@@ -366,6 +366,8 @@
         <div class="bb-skeleton" style="height:44px;border-radius:8px;margin:6px 0"></div>
       }
     </div>
+  } @else if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="loadStocks()" />
   } @else if (stocksFiltres().length === 0) {
     <div class="bb-ph-stocks__empty">
       <i class="pi pi-inbox"></i>

@@ -121,6 +121,8 @@
 
     @if (chargement()) {
       <p class="bb-chb__aide">{{ 'COMMON.LOADING' | translate }}</p>
+    } @else if (erreurChargement(); as message) {
+      <app-erreur-chargement [message]="message" (reessayer)="charger()" />
     } @else if (chambres().length === 0) {
       <p class="bb-chb__aide" data-role="aucune-chambre">{{ 'ADMIN_STRUCTURE.CHAMBRES.AUCUNE_CHAMBRE' | translate }}</p>
     } @else {

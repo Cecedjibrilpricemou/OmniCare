@@ -80,7 +80,9 @@
       <h2 id="cc-factures" class="bb-hop-card__title"><i class="pi pi-list" aria-hidden="true"></i> {{ 'HOPITAL.CAISSE.A_ENCAISSER' | translate }}</h2>
       <input class="bb-caisse-cl__champ" type="search" [ngModel]="recherche()" (ngModelChange)="recherche.set($event); chercher()"
              [placeholder]="'HOPITAL.CAISSE.RECHERCHE' | translate" [attr.aria-label]="'HOPITAL.CAISSE.RECHERCHE' | translate" />
-      @if (factures().length === 0) {
+      @if (erreurChargement(); as message) {
+        <app-erreur-chargement [message]="message" (reessayer)="chercher()" />
+      } @else if (factures().length === 0) {
         <p class="bb-caisse-cl__muet" data-role="aucune">{{ 'HOPITAL.CAISSE.AUCUNE' | translate }}</p>
       } @else {
         <ul class="bb-caisse-cl__liste">

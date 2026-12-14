@@ -21,6 +21,8 @@ import { HospitalisationService } from '../../../core/services/hospitalisation.s
 import { PermissionsService } from '../../../core/services/permissions.service';
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { messageDErreur } from '../../utils/erreur-http';
+import { ErreurChargementComponent } from '../erreur-chargement/erreur-chargement.component';
 
 /** Un lit libre, propose a l'installation ou au transfert. */
 export interface LitPropose { id: string; code: string; libelle: string; genre: ChambrePlanView['genre'] }
@@ -28,7 +30,7 @@ export interface LitPropose { id: string; code: string; libelle: string; genre: 
 @Component({
   selector: 'app-hospitalisations',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, EquipesSoinsComponent, FormsModule, MatButtonModule, RouterLink, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, EquipesSoinsComponent, FormsModule, MatButtonModule, RouterLink, TranslatePipe, ErreurChargementComponent],
   templateUrl: './hospitalisations.component.html',
   styleUrl: './hospitalisations.component.scss',
 })
@@ -43,6 +45,8 @@ export class HospitalisationsComponent implements OnInit {
   readonly modes = MODES_SORTIE;
   readonly sejours = signal<SejourView[]>([]);
   readonly chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly enCours = signal(false);
   readonly estPraticien = computed(() => ['MEDECIN', 'SAGE_FEMME'].includes(this.auth.userRole() ?? ''));
   /** Lot 8a : le plan de soins, pour les soignants seulement (c'est du dossier medical). */
@@ -97,9 +101,10 @@ export class HospitalisationsComponent implements OnInit {
 
   charger(): void {
     this.chargement.set(true);
+    this.erreurChargement.set(null);
     this.hospi.lister(this.miens()).subscribe({
       next: (r) => { this.sejours.set(r.data ?? []); this.chargement.set(false); },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

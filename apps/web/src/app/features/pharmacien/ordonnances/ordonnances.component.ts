@@ -19,13 +19,15 @@ import type {
   PatientScanView,
   VerificationOrdonnanceView,
 } from '@baobaoheath/shared-types';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-ordonnances',
   standalone: true,
   imports: [
 ListeRechercheComponent,     MatRadioModule,
-    MatFormFieldModule, MatInputModule, CommonModule, FormsModule, TranslatePipe, QrScannerComponent],
+    MatFormFieldModule, MatInputModule, CommonModule, FormsModule, TranslatePipe, QrScannerComponent, ErreurChargementComponent],
   templateUrl: './ordonnances.component.html',
   styleUrl: './ordonnances.component.scss'
 })
@@ -69,6 +71,8 @@ export class OrdonnancesComponent implements OnInit {
   // sans attendre que le patient presente son QR code.
   enAttente          = signal<OrdonnanceEnAttenteView[]>([]);
   isLoadingEnAttente = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
 
   // ── Verification par numero + code (EF-07-01) ──────────────────────
   // Le patient peut arriver avec le papier et sans son QR : c'est le cas le
@@ -149,9 +153,10 @@ export class OrdonnancesComponent implements OnInit {
 
   chargerEnAttente() {
     this.isLoadingEnAttente.set(true);
+    this.erreurChargement.set(null);
     this.pharmacienService.getOrdonnancesEnAttente().subscribe({
       next: res => { this.enAttente.set(res.data ?? []); this.isLoadingEnAttente.set(false); },
-      error: () => { this.isLoadingEnAttente.set(false); }
+      error: (err) => { this.isLoadingEnAttente.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

@@ -302,6 +302,8 @@
           <mat-spinner diameter="28"></mat-spinner>
           <p>{{ 'COMMON.LOADING' | translate }}</p>
         </div>
+      } @else if (erreurChargementAcces(); as message) {
+        <app-erreur-chargement [message]="message" (reessayer)="chargerAcces()" />
       } @else if (acces().length === 0) {
         <div class="bb-empty">
           <mat-icon fontSet="pi" fontIcon="pi-eye-slash" aria-hidden="true"></mat-icon>

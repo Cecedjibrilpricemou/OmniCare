@@ -18,6 +18,8 @@ import { AdressePatientComponent } from './adresse/adresse.component';
 import { DemandeCorrectionComponent, IdentiteActuelle } from './demande-correction/demande-correction.component';
 import { CompleterIdentiteComponent } from './completer-identite/completer-identite.component';
 import { ListeRechercheComponent, OptionsDePipe } from '../../../shared/components/liste-recherche/liste-recherche.component';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ToastrService } from 'ngx-toastr';
 
 const TAILLE_MAX_PHOTO = 3 * 1024 * 1024;
 const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -35,6 +37,7 @@ const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
   styleUrl: './profil.component.scss'
 })
 export class ProfilComponent implements OnInit {
+  private readonly toastr = inject(ToastrService);
   private api = inject(ApiService);
   private authService = inject(AuthService);
   private patientService = inject(PatientService);
@@ -206,7 +209,11 @@ export class ProfilComponent implements OnInit {
         URL.revokeObjectURL(url);
         this.isExporting.set(false);
       },
-      error: () => { this.isExporting.set(false); }
+      // A2 : un export qui echoue le dit, au lieu de ne rien faire.
+      error: (err) => {
+        this.isExporting.set(false);
+        this.toastr.error(messageDErreur(err, this.i18n, 'COMMON.ERROR_GENERIC'), this.i18n.t('COMMON.ERROR_TITLE'));
+      },
     });
   }
 

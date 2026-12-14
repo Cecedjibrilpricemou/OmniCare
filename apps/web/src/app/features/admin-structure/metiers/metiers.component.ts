@@ -26,6 +26,8 @@ import {
 import { ApiService } from '../../../core/services/api.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 /** Des modeles, pour aller vite : on part de l'un d'eux, puis on ajuste. */
 export const MODELES_METIER: { cle: string; roleBase: RoleBaseMetier; permissions: CodePermission[] }[] = [
@@ -41,7 +43,7 @@ interface ListeMetiers { metiers: MetierStructureView[]; rolesBase: RoleBaseMeti
 @Component({
   selector: 'app-admin-metiers',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, TranslatePipe],
+  imports: [FormsModule, MatButtonModule, TranslatePipe, ErreurChargementComponent],
   templateUrl: './metiers.component.html',
   styleUrl: './metiers.component.scss',
 })
@@ -51,6 +53,8 @@ export class MetiersComponent implements OnInit {
   private readonly i18n = inject(I18nService);
 
   readonly chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly enCours = signal(false);
   readonly metiers = signal<MetierStructureView[]>([]);
   readonly rolesBase = signal<RoleBaseMetier[]>([]);
@@ -90,9 +94,10 @@ export class MetiersComponent implements OnInit {
   }
 
   charger(): void {
+    this.erreurChargement.set(null);
     this.api.get<ApiResponse<ListeMetiers>>('/admin-structure/metiers').subscribe({
       next: (r) => { this.metiers.set(r.data?.metiers ?? []); this.rolesBase.set(r.data?.rolesBase ?? []); this.chargement.set(false); },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
     // Les services, pour le perimetre ; une structure sans services n'en propose pas.
     this.api.get<ApiResponse<ServiceHospitalierView[]>>('/admin-structure/services').subscribe({

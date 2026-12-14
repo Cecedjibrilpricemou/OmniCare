@@ -2,6 +2,7 @@
 // poses par defaut. Le tableau de bord le dit et mene au profil.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
@@ -17,6 +18,7 @@ function monter(identiteACompleter: boolean) {
     imports: [DashboardComponent],
     providers: [
       provideZonelessChangeDetection(),
+      { provide: ToastrService, useValue: { error: () => undefined, success: () => undefined } },
       provideRouter([]),
       { provide: AuthService, useValue: { currentUser: signal({ prenom: 'Fanta', nom: 'Camara' }) } },
       {

@@ -15,11 +15,13 @@ import { AssureurService } from '../../../core/services/assureur.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-assureur-assures',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, TranslatePipe, ExportListeComponent],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, TranslatePipe, ExportListeComponent, ErreurChargementComponent],
   templateUrl: './assures.component.html',
 })
 export class AssureurAssuresComponent implements OnInit {
@@ -28,6 +30,8 @@ export class AssureurAssuresComponent implements OnInit {
 
   assures = signal<AssureView[]>([]);
   chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   recherche = signal('');
 
   /**
@@ -58,12 +62,18 @@ export class AssureurAssuresComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.charger();
+  }
+
+  charger(): void {
+    this.chargement.set(true);
+    this.erreurChargement.set(null);
     this.service.mesAssures().subscribe({
       next: (r) => {
         this.assures.set(r.data ?? []);
         this.chargement.set(false);
       },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

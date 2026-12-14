@@ -3,6 +3,7 @@
 // completes, le dossier est recharge.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
@@ -18,6 +19,7 @@ function monter(profil: Partial<Patient>) {
     imports: [ProfilComponent],
     providers: [
       provideZonelessChangeDetection(),
+      { provide: ToastrService, useValue: { error: () => undefined, success: () => undefined } },
       { provide: ApiService, useValue: { get: () => of({ success: true, data: [] }) } },
       { provide: AuthService, useValue: { currentUser: signal(null) } },
       { provide: PatientService, useValue: { getMe } },
