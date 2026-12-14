@@ -6087,20 +6087,20 @@
       "TITLE_B": "protégées à chaque étape.",
       "LEAD": "Vos données de santé comptent parmi les plus sensibles. Voici, concrètement, comment {{nom}} les protège.",
       "C1": {
-        "TITLE": "Données sensibles chiffrées",
-        "TEXT": "Les informations médicales et personnelles sensibles sont chiffrées dans la base de données (AES-256-GCM) : illisibles sans la clé, même en cas d'accès au stockage."
+        "TITLE": "Un dossier illisible sans la clé",
+        "TEXT": "Vos informations médicales sont enregistrées sous une forme brouillée. Sans la clé secrète de la plateforme, même quelqu'un qui volerait les fichiers ne pourrait rien en lire."
       },
       "C2": {
-        "TITLE": "Mots de passe jamais en clair",
-        "TEXT": "Les mots de passe ne sont jamais enregistrés tels quels : ils sont transformés par un algorithme de hachage (bcrypt) avant d'être stockés."
+        "TITLE": "Votre mot de passe reste secret",
+        "TEXT": "Personne ne peut lire votre mot de passe, pas même notre équipe. Nous gardons seulement de quoi vérifier qu'il est juste."
       },
       "C3": {
-        "TITLE": "Connexion vérifiée",
-        "TEXT": "Une connexion peut être confirmée par un code à 6 chiffres envoyé par email, valable quelques minutes seulement."
+        "TITLE": "Des connexions surveillées",
+        "TEXT": "Les professionnels confirment chaque connexion par un code à 6 chiffres. Après plusieurs mots de passe faux, le compte se bloque pour un temps."
       },
       "C4": {
-        "TITLE": "Sessions limitées",
-        "TEXT": "Les sessions expirent automatiquement : un appareil oublié ne reste pas connecté indéfiniment."
+        "TITLE": "Pas de connexion oubliée",
+        "TEXT": "Un appareil resté connecté se déconnecte tout seul. Dans « Mon profil », vous voyez vos appareils et pouvez les déconnecter."
       },
       "C5": {
         "TITLE": "Accès selon le rôle",
@@ -6116,7 +6116,7 @@
       },
       "C8": {
         "TITLE": "Conçu pour le terrain",
-        "TEXT": "Les agents de santé peuvent travailler hors ligne ; les données sont synchronisées dès que le réseau revient."
+        "TEXT": "Les agents de santé peuvent travailler sans réseau : ce qu'ils saisissent est envoyé dès que le réseau revient."
       },
       "RIGHTS_TITLE": "Vos données vous appartiennent",
       "RIGHTS_TEXT": "Accès, correction, retrait de vos consentements : notre politique de confidentialité détaille vos droits et la façon de les exercer."

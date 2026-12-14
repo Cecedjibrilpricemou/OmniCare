@@ -2,8 +2,12 @@
 // Page « Securite et donnees » : ce que la plateforme fait reellement pour
 // proteger les donnees. Chaque carte correspond a un mecanisme present dans
 // le code (chiffrement AES-256-GCM des champs sensibles, hachage bcrypt,
-// code a usage unique, sessions qui expirent, roles, consentements, journal
-// des acces, file hors ligne). Rien d'annonce qui ne soit construit.
+// code a usage unique et blocage apres essais faux, sessions qui expirent et
+// appareils visibles dans « Mon profil », roles, consentements, journal des
+// acces, file hors ligne). Rien d'annonce qui ne soit construit.
+//
+// Les textes, eux, ne nomment pas ces techniques (2026-12-14) : ils disent ce
+// que la personne y gagne, avec des mots de tous les jours.
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';

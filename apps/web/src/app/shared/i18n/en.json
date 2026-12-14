@@ -6087,20 +6087,20 @@
       "TITLE_B": "protected at every step.",
       "LEAD": "Health data is among the most sensitive there is. Here is, concretely, how {{nom}} protects it.",
       "C1": {
-        "TITLE": "Sensitive data encrypted",
-        "TEXT": "Sensitive medical and personal information is encrypted in the database (AES-256-GCM): unreadable without the key, even if storage is accessed."
+        "TITLE": "A record unreadable without the key",
+        "TEXT": "Your medical information is stored in a scrambled form. Without the platform's secret key, even someone who stole the files could not read any of it."
       },
       "C2": {
-        "TITLE": "Passwords never in clear",
-        "TEXT": "Passwords are never stored as typed: they are transformed by a hashing algorithm (bcrypt) before being saved."
+        "TITLE": "Your password stays secret",
+        "TEXT": "Nobody can read your password, not even our team. We only keep what is needed to check that it is right."
       },
       "C3": {
-        "TITLE": "Verified sign-in",
-        "TEXT": "A sign-in can be confirmed with a 6-digit code sent by email, valid for a few minutes only."
+        "TITLE": "Watched sign-ins",
+        "TEXT": "Professionals confirm every sign-in with a 6-digit code. After several wrong passwords, the account is locked for a while."
       },
       "C4": {
-        "TITLE": "Time-limited sessions",
-        "TEXT": "Sessions expire automatically: a forgotten device does not stay signed in forever."
+        "TITLE": "No forgotten sign-in",
+        "TEXT": "A device left signed in signs out on its own. In “My profile”, you see your devices and can sign them out."
       },
       "C5": {
         "TITLE": "Role-based access",
@@ -6116,7 +6116,7 @@
       },
       "C8": {
         "TITLE": "Built for the field",
-        "TEXT": "Health workers can work offline; data is synchronised as soon as the network returns."
+        "TEXT": "Health workers can work without a network: what they enter is sent as soon as the network returns."
       },
       "RIGHTS_TITLE": "Your data belongs to you",
       "RIGHTS_TEXT": "Access, correction, withdrawal of consent: our privacy policy explains your rights and how to exercise them."
