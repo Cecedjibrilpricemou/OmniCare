@@ -31,11 +31,13 @@ import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { CarteAssuranceCaisseComponent } from './carte-assurance/carte-assurance.component';
 import { PermissionsService } from '../../../core/services/permissions.service';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-caisse-clinique',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, MatButtonModule, TranslatePipe, CarteAssuranceCaisseComponent],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, MatButtonModule, TranslatePipe, CarteAssuranceCaisseComponent, ErreurChargementComponent],
   templateUrl: './caisse.component.html',
   styleUrl: './caisse.component.scss',
 })
@@ -66,6 +68,8 @@ export class CaisseComponent implements OnInit {
   // ── Les factures ──────────────────────────────────────────────────
   readonly recherche = signal('');
   readonly factures = signal<FactureACaisserView[]>([]);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly facture = signal<FactureCaisseView | null>(null);
 
   // Encaisser
@@ -179,8 +183,9 @@ export class CaisseComponent implements OnInit {
   // ── Factures ──────────────────────────────────────────────────────
   chercher(): void {
     this.caisse.factures(this.recherche()).subscribe({
-      next: (r) => this.factures.set(r.data ?? []),
-      error: () => this.factures.set([]),
+      next: (r) => { this.erreurChargement.set(null); this.factures.set(r.data ?? []); },
+      // Une liste vide dirait « aucune facture » alors qu'on ne sait pas.
+      error: (err) => { this.factures.set([]); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

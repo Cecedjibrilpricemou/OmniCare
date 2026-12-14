@@ -16,11 +16,13 @@ import { AssureurService } from '../../../core/services/assureur.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-assureur-pharmacies',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, TranslatePipe, ExportListeComponent],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, TranslatePipe, ExportListeComponent, ErreurChargementComponent],
   templateUrl: './pharmacies.component.html',
 })
 export class AssureurPharmaciesComponent implements OnInit {
@@ -31,6 +33,8 @@ export class AssureurPharmaciesComponent implements OnInit {
   pharmacies = signal<SituationPharmacieView[]>([]);
   reglements = signal<ReglementView[]>([]);
   chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   enregistre = signal(false);
 
   /** L'officine qu'on règle, ou null quand la modale est fermée. */
@@ -60,14 +64,15 @@ export class AssureurPharmaciesComponent implements OnInit {
     this.charger();
   }
 
-  private charger(): void {
+  charger(): void {
     this.chargement.set(true);
+    this.erreurChargement.set(null);
     this.service.mesPharmacies().subscribe({
       next: (r) => {
         this.pharmacies.set(r.data ?? []);
         this.chargement.set(false);
       },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
     this.service.mesReglements().subscribe({
       next: (r) => this.reglements.set(r.data ?? []),

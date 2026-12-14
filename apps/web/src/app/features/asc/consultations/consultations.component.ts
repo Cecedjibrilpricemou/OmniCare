@@ -16,6 +16,8 @@ import { I18nService } from '../../../shared/services/i18n.service';
 import { Consultation } from '../../../core/models/asc.model';
 import { Patient } from '../../../core/models/patient.model';
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-consultations',
@@ -24,7 +26,7 @@ import { ListeRechercheComponent, OptionListe } from '../../../shared/components
     CommonModule, FormsModule,
     MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     TranslatePipe,
-  ExportListeComponent],
+  ExportListeComponent, ErreurChargementComponent],
   templateUrl: './consultations.component.html',
   styleUrl: './consultations.component.scss'
 })
@@ -60,6 +62,8 @@ export class ConsultationsComponent implements OnInit {
   ];
   patients = signal<Patient[]>([]);
   isLoading = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   showNewForm = signal(false);
   isSaving = signal(false);
   successMessage = signal('');
@@ -80,8 +84,9 @@ export class ConsultationsComponent implements OnInit {
 
   ngOnInit() { this.loadConsultations(); this.loadPatients(); }
 
-  private loadConsultations() {
+  loadConsultations() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
     this.ascService.getHistoriqueConsultations(1, 100).subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -93,7 +98,7 @@ export class ConsultationsComponent implements OnInit {
         }
         this.isLoading.set(false);
       },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

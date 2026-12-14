@@ -129,6 +129,8 @@
         <i class="pi pi-spin pi-spinner"></i>
         <span>{{ 'ASC.CONSULTATIONS.LOADING' | translate }}</span>
       </div>
+    } @else if (erreurChargement(); as message) {
+      <app-erreur-chargement [message]="message" (reessayer)="loadConsultations()" />
     } @else if (consultationsFiltrees().length === 0) {
       <div class="empty-state">
         <div class="empty-state__icon">🩺</div>

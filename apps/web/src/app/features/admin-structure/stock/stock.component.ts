@@ -8,7 +8,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastrService } from 'ngx-toastr';
 import type { ARegulariserView, ApiResponse, ProduitCatalogueView, ReceptionStockDto, StockCliniqueView } from '@baobaoheath/shared-types';
@@ -55,9 +55,15 @@ export class StockCliniqueComponent implements OnInit {
     this.termes.pipe(
       debounceTime(250),
       distinctUntilChanged(),
-      switchMap((q) => (q.trim().length < 2 ? of({ success: true, data: [] } as ApiResponse<ProduitCatalogueView[]>) : this.api.get<ApiResponse<ProduitCatalogueView[]>>('/stock-clinique/catalogue', { q }))),
+      // L'erreur est rattrapee dans switchMap : rattrapee apres, elle fermait le flux
+      // et plus aucune recherche ne partait jusqu'au rechargement de la page.
+      switchMap((q) => (q.trim().length < 2
+        ? of({ success: true, data: [] } as ApiResponse<ProduitCatalogueView[]>)
+        : this.api.get<ApiResponse<ProduitCatalogueView[]>>('/stock-clinique/catalogue', { q }).pipe(
+          catchError(() => of({ success: false, data: [] } as ApiResponse<ProduitCatalogueView[]>)),
+        ))),
       takeUntilDestroyed(),
-    ).subscribe({ next: (r) => this.resultats.set(r.data ?? []), error: () => this.resultats.set([]) });
+    ).subscribe((r) => this.resultats.set(r.data ?? []));
   }
 
   ngOnInit(): void {

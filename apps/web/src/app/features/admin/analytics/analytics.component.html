@@ -24,6 +24,10 @@
     </div>
   </header>
 
+  @if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="loadAll()" />
+  }
+
   <!-- ── LA PLATEFORME EN CHIFFRES (2026-12-07) ─────────────────
        Tout le pays, rien que des nombres : le filtre de prefecture ne s'y
        applique pas. -->

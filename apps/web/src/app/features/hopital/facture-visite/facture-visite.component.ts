@@ -16,11 +16,13 @@ import type { ActeFacturableView, FactureVisiteView, LigneFactureVisiteView } fr
 import { HopitalService } from '../../../core/services/hopital.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-facture-visite',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DecimalPipe, FormsModule, MatButtonModule, TranslatePipe, ErreurChargementComponent],
   templateUrl: './facture-visite.component.html',
   styleUrl: './facture-visite.component.scss',
 })
@@ -36,6 +38,8 @@ export class FactureVisiteComponent implements OnInit {
   readonly facture = signal<FactureVisiteView | null>(null);
   readonly actes = signal<ActeFacturableView[]>([]);
   readonly chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly enCours = signal(false);
 
   readonly idActe = signal('');
@@ -57,9 +61,10 @@ export class FactureVisiteComponent implements OnInit {
   }
 
   charger(): void {
+    this.erreurChargement.set(null);
     this.hopital.factureVisite(this.idEpisode()).subscribe({
       next: (r) => { this.facture.set(r.data ?? null); this.chargement.set(false); },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

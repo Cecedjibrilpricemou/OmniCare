@@ -24,6 +24,8 @@ import {
 import { ApiService } from '../../../../core/services/api.service';
 import { I18nService } from '../../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 function entierEntre(v: number | null, min: number, max: number): boolean {
   return v !== null && Number.isInteger(v) && v >= min && v <= max;
@@ -32,7 +34,7 @@ function entierEntre(v: number | null, min: number, max: number): boolean {
 @Component({
   selector: 'app-reglages-teleconsultation',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DecimalPipe, FormsModule, MatButtonModule, TranslatePipe, ErreurChargementComponent],
   templateUrl: './reglages-teleconsultation.component.html',
   styleUrl: './reglages-teleconsultation.component.scss',
 })
@@ -46,6 +48,8 @@ export class ReglagesTeleconsultationComponent implements OnInit {
   readonly delaiMax = DELAI_ANNULATION_MAX_HEURES;
 
   readonly chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly enCours = signal(false);
   readonly ouverteNationalement = signal(false);
   readonly actes = signal<ReglesTeleconsultationView['actes']>([]);
@@ -66,9 +70,16 @@ export class ReglagesTeleconsultationComponent implements OnInit {
     this.dureeValide() && this.delaiValide() && this.pourcentValide() && (!this.proposee() || !!this.idActe()));
 
   ngOnInit(): void {
+    this.charger();
+  }
+
+  /** Sans les regles en place, le formulaire montrerait des valeurs par defaut qu'un clic enregistrerait. */
+  charger(): void {
+    this.chargement.set(true);
+    this.erreurChargement.set(null);
     this.api.get<ApiResponse<ReglesTeleconsultationView>>('/admin-structure/teleconsultation').subscribe({
       next: (r) => { if (r.data) this.appliquer(r.data); this.chargement.set(false); },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

@@ -8,6 +8,8 @@
 
   @if (chargement()) {
     <p class="bb-fv__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="charger()" />
   } @else {
     @if (facture(); as f) {
       <table class="bb-fv__table">

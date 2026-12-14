@@ -19,6 +19,8 @@ import { ListeRechercheComponent, OptionsDePipe } from '../../../shared/componen
 import { GeographieService } from '../../../core/services/geographie.service';
 import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
 import { SituerStructureDialogComponent } from './situer-structure-dialog.component';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 // Contenu de la modale de confirmation : assemble cote client a partir de la
 // reponse de creation, il n'a pas d'equivalent dans une reponse d'API.
@@ -58,7 +60,7 @@ function normaliser(v: string): string {
   imports: [ListeRechercheComponent, OptionsDePipe, 
     MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, TranslatePipe,
     ExportListeComponent, PiecesAgrementComponent, DossierAgrementComponent, SuggestionsLieuxComponent,
-    SituerStructureDialogComponent],
+    SituerStructureDialogComponent, ErreurChargementComponent],
   templateUrl: './structures.component.html',
   styleUrl: './structures.component.scss'
 })
@@ -89,6 +91,8 @@ export class StructuresComponent implements OnInit {
 
   structures        = signal<StructureAdminView[]>([]);
   isLoading         = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   showForm          = signal(false);
   isSaving          = signal(false);
   isToggling        = signal<string | null>(null); // id de la structure en cours de toggle
@@ -371,6 +375,7 @@ export class StructuresComponent implements OnInit {
 
   loadStructures() {
     this.isLoading.set(true);
+    this.erreurChargement.set(null);
     this.adminService.getStructures().subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -380,7 +385,7 @@ export class StructuresComponent implements OnInit {
         }
         this.isLoading.set(false);
       },
-      error: () => { this.isLoading.set(false); }
+      error: (err) => { this.isLoading.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

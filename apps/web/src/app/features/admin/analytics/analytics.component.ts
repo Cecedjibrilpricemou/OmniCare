@@ -27,6 +27,8 @@ import type {
   TendanceView,
 } from '@baobaoheath/shared-types';
 import { ListeRechercheComponent, OptionsDePipe } from '../../../shared/components/liste-recherche/liste-recherche.component';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 // Formes derivees cote client, sans equivalent dans une reponse d'API.
 interface StructureCount {
@@ -45,7 +47,7 @@ interface StatsStructures {
   imports: [ListeRechercheComponent, OptionsDePipe, 
     SeveriteVariantePipe,
     CommonModule, FormsModule, RouterLink, TranslatePipe,
-    MatCardModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatSelectModule
+    MatCardModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatSelectModule, ErreurChargementComponent
     ],
   templateUrl: './analytics.component.html',
   styleUrl: './analytics.component.scss'
@@ -88,6 +90,8 @@ export class AnalyticsComponent implements OnInit {
   isLoadingTend = signal(true);
   isLoadingCouv = signal(true);
   isLoadingStructures = signal(true);
+  /** A2 : un des tableaux n'a pas pu etre charge ; le message, une seule fois en haut. */
+  readonly erreurChargement = signal<string | null>(null);
 
   activeTab = signal<'kpis' | 'heatmap' | 'alertes' | 'tendances' | 'vaccins'>('kpis');
 
@@ -219,6 +223,7 @@ export class AnalyticsComponent implements OnInit {
   }
 
   loadAll() {
+    this.erreurChargement.set(null);
     this.loadChiffres();
     this.loadAudience();
     this.loadDashboard();
@@ -263,7 +268,7 @@ export class AnalyticsComponent implements OnInit {
         if (response.success && response.data) this.dashboard.set(response.data as DashboardAnalyticsView);
         this.isLoadingDash.set(false); 
       },
-      error: () => { this.isLoadingDash.set(false); }
+      error: (err) => { this.isLoadingDash.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 
@@ -277,7 +282,7 @@ export class AnalyticsComponent implements OnInit {
         }
         this.isLoadingHeatmap.set(false);
       },
-      error: () => { this.isLoadingHeatmap.set(false); }
+      error: (err) => { this.isLoadingHeatmap.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 
@@ -288,7 +293,7 @@ export class AnalyticsComponent implements OnInit {
         if (response.success && response.data) this.alertes.set(response.data as AlerteEpidemiqueView[]);
         this.isLoadingAlertes.set(false); 
       },
-      error: () => { this.isLoadingAlertes.set(false); }
+      error: (err) => { this.isLoadingAlertes.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 
@@ -302,7 +307,7 @@ export class AnalyticsComponent implements OnInit {
         this.tendances.set(Array.isArray(donnees) ? (donnees as TendanceView[]) : []);
         this.isLoadingTend.set(false);
       },
-      error: () => { this.isLoadingTend.set(false); }
+      error: (err) => { this.isLoadingTend.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 
@@ -314,7 +319,7 @@ export class AnalyticsComponent implements OnInit {
         this.couverture.set(Array.isArray(donnees?.couverture) ? donnees.couverture : []);
         this.isLoadingCouv.set(false);
       },
-      error: () => { this.isLoadingCouv.set(false); }
+      error: (err) => { this.isLoadingCouv.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 
@@ -338,7 +343,7 @@ export class AnalyticsComponent implements OnInit {
         }
         this.isLoadingStructures.set(false);
       },
-      error: () => { this.isLoadingStructures.set(false); }
+      error: (err) => { this.isLoadingStructures.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); }
     });
   }
 

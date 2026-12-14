@@ -15,11 +15,13 @@ import type { ApiResponse, FactureVisitePatientView, ModePaiementMobile, Paiemen
 import { ApiService } from '../../../../core/services/api.service';
 import { I18nService } from '../../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { messageDErreur } from '../../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 @Component({
   selector: 'app-factures-visite-patient',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, TranslatePipe, ErreurChargementComponent],
   templateUrl: './factures-visite.component.html',
   styleUrl: './factures-visite.component.scss',
 })
@@ -30,6 +32,8 @@ export class FacturesVisitePatientComponent implements OnInit {
 
   readonly modes: ModePaiementMobile[] = ['ORANGE_MONEY', 'MTN_MOMO'];
   readonly factures = signal<FactureVisitePatientView[]>([]);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   readonly aPayer = signal<FactureVisitePatientView | null>(null);
   readonly mode = signal<ModePaiementMobile>('ORANGE_MONEY');
   readonly numero = signal('');
@@ -42,9 +46,10 @@ export class FacturesVisitePatientComponent implements OnInit {
   }
 
   charger(): void {
+    this.erreurChargement.set(null);
     this.api.get<ApiResponse<FactureVisitePatientView[]>>('/patients/factures-visite').subscribe({
       next: (r) => this.factures.set(r.data ?? []),
-      error: () => this.factures.set([]),
+      error: (err) => { this.factures.set([]); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

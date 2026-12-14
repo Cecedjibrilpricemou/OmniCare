@@ -15,6 +15,8 @@
 
   @if (chargement()) {
     <p class="bb-met__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="charger()" />
   } @else if (rolesBase().length === 0) {
     <p class="bb-met__muet" data-role="aucun-role">{{ 'METIERS.AUCUN_ROLE' | translate }}</p>
   } @else {

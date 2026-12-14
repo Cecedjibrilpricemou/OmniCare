@@ -35,6 +35,8 @@
         <div class="bb-skeleton" style="height:128px;border-radius:16px"></div>
       }
     </div>
+  } @else if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="loadDashboard()" />
   } @else {
     <div class="bb-med-dash__stats">
 
@@ -101,7 +103,7 @@
           <div class="bb-skeleton" style="height:74px;border-radius:12px"></div>
         }
       </div>
-    } @else if (consultationsRecentes().length === 0) {
+    } @else if (!erreurChargement() && consultationsRecentes().length === 0) {
       <div class="bb-med-dash__empty">
         <div class="bb-med-dash__empty-icon">
           <i class="pi pi-check-circle"></i>

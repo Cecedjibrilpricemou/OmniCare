@@ -393,6 +393,8 @@
 
   @if (isLoading()) {
     @for (i of [1,2,3,4]; track i) { <div class="bb-skeleton" style="height:90px;border-radius:8px"></div> }
+  } @else if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="loadStructures()" />
   } @else {
     <p class="bb-struct__resultats" role="status" aria-live="polite">
       {{ 'ADMIN.STRUCTURES.RESULTATS' | translate: { n: structuresFiltrees().length, total: structuresDeLOnglet().length } }}

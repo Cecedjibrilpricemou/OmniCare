@@ -23,6 +23,8 @@
 
   @if (chargement()) {
     <p class="bb-asr__attente">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreurChargement(); as message) {
+    <app-erreur-chargement [message]="message" (reessayer)="charger()" />
   } @else if (assures().length === 0) {
     <div class="bb-asr__vide">
       <i class="pi pi-users" aria-hidden="true"></i>

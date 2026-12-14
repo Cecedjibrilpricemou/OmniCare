@@ -25,6 +25,8 @@ import { BrisDeGlaceService } from '../../../core/services/bris-de-glace.service
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { roleDeLEspace } from '../../../shared/utils/role-espace';
+import { messageDErreur } from '../../../shared/utils/erreur-http';
+import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
 const MOTIFS: MotifBrisDeGlace[] = [
   'URGENCE_VITALE',
@@ -46,7 +48,7 @@ const DUREE_HEURES = 4;
   imports: [
     CommonModule, FormsModule, TranslatePipe,
     MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    MatButtonModule, MatIconModule, MatProgressSpinnerModule,
+    MatButtonModule, MatIconModule, MatProgressSpinnerModule, ErreurChargementComponent
   ],
   templateUrl: './bris-de-glace.component.html',
   styleUrl: './bris-de-glace.component.scss',
@@ -78,6 +80,8 @@ export class BrisDeGlaceComponent implements OnInit {
   // ── Ce qui a déjà été ouvert ───────────────────────────────────────
   acces = signal<BrisDeGlaceView[]>([]);
   chargement = signal(true);
+  /** A2 : le chargement n'a pas abouti ; le message a montrer. */
+  readonly erreurChargement = signal<string | null>(null);
   succes = signal('');
   erreur = signal('');
 
@@ -95,12 +99,13 @@ export class BrisDeGlaceComponent implements OnInit {
 
   charger() {
     this.chargement.set(true);
+    this.erreurChargement.set(null);
     this.service.lister().subscribe({
       next: (res) => {
         this.acces.set(res.data ?? []);
         this.chargement.set(false);
       },
-      error: () => this.chargement.set(false),
+      error: (err) => { this.chargement.set(false); this.erreurChargement.set(messageDErreur(err, this.i18n)); },
     });
   }
 

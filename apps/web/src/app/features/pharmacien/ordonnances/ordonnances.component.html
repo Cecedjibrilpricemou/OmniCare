@@ -125,7 +125,7 @@
     <section class="bb-ordo__pending" aria-labelledby="pending-title">
       <div class="bb-ordo__pending-head">
         <h3 id="pending-title"><i class="pi pi-clock" aria-hidden="true"></i> {{ 'PHARMACIEN.ORDONNANCES.PENDING_TITLE' | translate }}</h3>
-        @if (!isLoadingEnAttente()) {
+        @if (!isLoadingEnAttente() && !erreurChargement()) {
           <span class="bb-ordo__pending-count">{{ enAttente().length }}</span>
         }
       </div>
@@ -133,6 +133,8 @@
 
       @if (isLoadingEnAttente()) {
         <p class="bb-ordo__pending-empty">{{ 'PHARMACIEN.ORDONNANCES.PENDING_LOADING' | translate }}</p>
+      } @else if (erreurChargement(); as message) {
+        <app-erreur-chargement [message]="message" (reessayer)="chargerEnAttente()" />
       } @else if (enAttente().length === 0) {
         <p class="bb-ordo__pending-empty">{{ 'PHARMACIEN.ORDONNANCES.PENDING_EMPTY' | translate }}</p>
       } @else {
