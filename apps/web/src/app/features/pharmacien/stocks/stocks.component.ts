@@ -34,6 +34,7 @@ import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-sca
 import { ImportStockComponent } from './import-stock.component';
 import { messageDErreur } from '../../../shared/utils/erreur-http';
 import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 type FiltreEtat = 'TOUS' | 'CRITIQUE' | 'FAIBLE' | 'NORMAL' | 'PEREMPTION' | 'A_COMMANDER' | 'SANS_VENTE';
 type ColonneTri = 'produit' | 'quantite' | 'ventes' | 'etat' | 'prix' | 'peremption';
@@ -650,10 +651,26 @@ export class PharmacienStocksComponent implements OnInit {
     });
   }
 
+  /**
+   * B3 : la fenetre de confirmation de l'application, pas celle du navigateur
+   * (`window.confirm`) - qui ne suit ni la langue ni le theme, que certains
+   * navigateurs sur telephone bloquent, et qui fige la page.
+   */
   desactiverProduit(produit: MedicamentTarifeView): void {
-    if (!produit.estPropreOfficine || !window.confirm(
-      this.i18n.t('PHARMACIEN.STOCKS.CONFIRMER_DESACTIVATION', { produit: produit.libelle }),
-    )) return;
+    if (!produit.estPropreOfficine) return;
+    const data: ConfirmDialogData = {
+      titre: this.i18n.t('PHARMACIEN.STOCKS.DESACTIVATION_TITRE'),
+      texte: this.i18n.t('PHARMACIEN.STOCKS.CONFIRMER_DESACTIVATION', { produit: produit.libelle }),
+      confirmer: this.i18n.t('PHARMACIEN.STOCKS.DESACTIVER_PRODUIT'),
+      annuler: this.i18n.t('COMMON.CANCEL'),
+      icone: 'pi-ban',
+      danger: true,
+    };
+    this.dialog.open(ConfirmDialogComponent, { data, width: '420px', maxWidth: '96vw', autoFocus: false })
+      .afterClosed().subscribe((ok) => { if (ok) this.envoyerDesactivation(produit); });
+  }
+
+  private envoyerDesactivation(produit: MedicamentTarifeView): void {
     this.isSaving.set(true);
     this.errorMsg.set('');
     this.pharmacienService.desactiverProduitOfficine(produit.id).subscribe({
