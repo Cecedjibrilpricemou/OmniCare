@@ -252,7 +252,6 @@
       "CHANGE_PWD_REQUIRED": "Votre mot de passe temporaire doit être changé. Accédez à votre profil pour le modifier.",
       "ERR_SPACE_NOT_ACCESSIBLE": "Votre espace n'est pas encore accessible. Votre session va être fermée. Veuillez contacter l'administrateur.",
       "ERR_HORS_ESPACE": "Ce compte ne se connecte pas ici. Utilisez l'adresse de votre espace.",
-      "ERR_ESPACE_PRO": "Votre compte professionnel se connecte sur {{adresse}}.",
       "ERR_SERVEUR_INJOIGNABLE": "La connexion a échoué. Vérifiez votre connexion internet, puis réessayez.",
       "ERR_TROP_DE_TENTATIVES": "Trop de tentatives de connexion. Patientez 15 minutes avant de réessayer.",
       "ERR_COMPTE_BLOQUE": "Trop d’essais ratés : ce compte est bloqué pendant encore {{duree}}. Vous pouvez aussi utiliser « Mot de passe oublié ».",
