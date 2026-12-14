@@ -218,6 +218,57 @@
     &--droite { border-radius: 0 4px 4px 0; }
   }
 
+  // ── La carte de chaleur : une teinte, plus ou moins posee sur la carte ──
+  &__chaleur {
+    display: grid;
+    gap: 2px;
+    align-items: center;
+    min-width: max-content;
+    font-size: 0.72rem;
+    color: var(--bb-text-muted);
+  }
+
+  &__chaleur-col { text-align: center; font-variant-numeric: tabular-nums; }
+  &__chaleur-ligne { padding-right: 0.4rem; color: var(--bb-text-secondary); white-space: nowrap; }
+
+  &__case {
+    display: block;
+    height: 22px;
+    min-width: 18px;
+    cursor: pointer;
+    background: var(--bb-surface-1);
+    border-radius: 3px;
+
+    &[data-marche='1'] { background: color-mix(in srgb, var(--bb-graph-1) 20%, transparent); }
+    &[data-marche='2'] { background: color-mix(in srgb, var(--bb-graph-1) 40%, transparent); }
+    &[data-marche='3'] { background: color-mix(in srgb, var(--bb-graph-1) 60%, transparent); }
+    &[data-marche='4'] { background: color-mix(in srgb, var(--bb-graph-1) 80%, transparent); }
+    &[data-marche='5'] { background: var(--bb-graph-1); }
+    &--survol { outline: 2px solid var(--bb-text-primary); outline-offset: -1px; }
+  }
+
+  &__chaleur-pied {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 1.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+
+    strong { color: var(--bb-text-primary); }
+  }
+
+  &__chaleur-legende {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+    color: var(--bb-text-secondary);
+
+    .bb-graph__case { width: 16px; min-width: 16px; height: 12px; cursor: default; }
+  }
+
   // ── Le tableau : les memes chiffres, sans la couleur ni la souris ──
   &__defile { overflow-x: auto; }
 

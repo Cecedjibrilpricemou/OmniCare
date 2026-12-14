@@ -10,12 +10,16 @@
 //   - lot 2 : le taux d'occupation des lits (le temps passe dans les lits
 //     rapporte au temps des lits en service), l'alerte « presque plein », le
 //     stock du jour, les rendez-vous et la consultation en ligne, les alertes
-//     dans l'ordre de gravite.
+//     dans l'ordre de gravite ;
+//   - lot 3 : l'affluence par jour (lundi d'abord) et par heure, les dix
+//     communes en tete, les consultations de chaque medecin, le temps de
+//     reponse de l'accueil, qui paie quoi.
 import { ForbiddenError } from '../src/utils/app-error';
 
 jest.mock('../src/config/prisma', () => {
   const prisma = {
-    utilisateur: { findUnique: jest.fn() },
+    utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
+    factureVisite: { aggregate: jest.fn() },
     consultation: { count: jest.fn() },
     encaissementVisite: { aggregate: jest.fn() },
     demandeRendezVous: { count: jest.fn(), groupBy: jest.fn() },
@@ -37,7 +41,7 @@ type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $queryRaw: M } };
 
 import {
-  litsPresquePleins, servicesClinique, sexeLu, tableauDeBord, tauxOccupation, trancheAge,
+  detailsClinique, litsPresquePleins, regrouperCommunes, servicesClinique, sexeLu, tableauDeBord, tauxOccupation, trancheAge,
 } from '../src/services/tableau-de-bord-clinique.service';
 
 /** Le texte SQL d'un appel a $queryRaw (gabarit balise). */
@@ -260,5 +264,77 @@ describe('les services', () => {
     expect(calme.alertes).toEqual([]);
     expect(calme.hospitalisation).toBeNull();
     expect(calme.stock).toBeNull();
+  });
+});
+
+describe('les communes', () => {
+  it('les dix premieres, le reste regroupe, les inconnues a part', () => {
+    const lignes = [
+      ...Array.from({ length: 12 }, (_, i) => ({ commune: `Commune ${String(i).padStart(2, '0')}`, nombre: 20 - i })),
+      { commune: null, nombre: 4 }, { commune: '  ', nombre: 1 },
+    ];
+    const r = regrouperCommunes(lignes);
+    expect(r.communes).toHaveLength(10);
+    expect(r.communes[0]).toEqual({ commune: 'Commune 00', nombre: 20 });
+    expect(r.autresCommunes).toBe(10 + 9);
+    expect(r.communeInconnue).toBe(5);
+  });
+});
+
+describe('l equipe et l argent', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } });
+    prisma.utilisateur.findMany.mockResolvedValue([
+      { id: 'm1', prenom: 'Aissatou', nom: 'Bah' }, { id: 'm2', prenom: 'Mamadou', nom: 'Diallo' },
+    ]);
+    prisma.$queryRaw.mockImplementation(async (...appel: unknown[]) => {
+      const sql = sqlDe(appel);
+      if (sql.includes('ISODOW')) return [{ jour: 1, heure: 9, nombre: 5n }, { jour: 7, heure: 23, nombre: 1n }];
+      if (sql.includes('"commune"')) return [{ commune: 'Ratoma', nombre: 3n }, { commune: null, nombre: 1n }];
+      if (sql.includes('"idMedecin"')) {
+        return [
+          { idMedecin: 'm1', total: 4n, enLigne: 1n }, { idMedecin: 'm2', total: 9n, enLigne: 0n },
+          { idMedecin: null, total: 2n, enLigne: 0n }, { idMedecin: 'parti', total: 1n, enLigne: 0n },
+        ];
+      }
+      if (sql.includes('"traitees"')) return [{ traitees: 6n, heures: 13.26, dans24: 5n }];
+      if (sql.includes('date_trunc')) return [{ tranche: new Date('2026-12-05T00:00:00Z'), montant: 300000n }];
+      return [{ nombre: 2n, montant: 80000n }];
+    });
+    prisma.factureVisite.aggregate.mockResolvedValue({ _sum: { totalGnf: 1000000, remiseGnf: 50000, payeGnf: 600000, partAssureurGnf: 200000 } });
+  });
+
+  it('l affluence, lundi d abord ; les communes ; le temps de reponse de l accueil', async () => {
+    const v = await detailsClinique('adm', 'MOIS', '2026-12-10');
+    expect(v.affluence).toHaveLength(7);
+    expect(v.affluence[0]![9]).toBe(5);
+    expect(v.affluence[6]![23]).toBe(1);
+    expect(v.communes).toEqual([{ commune: 'Ratoma', nombre: 3 }]);
+    expect(v.communeInconnue).toBe(1);
+    expect(v.accueil).toEqual({ traitees: 6, delaiMoyenHeures: 13.3, dansLes24h: 5 });
+  });
+
+  it('les medecins nommes, le plus actif d abord ; les consultations sans medecin connu a part', async () => {
+    const v = await detailsClinique('adm', 'MOIS', '2026-12-10');
+    expect(v.medecins).toEqual([
+      { nom: 'Mamadou Diallo', consultations: 9, enLigne: 0 },
+      { nom: 'Aissatou Bah', consultations: 4, enLigne: 1 },
+    ]);
+    expect(v.sansMedecin).toBe(3);
+    // On ne demande que les comptes des medecins, et seulement leur nom.
+    expect(prisma.utilisateur.findMany.mock.calls[0][0]).toEqual({
+      where: { id: { in: ['m1', 'm2', 'parti'] } }, select: { id: true, prenom: true, nom: true },
+    });
+  });
+
+  it('l argent : ce qui est entre, qui paie quoi, ce qui reste du', async () => {
+    const v = await detailsClinique('adm', 'MOIS', '2026-12-10');
+    expect(v.argent.serie).toHaveLength(31);
+    expect(v.argent.serie[4]).toEqual({ debut: '2026-12-05T00:00:00.000Z', encaisseGnf: 300000 });
+    expect(v.argent).toMatchObject({
+      factureGnf: 1000000, remisesGnf: 50000, payePatientsGnf: 600000, partAssureursGnf: 200000, resteGnf: 150000,
+      impayes: { nombreFactures: 2, montantGnf: 80000 },
+    });
   });
 });

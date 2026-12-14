@@ -7,6 +7,11 @@
 // Lot 2 (2026-12-14) : les alertes du jour, puis les services (lits,
 // laboratoire, rendez-vous, consultation en ligne, stock).
 //
+// Lot 3 (2026-12-14) : l'affluence par jour et par heure, l'origine des
+// patients, les consultations de chaque medecin, le temps de reponse de
+// l'accueil, l'argent, et le rapport de la periode a imprimer ou a emporter
+// dans un tableur.
+//
 // Chaque graphique a son tableau : les memes chiffres, lisibles sans la
 // couleur ni la souris.
 import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
@@ -17,6 +22,7 @@ import {
   PERIODES_FINANCES,
   type AlerteTableauDeBord,
   type ApiResponse,
+  type DetailsCliniqueView,
   type PeriodeFinances,
   type ServicesCliniqueView,
   type StatsStructureView,
@@ -30,7 +36,12 @@ import { GraphiqueColonnesComponent, type PointColonnes } from '../../../shared/
 import { GraphiqueBarresComponent, type LigneBarres } from '../../../shared/components/graphiques/graphique-barres.component';
 import { GraphiquePartsComponent, type PartGraphique } from '../../../shared/components/graphiques/graphique-parts.component';
 import { GraphiquePyramideComponent, type LignePyramide } from '../../../shared/components/graphiques/graphique-pyramide.component';
+import { GraphiqueChaleurComponent } from '../../../shared/components/graphiques/graphique-chaleur.component';
 import { evolution, part } from '../../../shared/components/graphiques/graphiques.util';
+import { ExportListeComponent, type ColonneExport } from '../../../shared/components/export-liste/export-liste.component';
+
+/** Une ligne du rapport de la periode. */
+export interface LigneRapport { rubrique: string; indicateur: string; valeur: string | number }
 
 const JOUR_MS = 86_400_000;
 /** AAAA-MM-JJ d'un instant, en UTC : l'heure de Conakry. */
@@ -42,6 +53,7 @@ const jourDe = (d: Date) => d.toISOString().slice(0, 10);
   imports: [
     DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, TranslatePipe,
     BlocGraphiqueComponent, GraphiqueColonnesComponent, GraphiqueBarresComponent, GraphiquePartsComponent, GraphiquePyramideComponent,
+    GraphiqueChaleurComponent, ExportListeComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -61,6 +73,8 @@ export class AdminStructureDashboardComponent implements OnInit {
   readonly tableau = signal<TableauDeBordCliniqueView | null>(null);
   /** Lot 2 : les services, sur la meme periode. */
   readonly services = signal<ServicesCliniqueView | null>(null);
+  /** Lot 3 : l'affluence, l'equipe, l'argent, sur la meme periode. */
+  readonly details = signal<DetailsCliniqueView | null>(null);
   readonly chargement = signal(true);
   readonly erreur = signal(false);
   /** Un etablissement sans soins (une pharmacie...) n'a pas ce tableau. */
@@ -195,6 +209,106 @@ export class AdminStructureDashboardComponent implements OnInit {
     return code === 'LITS_PRESQUE_PLEINS' || code === 'RUPTURES' || code === 'PERIMES';
   }
 
+  // ── Lot 3 : l'affluence, l'equipe, l'argent ────────────────────────
+  /** Lundi d'abord, comme la semaine des periodes. */
+  readonly joursSemaine = computed(() =>
+    Array.from({ length: 7 }, (_, i) => this.datePipe.transform(new Date(Date.UTC(2026, 11, 7 + i)), 'EEEE', 'UTC') ?? ''));
+
+  readonly heures = Array.from({ length: 24 }, (_, h) => `${h}h`);
+
+  readonly lignesCommunes = computed<LigneBarres[]>(() =>
+    (this.details()?.communes ?? []).map((c) => ({ libelle: c.commune, valeur: c.nombre })));
+
+  readonly lignesMedecins = computed<LigneBarres[]>(() =>
+    (this.details()?.medecins ?? []).map((m) => ({
+      libelle: m.nom, valeur: m.consultations,
+      detail: m.enLigne > 0 ? this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.DONT_EN_LIGNE', { n: m.enLigne }) : '',
+    })));
+
+  /** Les demandes traitees en moins de 24 h, en %. */
+  readonly partDans24h = computed(() => {
+    const a = this.details()?.accueil;
+    return a && a.traitees > 0 ? part(a.dansLes24h, a.traitees) : null;
+  });
+
+  readonly seriesArgent = computed(() => [{ libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.SERIE_ENCAISSE') }]);
+
+  readonly pointsArgent = computed<PointColonnes[]>(() =>
+    (this.details()?.argent.serie ?? []).map((p) => ({ etiquette: this.etiquette(p.debut), detail: this.libelleTranche(p.debut), valeurs: [p.encaisseGnf] })));
+
+  readonly partsArgent = computed<PartGraphique[]>(() => {
+    const a = this.details()?.argent;
+    if (!a) return [];
+    return [
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.ARGENT_PATIENTS'), valeur: a.payePatientsGnf },
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.ARGENT_ASSUREURS'), valeur: a.partAssureursGnf },
+      { libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.ARGENT_RESTE'), valeur: a.resteGnf },
+    ];
+  });
+
+  // ── Le rapport de la periode ───────────────────────────────────────
+  readonly colonnesRapport: ColonneExport<LigneRapport>[] = [
+    { titre: 'EXPORT.COL.RUBRIQUE', valeur: (l) => l.rubrique },
+    { titre: 'EXPORT.COL.INDICATEUR', valeur: (l) => l.indicateur },
+    { titre: 'EXPORT.COL.VALEUR', valeur: (l) => l.valeur, nombre: true },
+  ];
+
+  readonly sousTitreRapport = computed(() => [this.stats()?.structure?.nom, this.libellePeriode()].filter(Boolean).join(' · '));
+
+  /** Les chiffres affiches, ligne par ligne : ce qui s'imprime est ce qu'on voit. */
+  readonly lignesRapport = computed<LigneRapport[]>(() => {
+    const t = this.tableau();
+    if (!t) return [];
+    const s = this.services();
+    const d = this.details();
+    const k = (cle: string, p?: Record<string, string | number>) => this.i18n.t(`ADMIN_STRUCTURE.DASHBOARD.${cle}`, p);
+    const lignes: LigneRapport[] = [];
+    const ajouter = (rubrique: string, indicateur: string, valeur: string | number) => lignes.push({ rubrique: k(rubrique), indicateur, valeur });
+
+    ajouter('RUB_PATIENTS', k('PATIENTS_RECUS'), t.patients.recus);
+    ajouter('RUB_PATIENTS', k('VISITES'), t.patients.visites);
+    ajouter('RUB_PATIENTS', k('NOUVEAUX'), t.patients.nouveaux);
+    ajouter('RUB_CONSULTATIONS', k('MODE_CABINET'), t.consultations.cabinet);
+    ajouter('RUB_CONSULTATIONS', k('MODE_EN_LIGNE'), t.consultations.enLigne);
+    for (const a of this.lignesActivite()) ajouter('RUB_ACTIVITE', a.libelle, a.valeur);
+    const o = this.occupation();
+    if (o) {
+      ajouter('RUB_LITS', k('LITS'), `${o.occupes} / ${o.enService}`);
+      ajouter('RUB_LITS', k('TAUX_OCCUPATION'), `${o.taux} %`);
+    }
+    if (s?.hospitalisation) {
+      ajouter('RUB_LITS', k('ENTREES'), s.hospitalisation.entrees);
+      ajouter('RUB_LITS', k('SORTIES'), s.hospitalisation.sorties);
+      ajouter('RUB_LITS', k('DUREE_MOYENNE'), s.hospitalisation.dureeMoyenneJours ?? '');
+    }
+    if (s) {
+      ajouter('RUB_LABO', k('LABO_DEMANDES'), s.laboratoire.demandes);
+      ajouter('RUB_LABO', k('LABO_VALIDEES'), s.laboratoire.validees);
+      ajouter('RUB_LABO', k('LABO_DELAI'), s.laboratoire.delaiMoyenHeures ?? '');
+      ajouter('RUB_RDV', k('RDV_DEMANDES'), s.rendezVous.demandes.recues);
+      ajouter('RUB_RDV', k('RDV_ACCEPTEES'), s.rendezVous.demandes.acceptees);
+      ajouter('RUB_RDV', k('RDV_REFUSEES'), s.rendezVous.demandes.refusees);
+      ajouter('RUB_RDV', k('RDV_VENUS'), s.rendezVous.venus);
+      ajouter('RUB_RDV', k('RDV_ABSENTS'), s.rendezVous.absents);
+      ajouter('RUB_RDV', k('RDV_ANNULES'), s.rendezVous.annules);
+      ajouter('RUB_TELE', k('TELE_FAITES'), s.teleconsultation.faites);
+      ajouter('RUB_TELE', k('TELE_INTERROMPUES'), s.teleconsultation.interrompues);
+      ajouter('RUB_TELE', k('TELE_ANNULEES'), s.teleconsultation.annulees);
+    }
+    if (d) {
+      ajouter('RUB_ACCUEIL', k('ACCUEIL_TRAITEES'), d.accueil.traitees);
+      ajouter('RUB_ACCUEIL', k('ACCUEIL_DELAI'), d.accueil.delaiMoyenHeures ?? '');
+      ajouter('RUB_ACCUEIL', k('ACCUEIL_24H'), d.accueil.dansLes24h);
+      for (const m of d.medecins) ajouter('RUB_MEDECINS', m.nom, m.consultations);
+      ajouter('RUB_ARGENT', k('RECETTES'), t.recettes.encaisseGnf);
+      ajouter('RUB_ARGENT', k('ARGENT_FACTURE'), d.argent.factureGnf);
+      ajouter('RUB_ARGENT', k('ARGENT_PATIENTS'), d.argent.payePatientsGnf);
+      ajouter('RUB_ARGENT', k('ARGENT_ASSUREURS'), d.argent.partAssureursGnf);
+      ajouter('RUB_ARGENT', k('ARGENT_RESTE'), d.argent.resteGnf);
+    }
+    return lignes;
+  });
+
   readonly lignesAges = computed<LignePyramide[]>(() =>
     (this.tableau()?.ages ?? []).map((a) => ({
       libelle: this.i18n.t('ADMIN_STRUCTURE.DASHBOARD.ANS', { tranche: a.tranche }), gauche: a.femmes, droite: a.hommes,
@@ -222,6 +336,10 @@ export class AdminStructureDashboardComponent implements OnInit {
     });
     this.api.get<ApiResponse<ServicesCliniqueView>>('/admin-structure/tableau-de-bord/services', params).subscribe({
       next: (r) => this.services.set(r.data ?? null),
+      error: echec,
+    });
+    this.api.get<ApiResponse<DetailsCliniqueView>>('/admin-structure/tableau-de-bord/details', params).subscribe({
+      next: (r) => this.details.set(r.data ?? null),
       error: echec,
     });
   }

@@ -6756,6 +6756,39 @@ export interface ServicesCliniqueView {
   };
 }
 
+// ── Le tableau de bord du directeur, lot 3 : l equipe et l argent (2026-12-14) ──
+
+/** GET /admin-structure/tableau-de-bord/details : l affluence, l origine des patients, l equipe, l argent. */
+export interface DetailsCliniqueView {
+  periode: PeriodeFinances;
+  dateDebut: HorodatageApi;
+  dateFin: HorodatageApi;
+  pas: 'HEURE' | 'JOUR' | 'MOIS';
+  /** Les visites par jour de la semaine (0 = lundi) et par heure (0 a 23), a l heure de Conakry. */
+  affluence: number[][];
+  /** D ou viennent les patients recus : les dix communes les plus representees. */
+  communes: { commune: string; nombre: number }[];
+  autresCommunes: number;
+  communeInconnue: number;
+  /** Les consultations de chaque medecin de l etablissement, les plus nombreuses d abord. */
+  medecins: { nom: string; consultations: number; enLigne: number }[];
+  /** Les consultations sans medecin designe. */
+  sansMedecin: number;
+  /** Les demandes de rendez-vous traitees dans la periode, et le temps mis a repondre. */
+  accueil: { traitees: number; delaiMoyenHeures: number | null; dansLes24h: number };
+  argent: {
+    serie: { debut: HorodatageApi; encaisseGnf: number }[];
+    /** Les factures de la periode : qui paie quoi. */
+    factureGnf: number;
+    remisesGnf: number;
+    payePatientsGnf: number;
+    partAssureursGnf: number;
+    resteGnf: number;
+    /** Tout ce qui reste du aujourd hui, toutes periodes confondues. */
+    impayes: { nombreFactures: number; montantGnf: number };
+  };
+}
+
 export interface DefinirPositionDto {
   latitude: number | null;
   longitude: number | null;

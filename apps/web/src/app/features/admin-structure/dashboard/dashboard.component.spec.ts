@@ -9,6 +9,9 @@
 //   - lot 2 : les alertes du jour (une icone, un texte, un lien quand il y a
 //     ou aller), les services, sans les blocs des lits ou du stock quand
 //     l'etablissement n'en a pas ;
+//   - lot 3 : l'affluence (lundi d'abord), les communes, les medecins, la
+//     reponse de l'accueil, qui paie quoi, et le rapport de la periode qui
+//     reprend les chiffres affiches ;
 //   - chaque cle existe en francais et en anglais.
 import { LOCALE_ID, provideZonelessChangeDetection, signal } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
@@ -19,7 +22,9 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALERTES_TABLEAU_DE_BORD, type ServicesCliniqueView, type TableauDeBordCliniqueView } from '@baobaoheath/shared-types';
+import {
+  ALERTES_TABLEAU_DE_BORD, type DetailsCliniqueView, type ServicesCliniqueView, type TableauDeBordCliniqueView,
+} from '@baobaoheath/shared-types';
 
 import { AdminStructureDashboardComponent } from './dashboard.component';
 import { ApiService } from '../../../core/services/api.service';
@@ -67,6 +72,25 @@ const SERVICES: ServicesCliniqueView = {
   teleconsultation: { faites: 3, interrompues: 0, annulees: 1, remboursements: { nombre: 1, montantGnf: 50000 } },
 };
 
+const affluence = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
+affluence[0]![9] = 6;
+affluence[4]![15] = 2;
+
+const DETAILS: DetailsCliniqueView = {
+  periode: 'MOIS', dateDebut: '2026-12-01T00:00:00.000Z', dateFin: '2027-01-01T00:00:00.000Z', pas: 'JOUR',
+  affluence,
+  communes: [{ commune: 'Ratoma', nombre: 12 }, { commune: 'Matoto', nombre: 8 }],
+  autresCommunes: 5, communeInconnue: 2,
+  medecins: [{ nom: 'Mamadou Diallo', consultations: 12, enLigne: 2 }, { nom: 'Aissatou Bah', consultations: 8, enLigne: 0 }],
+  sansMedecin: 1,
+  accueil: { traitees: 8, delaiMoyenHeures: 6.5, dansLes24h: 6 },
+  argent: {
+    serie: Array.from({ length: 31 }, (_, i) => ({ debut: new Date(Date.UTC(2026, 11, i + 1)).toISOString(), encaisseGnf: i === 2 ? 900000 : 0 })),
+    factureGnf: 1200000, remisesGnf: 0, payePatientsGnf: 800000, partAssureursGnf: 300000, resteGnf: 100000,
+    impayes: { nombreFactures: 3, montantGnf: 250000 },
+  },
+};
+
 const STATS = { structure: { id: 's1', nom: 'Clinique Essai', type: 'CLINIQUE', prefecture: 'Conakry' }, totalAgents: 8, totalConsultations: 100, totalPatients: 50 };
 
 function monter(vue: TableauDeBordCliniqueView | 'interdit' = DECEMBRE, services: ServicesCliniqueView = SERVICES) {
@@ -75,6 +99,7 @@ function monter(vue: TableauDeBordCliniqueView | 'interdit' = DECEMBRE, services
       if (u === '/admin-structure/stats') return of({ success: true, data: STATS });
       if (vue === 'interdit') return throwError(() => ({ status: 403 }));
       if (u === '/admin-structure/tableau-de-bord/services') return of({ success: true, data: services });
+      if (u === '/admin-structure/tableau-de-bord/details') return of({ success: true, data: DETAILS });
       return of({ success: true, data: { ...vue, periode: params?.['periode'] ?? 'MOIS' } });
     }),
   };
@@ -102,7 +127,8 @@ describe('le tableau de bord du directeur', () => {
     el.querySelector<HTMLButtonElement>('[data-periode="ANNEE"]')!.click();
     fixture.detectChanges();
     expect(api.get).toHaveBeenCalledWith('/admin-structure/tableau-de-bord', { periode: 'ANNEE', date: aujourdhui });
-    expect(api.get).toHaveBeenLastCalledWith('/admin-structure/tableau-de-bord/services', { periode: 'ANNEE', date: aujourdhui });
+    expect(api.get).toHaveBeenCalledWith('/admin-structure/tableau-de-bord/services', { periode: 'ANNEE', date: aujourdhui });
+    expect(api.get).toHaveBeenLastCalledWith('/admin-structure/tableau-de-bord/details', { periode: 'ANNEE', date: aujourdhui });
   });
 
   it('les chiffres et leur evolution', () => {
@@ -187,6 +213,39 @@ describe('le tableau de bord du directeur', () => {
     expect(el.querySelector('[data-role="graphique-lits"]')).toBeNull();
     expect(el.querySelector('[data-role="stock"]')).toBeNull();
     expect(el.querySelector('[data-role="graphique-labo"]')).not.toBeNull();
+  });
+
+  it('lot 3 : l affluence lundi d abord, les communes, les medecins, l accueil, l argent', () => {
+    const { el, c } = monter();
+    for (const g of ['affluence', 'communes', 'medecins', 'argent']) {
+      expect(el.querySelector(`[data-role="graphique-${g}"]`), g).not.toBeNull();
+    }
+    expect(c.joursSemaine()[0]!.toLowerCase()).toBe('lundi');
+    // L'affluence ne montre que de 9 h a 15 h : les heures vides des bords sont retirees.
+    expect(el.querySelectorAll('[data-role="graphique-affluence"] .bb-graph__chaleur-col')).toHaveLength(7);
+    expect(c.lignesMedecins()[0]).toEqual({ libelle: 'Mamadou Diallo', valeur: 12, detail: 'ADMIN_STRUCTURE.DASHBOARD.DONT_EN_LIGNE {"n":2}' });
+    expect(c.partDans24h()).toBe(75);
+    expect(c.partsArgent().map((p) => p.valeur)).toEqual([800000, 300000, 100000]);
+    expect(el.querySelector('[data-role="autres-communes"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="sans-medecin"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="impayes"]')!.textContent).toContain('"n":3');
+  });
+
+  it('lot 3 : le rapport reprend les chiffres affiches, rubrique par rubrique', () => {
+    const { el, c } = monter();
+    const lignes = c.lignesRapport();
+    const rubriques = [...new Set(lignes.map((l) => l.rubrique))];
+    expect(rubriques).toEqual([
+      'ADMIN_STRUCTURE.DASHBOARD.RUB_PATIENTS', 'ADMIN_STRUCTURE.DASHBOARD.RUB_CONSULTATIONS', 'ADMIN_STRUCTURE.DASHBOARD.RUB_ACTIVITE',
+      'ADMIN_STRUCTURE.DASHBOARD.RUB_LITS', 'ADMIN_STRUCTURE.DASHBOARD.RUB_LABO', 'ADMIN_STRUCTURE.DASHBOARD.RUB_RDV',
+      'ADMIN_STRUCTURE.DASHBOARD.RUB_TELE', 'ADMIN_STRUCTURE.DASHBOARD.RUB_ACCUEIL', 'ADMIN_STRUCTURE.DASHBOARD.RUB_MEDECINS',
+      'ADMIN_STRUCTURE.DASHBOARD.RUB_ARGENT',
+    ]);
+    expect(lignes[0]).toEqual({ rubrique: 'ADMIN_STRUCTURE.DASHBOARD.RUB_PATIENTS', indicateur: 'ADMIN_STRUCTURE.DASHBOARD.PATIENTS_RECUS', valeur: 30 });
+    expect(lignes).toContainEqual({ rubrique: 'ADMIN_STRUCTURE.DASHBOARD.RUB_LITS', indicateur: 'ADMIN_STRUCTURE.DASHBOARD.TAUX_OCCUPATION', valeur: '70 %' });
+    expect(lignes).toContainEqual({ rubrique: 'ADMIN_STRUCTURE.DASHBOARD.RUB_MEDECINS', indicateur: 'Aissatou Bah', valeur: 8 });
+    expect(c.sousTitreRapport()).toContain('Clinique Essai');
+    expect(el.querySelector('[data-role="rapport"] app-export-liste')).not.toBeNull();
   });
 
   it('un etablissement sans tableau garde l accueil d avant', () => {

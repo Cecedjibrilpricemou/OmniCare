@@ -15,7 +15,7 @@
 //   - un nouveau patient : sa premiere visite dans l'etablissement tombe dans
 //     la periode ;
 //   - les lits et les demandes de rendez-vous : l'etat d'aujourd'hui.
-import type { AlerteTableauDeBord, PeriodeFinances, ServicesCliniqueView, TableauDeBordCliniqueView, TrancheAge } from '@baobaoheath/shared-types';
+import type { AlerteTableauDeBord, DetailsCliniqueView, PeriodeFinances, ServicesCliniqueView, TableauDeBordCliniqueView, TrancheAge } from '@baobaoheath/shared-types';
 import { ALERTES_TABLEAU_DE_BORD, TRANCHES_AGE } from '@baobaoheath/shared-types';
 import { prisma } from '../config/prisma';
 import { bornesPeriode, periodePrecedente, tranches } from './finances-clinique.service';
@@ -365,6 +365,131 @@ export async function servicesClinique(idUtilisateur: string, periode: PeriodeFi
       interrompues: compte(tele, 'INTERROMPU'),
       annulees: compte(tele, 'ANNULE', 'ABSENT'),
       remboursements: { nombre: remboursements._count._all, montantGnf: remboursements._sum.montantGnf ?? 0 },
+    },
+  };
+}
+
+// ── Lot 3 : l'affluence, l'origine des patients, l'equipe, l'argent (2026-12-14) ──
+//
+// Les medecins sont nommes : le directeur sait qui consulte combien. Les
+// patients ne le sont jamais : une commune et un nombre, rien d'autre.
+
+/** Les communes au-dela des dix premieres se regroupent. */
+const COMMUNES_MAX = 10;
+/** Au-dela, les medecins ne tiennent plus dans un graphique lisible. */
+const MEDECINS_MAX = 20;
+
+/** Les dix communes les plus representees ; les autres, et les communes inconnues, a part. */
+export function regrouperCommunes(lignes: readonly { commune: string | null; nombre: number }[]): Pick<DetailsCliniqueView, 'communes' | 'autresCommunes' | 'communeInconnue'> {
+  let communeInconnue = 0;
+  const connues: { commune: string; nombre: number }[] = [];
+  for (const l of lignes) {
+    const c = (l.commune ?? '').trim();
+    if (c) connues.push({ commune: c, nombre: l.nombre }); else communeInconnue += l.nombre;
+  }
+  connues.sort((a, b) => b.nombre - a.nombre || a.commune.localeCompare(b.commune, 'fr'));
+  return {
+    communes: connues.slice(0, COMMUNES_MAX),
+    autresCommunes: connues.slice(COMMUNES_MAX).reduce((a, l) => a + l.nombre, 0),
+    communeInconnue,
+  };
+}
+
+export async function detailsClinique(idUtilisateur: string, periode: PeriodeFinances, date?: string): Promise<DetailsCliniqueView> {
+  const idStructure = await etablissementDe(idUtilisateur, 'GESTION_FINANCES');
+  const { debut, fin } = bornesPeriode(periode, date);
+  const pas = PAS[periode];
+  const tronque = pas === 'HEURE' ? 'hour' : pas === 'JOUR' ? 'day' : 'month';
+
+  const [affluenceBrute, communesBrutes, medecinsBruts, accueilBrut, serieBrute, facturation, impayes] = await Promise.all([
+    prisma.$queryRaw<{ jour: number; heure: number; nombre: bigint }[]>`
+      SELECT EXTRACT(ISODOW FROM "ouvertLe")::int AS "jour", EXTRACT(HOUR FROM "ouvertLe")::int AS "heure", COUNT(*) AS "nombre"
+      FROM "episodes_soins"
+      WHERE "idStructure" = ${idStructure} AND "statut" <> 'ANNULE'
+        AND "ouvertLe" >= ${debut} AND "ouvertLe" < ${fin}
+      GROUP BY 1, 2`,
+    // Une commune ecrite de deux facons (« Ratoma », « ratoma ») compte une fois.
+    prisma.$queryRaw<{ commune: string | null; nombre: bigint }[]>`
+      SELECT MIN(TRIM(pa."commune")) AS "commune", COUNT(*) AS "nombre"
+      FROM "patients" pa
+      WHERE pa."id" IN (
+        SELECT "idPatient" FROM "episodes_soins"
+        WHERE "idStructure" = ${idStructure} AND "statut" <> 'ANNULE'
+          AND "ouvertLe" >= ${debut} AND "ouvertLe" < ${fin}
+      )
+      GROUP BY LOWER(TRIM(COALESCE(pa."commune", '')))`,
+    // Le medecin d'une consultation : celui qui l'a validee, sinon le
+    // responsable de la visite (a l'hopital, c'est lui qui la mene).
+    prisma.$queryRaw<{ idMedecin: string | null; total: bigint; enLigne: bigint }[]>`
+      SELECT COALESCE(c."idMedecinValideur", e."idResponsable") AS "idMedecin",
+        COUNT(*) AS "total", COUNT(*) FILTER (WHERE c."enLigne") AS "enLigne"
+      FROM "consultations" c JOIN "episodes_soins" e ON e."id" = c."idEpisode"
+      WHERE e."idStructure" = ${idStructure} AND c."statut" <> 'ANNULEE'
+        AND c."consulteeLE" >= ${debut} AND c."consulteeLE" < ${fin}
+      GROUP BY 1`,
+    prisma.$queryRaw<{ traitees: bigint; heures: number | null; dans24: bigint }[]>`
+      SELECT COUNT(*) AS "traitees",
+        AVG(EXTRACT(EPOCH FROM ("traiteeLe" - "creeLe"))) / 3600 AS "heures",
+        COUNT(*) FILTER (WHERE "traiteeLe" - "creeLe" <= INTERVAL '24 hours') AS "dans24"
+      FROM "demandes_rendez_vous"
+      WHERE "idStructure" = ${idStructure} AND "traiteeLe" >= ${debut} AND "traiteeLe" < ${fin}`,
+    prisma.$queryRaw<{ tranche: Date; montant: bigint | null }[]>`
+      SELECT date_trunc(${tronque}, "creeLe") AS "tranche", SUM("montantGnf") AS "montant"
+      FROM "encaissements_visite"
+      WHERE "idStructure" = ${idStructure} AND "creeLe" >= ${debut} AND "creeLe" < ${fin}
+        AND "statut" = 'CONFIRME' AND "annuleLe" IS NULL
+      GROUP BY 1`,
+    prisma.factureVisite.aggregate({
+      where: { idStructure, creeLe: { gte: debut, lt: fin }, statut: { not: 'ANNULEE' } },
+      _sum: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true },
+    }),
+    prisma.$queryRaw<{ nombre: bigint; montant: bigint | null }[]>`
+      SELECT COUNT(*) AS "nombre", SUM("totalGnf" - "remiseGnf" - "partAssureurGnf" - "payeGnf") AS "montant"
+      FROM "factures_visite"
+      WHERE "idStructure" = ${idStructure} AND "statut" <> 'ANNULEE' AND "totalGnf" - "remiseGnf" - "partAssureurGnf" - "payeGnf" > 0`,
+  ]);
+
+  const affluence = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
+  for (const l of affluenceBrute) {
+    const jour = l.jour - 1;
+    if (jour >= 0 && jour < 7 && l.heure >= 0 && l.heure < 24) affluence[jour]![l.heure] = n(l.nombre);
+  }
+
+  // Les noms des medecins : des comptes de l'etablissement, pas des patients.
+  const ids = medecinsBruts.map((m) => m.idMedecin).filter((id): id is string => !!id);
+  const comptes = ids.length
+    ? await prisma.utilisateur.findMany({ where: { id: { in: ids } }, select: { id: true, prenom: true, nom: true } })
+    : [];
+  const nomDe = new Map(comptes.map((u) => [u.id, `${u.prenom} ${u.nom}`.trim()]));
+  const medecins = medecinsBruts
+    .filter((m) => m.idMedecin && nomDe.has(m.idMedecin))
+    .map((m) => ({ nom: nomDe.get(m.idMedecin!)!, consultations: n(m.total), enLigne: n(m.enLigne) }))
+    .sort((a, b) => b.consultations - a.consultations || a.nom.localeCompare(b.nom, 'fr'))
+    .slice(0, MEDECINS_MAX);
+  const sansMedecin = medecinsBruts.filter((m) => !m.idMedecin || !nomDe.has(m.idMedecin)).reduce((a, m) => a + n(m.total), 0);
+
+  const parTranche = new Map(serieBrute.map((p) => [new Date(p.tranche).getTime(), n(p.montant)]));
+  const f = facturation._sum;
+  const reponses = accueilBrut[0];
+
+  return {
+    periode,
+    dateDebut: debut.toISOString(),
+    dateFin: fin.toISOString(),
+    pas,
+    affluence,
+    ...regrouperCommunes(communesBrutes.map((c) => ({ commune: c.commune, nombre: n(c.nombre) }))),
+    medecins,
+    sansMedecin,
+    accueil: { traitees: n(reponses?.traitees), delaiMoyenHeures: arrondi1(reponses?.heures), dansLes24h: n(reponses?.dans24) },
+    argent: {
+      serie: tranches(pas, debut, fin).map((t) => ({ debut: t.toISOString(), encaisseGnf: parTranche.get(t.getTime()) ?? 0 })),
+      factureGnf: f.totalGnf ?? 0,
+      remisesGnf: f.remiseGnf ?? 0,
+      payePatientsGnf: f.payeGnf ?? 0,
+      partAssureursGnf: f.partAssureurGnf ?? 0,
+      resteGnf: Math.max(0, (f.totalGnf ?? 0) - (f.remiseGnf ?? 0) - (f.partAssureurGnf ?? 0) - (f.payeGnf ?? 0)),
+      impayes: { nombreFactures: n(impayes[0]?.nombre), montantGnf: n(impayes[0]?.montant) },
     },
   };
 }
