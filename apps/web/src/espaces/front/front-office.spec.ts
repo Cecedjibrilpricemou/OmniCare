@@ -136,21 +136,23 @@ describe('la connexion au front-office', () => {
     return { toastr, auth, el: fixture.nativeElement as HTMLElement };
   }
 
-  it("un professionnel apprend l'adresse de son espace", () => {
+  // Personne n'apprend ou est la bonne porte : un attaquant qui essaie un
+  // compte de professionnel ici n'en saurait pas plus qu'avec un mot de passe faux.
+  it("un professionnel n'apprend pas l'adresse de son espace : le message general", () => {
     const { toastr, auth } = monter('PHARMACIEN');
-    expect(toastr.error.mock.calls[0][0]).toMatch(/^AUTH\.LOGIN\.ERR_ESPACE_PRO .*"adresse":"https?:\/\/[^"]*"/);
+    expect(toastr.error.mock.calls[0][0]).toBe('AUTH.LOGIN.ERR_HORS_ESPACE');
     expect(auth.logout).toHaveBeenCalled();
   });
 
-  it("un administrateur ne l'apprend pas : le message general", () => {
+  it("un administrateur non plus : le message general", () => {
     const { toastr } = monter('SUPER_ADMIN');
     expect(toastr.error.mock.calls[0][0]).toBe('AUTH.LOGIN.ERR_HORS_ESPACE');
   });
 
-  it("le refus du serveur (HORS_ESPACE) donne l'adresse au professionnel, rien a l'administrateur", () => {
+  it("le refus du serveur (HORS_ESPACE) ne donne aucune adresse", () => {
     const { c } = monterSeul();
     const message = (corps: object) => (c as unknown as { messageErreur(e: unknown, d: string): string }).messageErreur({ status: 403, error: corps }, 'X');
-    expect(message({ code: 'HORS_ESPACE', espace: 'pro' })).toMatch(/^AUTH\.LOGIN\.ERR_ESPACE_PRO .*adresse/);
+    expect(message({ code: 'HORS_ESPACE', espace: 'pro' })).toBe('AUTH.LOGIN.ERR_HORS_ESPACE');
     expect(message({ code: 'HORS_ESPACE' })).toBe('AUTH.LOGIN.ERR_HORS_ESPACE');
     expect(message({ error: 'Identifiants invalides' })).toBe('Identifiants invalides');
   });
