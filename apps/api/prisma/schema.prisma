@@ -1070,6 +1070,8 @@ model StructureSante {
   reglesTeleconsultation ReglesTeleconsultation?
   /// Lot 8b : les heures des equipes de soins.
   equipesSoins EquipesSoins?
+  /// Lot B des parametres (2026-12-15) : les seuils du stock d une pharmacie.
+  seuilsStock SeuilsStock?
   facturesVisite FactureVisite[]
   /// Lot 6 (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
   categoriesChambre CategorieChambre[]
@@ -5569,6 +5571,22 @@ model EquipesSoins {
   idModifiePar String?
 
   @@map("equipes_soins")
+}
+
+/// Lot B des parametres (2026-12-15) : les seuils du stock d'une pharmacie,
+/// fixes par son titulaire. Sans ligne : 10 pour un produit nouveau, et le
+/// delai de peremption de la plateforme (STOCK_PEREMPTION_ALERTE_JOURS, 90).
+model SeuilsStock {
+  idStructure          String         @id
+  structure            StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  /// Le seuil d'alerte donne a un produit qui entre au stock (0 a 100 000).
+  seuilAlerteDefaut    Int            @default(10)
+  /// Un lot est signale quand sa peremption est a moins de ce nombre de jours (7 a 365).
+  delaiPeremptionJours Int            @default(90)
+  modifieLe            DateTime       @updatedAt
+  idModifiePar         String?
+
+  @@map("seuils_stock")
 }
 
 model ReleveSoins {

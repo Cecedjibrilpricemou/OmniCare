@@ -156,7 +156,7 @@ const FAMILLES: { prefixe: string; valeurs: readonly string[] }[] = [
   { prefixe: 'ADMIN.AGREMENT_REQUESTS.STATE_', valeurs: ['TOUTES', 'RECUE', 'EN_ANALYSE', 'VALIDEE', 'REFUSEE'] },
   { prefixe: 'PUBLIC.STRUCTURE_REQUEST.TYPE_', valeurs: ['PHARMACIE', 'CLINIQUE', 'LABORATOIRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'ASSURANCE'] },
   // Lot A (2026-12-15) : les themes de la page Parametres.
-  { prefixe: 'PARAMETRES.GROUPE_', valeurs: ['IDENTITE', 'PUBLIC', 'ORGANISATION', 'ARGENT', 'EN_LIGNE', 'LABO', 'SECURITE', 'DOSSIER'] },
+  { prefixe: 'PARAMETRES.GROUPE_', valeurs: ['IDENTITE', 'PUBLIC', 'ORGANISATION', 'STOCK', 'ARGENT', 'EN_LIGNE', 'LABO', 'SECURITE', 'DOSSIER'] },
 ];
 
 const cheminsLangues = Object.fromEntries(

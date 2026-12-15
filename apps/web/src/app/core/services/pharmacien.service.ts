@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
 import type { RangementStockDto, RayonOfficineView, RembourserVenteDto } from '@baobaoheath/shared-types';
-import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto, PeriodeFinances } from '@baobaoheath/shared-types';
+import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto, PeriodeFinances, SeuilsStockDto, SeuilsStockView } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
   DefinirPositionDto,
@@ -419,6 +419,15 @@ export class PharmacienService {
 
   createAgent(payload: Record<string, unknown>): Observable<ApiResponse<unknown>> {
     return this.api.post<ApiResponse<unknown>>('/pharmacien/agents', payload);
+  }
+
+  // ── Seuils du stock (lot B des parametres, 2026-12-15) ─────────
+  seuilsStock(): Observable<ApiResponse<SeuilsStockView>> {
+    return this.api.get<ApiResponse<SeuilsStockView>>('/pharmacien/seuils');
+  }
+
+  enregistrerSeuilsStock(dto: SeuilsStockDto): Observable<ApiResponse<SeuilsStockView>> {
+    return this.api.put<ApiResponse<SeuilsStockView>>('/pharmacien/seuils', dto);
   }
 
   // ── Equipes de jour et de nuit (2026-12-05) ──────────────────

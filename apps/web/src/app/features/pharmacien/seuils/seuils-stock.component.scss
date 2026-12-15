@@ -1,0 +1,38 @@
+// Les seuils du stock de l'officine.
+.bb-seuils {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 640px;
+
+  &__bloc {
+    display: flex; flex-direction: column; gap: 18px;
+    padding: 20px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    box-shadow: var(--bb-shadow-sm);
+  }
+
+  &__champ {
+    display: flex; flex-direction: column; gap: 6px;
+    span { font-weight: 700; color: var(--bb-text-primary); }
+    input {
+      width: 160px; padding: 8px 10px;
+      border: 1px solid var(--bb-border); border-radius: var(--bb-radius);
+      background: var(--bb-surface-card); color: var(--bb-text-primary);
+      font-size: 15px;
+    }
+    small { color: var(--bb-text-secondary); font-size: 13px; line-height: 1.45; }
+  }
+
+  &__case {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 14px; color: var(--bb-text-primary);
+    input { margin-top: 3px; }
+  }
+
+  &__actions { display: flex; justify-content: flex-end; }
+  &__note { margin: 0; color: var(--bb-text-secondary); font-size: 13.5px; }
+  &__erreur { margin: 0; color: var(--bb-danger); }
+}

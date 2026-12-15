@@ -11,6 +11,10 @@
 //     paiement et par equipe ;
 //   - du personnel : nom, poste, equipe, actif — ni telephone ni adresse ;
 //   - aucune vente detaillee, aucun client : seulement des totaux.
+// Lot B des parametres (2026-12-15) : les seuils de l'officine, ceux de la plateforme ici.
+jest.mock('../src/services/seuils-stock-lecture', () => ({
+  seuilsDe: async () => ({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90 }),
+}));
 jest.mock('../src/config/prisma', () => ({
   prisma: {
     structureSante: { findFirst: jest.fn(), findMany: jest.fn(), findUniqueOrThrow: jest.fn() },

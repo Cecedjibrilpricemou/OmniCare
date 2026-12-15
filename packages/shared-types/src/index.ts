@@ -7621,6 +7621,28 @@ export interface EquipesOfficineView extends EquipesSoinsView {
   modifiable: boolean;
 }
 
+/**
+ * Lot B des parametres (2026-12-15) : les seuils du stock d'une pharmacie.
+ * Le titulaire les fixe ; son equipe les lit (la page des peremptions part
+ * du delai de l'officine).
+ */
+export interface SeuilsStockView {
+  /** Le seuil d'alerte donne a un produit qui entre au stock. */
+  seuilAlerteDefaut: number;
+  /** Un lot est signale a moins de ce nombre de jours de sa peremption. */
+  delaiPeremptionJours: number;
+  /** Les produits de l'officine, pour dire ce que « appliquer a tous » touchera. */
+  nbProduits: number;
+  modifiable: boolean;
+}
+
+export interface SeuilsStockDto {
+  seuilAlerteDefaut: number;
+  delaiPeremptionJours: number;
+  /** Vrai : le seuil s'applique aussi aux produits deja au stock. */
+  appliquerAuxProduits?: boolean;
+}
+
 /** null : l'agent travaille dans les deux equipes. */
 export interface EquipeAgentDto {
   equipe: EquipeSoins | null;

@@ -15,6 +15,10 @@ import {
 import { JwtPayload } from '../src/types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
+// Lot B des parametres (2026-12-15) : les seuils de l'officine, ceux de la plateforme ici.
+jest.mock('../src/services/seuils-stock-lecture', () => ({
+  seuilsDe: async () => ({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90 }),
+}));
 jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn() },

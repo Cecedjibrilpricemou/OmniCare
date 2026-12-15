@@ -13,6 +13,10 @@ import {
 import { JwtPayload } from '../src/types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
+// Lot B des parametres (2026-12-15) : les seuils de l'officine, ceux de la plateforme ici.
+jest.mock('../src/services/seuils-stock-lecture', () => ({
+  seuilsDe: async () => ({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90 }),
+}));
 jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn() },
@@ -111,6 +115,8 @@ describe('enregistrerApprovisionnement', () => {
     const upsert = prisma.stock.upsert.mock.calls[0][0];
     expect(upsert.update).toEqual({ quantite: { increment: 300 } });
     expect(upsert.create).toMatchObject({ idStructure: 'struct-P', idMedicament: 'm-1', quantite: 300 });
+    // Lot B des parametres : un produit nouveau prend le seuil de l'officine.
+    expect(upsert.create.seuilAlerte).toBe(10);
 
     const lot = prisma.lotStock.create.mock.calls[0][0].data;
     expect(lot).toMatchObject({ idStock: 'st-1', idApprovisionnement: 'ap-1', quantite: 300, quantiteRecue: 300 });
@@ -215,6 +221,16 @@ describe('peremptionsProches', () => {
     expect(where.datePeremption.lte).toBeInstanceOf(Date);
     // Le plus urgent en tete.
     expect(orderBy).toEqual({ datePeremption: 'asc' });
+  });
+
+  // Lot B des parametres : sans horizon demande, le delai de l'officine.
+  it('sans horizon, le delai de l officine', async () => {
+    prisma.lotStock.findMany.mockResolvedValue([]);
+    const avant = Date.now();
+    await peremptionsProches(pharmacien);
+    const lte = prisma.lotStock.findMany.mock.calls[0][0].where.datePeremption.lte.getTime();
+    expect(lte).toBeGreaterThanOrEqual(avant + 90 * 86_400_000);
+    expect(lte).toBeLessThan(avant + 91 * 86_400_000);
   });
 
   // Les perimes ne sont pas seulement a surveiller : ils sont a retirer.

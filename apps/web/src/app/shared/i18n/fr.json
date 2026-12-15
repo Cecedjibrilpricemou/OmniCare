@@ -6816,6 +6816,19 @@
     "TYPE_ASSURANCE": "Assurance"
   },
   "PARAMETRES": {
+    "GROUPE_STOCK": "Stock",
+    "CARTE_SEUILS": "Seuils du stock",
+    "DESC_SEUILS": "Le seuil d'alerte d'un produit nouveau et le délai avant péremption.",
+    "SEUILS": {
+      "SEUIL": "Seuil d'alerte d'un produit nouveau",
+      "SEUIL_AIDE": "Un produit est signalé « stock bas » quand il en reste autant ou moins. Vous pouvez toujours le changer produit par produit.",
+      "APPLIQUER": "Appliquer aussi ce seuil aux {{n}} produits déjà au stock",
+      "DELAI": "Délai d'alerte avant péremption, en jours",
+      "DELAI_AIDE": "Un lot est signalé quand sa date de péremption est à moins de ce nombre de jours (de 7 à 365).",
+      "ENREGISTRER": "Enregistrer",
+      "ENREGISTRES": "Seuils enregistrés.",
+      "LECTURE_SEULE": "Seul le titulaire change ces seuils."
+    },
     "CARTE_CONNEXIONS": "Connexions du personnel",
     "DESC_CONNEXIONS_ETABLISSEMENT": "Qui s'est connecté, quand, d'où, et les tentatives échouées.",
     "CONNEXIONS_SOUS_TITRE": "Les connexions et tentatives d'accès du personnel de votre établissement.",

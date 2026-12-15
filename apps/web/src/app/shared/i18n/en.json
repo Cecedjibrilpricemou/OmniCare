@@ -6816,6 +6816,19 @@
     "TYPE_ASSURANCE": "Insurance"
   },
   "PARAMETRES": {
+    "GROUPE_STOCK": "Stock",
+    "CARTE_SEUILS": "Stock thresholds",
+    "DESC_SEUILS": "The alert threshold of a new product and the warning delay before expiry.",
+    "SEUILS": {
+      "SEUIL": "Alert threshold of a new product",
+      "SEUIL_AIDE": "A product is flagged \"low stock\" when this many or fewer are left. You can still change it product by product.",
+      "APPLIQUER": "Also apply this threshold to the {{n}} products already in stock",
+      "DELAI": "Warning delay before expiry, in days",
+      "DELAI_AIDE": "A batch is flagged when its expiry date is less than this many days away (7 to 365).",
+      "ENREGISTRER": "Save",
+      "ENREGISTRES": "Thresholds saved.",
+      "LECTURE_SEULE": "Only the owner changes these thresholds."
+    },
     "CARTE_CONNEXIONS": "Staff sign-ins",
     "DESC_CONNEXIONS_ETABLISSEMENT": "Who signed in, when, from where, and failed attempts.",
     "CONNEXIONS_SOUS_TITRE": "Sign-ins and access attempts by your facility's staff.",

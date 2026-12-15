@@ -116,6 +116,10 @@ export function parametresPharmacie(): GroupeParametres[] {
     groupe('ORGANISATION', 'pi-sitemap', [
       { labelKey: 'PARAMETRES.CARTE_EQUIPES', icon: 'pi-moon', route: `${P}/equipes`, descKey: 'PARAMETRES.DESC_EQUIPES' },
     ]),
+    // Lot B (2026-12-15) : le seuil d'un produit nouveau et le delai de peremption.
+    groupe('STOCK', 'pi-box', [
+      { labelKey: 'PARAMETRES.CARTE_SEUILS', icon: 'pi-bell', route: `${P}/seuils`, descKey: 'PARAMETRES.DESC_SEUILS' },
+    ]),
     groupe('ARGENT', 'pi-wallet', [
       { labelKey: 'PHARMACIEN.NAV_ASSURANCES', icon: 'pi-shield', route: `${P}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' },
     ]),
