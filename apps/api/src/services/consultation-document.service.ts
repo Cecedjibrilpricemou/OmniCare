@@ -206,7 +206,7 @@ export function rendreCompteRendu(c: ConsultationDocument, identite: Identite): 
     annulee ? '<div class="filigrane">ANNULEE</div>' : signe ? '' : '<div class="filigrane">NON SIGNE</div>',
     '<header><div>',
     identite.logoUrl ? '<img src="' + echapper(identite.logoUrl) + '" alt="" style="height:40px;margin-bottom:6px"><br>' : '',
-    '<h1>', echapper(identite.nom), '</h1><div class="meta">Compte rendu de consultation', c.enLigne ? ' &middot; <strong>en ligne</strong>' : '', '</div></div>',
+    '<h1>', echapper(identite.nom), '</h1>', identite.ligneEntete ? '<div class="meta">' + echapper(identite.ligneEntete) + '</div>' : '', '<div class="meta">Compte rendu de consultation', c.enLigne ? ' &middot; <strong>en ligne</strong>' : '', '</div></div>',
     '<div style="text-align:right"><div class="meta">Consultation du <strong>', dateHeure(c.consulteeLE), '</strong></div>',
     '<div class="meta">Statut : ', LIBELLE_STATUT[c.statut] ?? echapper(c.statut), '</div>',
     '<div class="meta">R&eacute;f. ', echapper(c.id), '</div></div></header>',

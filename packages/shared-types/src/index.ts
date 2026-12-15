@@ -7655,6 +7655,39 @@ export interface NotificationsStructureView {
 
 export type NotificationsStructureDto = Partial<Record<EvenementNotificationStructure, boolean>>;
 
+/**
+ * Lot C des parametres (2026-12-15) : les rubriques que le responsable d'une
+ * structure peut telecharger en CSV. Aucune ne porte de contenu medical.
+ */
+export const RUBRIQUES_EXPORT_STRUCTURE = ['personnel', 'tarifs', 'caisse', 'connexions', 'stock', 'lots'] as const;
+export type RubriqueExportStructure = (typeof RUBRIQUES_EXPORT_STRUCTURE)[number];
+
+/** Lot C des parametres (2026-12-15) : les deux mentions de l'en-tete des documents. */
+export interface EnteteDocumentsDto {
+  /** Sous le nom : numero d'agrement, specialite. `null` : aucune. */
+  ligneSousNom: string | null;
+  /** En pied de page, avant la ligne de verification : horaires. `null` : aucune. */
+  mentionPied: string | null;
+}
+
+export interface EnteteDocumentsView extends EnteteDocumentsDto {
+  /** L'en-tete tel que les documents l'impriment. */
+  apercu: {
+    nom: string;
+    logoUrl: string;
+    telephone: string;
+    emailContact: string;
+    copyright: string;
+    ligneEntete?: string;
+  };
+}
+
+export interface RubriquesExportView {
+  rubriques: RubriqueExportStructure[];
+  /** Au-dela, l'export est refuse : resserrer la periode. */
+  maxLignes: number;
+}
+
 export interface SeuilsStockDto {
   seuilAlerteDefaut: number;
   delaiPeremptionJours: number;
@@ -8142,6 +8175,17 @@ export interface SessionAppareilView {
   derniereActivite: string;
   /** La session d'ou vient la demande : « cet appareil ». */
   courante: boolean;
+}
+
+/**
+ * Lot C des parametres (2026-12-15) : les appareils d'un membre du personnel,
+ * tels que les voit le responsable de la structure.
+ */
+export interface AppareilsMembreView {
+  utilisateur: { id: string; prenom: string; nom: string; role: string };
+  /** Le responsable lui-meme : ses appareils se gerent dans « Mon compte ». */
+  soi: boolean;
+  sessions: SessionAppareilView[];
 }
 
 // ── Securite S1d (2026-12-06) : le code d'application du back-office ──

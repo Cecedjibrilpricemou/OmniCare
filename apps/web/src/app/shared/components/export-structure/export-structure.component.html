@@ -1,0 +1,54 @@
+<div class="bb-export">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-download" aria-hidden="true"></i> {{ 'PARAMETRES.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PARAMETRES.CARTE_EXPORT' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PARAMETRES.DESC_EXPORT' | translate }}</p>
+    </div>
+  </header>
+
+  @if (chargementEchoue()) {
+    <p class="bb-export__erreur" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}</p>
+  } @else if (rubriques(); as liste) {
+    <p class="bb-export__note" data-role="sans-medical">
+      <i class="pi pi-lock" aria-hidden="true"></i> {{ 'PARAMETRES.EXPORT.SANS_MEDICAL' | translate }}
+    </p>
+
+    @if (aDesDatees()) {
+      <section class="bb-export__periode" data-role="periode">
+        <label>
+          <span>{{ 'PARAMETRES.EXPORT.DU' | translate }}</span>
+          <input type="date" [ngModel]="du()" (ngModelChange)="du.set($event)" data-role="du" />
+        </label>
+        <label>
+          <span>{{ 'PARAMETRES.EXPORT.AU' | translate }}</span>
+          <input type="date" [ngModel]="au()" (ngModelChange)="au.set($event)" data-role="au" />
+        </label>
+        <small>{{ 'PARAMETRES.EXPORT.PERIODE_AIDE' | translate }}</small>
+      </section>
+    }
+
+    @if (erreur()) {
+      <p class="bb-export__erreur" role="alert" data-role="erreur">{{ erreur() }}</p>
+    }
+
+    <ul class="bb-export__liste">
+      @for (r of liste; track r) {
+        <li class="bb-export__item" [attr.data-rubrique]="r">
+          <i class="pi {{ infos[r].icon }}" aria-hidden="true"></i>
+          <div class="bb-export__texte">
+            <strong>{{ infos[r].label | translate }}</strong>
+            <small>{{ infos[r].aide | translate }}</small>
+          </div>
+          <button type="button" class="bb-export__bouton" data-action="telecharger" (click)="telecharger(r)"
+                  [disabled]="!!enCours() || (infos[r].datee && !periodeValide())">
+            <i [class]="enCours() === r ? 'pi pi-spinner pi-spin' : 'pi pi-download'" aria-hidden="true"></i>
+            {{ 'PARAMETRES.EXPORT.TELECHARGER' | translate }}
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="bb-export__note">{{ 'COMMON.LOADING' | translate }}</p>
+  }
+</div>

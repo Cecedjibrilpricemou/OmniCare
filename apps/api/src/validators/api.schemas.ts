@@ -2382,6 +2382,20 @@ export const accordAssureurSejourSchema = z.object({
 // Lot 6b (2026-12-04) : le menage d'un lit, sur le plan.
 export const changerEtatLitSchema = z.object({ etat: z.enum(['LIBRE', 'A_NETTOYER']) }).strict();
 
+// Lot C des parametres (2026-12-15) : les deux mentions de l'en-tete des
+// documents. Une ligne chacune : pas de saut de ligne.
+const mentionDocument = (max: number) => z.string().trim().max(max).regex(/^[^\r\n]*$/, 'Une seule ligne').nullable();
+export const enteteDocumentsSchema = z.object({
+  ligneSousNom: mentionDocument(120),
+  mentionPied: mentionDocument(160),
+}).strict();
+
+// Lot C des parametres (2026-12-15) : la periode d'un export de la structure.
+export const exportStructureQuerySchema = z.object({
+  du: z.string().date().optional(),
+  au: z.string().date().optional(),
+}).strict();
+
 // L argent des cliniques, lot 4 (2026-12-04) : le tableau financier.
 export const financesQuerySchema = z.object({
   periode: z.enum(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']).default('MOIS'),

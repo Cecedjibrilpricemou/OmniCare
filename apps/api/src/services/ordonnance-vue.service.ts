@@ -172,7 +172,7 @@ export async function documentOrdonnance(user: JwtPayload, idOrdonnance: string)
     o.expiree ? '<div class="filigrane">EXPIREE</div>' : '',
     '<header><div>',
     identite.logoUrl ? '<img src="' + echapper(identite.logoUrl) + '" alt="" style="height:40px;margin-bottom:6px"><br>' : '',
-    '<h1>', echapper(identite.nom), '</h1><div class="meta">Ordonnance medicale', o.aDistance ? ' &middot; <strong>T&eacute;l&eacute;consultation</strong>' : '', '</div></div>',
+    '<h1>', echapper(identite.nom), '</h1>', identite.ligneEntete ? '<div class="meta">' + echapper(identite.ligneEntete) + '</div>' : '', '<div class="meta">Ordonnance medicale', o.aDistance ? ' &middot; <strong>T&eacute;l&eacute;consultation</strong>' : '', '</div></div>',
     '<div style="text-align:right"><div class="meta">N&deg; <strong>', echapper(o.numero), '</strong></div>',
     '<div class="meta">Emise le ', date(o.creeLe), '</div>',
     '<div class="meta">Valable jusqu\'au <strong>', date(o.valideJusquau), '</strong></div></div></header>',

@@ -1,0 +1,60 @@
+// Les donnees de la structure en CSV : une ligne par rubrique.
+.bb-export {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+
+  &__note { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--bb-text-secondary); font-size: 13.5px; }
+  &__erreur { margin: 0; color: var(--bb-danger); font-size: 14px; }
+
+  &__periode {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px;
+    padding: 16px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    label { display: flex; flex-direction: column; gap: 6px; }
+    span { font-weight: 700; color: var(--bb-text-primary); font-size: 13.5px; }
+    input {
+      padding: 8px 10px;
+      border: 1px solid var(--bb-border); border-radius: var(--bb-radius);
+      background: var(--bb-surface-card); color: var(--bb-text-primary);
+    }
+    small { flex-basis: 100%; color: var(--bb-text-secondary); font-size: 12.5px; }
+  }
+
+  &__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+  &__item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    box-shadow: var(--bb-shadow-sm);
+    > i { font-size: 20px; color: var(--bb-primary); flex-shrink: 0; }
+  }
+
+  &__texte {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;
+    strong { color: var(--bb-text-primary); font-size: 14.5px; }
+    small { color: var(--bb-text-secondary); font-size: 12.5px; line-height: 1.45; }
+  }
+
+  &__bouton {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 7px 14px;
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius-pill);
+    background: var(--bb-surface-card);
+    color: var(--bb-text-primary);
+    font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+    &:hover:not(:disabled) { border-color: var(--bb-primary); color: var(--bb-primary); }
+    &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+    &:disabled { opacity: .55; cursor: default; }
+  }
+}
+
+:host-context([data-theme="dark"]) .bb-export__item > i { color: var(--bb-bright); }

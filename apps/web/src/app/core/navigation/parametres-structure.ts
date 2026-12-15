@@ -37,6 +37,16 @@ const groupe = (id: string, icon: string, cartes: CarteParametre[]): GroupeParam
  * Lot B (2026-12-15) : ce que la structure recoit par courriel. Toutes en ont
  * une ; la page ne propose que ce qui concerne son type.
  */
+/** Lot C (2026-12-15) : les deux mentions de l'en-tete des documents imprimes. */
+const ENTETE = (base: string): CarteParametre =>
+  ({ labelKey: 'PARAMETRES.CARTE_ENTETE', icon: 'pi-file', route: `${base}/entete`, descKey: 'PARAMETRES.DESC_ENTETE' });
+
+/** Lot C (2026-12-15) : les donnees de la structure en CSV, sans contenu medical. */
+const donnees = (base: string): GroupeParametres =>
+  groupe('DONNEES', 'pi-download', [
+    { labelKey: 'PARAMETRES.CARTE_EXPORT', icon: 'pi-download', route: `${base}/export`, descKey: 'PARAMETRES.DESC_EXPORT' },
+  ]);
+
 const notifications = (base: string): GroupeParametres =>
   groupe('NOTIFICATIONS', 'pi-envelope', [
     { labelKey: 'PARAMETRES.CARTE_NOTIFICATIONS', icon: 'pi-envelope', route: `${base}/notifications`, descKey: 'PARAMETRES.DESC_NOTIFICATIONS' },
@@ -89,11 +99,16 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
     labo.push({ labelKey: 'ADMIN_STRUCTURE.NAV_PLATEAU', icon: 'pi-th-large', route: `${L}/plateau-technique`, descKey: 'PARAMETRES.DESC_PLATEAU' });
   }
 
+  const identite: CarteParametre[] = [
+    { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
+    { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${R}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
+  ];
+  // Lot C (2026-12-15) : ordonnances, recus, factures, comptes rendus. Un
+  // laboratoire imprime ses comptes rendus sous l'identite de la plateforme.
+  if (accueil) identite.push(ENTETE(R));
+
   return [
-    groupe('IDENTITE', 'pi-id-card', [
-      { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
-      { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${R}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
-    ]),
+    groupe('IDENTITE', 'pi-id-card', identite),
     notifications(R),
     groupe('PUBLIC', 'pi-map', publique),
     groupe('ORGANISATION', 'pi-sitemap', organisation),
@@ -103,8 +118,11 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
     groupe('SECURITE', 'pi-lock', [
       // Lot B (2026-12-15) : les connexions du personnel, comme a l'officine.
       { labelKey: 'PARAMETRES.CARTE_CONNEXIONS', icon: 'pi-shield', route: `${R}/connexions`, descKey: 'PARAMETRES.DESC_CONNEXIONS_ETABLISSEMENT' },
+      // Lot C (2026-12-15) : les appareils ou son personnel est connecte.
+      { labelKey: 'PARAMETRES.CARTE_APPAREILS', icon: 'pi-mobile', route: `${R}/appareils`, descKey: 'PARAMETRES.DESC_APPAREILS' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_ACCES_URGENCE', icon: 'pi-unlock', route: `${R}/acces-urgence`, descKey: 'PARAMETRES.DESC_ACCES_URGENCE' },
     ]),
+    donnees(R),
     groupe('DOSSIER', 'pi-folder-open', [
       { labelKey: 'ADMIN_STRUCTURE.NAV_DOSSIER', icon: 'pi-folder-open', route: `${R}/dossier`, descKey: 'PARAMETRES.DESC_DOSSIER' },
     ]),
@@ -118,6 +136,7 @@ export function parametresPharmacie(): GroupeParametres[] {
     groupe('IDENTITE', 'pi-id-card', [
       { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${P}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
       { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${P}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
+      ENTETE(P),
     ]),
     notifications(P),
     groupe('PUBLIC', 'pi-map', [
@@ -136,7 +155,9 @@ export function parametresPharmacie(): GroupeParametres[] {
     ]),
     groupe('SECURITE', 'pi-lock', [
       { labelKey: 'PHARMACIEN.NAV_CONNEXIONS', icon: 'pi-shield', route: `${P}/connexions`, descKey: 'PARAMETRES.DESC_CONNEXIONS' },
+      { labelKey: 'PARAMETRES.CARTE_APPAREILS', icon: 'pi-mobile', route: `${P}/appareils`, descKey: 'PARAMETRES.DESC_APPAREILS' },
     ]),
+    donnees(P),
     groupe('DOSSIER', 'pi-folder-open', [
       { labelKey: 'PHARMACIEN.NAV_DOSSIER', icon: 'pi-folder', route: `${P}/dossier`, descKey: 'PARAMETRES.DESC_DOSSIER' },
     ]),
@@ -151,6 +172,10 @@ export function parametresAssureur(): GroupeParametres[] {
       { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: '/assureur/apparence', descKey: 'PARAMETRES.DESC_APPARENCE' },
     ]),
     notifications('/assureur'),
+    groupe('SECURITE', 'pi-lock', [
+      { labelKey: 'PARAMETRES.CARTE_APPAREILS', icon: 'pi-mobile', route: '/assureur/appareils', descKey: 'PARAMETRES.DESC_APPAREILS' },
+    ]),
+    donnees('/assureur'),
   ];
 }
 

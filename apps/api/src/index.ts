@@ -37,6 +37,9 @@ import uploadRoutes from './routes/upload.routes';
 import parametresRoutes from './routes/parametres.routes';
 import apparenceRoutes from './routes/apparence.routes';
 import notificationsStructureRoutes from './routes/notifications-structure.routes';
+import appareilsPersonnelRoutes from './routes/appareils-personnel.routes';
+import exportStructureRoutes from './routes/export-structure.routes';
+import enteteDocumentsRoutes from './routes/entete-documents.routes';
 import profilStructureRoutes from './routes/profil-structure.routes';
 import messagerieRoutes from './routes/messagerie.routes';
 import boiteStructureRoutes from './routes/boite-structure.routes';
@@ -458,6 +461,12 @@ app.use('/api/v1/parametres', parametresRoutes);
 app.use('/api/v1/apparence', apparenceRoutes);
 // Lot B des parametres (2026-12-15) : ce que la structure recoit par courriel.
 app.use('/api/v1/notifications-structure', notificationsStructureRoutes);
+// Lot C des parametres (2026-12-15) : les appareils connectes du personnel.
+app.use('/api/v1/appareils-personnel', appareilsPersonnelRoutes);
+// Lot C des parametres (2026-12-15) : les donnees de la structure en CSV.
+app.use('/api/v1/export-structure', exportStructureRoutes);
+// Lot C des parametres (2026-12-15) : l'en-tete des documents imprimes.
+app.use('/api/v1/entete-documents', enteteDocumentsRoutes);
 // Le profil de la structure (2026-12-05), par son responsable.
 app.use('/api/v1/profil-structure', profilStructureRoutes);
 // La messagerie interne d'une structure (2026-12-05).

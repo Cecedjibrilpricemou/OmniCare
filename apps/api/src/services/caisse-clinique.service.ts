@@ -461,6 +461,7 @@ export async function recuEncaissement(user: JwtPayload, idEncaissement: string)
   @media print{@page{size:80mm auto;margin:0}}
 </style></head><body>
 <h1>${echapper(identite.nom)}</h1>
+${identite.ligneEntete ? `<p class="c p">${echapper(identite.ligneEntete)}</p>` : ''}
 ${identite.emailContact ? `<p class="c p">${echapper(identite.emailContact)}</p>` : ''}
 ${identite.telephone ? `<p class="c p">Tel. ${echapper(identite.telephone)}</p>` : ''}
 <hr>
@@ -757,6 +758,7 @@ export async function recuRendu(user: JwtPayload, idRendu: string): Promise<stri
   @media print{@page{size:80mm auto;margin:0}}
 </style></head><body>
 <h1>${echapper(identite.nom)}</h1>
+${identite.ligneEntete ? `<p class="c p">${echapper(identite.ligneEntete)}</p>` : ''}
 ${identite.telephone ? `<p class="c p">Tel. ${echapper(identite.telephone)}</p>` : ''}
 <hr>
 <p>Rendu au patient <strong>${echapper(r.numero)}</strong><br>${date}<br>Facture ${echapper(f.numero)} · Visite ${echapper(f.numeroVisite)}<br>Patient : ${echapper(f.patient.prenom)} ${echapper(f.patient.nom)}</p>

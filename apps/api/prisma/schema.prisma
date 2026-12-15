@@ -1074,6 +1074,8 @@ model StructureSante {
   seuilsStock SeuilsStock?
   /// Lot B des parametres : ce que la structure recoit par courriel.
   notificationsStructure NotificationsStructure?
+  /// Lot C des parametres (2026-12-15) : les deux mentions de l'en-tete des documents.
+  enteteDocuments EnteteDocuments?
   facturesVisite FactureVisite[]
   /// Lot 6 (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
   categoriesChambre CategorieChambre[]
@@ -5613,6 +5615,23 @@ model NotificationsStructure {
 
   @@index([resumeStock])
   @@map("notifications_structure")
+}
+
+/// Lot C des parametres (2026-12-15) : l'en-tete des documents imprimes.
+///
+/// Le nom, le logo, les telephones et l'adresse viennent du profil de la
+/// structure. Le responsable ajoute, s'il le veut, une ligne sous le nom
+/// (numero d'agrement, specialite) et une mention en pied de page (horaires).
+/// La ligne « verifiable sur... » reste toujours.
+model EnteteDocuments {
+  idStructure  String         @id
+  structure    StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  ligneSousNom String?
+  mentionPied  String?
+  modifieLe    DateTime       @updatedAt
+  idModifiePar String?
+
+  @@map("entete_documents")
 }
 
 model ReleveSoins {

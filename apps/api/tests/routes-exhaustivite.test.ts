@@ -41,8 +41,8 @@ type Couche = {
  * le trou que ce test est censé fermer.
  */
 const FICHIERS = [
-  'admin-structure', 'analytics', 'apparence', 'asc', 'assistant', 'assurance', 'auth', 'boite-structure', 'bris-de-glace',
-  'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'envois',
+  'admin-structure', 'analytics', 'apparence', 'appareils-personnel', 'asc', 'assistant', 'assurance', 'auth', 'boite-structure', 'bris-de-glace',
+  'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'entete-documents', 'envois', 'export-structure',
   'fhir', 'geographie', 'hopital', 'hospitalisation',
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
   'messagerie', 'notifications-structure', 'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'profil-structure', 'qr', 'stock-clinique',

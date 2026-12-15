@@ -53,7 +53,8 @@ const demande = {
   alerteCritiqueEnAttente: false,
 } as unknown as DemandeAnalyseView;
 
-const IDENTITE = { nom: PIEGE, slogan: PIEGE, copyright: PIEGE, logoUrl: null, telephone: PIEGE, emailContact: PIEGE };
+// Lot C des parametres (2026-12-15) : la ligne sous le nom, saisie par le responsable.
+const IDENTITE = { nom: PIEGE, slogan: PIEGE, copyright: PIEGE, logoUrl: null, telephone: PIEGE, emailContact: PIEGE, ligneEntete: PIEGE };
 
 beforeEach(() => {
   prisma.patientProfile.findUnique.mockResolvedValue({
@@ -70,8 +71,10 @@ function sansInjection(html: string): void {
 }
 
 describe('S4 documents : aucun texte saisi ne sort tel quel', () => {
-  it('le bon d examen de l hopital', async () => {
-    sansInjection(await rendreBonExamen(demande));
+  it('le bon d examen de l hopital, avec la ligne sous le nom', async () => {
+    const html = await rendreBonExamen(demande);
+    sansInjection(html);
+    expect(html).toContain('</h1><div class="meta">&lt;a href=&quot;https://piege.example&quot;&gt;');
   });
 
   it('le compte rendu du laboratoire', async () => {

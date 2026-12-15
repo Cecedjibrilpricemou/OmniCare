@@ -1,0 +1,67 @@
+<div class="bb-app-perso">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-mobile" aria-hidden="true"></i> {{ 'PARAMETRES.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PARAMETRES.CARTE_APPAREILS' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PARAMETRES.DESC_APPAREILS' | translate }}</p>
+    </div>
+  </header>
+
+  @if (succes()) {
+    <p class="bb-app-perso__alerte bb-app-perso__alerte--succes" role="status" aria-live="polite">
+      <i class="pi pi-check-circle" aria-hidden="true"></i> {{ succes() }}
+    </p>
+  }
+  @if (erreur()) {
+    <p class="bb-app-perso__alerte bb-app-perso__alerte--erreur" role="alert">
+      <i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreur() }}
+    </p>
+  }
+
+  @if (chargement() && !membres().length) {
+    <p class="bb-app-perso__note" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (!membres().length) {
+    @if (!erreur()) { <p class="bb-app-perso__note" data-role="vide">{{ 'PARAMETRES.APPAREILS.VIDE' | translate }}</p> }
+  } @else {
+    @for (m of membres(); track m.utilisateur.id) {
+      <section class="bb-app-perso__membre" [attr.data-membre]="m.utilisateur.id">
+        <header class="bb-app-perso__tete">
+          <div>
+            <strong>{{ nom(m) }}</strong>
+            <span>{{ ('ROLE.' + m.utilisateur.role) | translate }}</span>
+          </div>
+          @if (m.soi) {
+            <span class="bb-app-perso__soi" data-role="soi">{{ 'PARAMETRES.APPAREILS.SOI' | translate }}</span>
+          } @else {
+            <button type="button" class="bb-app-perso__partout" data-action="deconnecter-partout"
+                    (click)="deconnecterPartout(m)" [disabled]="!!fermeture()">
+              <i [class]="fermeture() === m.utilisateur.id ? 'pi pi-spinner pi-spin' : 'pi pi-sign-out'" aria-hidden="true"></i>
+              {{ 'PARAMETRES.APPAREILS.PARTOUT' | translate }}
+            </button>
+          }
+        </header>
+        <ul class="bb-app-perso__liste">
+          @for (s of m.sessions; track s.id) {
+            <li class="bb-app-perso__item">
+              <i [class]="icone(s)" aria-hidden="true"></i>
+              <div class="bb-app-perso__texte">
+                <strong>{{ libelle(s) }}</strong>
+                <span>{{ 'PROFIL_MODAL.APPAREILS_DEPUIS' | translate: { date: date(s.ouverteLe) } }}</span>
+                <span>{{ 'PROFIL_MODAL.APPAREILS_ACTIVITE' | translate: { date: date(s.derniereActivite) } }}</span>
+                @if (s.ipAdresse) { <span>{{ 'PROFIL_MODAL.APPAREILS_IP' | translate: { ip: s.ipAdresse } }}</span> }
+              </div>
+              @if (!m.soi) {
+                <button type="button" class="bb-app-perso__fermer" data-action="fermer-session"
+                        (click)="fermerSession(m, s)" [disabled]="!!fermeture()"
+                        [attr.aria-label]="'PROFIL_MODAL.APPAREILS_DECONNECTER_ARIA' | translate: { appareil: libelle(s) }">
+                  @if (fermeture() === s.id) { <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> }
+                  {{ 'PROFIL_MODAL.APPAREILS_DECONNECTER' | translate }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

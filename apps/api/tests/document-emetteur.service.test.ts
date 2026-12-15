@@ -71,6 +71,25 @@ describe('identiteDocument', () => {
     expect(i.copyright).toBe('Émis par Clinique Pasteur · vérifiable sur KÈNÈYA');
   });
 
+  // Lot C des parametres (2026-12-15) : les deux mentions du responsable.
+  it('la ligne sous le nom, et la mention avant la verification, qui reste', async () => {
+    prisma.structureSante.findUnique.mockResolvedValue({
+      nom: 'Clinique du Fleuve', photoUrl: null, telephone: null, commune: 'Kaloum', prefecture: 'Conakry',
+      enteteDocuments: { ligneSousNom: ' Agrément n° 042/MS ', mentionPied: 'Ouvert 24 h/24' },
+    });
+    const i = await identiteDocument('st-3');
+    expect(i.ligneEntete).toBe('Agrément n° 042/MS');
+    expect(i.copyright).toBe('Ouvert 24 h/24 · Émis par Clinique du Fleuve · vérifiable sur https://keneya.gn');
+
+    prisma.structureSante.findUnique.mockResolvedValue({
+      nom: 'Clinique du Fleuve', photoUrl: null, telephone: null, commune: 'Kaloum', prefecture: 'Conakry',
+      enteteDocuments: { ligneSousNom: '', mentionPied: null },
+    });
+    const sans = await identiteDocument('st-3');
+    expect('ligneEntete' in sans).toBe(false);
+    expect(sans.copyright).toBe('Émis par Clinique du Fleuve · vérifiable sur https://keneya.gn');
+  });
+
   it('sans structure, ou structure introuvable : la plateforme', async () => {
     await expect(identiteDocument(null)).resolves.toBe(PLATEFORME);
     expect(prisma.structureSante.findUnique).not.toHaveBeenCalled();

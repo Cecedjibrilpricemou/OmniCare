@@ -4,21 +4,23 @@ import { entreesParametres, parametresAssureur, parametresPharmacie } from './pa
 describe('les parametres de la pharmacie', () => {
   it('ses reglages, ranges par theme', () => {
     expect(Object.fromEntries(parametresPharmacie().map((g) => [g.id, g.cartes.map((c) => c.route)]))).toEqual({
-      IDENTITE: ['/pharmacien/profil', '/pharmacien/apparence'],
+      IDENTITE: ['/pharmacien/profil', '/pharmacien/apparence', '/pharmacien/entete'],
       NOTIFICATIONS: ['/pharmacien/notifications'],
       PUBLIC: ['/pharmacien/horaires', '/pharmacien/position'],
       ORGANISATION: ['/pharmacien/equipes'],
       STOCK: ['/pharmacien/seuils'],
       ARGENT: ['/pharmacien/assurances'],
-      SECURITE: ['/pharmacien/connexions'],
+      SECURITE: ['/pharmacien/connexions', '/pharmacien/appareils'],
+      DONNEES: ['/pharmacien/export'],
       DOSSIER: ['/pharmacien/dossier'],
     });
   });
 });
 
 describe('les parametres de l assureur', () => {
-  it('son profil, ses couleurs et ses avis par courriel', () => {
-    expect(entreesParametres(parametresAssureur()).map((e) => e.route)).toEqual(['/assureur/profil', '/assureur/apparence', '/assureur/notifications']);
+  it('son profil, ses couleurs, ses avis par courriel, les appareils de son equipe et ses donnees', () => {
+    expect(entreesParametres(parametresAssureur()).map((e) => e.route))
+      .toEqual(['/assureur/profil', '/assureur/apparence', '/assureur/notifications', '/assureur/appareils', '/assureur/export']);
   });
 });
 

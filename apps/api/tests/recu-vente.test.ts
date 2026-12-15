@@ -126,6 +126,15 @@ describe('les cas particuliers', () => {
     expect(h).not.toContain('TÉL.');
   });
 
+  // Lot C des parametres (2026-12-15) : les deux mentions du titulaire.
+  it('la ligne sous le nom et la mention du pied, echappees ; rien sans elles', () => {
+    const h = rendreRecuVente(vente(), { ...OFFICINE, enteteDocuments: { ligneSousNom: 'Agrément n° 042/MS', mentionPied: 'Ouvert 24 h/24 <b>' } }, TITULAIRE);
+    expect(h).toContain('<div>AGRÉMENT N° 042/MS</div>');
+    expect(h).toContain('OUVERT 24 H/24 &lt;B&gt;');
+    expect(rendreRecuVente(vente(), { ...OFFICINE, enteteDocuments: { ligneSousNom: '  ', mentionPied: null } }, TITULAIRE))
+      .toBe(rendreRecuVente(vente(), OFFICINE, TITULAIRE));
+  });
+
   it('rien ne s injecte : un libelle saisi par l officine est echappe', () => {
     const h = rendreRecuVente(vente({ lignes: [ligne(1, '<script>x</script>', 1000)] as never }), OFFICINE, TITULAIRE);
     expect(h).not.toContain('<script>x');

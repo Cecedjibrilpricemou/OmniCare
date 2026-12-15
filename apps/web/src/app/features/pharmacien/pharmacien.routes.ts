@@ -124,6 +124,24 @@ export const PHARMACIEN_ROUTES: Routes = [
           import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent)
       },
       {
+        // Lot C des parametres (2026-12-15) : l'en-tete des recus de l'officine ; le titulaire seul.
+        path: 'entete',
+        loadComponent: () =>
+          import('../../shared/components/entete-documents/entete-documents.component').then(m => m.EnteteDocumentsComponent)
+      },
+      {
+        // Lot C des parametres (2026-12-15) : les donnees de la structure en CSV ; le responsable seul.
+        path: 'export',
+        loadComponent: () =>
+          import('../../shared/components/export-structure/export-structure.component').then(m => m.ExportStructureComponent)
+      },
+      {
+        // Lot C des parametres (2026-12-15) : les appareils connectes du personnel ; le responsable seul.
+        path: 'appareils',
+        loadComponent: () =>
+          import('../../shared/components/appareils-personnel/appareils-personnel.component').then(m => m.AppareilsPersonnelComponent)
+      },
+      {
         // Lot B des parametres (2026-12-15) : ce que la structure recoit par courriel ; le responsable seul.
         path: 'notifications',
         loadComponent: () =>
