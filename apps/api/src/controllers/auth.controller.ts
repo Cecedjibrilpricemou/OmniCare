@@ -75,8 +75,13 @@ export async function refreshController(req: Request, res: Response): Promise<vo
   const tokenFromBody: string | undefined = req.body?.refreshToken;
   const refreshToken = tokenFromCookie ?? tokenFromBody;
 
+  // 2026-12-15 : un visiteur qui n'a jamais ouvert de session n'est pas une
+  // erreur. L'application tente ce renouvellement a chaque ouverture de page ;
+  // repondre 400 mettait une ligne rouge dans la console de tout visiteur du
+  // site public. On repond « pas de session », sans poser de cookie.
+  // Un jeton present mais faux ou expire reste refuse (401) plus bas.
   if (!refreshToken) {
-    res.status(400).json({ success: false, error: 'Refresh token manquant' });
+    res.status(200).json({ success: true, data: { authenticated: false } });
     return;
   }
 
