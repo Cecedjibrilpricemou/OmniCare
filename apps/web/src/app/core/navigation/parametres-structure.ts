@@ -1,0 +1,142 @@
+// core/navigation/parametres-structure.ts — les parametres d'une structure
+// (lot A, 2026-12-15).
+//
+// La barre de gauche garde le travail de tous les jours. Ce qui se regle une
+// fois puis se retouche rarement (le profil, les horaires, les prix, les
+// regles de caisse, les heures des equipes...) vit dans une seule page,
+// « Parametres », rangee en cartes par theme.
+//
+// Le compte personnel (mot de passe, telephone, appareils) n'est pas ici :
+// il reste dans « Mon compte », en bas du menu, pour tout le monde.
+import type { TypeStructure } from '@baobaoheath/shared-types';
+import {
+  TYPES_AVEC_ACCUEIL,
+  TYPES_AVEC_LABORATOIRE,
+  TYPES_AVEC_SERVICES,
+  espaceDuDirecteur,
+  type EntreeNav,
+} from './menu-directeur';
+
+export interface CarteParametre extends EntreeNav {
+  /** Une phrase qui dit ce que l'on regle sur la page. */
+  descKey: string;
+}
+
+export interface GroupeParametres {
+  /** Le theme : IDENTITE, PUBLIC, ORGANISATION... */
+  id: string;
+  titreKey: string;
+  icon: string;
+  cartes: CarteParametre[];
+}
+
+const groupe = (id: string, icon: string, cartes: CarteParametre[]): GroupeParametres =>
+  ({ id, titreKey: `PARAMETRES.GROUPE_${id}`, icon, cartes });
+
+/**
+ * Les parametres du directeur d'un etablissement, selon son type. `type` vaut
+ * `null` tant que la structure n'est pas connue : l'essentiel, puis le reste.
+ */
+export function parametresDirecteur(type: TypeStructure | null, hospitaliere: boolean): GroupeParametres[] {
+  const R = espaceDuDirecteur(type);
+  const accueil = !!type && TYPES_AVEC_ACCUEIL.includes(type);
+  const services = !!type && TYPES_AVEC_SERVICES.includes(type);
+
+  const publique: CarteParametre[] = [];
+  // EF-11-01 : les structures de la carte publique s'y posent elles-memes.
+  if (accueil || type === 'LABORATOIRE') {
+    publique.push(
+      { labelKey: 'ADMIN_STRUCTURE.NAV_HORAIRES', icon: 'pi-clock', route: `${R}/horaires`, descKey: 'PARAMETRES.DESC_HORAIRES' },
+      { labelKey: 'ADMIN_STRUCTURE.NAV_POSITION', icon: 'pi-map-marker', route: `${R}/position`, descKey: 'PARAMETRES.DESC_POSITION' },
+    );
+  }
+  // Un laboratoire ne conseille pas d'autres laboratoires a ses medecins.
+  if (type !== 'LABORATOIRE') {
+    publique.push({ labelKey: 'ADMIN_STRUCTURE.NAV_CONSEILLEES', icon: 'pi-sitemap', route: `${R}/conseillees`, descKey: 'PARAMETRES.DESC_CONSEILLEES' });
+  }
+
+  const organisation: CarteParametre[] = [];
+  if (accueil) organisation.push({ labelKey: 'PARAMETRES.CARTE_EQUIPES', icon: 'pi-moon', route: `${R}/equipes`, descKey: 'PARAMETRES.DESC_EQUIPES' });
+  if (services) organisation.push({ labelKey: 'ADMIN_STRUCTURE.NAV_SERVICES', icon: 'pi-sitemap', route: `${R}/services`, descKey: 'PARAMETRES.DESC_SERVICES' });
+  if (accueil) organisation.push({ labelKey: 'ADMIN_STRUCTURE.NAV_METIERS', icon: 'pi-briefcase', route: `${R}/metiers`, descKey: 'PARAMETRES.DESC_METIERS' });
+  if (services) organisation.push({ labelKey: 'ADMIN_STRUCTURE.NAV_CHAMBRES', icon: 'pi-th-large', route: `${R}/chambres`, descKey: 'PARAMETRES.DESC_CHAMBRES' });
+
+  const argent: CarteParametre[] = [];
+  if (accueil) {
+    argent.push(
+      { labelKey: 'ADMIN_STRUCTURE.NAV_TARIFS', icon: 'pi-wallet', route: `${R}/tarifs`, descKey: 'PARAMETRES.DESC_TARIFS' },
+      { labelKey: 'PARAMETRES.CARTE_REGLES_CAISSE', icon: 'pi-money-bill', route: `${R}/regles-caisse`, descKey: 'PARAMETRES.DESC_REGLES_CAISSE' },
+    );
+  }
+  if (hospitaliere) argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' });
+
+  const enLigne: CarteParametre[] = accueil
+    ? [{ labelKey: 'ADMIN_STRUCTURE.NAV_REGLAGES_TELE', icon: 'pi-video', route: `${R}/teleconsultation`, descKey: 'PARAMETRES.DESC_TELE' }]
+    : [];
+
+  const labo: CarteParametre[] = [];
+  if (type && TYPES_AVEC_LABORATOIRE.includes(type)) {
+    const L = type === 'LABORATOIRE' ? '/laboratoire' : '/hopital/laboratoire';
+    labo.push({ labelKey: 'ADMIN_STRUCTURE.NAV_PLATEAU', icon: 'pi-th-large', route: `${L}/plateau-technique`, descKey: 'PARAMETRES.DESC_PLATEAU' });
+  }
+
+  return [
+    groupe('IDENTITE', 'pi-id-card', [
+      { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
+      { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${R}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
+    ]),
+    groupe('PUBLIC', 'pi-map', publique),
+    groupe('ORGANISATION', 'pi-sitemap', organisation),
+    groupe('ARGENT', 'pi-wallet', argent),
+    groupe('EN_LIGNE', 'pi-video', enLigne),
+    groupe('LABO', 'pi-filter', labo),
+    groupe('SECURITE', 'pi-lock', [
+      { labelKey: 'ADMIN_STRUCTURE.NAV_ACCES_URGENCE', icon: 'pi-unlock', route: `${R}/acces-urgence`, descKey: 'PARAMETRES.DESC_ACCES_URGENCE' },
+    ]),
+    groupe('DOSSIER', 'pi-folder-open', [
+      { labelKey: 'ADMIN_STRUCTURE.NAV_DOSSIER', icon: 'pi-folder-open', route: `${R}/dossier`, descKey: 'PARAMETRES.DESC_DOSSIER' },
+    ]),
+  ].filter((g) => g.cartes.length > 0);
+}
+
+/** Les parametres d'une officine : ceux du titulaire. */
+export function parametresPharmacie(): GroupeParametres[] {
+  const P = '/pharmacien';
+  return [
+    groupe('IDENTITE', 'pi-id-card', [
+      { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${P}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
+      { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${P}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
+    ]),
+    groupe('PUBLIC', 'pi-map', [
+      { labelKey: 'PHARMACIEN.NAV_HORAIRES', icon: 'pi-clock', route: `${P}/horaires`, descKey: 'PARAMETRES.DESC_HORAIRES' },
+      { labelKey: 'PHARMACIEN.NAV_POSITION', icon: 'pi-map-marker', route: `${P}/position`, descKey: 'PARAMETRES.DESC_POSITION' },
+    ]),
+    groupe('ORGANISATION', 'pi-sitemap', [
+      { labelKey: 'PARAMETRES.CARTE_EQUIPES', icon: 'pi-moon', route: `${P}/equipes`, descKey: 'PARAMETRES.DESC_EQUIPES' },
+    ]),
+    groupe('ARGENT', 'pi-wallet', [
+      { labelKey: 'PHARMACIEN.NAV_ASSURANCES', icon: 'pi-shield', route: `${P}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' },
+    ]),
+    groupe('SECURITE', 'pi-lock', [
+      { labelKey: 'PHARMACIEN.NAV_CONNEXIONS', icon: 'pi-shield', route: `${P}/connexions`, descKey: 'PARAMETRES.DESC_CONNEXIONS' },
+    ]),
+    groupe('DOSSIER', 'pi-folder-open', [
+      { labelKey: 'PHARMACIEN.NAV_DOSSIER', icon: 'pi-folder', route: `${P}/dossier`, descKey: 'PARAMETRES.DESC_DOSSIER' },
+    ]),
+  ];
+}
+
+/** Les parametres d'un assureur. */
+export function parametresAssureur(): GroupeParametres[] {
+  return [
+    groupe('IDENTITE', 'pi-id-card', [
+      { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: '/assureur/profil', descKey: 'PARAMETRES.DESC_PROFIL' },
+      { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: '/assureur/apparence', descKey: 'PARAMETRES.DESC_APPARENCE' },
+    ]),
+  ];
+}
+
+/** Toutes les cartes a plat : le fil d'Ariane du haut de page les lit. */
+export function entreesParametres(groupes: readonly GroupeParametres[]): EntreeNav[] {
+  return groupes.flatMap((g) => g.cartes.map(({ labelKey, icon, route }) => ({ labelKey, icon, route })));
+}

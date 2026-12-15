@@ -4,7 +4,12 @@
 // son comptoir et gere son officine depuis l'espace pharmacie, le directeur
 // d'un hopital, d'un centre ou d'un laboratoire entre dans l'espace de son
 // etablissement - celui de son personnel - et y voit en plus les menus de
-// gestion : son equipe, ses services, ses pharmacies, son dossier.
+// gestion : son equipe, ses pharmacies, son argent.
+//
+// Lot A (2026-12-15) : la barre garde le travail de tous les jours. Ce qui se
+// regle une fois (profil, horaires, prix, regles de caisse, services, metiers,
+// chambres, dossier...) vit dans « Parametres », un lien en bas du menu :
+// voir parametres-structure.ts.
 //
 //   - un etablissement qui recoit des patients : l'espace de l'accueil, /hopital ;
 //   - un laboratoire : l'espace du laboratoire, /laboratoire.
@@ -58,7 +63,7 @@ export function accueilDuDirecteur(type: TypeStructure | null | undefined): stri
  *
  * Menu depliant (2026-12-05) : le tableau de bord est un lien direct ; chaque
  * autre rubrique a son icone et se deplie. Une rubrique sans entree pour ce
- * type d'etablissement n'est pas montree.
+ * type d'etablissement n'est pas montree. Les Parametres ferment le menu.
  */
 export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boolean): RubriqueNav[] {
   const R = espaceDuDirecteur(type);
@@ -80,14 +85,13 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     ] },
   ];
 
-  // L'argent de l'etablissement : ses comptes (lot 4), ses prix, ses assureurs.
-  const argent: EntreeNav[] = [];
+  // L'argent de l'etablissement : ses comptes (lot 4). Ses prix, ses regles de
+  // caisse et ses assureurs sont dans les Parametres (lot A).
   if (accueil) {
-    argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_FINANCES', icon: 'pi-chart-line', route: `${R}/finances` });
-    argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_TARIFS', icon: 'pi-wallet', route: `${R}/tarifs` });
+    rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_ARGENT', direct: true, items: [
+      { labelKey: 'ADMIN_STRUCTURE.NAV_FINANCES', icon: 'pi-chart-line', route: `${R}/finances` },
+    ] });
   }
-  if (hospitaliere) argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances` });
-  rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_ARGENT', icon: 'pi-wallet', items: argent });
 
   // L'accueil des patients, et leurs identites.
   const accueilItems: EntreeNav[] = [];
@@ -112,7 +116,6 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_HOSPITALISATION', icon: 'pi-building', items: [
       { labelKey: 'ADMIN_STRUCTURE.NAV_PLAN_LITS', icon: 'pi-table', route: '/hopital/plan-lits' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_HOSPITALISATIONS', icon: 'pi-building', route: '/hopital/hospitalisations' },
-      { labelKey: 'ADMIN_STRUCTURE.NAV_CHAMBRES', icon: 'pi-th-large', route: `${R}/chambres` },
     ] });
   }
 
@@ -122,7 +125,6 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     const L = type === 'LABORATOIRE' ? '/laboratoire' : '/hopital/laboratoire';
     rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_LABO', icon: 'pi-filter', items: [
       { labelKey: 'ADMIN_STRUCTURE.NAV_LABO_ACTIVITE', icon: 'pi-chart-line', route: `${L}/tableau-de-bord` },
-      { labelKey: 'ADMIN_STRUCTURE.NAV_PLATEAU', icon: 'pi-th-large', route: `${L}/plateau-technique` },
       { labelKey: 'ADMIN_STRUCTURE.NAV_ANALYSES', icon: 'pi-filter', route: `${L}/demandes` },
     ] });
   }
@@ -135,37 +137,16 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     ] });
   }
 
-  const equipe: EntreeNav[] = [{ labelKey: 'ADMIN_STRUCTURE.NAV_AGENTS', icon: 'pi-users', route: `${R}/agents` }];
-  // Ses propres metiers (2026-12-04), la ou l'on accueille des patients.
-  if (accueil) equipe.push({ labelKey: 'ADMIN_STRUCTURE.NAV_METIERS', icon: 'pi-briefcase', route: `${R}/metiers` });
-  if (services) equipe.push({ labelKey: 'ADMIN_STRUCTURE.NAV_SERVICES', icon: 'pi-sitemap', route: `${R}/services` });
-  // Relire les acces d'urgence pris par son personnel, dans son etablissement.
-  equipe.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ACCES_URGENCE', icon: 'pi-unlock', route: `${R}/acces-urgence` });
-  rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', items: equipe });
+  // Son personnel. Les metiers, les services et la relecture des acces
+  // d'urgence sont dans les Parametres (lot A).
+  rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_EQUIPE', direct: true, items: [
+    { labelKey: 'ADMIN_STRUCTURE.NAV_AGENTS', icon: 'pi-users', route: `${R}/agents` },
+  ] });
 
-  // Le profil de l'etablissement.
-  const etablissement: EntreeNav[] = [
-    // Nom, logo, coordonnees et mot de passe (2026-12-05).
-    { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil` },
-  ];
-  // Lot T7 (2026-12-14) : la consultation en ligne a sa page, facile a
-  // retrouver, plutot qu'un bloc en bas des tarifs.
-  if (accueil) {
-    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_REGLAGES_TELE', icon: 'pi-video', route: `${R}/teleconsultation` });
-  }
-  // EF-11-01 : les structures de la carte publique s'y posent elles-memes ;
-  // toutes depuis le 2026-12-02 (hopitaux et centres compris).
-  if (accueil || type === 'LABORATOIRE') {
-    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_HORAIRES', icon: 'pi-clock', route: `${R}/horaires` });
-    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_POSITION', icon: 'pi-map-marker', route: `${R}/position` });
-  }
-  // Un laboratoire ne conseille pas d'autres laboratoires a ses medecins.
-  if (type !== 'LABORATOIRE') {
-    etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_CONSEILLEES', icon: 'pi-sitemap', route: `${R}/conseillees` });
-  }
-  etablissement.push({ labelKey: 'ADMIN_STRUCTURE.NAV_DOSSIER', icon: 'pi-folder-open', route: `${R}/dossier` });
-  etablissement.push({ labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${R}/apparence` });
-  rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_ETABLISSEMENT', icon: 'pi-cog', items: etablissement });
+  // Lot A (2026-12-15) : tous les reglages de l'etablissement, un seul lien.
+  rubriques.push({ titreKey: 'PARAMETRES.NAV', direct: true, items: [
+    { labelKey: 'PARAMETRES.NAV', icon: 'pi-cog', route: `${R}/parametres` },
+  ] });
 
   return rubriques.filter((r) => r.items.length > 0);
 }

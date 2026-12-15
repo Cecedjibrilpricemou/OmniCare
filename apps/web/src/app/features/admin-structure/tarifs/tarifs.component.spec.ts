@@ -1,4 +1,4 @@
-// Les prix et les regles de caisse de l'etablissement (2026-12-02).
+// Les prix de l'etablissement (2026-12-02) ; ses regles de caisse ont leur page (lot A).
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -90,23 +90,13 @@ describe('tarifs et paiement', () => {
     expect(api.patch).toHaveBeenLastCalledWith('/admin-structure/tarifs/a-1', { actif: false });
   });
 
-  it('enregistre les regles ; jamais sans mode de paiement', () => {
-    const { c, api } = monter();
-    c.paiementAvant.set(false);
-    c.basculerMode('MTN_MOMO', false);
-    c.plafondRemise.set(10);
-    c.caution.set(500000);
-    c.enregistrerRegles();
-    expect(api.put).toHaveBeenCalledWith('/admin-structure/regles-caisse', {
-      paiementAvantConsultation: false, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], plafondRemisePourcent: 10, cautionHospitalisationGnf: 500000,
-    });
-    // Lot 7c : une caution negative ou a virgule ne s'enregistre pas.
-    c.caution.set(-1);
-    expect(c.reglesValides()).toBe(false);
-    c.caution.set(0);
-    c.basculerMode('ESPECES', false);
-    c.basculerMode('ORANGE_MONEY', false);
-    expect(c.reglesValides()).toBe(false);
+  // Lot A (2026-12-15) : les regles de caisse ont leur page ; les tarifs y menent.
+  it('mene aux regles de caisse, qui ne sont plus sur cette page', () => {
+    const { el, fixture, api } = monter('AGENT_ACCUEIL');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-role="lien-regles"] a')?.getAttribute('href')).toContain('regles-caisse');
+    expect(el.querySelector('[data-action="enregistrer-regles"]')).toBeNull();
+    expect(api.get).not.toHaveBeenCalledWith('/admin-structure/regles-caisse');
   });
 });
 

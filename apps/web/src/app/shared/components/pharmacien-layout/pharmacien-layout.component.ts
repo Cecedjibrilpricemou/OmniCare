@@ -24,6 +24,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
 import { BrandComponent } from '../brand/brand.component';
 
 import { grouperMenu, PLAN_PHARMACIE } from '../../../core/navigation/menu-groupes';
+import { entreesParametres, parametresPharmacie } from '../../../core/navigation/parametres-structure';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
 
 @Component({
@@ -108,28 +109,26 @@ export class PharmacienLayoutComponent {
     { labelKey: 'PHARMACIEN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/pharmacien/demandes-produits', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_APPROVISIONNEMENTS', icon: 'pi-truck', route: '/pharmacien/approvisionnements', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_PEREMPTIONS', icon: 'pi-clock', route: '/pharmacien/peremptions', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
-    { labelKey: 'PHARMACIEN.NAV_HORAIRES', icon: 'pi-clock', route: '/pharmacien/horaires', roles: ['TITULAIRE'] },
-    { labelKey: 'PHARMACIEN.NAV_POSITION', icon: 'pi-map-marker', route: '/pharmacien/position', roles: ['TITULAIRE'] },
-    { labelKey: 'PHARMACIEN.NAV_CONNEXIONS', icon: 'pi-shield', route: '/pharmacien/connexions', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_AGENTS', icon: 'pi-users', route: '/pharmacien/agents', roles: ['TITULAIRE'] },
-    { labelKey: 'PHARMACIEN.NAV_ASSURANCES', icon: 'pi-shield', route: '/pharmacien/assurances', roles: ['TITULAIRE'] },
-    // Le dossier reglementaire de l'officine : au titulaire seul. C'est lui
-    // qui redepose l'agrement quand il est renouvele, et les pieces portent
-    // son diplome et l'adresse exacte du local.
-    { labelKey: 'PHARMACIEN.NAV_DOSSIER', icon: 'pi-folder', route: '/pharmacien/dossier', roles: ['TITULAIRE'] },
     // La messagerie interne (2026-12-05) : toute l'equipe de l'officine.
     { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/pharmacien/messagerie', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
     // La boite de l'officine (messagerie, lot 3) : ce que le public lui ecrit ; le titulaire.
     { labelKey: 'BOITE_STRUCTURE.NAV', icon: 'pi-inbox', route: '/pharmacien/boite', roles: ['TITULAIRE'] },
-    // Le profil de l'officine (2026-12-05) : nom, logo, coordonnees, mot de passe.
-    { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: '/pharmacien/profil', roles: ['TITULAIRE'] },
-    // Les couleurs de l'officine, pour toute l'equipe : le titulaire choisit.
-    { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: '/pharmacien/apparence', roles: ['TITULAIRE'] },
+    // Lot A (2026-12-15) : les reglages de l'officine, au titulaire seul -
+    // profil, couleurs, horaires, position, heures des equipes, assurances,
+    // connexions, dossier reglementaire. Ils sont dans « Parametres ».
+    { labelKey: 'PARAMETRES.NAV', icon: 'pi-cog', route: '/pharmacien/parametres', roles: ['TITULAIRE'] },
   ];
 
   get navItems() {
     const role = this.currentUser()?.roleOfficine ?? 'ADJOINT';
     return this.allNavItems.filter(item => item.roles.includes(role));
+  }
+
+  /** Le fil d'Ariane : le menu, et pour le titulaire les cartes des Parametres (lot A). */
+  get entreesFil() {
+    const titulaire = this.currentUser()?.roleOfficine === 'TITULAIRE';
+    return [...this.navItems, ...(titulaire ? entreesParametres(parametresPharmacie()) : [])];
   }
 
   /** Le menu en rubriques depliantes (2026-12-05) : la meme liste, rangee. */

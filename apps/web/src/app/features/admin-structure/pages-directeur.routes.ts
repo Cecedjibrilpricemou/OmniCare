@@ -12,6 +12,7 @@ import { SOURCE_POSITION } from '../pharmacien/position/position.component';
 import { sourcePositionStructure } from './position/source-position-structure';
 import { SOURCE_HORAIRES } from '../pharmacien/horaires/horaires.component';
 import { sourceHorairesStructure } from './horaires/source-horaires-structure';
+import { GROUPES_PARAMETRES, groupesDirecteur } from '../../shared/components/parametres-structure/groupes-parametres';
 
 const DIRECTEUR = { canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE'] } };
 /**
@@ -25,6 +26,12 @@ const DELEGUE = (delegation: CodePermission) => ({
 
 /** Les pages communes a tous les etablissements. */
 export const PAGES_DIRECTEUR: Routes = [
+  // Lot A (2026-12-15) : les parametres de l'etablissement, ranges en cartes.
+  {
+    path: 'parametres', ...DIRECTEUR,
+    providers: [{ provide: GROUPES_PARAMETRES, useFactory: groupesDirecteur }],
+    loadComponent: () => import('../../shared/components/parametres-structure/parametres-structure.component').then(m => m.ParametresStructureComponent),
+  },
   { path: 'pilotage', ...DIRECTEUR, loadComponent: () => import('./dashboard/dashboard.component').then(m => m.AdminStructureDashboardComponent) },
   // Les metiers de l'etablissement (2026-12-04).
   { path: 'metiers', ...DIRECTEUR, loadComponent: () => import('./metiers/metiers.component').then(m => m.MetiersComponent) },
@@ -60,6 +67,10 @@ export const PAGES_DIRECTEUR_ETABLISSEMENT: Routes = [
   ...PAGES_DIRECTEUR,
   // L'argent de l'etablissement, lot 1 (2026-12-02) : ses prix et ses regles de caisse.
   { path: 'tarifs', ...DELEGUE('GESTION_TARIFS'), loadComponent: () => import('./tarifs/tarifs.component').then(m => m.TarifsComponent) },
+  // Lot A (2026-12-15) : les regles de caisse, leur page ; meme delegation que les tarifs.
+  { path: 'regles-caisse', ...DELEGUE('GESTION_TARIFS'), loadComponent: () => import('./regles-caisse/regles-caisse.component').then(m => m.ReglesCaisseComponent) },
+  // Lot A : les heures des equipes de jour et de nuit, leur page. Le responsable seul, comme l'API.
+  { path: 'equipes', ...DIRECTEUR, loadComponent: () => import('./equipes/heures-equipes-structure.component').then(m => m.HeuresEquipesStructureComponent) },
   // Lot T7 (2026-12-14) : la consultation en ligne, sa page. Le responsable seul.
   { path: 'teleconsultation', ...DIRECTEUR, loadComponent: () => import('./teleconsultation/reglages-teleconsultation.component').then(m => m.ReglagesTeleconsultationComponent) },
   // Lot 4 (2026-12-04) : l'argent de l'etablissement, jour, semaine, mois, semestre, annee.

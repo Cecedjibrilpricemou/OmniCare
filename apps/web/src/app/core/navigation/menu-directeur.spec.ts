@@ -2,9 +2,15 @@
 // anciennes adresses.
 import type { TypeStructure } from '@baobaoheath/shared-types';
 import { accueilDuDirecteur, espaceDuDirecteur, rubriquesDirecteur, traduireAncienneAdresse } from './menu-directeur';
+import { entreesParametres, parametresDirecteur } from './parametres-structure';
 
 const titres = (type: TypeStructure | null, hosp = false) => rubriquesDirecteur(type, hosp).map((r) => r.titreKey.split('_').pop());
-const routes = (type: TypeStructure | null, hosp = false) => rubriquesDirecteur(type, hosp).flatMap((r) => r.items.map((i) => i.route));
+/** Les routes de la barre de gauche. */
+const menu = (type: TypeStructure | null, hosp = false) => rubriquesDirecteur(type, hosp).flatMap((r) => r.items.map((i) => i.route));
+/** Lot A (2026-12-15) : les routes des cartes de la page Parametres. */
+const param = (type: TypeStructure | null, hosp = false) => entreesParametres(parametresDirecteur(type, hosp)).map((i) => i.route);
+/** Tout ce que le directeur peut ouvrir : la barre et les Parametres. */
+const routes = (type: TypeStructure | null, hosp = false) => [...menu(type, hosp), ...param(type, hosp)];
 
 describe('l espace du directeur', () => {
   // Comme le titulaire en pharmacie : l'espace de son personnel, pas une
@@ -27,7 +33,7 @@ describe('l espace du directeur', () => {
 
 describe('le menu du directeur', () => {
   it('un CHU : toutes les rubriques, dans /hopital', () => {
-    expect(titres('CHU', true)).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'PHARMACIE', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('CHU', true)).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'PHARMACIE', 'EQUIPE', 'PARAMETRES.NAV']);
     const r = routes('CHU', true);
     for (const attendu of [
       '/hopital/pilotage', '/hopital/admission', '/hopital/episodes', '/hopital/presences',
@@ -39,17 +45,17 @@ describe('le menu du directeur', () => {
 
   it('une clinique et un centre ont aussi accueil et laboratoire ; un centre sans pharmacies', () => {
     expect(titres('CLINIQUE', true)).toContain('LABO');
-    expect(titres('CENTRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('CENTRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'EQUIPE', 'PARAMETRES.NAV']);
     expect(routes('CENTRE')).not.toContain('/hopital/pharmacies');
   });
 
   it('un poste de sante : l accueil, pas de laboratoire ni de services', () => {
-    expect(titres('POSTE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('POSTE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'EQUIPE', 'PARAMETRES.NAV']);
     expect(routes('POSTE')).not.toContain('/hopital/services');
   });
 
   it('un laboratoire : ses ecrans, dans /laboratoire, sans accueil, ni identites, ni conseilles', () => {
-    expect(titres('LABORATOIRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'LABO', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres('LABORATOIRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'LABO', 'EQUIPE', 'PARAMETRES.NAV']);
     const r = routes('LABORATOIRE');
     for (const attendu of ['/laboratoire/pilotage', '/laboratoire/demandes', '/laboratoire/agents', '/laboratoire/acces-urgence', '/laboratoire/dossier', '/laboratoire/apparence']) {
       expect(r).toContain(attendu);
@@ -60,7 +66,7 @@ describe('le menu du directeur', () => {
   });
 
   it('tant que la structure n est pas connue : l essentiel', () => {
-    expect(titres(null)).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ACCUEIL', 'EQUIPE', 'ETABLISSEMENT']);
+    expect(titres(null)).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ACCUEIL', 'EQUIPE', 'PARAMETRES.NAV']);
   });
 
   // Tout, sauf le soin. Lot T2 : l'onglet « Teleconsultations » de l'accueil
@@ -132,7 +138,7 @@ describe('les anciennes adresses de l administration', () => {
     expect(routes('CLINIQUE')).toContain('/hopital/finances');
     expect(routes('POSTE')).toContain('/hopital/finances');
     expect(routes('LABORATOIRE').some((r) => r.endsWith('/finances'))).toBe(false);
-    expect(rubriquesDirecteur('CLINIQUE', false).find((r) => r.titreKey.endsWith('_ARGENT'))!.items.map((i) => i.route)).toEqual(['/hopital/finances', '/hopital/tarifs']);
+    expect(rubriquesDirecteur('CLINIQUE', false).find((r) => r.titreKey.endsWith('_ARGENT'))!.items.map((i) => i.route)).toEqual(['/hopital/finances']);
   });
 });
 
@@ -147,29 +153,93 @@ describe('les rubriques depliantes du directeur', () => {
       PILOTAGE: ['pilotage'],
       'MESSAGERIE.NAV': ['messagerie'],
       'BOITE_STRUCTURE.NAV': ['boite'],
-      ARGENT: ['finances', 'tarifs', 'assurances'],
+      ARGENT: ['finances'],
       ACCUEIL: ['tableau-de-bord', 'admission', 'demandes', 'teleconsultations', 'presences', 'episodes', 'identites'],
-      HOSPITALISATION: ['plan-lits', 'hospitalisations', 'chambres'],
-      LABO: ['tableau-de-bord', 'plateau-technique', 'demandes'],
+      HOSPITALISATION: ['plan-lits', 'hospitalisations'],
+      LABO: ['tableau-de-bord', 'demandes'],
       PHARMACIE: ['pharmacies', 'stock'],
-      EQUIPE: ['agents', 'metiers', 'services', 'acces-urgence'],
-      ETABLISSEMENT: ['profil', 'teleconsultation', 'horaires', 'position', 'conseillees', 'dossier', 'apparence'],
+      EQUIPE: ['agents'],
+      'PARAMETRES.NAV': ['parametres'],
     });
   });
 
-  it('le tableau de bord, la messagerie et la boite sont des liens directs ; chaque autre rubrique a son icone', () => {
+  it('les liens directs : tableau de bord, messagerie, boite, argent, equipe, parametres ; les autres rubriques ont leur icone', () => {
+    const DIRECTS = ['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'EQUIPE', 'PARAMETRES.NAV'];
     for (const type of ['POSTE', 'CENTRE', 'CHU', 'CLINIQUE', 'LABORATOIRE'] as TypeStructure[]) {
-      const [pilotage, messagerie, boite, ...autres] = rubriquesDirecteur(type, true);
-      expect(boite!.direct).toBe(true);
+      const rubriques = rubriquesDirecteur(type, true);
+      const [pilotage, messagerie, boite] = rubriques;
       expect(boite!.items.map((i) => i.route)).toEqual([`${espaceDuDirecteur(type)}/boite`]);
-      expect(pilotage!.direct).toBe(true);
       expect(pilotage!.items).toHaveLength(1);
-      expect(messagerie!.direct).toBe(true);
       expect(messagerie!.items.map((i) => i.route)).toEqual([`${espaceDuDirecteur(type)}/messagerie`]);
-      for (const r of autres) {
-        expect(r.icon, r.titreKey).toMatch(/^pi-/);
-        expect(r.direct).toBeFalsy();
-        expect(r.items.length).toBeGreaterThan(0);
+      for (const r of rubriques) {
+        if (DIRECTS.includes(r.titreKey.split('_').pop()!)) {
+          expect(r.direct, r.titreKey).toBe(true);
+          expect(r.items).toHaveLength(1);
+        } else {
+          expect(r.icon, r.titreKey).toMatch(/^pi-/);
+          expect(r.direct).toBeFalsy();
+          expect(r.items.length).toBeGreaterThan(0);
+        }
+      }
+      // Les Parametres ferment le menu.
+      expect(rubriques.at(-1)!.items.map((i) => i.route)).toEqual([`${espaceDuDirecteur(type)}/parametres`]);
+    }
+  });
+});
+
+// Lot A (2026-12-15) : ce qui se regle une fois quitte la barre pour la page Parametres.
+describe('les parametres du directeur', () => {
+  const groupes = (type: TypeStructure | null, hosp = false) => parametresDirecteur(type, hosp).map((g) => g.id);
+  const cartes = (type: TypeStructure, hosp: boolean) => Object.fromEntries(
+    parametresDirecteur(type, hosp).map((g) => [g.id, g.cartes.map((c) => c.route.split('/').pop())]),
+  );
+
+  it('une clinique hospitaliere : les cartes rangees par theme', () => {
+    expect(cartes('CLINIQUE', true)).toEqual({
+      IDENTITE: ['profil', 'apparence'],
+      PUBLIC: ['horaires', 'position', 'conseillees'],
+      ORGANISATION: ['equipes', 'services', 'metiers', 'chambres'],
+      ARGENT: ['tarifs', 'regles-caisse', 'assurances'],
+      EN_LIGNE: ['teleconsultation'],
+      LABO: ['plateau-technique'],
+      SECURITE: ['acces-urgence'],
+      DOSSIER: ['dossier'],
+    });
+  });
+
+  it('un laboratoire : ni argent, ni consultation en ligne, ni conseilles', () => {
+    expect(groupes('LABORATOIRE')).toEqual(['IDENTITE', 'PUBLIC', 'LABO', 'SECURITE', 'DOSSIER']);
+    expect(param('LABORATOIRE')).toEqual(expect.arrayContaining(['/laboratoire/plateau-technique', '/laboratoire/horaires', '/laboratoire/position']));
+    expect(param('LABORATOIRE').some((r) => r.startsWith('/hopital'))).toBe(false);
+  });
+
+  it('un poste de sante : ses heures d equipes et ses prix, ni services ni chambres', () => {
+    expect(param('POSTE')).toEqual(expect.arrayContaining(['/hopital/equipes', '/hopital/tarifs', '/hopital/regles-caisse', '/hopital/metiers']));
+    expect(param('POSTE')).not.toContain('/hopital/services');
+    expect(param('POSTE')).not.toContain('/hopital/chambres');
+    expect(param('POSTE')).not.toContain('/hopital/assurances');
+  });
+
+  it('tant que la structure n est pas connue : l essentiel', () => {
+    expect(groupes(null)).toEqual(['IDENTITE', 'PUBLIC', 'SECURITE', 'DOSSIER']);
+  });
+
+  it('aucun reglage ne reste dans la barre, aucune carte ne double un lien de la barre', () => {
+    for (const type of ['POSTE', 'CENTRE', 'CHU', 'CLINIQUE', 'LABORATOIRE', null] as (TypeStructure | null)[]) {
+      const barre = new Set(menu(type, true));
+      expect(param(type, true).filter((r) => barre.has(r))).toEqual([]);
+      for (const r of ['tarifs', 'regles-caisse', 'profil', 'apparence', 'dossier', 'horaires', 'position', 'metiers', 'services', 'chambres']) {
+        expect([...barre].some((x) => x.endsWith(`/${r}`)), r).toBe(false);
+      }
+    }
+  });
+
+  it('chaque carte a son libelle, son icone et sa phrase', () => {
+    for (const g of parametresDirecteur('CHU', true)) {
+      expect(g.titreKey).toBe(`PARAMETRES.GROUPE_${g.id}`);
+      for (const c of g.cartes) {
+        expect(c.icon).toMatch(/^pi-/);
+        expect(c.descKey).toMatch(/^PARAMETRES\.DESC_/);
       }
     }
   });

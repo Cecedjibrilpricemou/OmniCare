@@ -1,5 +1,6 @@
 // features/pharmacien/pharmacien.routes.ts
 import { Routes } from '@angular/router';
+import { GROUPES_PARAMETRES, groupesPharmacie } from '../../shared/components/parametres-structure/groupes-parametres';
 
 export const PHARMACIEN_ROUTES: Routes = [
   {
@@ -9,6 +10,19 @@ export const PHARMACIEN_ROUTES: Routes = [
         .then(m => m.PharmacienLayoutComponent),
     children: [
       { path: '', redirectTo: 'tableau-de-bord', pathMatch: 'full' },
+      // Lot A (2026-12-15) : les parametres de l'officine, ranges en cartes ; le titulaire.
+      {
+        path: 'parametres',
+        providers: [{ provide: GROUPES_PARAMETRES, useFactory: groupesPharmacie }],
+        loadComponent: () =>
+          import('../../shared/components/parametres-structure/parametres-structure.component').then(m => m.ParametresStructureComponent)
+      },
+      {
+        // Lot A : les heures des equipes de jour et de nuit, leur page (l'API refuse les autres que le titulaire).
+        path: 'equipes',
+        loadComponent: () =>
+          import('./equipes/heures-equipes-officine.component').then(m => m.HeuresEquipesOfficineComponent)
+      },
       {
         path: 'commandes',
         loadComponent: () =>

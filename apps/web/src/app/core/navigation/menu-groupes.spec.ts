@@ -56,4 +56,13 @@ describe('les plans valides', () => {
     // La rubrique Stock n'a qu'une page pour lui : le menu l'affiche en lien direct.
     expect(r.map((x) => x.items.length)).toEqual([1, 1, 1]);
   });
+
+  // Lot A (2026-12-15) : les reglages de l'officine sont dans « Parametres ».
+  it('la pharmacie : un lien Parametres, plus de reglages dans la barre', () => {
+    const routes = PLAN_PHARMACIE.flatMap((p) => p.routes);
+    expect(routes).toContain('/pharmacien/parametres');
+    for (const r of ['profil', 'apparence', 'horaires', 'position', 'assurances', 'connexions', 'dossier']) {
+      expect(routes).not.toContain(`/pharmacien/${r}`);
+    }
+  });
 });

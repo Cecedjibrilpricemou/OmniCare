@@ -2,6 +2,7 @@
 //
 // L'espace de la compagnie d'assurance (addendum du 2026-09-28, point 5.2).
 import { Routes } from '@angular/router';
+import { GROUPES_PARAMETRES, groupesAssureur } from '../../shared/components/parametres-structure/groupes-parametres';
 
 export const ASSUREUR_ROUTES: Routes = [
   {
@@ -11,6 +12,13 @@ export const ASSUREUR_ROUTES: Routes = [
         .then(m => m.AssureurLayoutComponent),
     children: [
       { path: '', redirectTo: 'tableau-de-bord', pathMatch: 'full' },
+      // Lot A (2026-12-15) : les parametres de la compagnie, ranges en cartes.
+      {
+        path: 'parametres',
+        providers: [{ provide: GROUPES_PARAMETRES, useFactory: groupesAssureur }],
+        loadComponent: () =>
+          import('../../shared/components/parametres-structure/parametres-structure.component').then(m => m.ParametresStructureComponent)
+      },
       {
         path: 'tableau-de-bord',
         loadComponent: () =>
