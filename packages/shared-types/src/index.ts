@@ -7621,6 +7621,47 @@ export interface EquipesOfficineView extends EquipesSoinsView {
   modifiable: boolean;
 }
 
+/**
+ * Lot B des parametres (2026-12-15) : les seuils du stock d'une pharmacie.
+ * Le titulaire les fixe ; son equipe les lit (la page des peremptions part
+ * du delai de l'officine).
+ */
+export interface SeuilsStockView {
+  /** Le seuil d'alerte donne a un produit qui entre au stock. */
+  seuilAlerteDefaut: number;
+  /** Un lot est signale a moins de ce nombre de jours de sa peremption. */
+  delaiPeremptionJours: number;
+  /** Les produits de l'officine, pour dire ce que « appliquer a tous » touchera. */
+  nbProduits: number;
+  modifiable: boolean;
+}
+
+/**
+ * Lot B des parametres (2026-12-15) : ce que la structure recoit par courriel.
+ * Par courriel seulement ; jamais le contenu d'un message ni d'un dossier.
+ */
+export const EVENEMENTS_NOTIFICATION_STRUCTURE = ['messagesPublic', 'demandesRendezVous', 'ecartsCaisse', 'resumeStock'] as const;
+export type EvenementNotificationStructure = (typeof EVENEMENTS_NOTIFICATION_STRUCTURE)[number];
+
+export interface NotificationsStructureView {
+  /** Ce que cette structure peut recevoir, selon son type. */
+  evenements: EvenementNotificationStructure[];
+  valeurs: Record<EvenementNotificationStructure, boolean>;
+  /** Ou partent les courriels. */
+  destinataires: string[];
+  /** Vrai : l'adresse de contact de la structure ; faux : celle de ses responsables. */
+  versContact: boolean;
+}
+
+export type NotificationsStructureDto = Partial<Record<EvenementNotificationStructure, boolean>>;
+
+export interface SeuilsStockDto {
+  seuilAlerteDefaut: number;
+  delaiPeremptionJours: number;
+  /** Vrai : le seuil s'applique aussi aux produits deja au stock. */
+  appliquerAuxProduits?: boolean;
+}
+
 /** null : l'agent travaille dans les deux equipes. */
 export interface EquipeAgentDto {
   equipe: EquipeSoins | null;

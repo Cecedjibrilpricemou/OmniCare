@@ -41,6 +41,7 @@ jest.mock('../src/services/email.service', () => ({
   envoyerAlerteBoiteStructure: jest.fn(),
   envoyerReponseBoiteStructure: jest.fn(),
 }));
+jest.mock('../src/services/notifications-structure-lecture', () => ({ reglagesNotificationsDe: jest.fn() }));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
@@ -56,6 +57,7 @@ const app = jest.requireMock('../src/services/apparence.service') as { membre: M
 const { aLaPermission } = jest.requireMock('../src/services/metiers.service') as { aLaPermission: M };
 const { notifierSansBloquer } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M };
 const courriel = jest.requireMock('../src/services/email.service') as { envoyerAlerteBoiteStructure: M; envoyerReponseBoiteStructure: M };
+const { reglagesNotificationsDe } = jest.requireMock('../src/services/notifications-structure-lecture') as { reglagesNotificationsDe: M };
 
 const directeur = { userId: 'u-dir', role: 'ADMIN_STRUCTURE', sessionId: 's' } as JwtPayload;
 const accueil = { userId: 'u-acc', role: 'AGENT_ACCUEIL', sessionId: 's' } as JwtPayload;
@@ -88,6 +90,7 @@ beforeEach(() => {
   app.structureDuMembre.mockReturnValue('st-1');
   app.estResponsable.mockReturnValue(false);
   aLaPermission.mockResolvedValue(false);
+  reglagesNotificationsDe.mockResolvedValue({ messagesPublic: true, demandesRendezVous: false, ecartsCaisse: false, resumeStock: false });
 });
 
 describe('le formulaire public', () => {
@@ -147,6 +150,14 @@ describe('le formulaire public', () => {
     prisma.messageStructure.count.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
     await ecrire('st-1', FORMULAIRE);
     expect(prisma.messageStructure.create).toHaveBeenCalled();
+    expect(courriel.envoyerAlerteBoiteStructure).not.toHaveBeenCalled();
+  });
+
+  it('le responsable a coupe l avis par courriel : le message est range, la cloche sonne, pas de courriel', async () => {
+    reglagesNotificationsDe.mockResolvedValue({ messagesPublic: false, demandesRendezVous: false, ecartsCaisse: false, resumeStock: false });
+    await ecrire('st-1', FORMULAIRE);
+    expect(prisma.messageStructure.create).toHaveBeenCalled();
+    expect(notifierSansBloquer).toHaveBeenCalled();
     expect(courriel.envoyerAlerteBoiteStructure).not.toHaveBeenCalled();
   });
 

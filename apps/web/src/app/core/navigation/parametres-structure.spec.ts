@@ -5,8 +5,10 @@ describe('les parametres de la pharmacie', () => {
   it('ses reglages, ranges par theme', () => {
     expect(Object.fromEntries(parametresPharmacie().map((g) => [g.id, g.cartes.map((c) => c.route)]))).toEqual({
       IDENTITE: ['/pharmacien/profil', '/pharmacien/apparence'],
+      NOTIFICATIONS: ['/pharmacien/notifications'],
       PUBLIC: ['/pharmacien/horaires', '/pharmacien/position'],
       ORGANISATION: ['/pharmacien/equipes'],
+      STOCK: ['/pharmacien/seuils'],
       ARGENT: ['/pharmacien/assurances'],
       SECURITE: ['/pharmacien/connexions'],
       DOSSIER: ['/pharmacien/dossier'],
@@ -15,8 +17,8 @@ describe('les parametres de la pharmacie', () => {
 });
 
 describe('les parametres de l assureur', () => {
-  it('son profil et ses couleurs', () => {
-    expect(entreesParametres(parametresAssureur()).map((e) => e.route)).toEqual(['/assureur/profil', '/assureur/apparence']);
+  it('son profil, ses couleurs et ses avis par courriel', () => {
+    expect(entreesParametres(parametresAssureur()).map((e) => e.route)).toEqual(['/assureur/profil', '/assureur/apparence', '/assureur/notifications']);
   });
 });
 

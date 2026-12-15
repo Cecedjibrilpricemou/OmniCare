@@ -8,6 +8,7 @@
 // la peremption plutot qu'au hasard, et voir venir les dates.
 import { Prisma } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
+import { seuilsDe } from './seuils-stock-lecture';
 import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { prochainNumero } from './numero.service';
@@ -20,11 +21,8 @@ import type {
   PeremptionProcheView,
 } from '@baobaoheath/shared-types';
 
-/**
- * Seuil d'alerte sur les peremptions, en jours. Administrable par variable
- * d'environnement en attendant l'ecran de parametres (P11).
- */
-const PEREMPTION_ALERTE_JOURS = Number(process.env.STOCK_PEREMPTION_ALERTE_JOURS ?? 90);
+// Le delai d'alerte de peremption et le seuil d'un produit nouveau sont ceux
+// de l'officine depuis le lot B des parametres (2026-12-15) : seuils-stock.
 
 async function structureDe(userId: string): Promise<string> {
   const u = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { idStructure: true } });
@@ -123,6 +121,8 @@ export async function enregistrerApprovisionnement(
     if (d <= maintenant) throw new ValidationError('Un lot deja perime ne peut pas entrer en stock');
   }
 
+  // Un produit qui entre pour la premiere fois prend le seuil de l'officine.
+  const { seuilAlerteDefaut } = await seuilsDe(idStructure);
   const cree = await prisma.$transaction(async (tx) => {
     const numero = await prochainNumero('AP', tx);
 
@@ -149,6 +149,7 @@ export async function enregistrerApprovisionnement(
           idStructure,
           idMedicament: ligne.idMedicament,
           quantite: ligne.quantite,
+          seuilAlerte: seuilAlerteDefaut,
           unite: ligne.unite ?? 'boite',
         },
       });
@@ -203,7 +204,7 @@ export async function listerApprovisionnements(user: JwtPayload): Promise<Approv
  */
 export async function peremptionsProches(user: JwtPayload, jours?: number): Promise<PeremptionProcheView[]> {
   const idStructure = await structureDe(user.userId);
-  const seuil = jours ?? PEREMPTION_ALERTE_JOURS;
+  const seuil = jours ?? (await seuilsDe(idStructure)).delaiPeremptionJours;
   const limite = new Date(Date.now() + seuil * 86_400_000);
 
   const lots = await prisma.lotStock.findMany({

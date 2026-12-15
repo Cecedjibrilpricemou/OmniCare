@@ -30,6 +30,7 @@ import type {
 } from '@baobaoheath/shared-types';
 import { Prisma, Role, StatutSessionCaisse } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
+import { prevenirEcartCaisse } from './notifications-structure.service';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { verifyPassword } from '../utils/password.utils';
 import type { JwtPayload } from '../types/auth.types';
@@ -187,6 +188,8 @@ export async function cloturerCaisse(user: JwtPayload, dto: CloturerCaisseCliniq
     if (maj.count !== 1) throw new ConflictError('Cette caisse est deja fermee');
     return tx.sessionCaisse.findUniqueOrThrow({ where: { id: idSession }, select: SELECTION_SESSION });
   });
+  // Lot B des parametres : un ecart, au responsable, s'il l'a demande.
+  await prevenirEcartCaisse(idStructure, { ecartGnf: s.ecartGnf ?? 0, idCaissier: user.userId, clotureeLe: s.clotureeLe ?? new Date(), chemin: '/hopital/finances' });
   return vueSession(s);
 }
 

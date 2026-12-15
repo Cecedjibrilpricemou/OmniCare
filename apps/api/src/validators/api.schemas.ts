@@ -2327,6 +2327,21 @@ export const ecrireReleveSchema = z.object({
   texte: z.string().trim().min(3).max(2000),
 }).strict();
 
+// Lot B des parametres (2026-12-15) : ce que la structure recoit par courriel.
+export const notificationsStructureSchema = z.object({
+  messagesPublic: z.boolean().optional(),
+  demandesRendezVous: z.boolean().optional(),
+  ecartsCaisse: z.boolean().optional(),
+  resumeStock: z.boolean().optional(),
+}).strict();
+
+// Lot B des parametres (2026-12-15) : les seuils du stock d'une pharmacie.
+export const seuilsStockSchema = z.object({
+  seuilAlerteDefaut: z.number().int().min(0).max(100_000),
+  delaiPeremptionJours: z.number().int().min(7).max(365),
+  appliquerAuxProduits: z.boolean().optional(),
+}).strict();
+
 export const equipesSoinsSchema = z.object({
   debutJour: z.number().int().min(0).max(23),
   debutNuit: z.number().int().min(0).max(23),

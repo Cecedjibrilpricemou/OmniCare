@@ -57,6 +57,12 @@ export const ASSUREUR_ROUTES: Routes = [
         path: 'apparence',
         loadComponent: () =>
           import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent)
+      },
+      {
+        // Lot B des parametres (2026-12-15) : ce que la structure recoit par courriel ; le responsable seul.
+        path: 'notifications',
+        loadComponent: () =>
+          import('../../shared/components/notifications-structure/notifications-structure.component').then(m => m.NotificationsStructureComponent)
       }
     ]
   }

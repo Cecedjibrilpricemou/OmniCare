@@ -41,6 +41,7 @@ jest.mock('../src/services/parametres.service', () => ({
 }));
 jest.mock('../src/services/email.service', () => ({ envoyerCourrielRendezVousCabinet: jest.fn() }));
 jest.mock('../src/services/numero.service', () => ({ prochainNumero: jest.fn() }));
+jest.mock('../src/services/notifications-structure.service', () => ({ prevenirStructure: jest.fn() }));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
@@ -61,6 +62,7 @@ const { getIdentitePlateforme } = jest.requireMock('../src/services/parametres.s
 const { envoyerCourrielRendezVousCabinet } = jest.requireMock('../src/services/email.service') as { envoyerCourrielRendezVousCabinet: M };
 const { prochainNumero } = jest.requireMock('../src/services/numero.service') as { prochainNumero: M };
 const { demanderAccesDossier } = jest.requireMock('../src/services/acces-dossier.service') as { demanderAccesDossier: M };
+const { prevenirStructure } = jest.requireMock('../src/services/notifications-structure.service') as { prevenirStructure: M };
 
 const agent: JwtPayload = { userId: 'agent-1', role: 'AGENT_ACCUEIL', sessionId: 's' } as JwtPayload;
 
@@ -87,6 +89,7 @@ beforeEach(() => {
   envoyerCourrielRendezVousCabinet.mockResolvedValue(undefined);
   getIdentitePlateforme.mockResolvedValue({ nomCourt: 'KENEYA' });
   prochainNumero.mockResolvedValue('EP-2026-000042');
+  prevenirStructure.mockResolvedValue(0);
 });
 
 describe('creerDemande — le patient demande depuis chez lui', () => {
@@ -155,6 +158,23 @@ describe('creerDemande — le patient demande depuis chez lui', () => {
     expect(notifierSansBloquer).toHaveBeenCalledWith(expect.objectContaining({
       idUtilisateur: 'agent-1', lienAction: '/hopital/demandes',
     }));
+  });
+
+  // Lot B des parametres : l avis par courriel a l etablissement, s il l a demande.
+  it('previent l etablissement par courriel, sans le nom du patient ni le motif', async () => {
+    prisma.structureSante.findFirst.mockResolvedValue({ id: 'struct-A', nom: 'Hopital Donka' });
+    prisma.demandeRendezVous.findFirst.mockResolvedValue(null);
+    prisma.demandeRendezVous.create.mockResolvedValue(demandeRow);
+
+    await creerDemande('u-1', { motif: 'Maux de tete persistants' });
+
+    expect(prevenirStructure).toHaveBeenCalledWith('struct-A', 'demandesRendezVous', expect.objectContaining({
+      chemin: '/hopital/demandes',
+    }));
+    const avis = JSON.stringify(prevenirStructure.mock.calls[0][2]);
+    expect(avis).not.toContain('Maux');
+    expect(avis).not.toContain('Maomou');
+    expect(avis).not.toContain('Conde');
   });
 });
 

@@ -4,6 +4,7 @@ import {
   StatutVente,
 } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
+import { prevenirEcartCaisse } from './notifications-structure.service';
 import type {
   CloturerSessionCaisseDto,
   OuvrirSessionCaisseDto,
@@ -259,6 +260,10 @@ export async function cloturerSession(
   const cloturee = await prisma.sessionCaisse.findUniqueOrThrow({
     where: { id: session.id },
     include: SESSION_INCLUDE,
+  });
+  // Lot B des parametres : un ecart, au titulaire, s'il l'a demande.
+  await prevenirEcartCaisse(idStructure, {
+    ecartGnf: cloturee.ecartGnf ?? 0, idCaissier: cloturee.utilisateur.id, clotureeLe: cloturee.clotureeLe ?? new Date(), chemin: '/pharmacien/caisse',
   });
   return (await versVuesSessions([cloturee]))[0]!;
 }

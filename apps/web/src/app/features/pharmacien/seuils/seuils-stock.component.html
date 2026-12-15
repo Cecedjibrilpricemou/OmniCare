@@ -1,0 +1,48 @@
+<div class="bb-seuils">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-bell" aria-hidden="true"></i> {{ 'PARAMETRES.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PARAMETRES.CARTE_SEUILS' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PARAMETRES.DESC_SEUILS' | translate }}</p>
+    </div>
+  </header>
+
+  @if (erreur()) {
+    <p class="bb-seuils__erreur" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}</p>
+  } @else if (vue(); as v) {
+    <section class="bb-seuils__bloc" data-role="seuils">
+      <label class="bb-seuils__champ">
+        <span>{{ 'PARAMETRES.SEUILS.SEUIL' | translate }}</span>
+        <input type="number" min="0" max="100000" step="1" [ngModel]="seuil()" (ngModelChange)="seuil.set($event)"
+               [readonly]="!v.modifiable" data-role="seuil" />
+        <small>{{ 'PARAMETRES.SEUILS.SEUIL_AIDE' | translate }}</small>
+      </label>
+
+      @if (v.modifiable && v.nbProduits > 0) {
+        <label class="bb-seuils__case">
+          <input type="checkbox" [checked]="appliquer()" (change)="appliquer.set($any($event.target).checked)" data-role="appliquer" />
+          <span>{{ 'PARAMETRES.SEUILS.APPLIQUER' | translate: { n: v.nbProduits } }}</span>
+        </label>
+      }
+
+      <label class="bb-seuils__champ">
+        <span>{{ 'PARAMETRES.SEUILS.DELAI' | translate }}</span>
+        <input type="number" min="7" max="365" step="1" [ngModel]="delai()" (ngModelChange)="delai.set($event)"
+               [readonly]="!v.modifiable" data-role="delai" />
+        <small>{{ 'PARAMETRES.SEUILS.DELAI_AIDE' | translate }}</small>
+      </label>
+
+      @if (v.modifiable) {
+        <div class="bb-seuils__actions">
+          <button matButton="filled" type="button" data-action="enregistrer-seuils" (click)="enregistrer()" [disabled]="!valide() || enCours()">
+            <i class="pi pi-check" aria-hidden="true"></i> {{ 'PARAMETRES.SEUILS.ENREGISTRER' | translate }}
+          </button>
+        </div>
+      } @else {
+        <p class="bb-seuils__note" data-role="lecture-seule">{{ 'PARAMETRES.SEUILS.LECTURE_SEULE' | translate }}</p>
+      }
+    </section>
+  } @else {
+    <p class="bb-seuils__note">{{ 'COMMON.LOADING' | translate }}</p>
+  }
+</div>

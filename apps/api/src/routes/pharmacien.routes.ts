@@ -52,9 +52,11 @@ import {
   rangementStockSchema,
   palmaresQuerySchema,
   equipesSoinsSchema,
+  seuilsStockSchema,
   equipeAgentSchema,
 } from '../validators/api.schemas';
 import * as equipes from '../services/equipes-officine.service';
+import * as seuils from '../services/seuils-stock.service';
 import * as rayons from '../services/rayons-officine.service';
 import * as recuVente from '../services/recu-vente.service';
 import { palmaresVentes } from '../services/palmares-ventes.service';
@@ -107,6 +109,16 @@ router.get('/equipes', requirePersonnelCaisse, async (req: AuthRequest, res: Res
 
 router.put('/equipes', requireTitulaire, validateBody(equipesSoinsSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await equipes.enregistrerEquipesOfficine(req.user!, req.body) });
+});
+
+// Lot B des parametres (2026-12-15) : les seuils du stock. L'equipe les lit
+// (la page des peremptions part du delai de l'officine) ; le titulaire les fixe.
+router.get('/seuils', requirePersonnelCaisse, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await seuils.lireSeuilsOfficine(req.user!) });
+});
+
+router.put('/seuils', requireTitulaire, validateBody(seuilsStockSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await seuils.definirSeuilsOfficine(req.user!, req.body) });
 });
 
 // ── Position sur la carte ────────────────────────────────────

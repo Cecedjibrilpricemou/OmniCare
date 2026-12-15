@@ -29,8 +29,15 @@ export class PeremptionsComponent implements OnInit {
   lots = signal<PeremptionProcheView[]>([]);
   isLoading = signal(true);
 
-  /** L'horizon de surveillance, en jours. Le seuil de l'API par défaut. */
-  readonly horizons = [30, 60, 90, 180];
+  /**
+   * L'horizon de surveillance, en jours. Lot B des parametres (2026-12-15) :
+   * la page part du delai choisi par le titulaire, ajoute aux choix courants.
+   */
+  readonly delaiOfficine = signal<number | null>(null);
+  readonly horizons = computed(() => {
+    const d = this.delaiOfficine();
+    return [...new Set([30, 60, 90, 180, ...(d ? [d] : [])])].sort((a, b) => a - b);
+  });
   jours = signal(90);
 
   readonly perimes = computed(() => this.lots().filter((l) => l.perime));
@@ -56,7 +63,15 @@ export class PeremptionsComponent implements OnInit {
   ];
 
   ngOnInit() {
-    this.charger();
+    this.pharma.seuilsStock().subscribe({
+      next: (r) => {
+        const d = r.data?.delaiPeremptionJours;
+        if (d) { this.delaiOfficine.set(d); this.jours.set(d); }
+        this.charger();
+      },
+      // Les seuils illisibles : la page s'ouvre quand meme, a 90 jours.
+      error: () => this.charger(),
+    });
   }
 
   changerHorizon(j: number) {

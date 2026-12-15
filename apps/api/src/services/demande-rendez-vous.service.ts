@@ -21,6 +21,7 @@ import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { prochainNumero } from './numero.service';
 import { notifierSansBloquer } from './notification.service';
+import { prevenirStructure } from './notifications-structure.service';
 import { envoyerCourrielRendezVousCabinet } from './email.service';
 import { logger } from '../config/logger';
 import { demanderAccesDossier } from './acces-dossier.service';
@@ -264,6 +265,20 @@ export async function creerDemande(userId: string, dto: CreerDemandeRendezVousDt
       });
     }
   }
+
+  // Lot B des parametres (2026-12-15) : la structure, par courriel, si son
+  // responsable l'a demande. Ni le nom du patient, ni son motif.
+  await prevenirStructure(idStructure, 'demandesRendezVous', {
+    sujet: 'Nouvelle demande de rendez-vous',
+    titre: 'Une demande de rendez-vous est arrivée',
+    lignes: [enLigne
+      ? 'Une demande de consultation en ligne attend une réponse.'
+      : idMedecinSouhaite
+        ? 'Une demande de rendez-vous au cabinet a été adressée à un de vos médecins.'
+        : "Une demande de rendez-vous au cabinet attend d'être orientée par votre accueil."],
+    chemin: enLigne ? '/hopital/teleconsultations' : '/hopital/demandes',
+    libelleLien: 'Voir les demandes',
+  });
 
   return versVue(creee);
 }

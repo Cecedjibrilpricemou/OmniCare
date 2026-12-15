@@ -20,7 +20,7 @@
   <div class="bb-per__horizon">
     <span class="bb-per__horizon-label">{{ 'PHARMACIEN.PEREMPTIONS.SEUIL' | translate }}</span>
     <div class="bb-pills" role="tablist">
-      @for (h of horizons; track h) {
+      @for (h of horizons(); track h) {
         <button type="button" role="tab" class="bb-pill"
                 [class.bb-pill--active]="jours() === h"
                 [attr.aria-selected]="jours() === h"

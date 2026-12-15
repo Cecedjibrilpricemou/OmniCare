@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { prisma } from '../config/prisma';
+import { seuilsDe } from './seuils-stock-lecture';
 import { peremptionLaPlusProche } from './approvisionnement.service';
 import { consommerLots } from './approvisionnement.service';
 import { enregistrerMouvementStock } from './mouvement-stock.service';
@@ -876,13 +877,15 @@ export async function reapprovisionnerStock(pharmacienId: string, dto: {
   const { facturation } = await getValeursParametres();
   const margeParDefautGnf = Math.round(medicament.prixUnitaireGnf * facturation.margePct / 100);
 
+  // Lot B des parametres : le seuil d'un produit nouveau est celui de l'officine.
+  const { seuilAlerteDefaut } = await seuilsDe(pharmacien.idStructure!);
   return prisma.$transaction(async (tx) => {
     const cree = await tx.stock.create({
       data: {
         idMedicament: dto.idMedicament,
         idStructure: pharmacien.idStructure,
         quantite: dto.quantiteAjoutee,
-        seuilAlerte: 10,
+        seuilAlerte: seuilAlerteDefaut,
         unite: dto.unite ?? 'unite',
         margeGnf: margeGnf ?? margeParDefautGnf,
       },
@@ -966,6 +969,7 @@ export async function creerProduitOfficine(
   }
   // Cree en scannant la boite (2026-11-28) : le code doit etre libre.
   if (dto.codeBarres) await verifierCodeBarresLibre(pharmacien.idStructure!, dto.codeBarres);
+  const { seuilAlerteDefaut } = await seuilsDe(pharmacien.idStructure!);
   const produit = await prisma.$transaction(async (tx) => {
     const cree = await tx.medicament.create({
       data: {
@@ -986,7 +990,7 @@ export async function creerProduitOfficine(
         idStructure: pharmacien.idStructure,
         idMedicament: cree.id,
         quantite: 0,
-        seuilAlerte: dto.seuilAlerte ?? 10,
+        seuilAlerte: dto.seuilAlerte ?? seuilAlerteDefaut,
         unite: dto.unite?.trim() || 'unite',
         margeGnf: 0,
         codeBarres: dto.codeBarres ?? null,

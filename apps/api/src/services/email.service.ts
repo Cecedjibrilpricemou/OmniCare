@@ -1940,6 +1940,53 @@ export async function envoyerAlerteSurveillance(dto: {
 
 
 /**
+ * Lot B des parametres (2026-12-15) : un avis a la structure, selon ce que
+ * son responsable a choisi de recevoir (demande de rendez-vous, ecart de
+ * caisse, resume du stock).
+ *
+ * **Jamais de contenu medical, ni le nom d'un patient** : un courriel se lit
+ * parfois par-dessus une epaule. L'avis dit qu'il y a quelque chose a voir ;
+ * le detail se lit dans l'espace de la structure, une fois connecte. Tout
+ * texte venu de la base est echappe.
+ */
+export async function envoyerAvisStructure(dto: {
+    destinataire: string;
+    nomStructure: string;
+    sujet: string;
+    titre: string;
+    lignes: string[];
+    lien: string;
+    libelleLien: string;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const html = gabaritAgrement({
+        nom: identite.nom,
+        slogan: identite.slogan,
+        titre: echapperHtml(dto.titre),
+        salutation: 'Bonjour,',
+        corps: `
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 12px;">
+                Pour <strong>${echapperHtml(dto.nomStructure)}</strong> :
+              </p>
+              <ul style="color:#444;font-size:15px;line-height:1.7;margin:0 0 24px;padding-left:20px;">
+                ${dto.lignes.map((l) => `<li>${echapperHtml(l)}</li>`).join('\n                ')}
+              </ul>
+              <p style="margin:0 0 20px;">
+                <a href="${dto.lien}" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;">${echapperHtml(dto.libelleLien)}</a>
+              </p>
+              <p style="color:#777;font-size:13px;line-height:1.5;margin:0;">
+                Vous recevez cet avis parce que le responsable de la structure l'a demandé, dans Paramètres, Notifications.
+              </p>`,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        sujet: `${dto.sujet} - ${identite.nom}`,
+        html,
+    });
+}
+
+/**
  * A4 (2026-12-14) : le code pour changer le numero de telephone du compte.
  *
  * Il part a l'adresse du compte, pas au nouveau numero : aucun SMS ne part

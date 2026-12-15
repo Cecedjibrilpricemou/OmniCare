@@ -14,6 +14,7 @@
 import { randomUUID } from 'crypto';
 import { Prisma, StatutVente } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
+import { seuilsDe } from './seuils-stock-lecture';
 import * as chapchap from './chapchap.service';
 import { logger } from '../config/logger';
 import { JwtPayload } from '../types/auth.types';
@@ -40,7 +41,6 @@ import type {
 } from '@baobaoheath/shared-types';
 
 /** Seuil d'alerte sur les peremptions, aligne sur `approvisionnement.service`. */
-const PEREMPTION_ALERTE_JOURS = Number(process.env.STOCK_PEREMPTION_ALERTE_JOURS ?? 90);
 
 /** Les lots qu'une ligne a consommes, telle qu'ils sont ranges en JSON. */
 type LotConsomme = { idLot: string; quantite: number };
@@ -834,6 +834,8 @@ function debutDuJour(maintenant = new Date()): Date {
 export async function tableauDeBord(user: JwtPayload, maintenant = new Date()): Promise<TableauDeBordOfficineView> {
   const idStructure = await officineDe(user.userId);
   const titulaire = await estTitulaire(user.userId);
+  // Lot B des parametres : le delai de peremption de l'officine.
+  const { delaiPeremptionJours } = await seuilsDe(idStructure);
   const jour = debutDuJour(maintenant);
   const ilYATrenteJours = new Date(maintenant.getTime() - 30 * 86_400_000);
 
@@ -891,7 +893,7 @@ export async function tableauDeBord(user: JwtPayload, maintenant = new Date()): 
     prisma.lotStock.count({
       where: {
         quantite: { gt: 0 },
-        datePeremption: { not: null, lte: new Date(maintenant.getTime() + PEREMPTION_ALERTE_JOURS * 86_400_000) },
+        datePeremption: { not: null, lte: new Date(maintenant.getTime() + delaiPeremptionJours * 86_400_000) },
         stock: { idStructure },
       },
     }),

@@ -1,0 +1,44 @@
+<div class="bb-notifs">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-envelope" aria-hidden="true"></i> {{ 'PARAMETRES.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PARAMETRES.CARTE_NOTIFICATIONS' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PARAMETRES.DESC_NOTIFICATIONS' | translate }}</p>
+    </div>
+  </header>
+
+  @if (erreur()) {
+    <p class="bb-notifs__erreur" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}</p>
+  } @else if (vue(); as v) {
+    <section class="bb-notifs__bloc" data-role="destinataires">
+      <p class="bb-notifs__note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PARAMETRES.NOTIFS.PAR_COURRIEL' | translate }}</p>
+      @if (v.destinataires.length) {
+        <p class="bb-notifs__vers">{{ (v.versContact ? 'PARAMETRES.NOTIFS.VERS_CONTACT' : 'PARAMETRES.NOTIFS.VERS_RESPONSABLES') | translate }}</p>
+        <ul class="bb-notifs__adresses">
+          @for (a of v.destinataires; track a) { <li data-role="adresse">{{ a }}</li> }
+        </ul>
+      } @else {
+        <p class="bb-notifs__alerte" role="status" data-role="aucune-adresse">{{ 'PARAMETRES.NOTIFS.AUCUNE_ADRESSE' | translate }}</p>
+      }
+    </section>
+
+    <section class="bb-notifs__bloc" data-role="avis">
+      @for (e of v.evenements; track e) {
+        <label class="bb-notifs__case" [attr.data-avis]="e">
+          <input type="checkbox" [checked]="!!choix()[e]" (change)="basculer(e, $any($event.target).checked)" />
+          <span>
+            <strong>{{ libelles[e].label | translate }}</strong>
+            <small>{{ libelles[e].aide | translate }}</small>
+          </span>
+        </label>
+      }
+      <div class="bb-notifs__actions">
+        <button matButton="filled" type="button" data-action="enregistrer-notifications" (click)="enregistrer()" [disabled]="!change() || enCours()">
+          <i class="pi pi-check" aria-hidden="true"></i> {{ 'PARAMETRES.NOTIFS.ENREGISTRER' | translate }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <p class="bb-notifs__note">{{ 'COMMON.LOADING' | translate }}</p>
+  }
+</div>

@@ -13,6 +13,7 @@
 // Chaque consultation va au journal d'audit.
 import { Role, StatutVente, TypeStructure } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
+import { seuilsDe } from './seuils-stock-lecture';
 import type { ActivitePharmacieView, PeriodeFinances, PharmacieRattacheeView } from '@baobaoheath/shared-types';
 import type { JwtPayload } from '../types/auth.types';
 import { NotFoundError } from '../utils/app-error';
@@ -20,7 +21,6 @@ import { bornes } from './caisse.service';
 import { chiffreParEquipe } from './chiffre-equipes.service';
 import { structureGeree } from './gestion-deleguee';
 
-const PEREMPTION_ALERTE_JOURS = Number(process.env.STOCK_PEREMPTION_ALERTE_JOURS ?? 90);
 const JOUR_MS = 86_400_000;
 
 /** Les pharmacies rattachees a la clinique de l'appelant : l'administrateur, ou la delegation Finances. */
@@ -60,6 +60,8 @@ export async function activitePharmacieClinique(
     },
   });
   const creeLe = { gte: debut, lt: fin };
+  // Lot B des parametres : le delai de peremption choisi par son titulaire.
+  const { delaiPeremptionJours } = await seuilsDe(idStructure);
 
   const [pharmacie, ventes, rendus, parEquipe, personnel, nombreRuptures, lotsAPerimer] = await Promise.all([
     prisma.structureSante.findUniqueOrThrow({ where: { id: idStructure }, select: { id: true, nom: true } }),
@@ -88,7 +90,7 @@ export async function activitePharmacieClinique(
     prisma.lotStock.count({
       where: {
         quantite: { gt: 0 },
-        datePeremption: { not: null, lte: new Date(maintenant.getTime() + PEREMPTION_ALERTE_JOURS * JOUR_MS) },
+        datePeremption: { not: null, lte: new Date(maintenant.getTime() + delaiPeremptionJours * JOUR_MS) },
         stock: { idStructure },
       },
     }),
