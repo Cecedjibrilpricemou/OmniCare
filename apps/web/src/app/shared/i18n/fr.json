@@ -4381,7 +4381,14 @@
       "BUREAU_AUCUN": "Indiquer son bureau",
       "BUREAU_OK": "Bureau enregistré.",
       "METIER_PERSO_LABEL": "Métier de votre établissement (facultatif)",
-      "METIER_PERSO_AUCUN": "Aucun : tout le métier de base"
+      "METIER_PERSO_AUCUN": "Aucun : tout le métier de base",
+      "EQUIPE_LABEL": "Équipe",
+      "EQUIPE_HINT": "Vous pourrez la changer ensuite dans la liste.",
+      "EQUIPE_ARIA": "Équipe de {{nom}}",
+      "EQUIPE_OK": "Équipe enregistrée.",
+      "FILTRE_EQUIPE": "Filtrer par équipe",
+      "FILTRE_TOUTES": "Tout le personnel",
+      "FILTRE_VIDE": "Personne dans cette équipe pour le moment."
     },
     "DASHBOARD": {
       "ACTIVE_AGENTS": "Agents actifs",
@@ -5844,6 +5851,7 @@
       "APPAREIL": "Appareil",
       "AGENT": "Agent",
       "AJOUTE_LE": "Ajouté le",
+      "EQUIPE": "Équipe",
       "ANALYSES": "Analyses",
       "ANORMAL": "Anormal",
       "ARRIVEE": "Arrivée",

@@ -470,6 +470,8 @@ export const createAgentStructureSchema = z.object({
   bureau: z.string().trim().min(1).max(120).optional(),
   // Lot metiers (2026-12-04) : un metier de la structure.
   idMetier: id.optional(),
+  // 2026-12-15 : son equipe, jour ou nuit ; absente ou null = les deux.
+  equipe: z.enum(['JOUR', 'NUIT']).nullable().optional(),
 }).strict();
 
 // --- Creation d'un patient au comptoir (EF-03-01) -------------------
@@ -822,6 +824,8 @@ export const createAgentPharmacieSchema = z.object({
   // toute creation (schema strict). Jamais TITULAIRE : un titulaire ne cree
   // pas un second titulaire.
   roleOfficine: z.enum(['ADJOINT', 'PREPARATEUR', 'CAISSIER']).optional(),
+  // 2026-12-15 : son equipe des la creation ; absente ou null = les deux.
+  equipe: z.enum(['JOUR', 'NUIT']).nullable().optional(),
 }).strict();
 
 export const permissionTemporaireAgentSchema = z.object({
@@ -2327,7 +2331,7 @@ export const equipesSoinsSchema = z.object({
   debutNuit: z.number().int().min(0).max(23),
 }).strict().refine((d) => d.debutJour < d.debutNuit, { message: 'L equipe de jour commence avant celle de nuit', path: ['debutNuit'] });
 
-/** L'equipe d'un agent de pharmacie (2026-12-05) : null = les deux. */
+/** L'equipe d'un agent de pharmacie (2026-12-05), ou de clinique (2026-12-15) : null = les deux. */
 export const equipeAgentSchema = z.object({
   equipe: z.enum(['JOUR', 'NUIT']).nullable(),
 }).strict();

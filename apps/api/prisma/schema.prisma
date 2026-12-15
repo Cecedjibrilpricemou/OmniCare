@@ -453,6 +453,11 @@ model Utilisateur {
   /// Son role reste le metier de base ; le metier restreint ce qu'il fait.
   idMetier    String?
   metier      MetierStructure? @relation(fields: [idMetier], references: [id], onDelete: Restrict)
+  /// L'equipe d'un agent de clinique ou d'hopital (2026-12-15) : jour ou nuit ;
+  /// vide = les deux. Elle range le personnel ; l'argent d'une equipe se
+  /// compte a l'heure du paiement, pas d'apres cette colonne. Les agents de
+  /// pharmacie gardent la leur sur leur profil (PharmacienProfile.equipe).
+  equipe      EquipeSoins?
 
   patientProfile            PatientProfile?
   ascProfile                AscProfile?

@@ -69,7 +69,9 @@ export class AgentsComponent implements OnInit {
     prenom: string;
     nom: string;
     roleOfficine: RoleOperateur;
-  } = { telephone: '', email: '', prenom: '', nom: '', roleOfficine: 'ADJOINT' };
+    /** 2026-12-15 : son equipe des la creation ; '' = les deux. */
+    equipe: ChoixEquipe;
+  } = { telephone: '', email: '', prenom: '', nom: '', roleOfficine: 'ADJOINT', equipe: '' };
 
   ngOnInit(): void {
     this.charger();
@@ -105,8 +107,9 @@ export class AgentsComponent implements OnInit {
   creer(): void {
     this.isSaving.set(true);
     this.motDePasseTemporaire.set('');
-    const { email, ...champsRequis } = this.nouveau;
-    const dto = email.trim() ? { ...champsRequis, email: email.trim() } : champsRequis;
+    const { email, equipe, ...champsRequis } = this.nouveau;
+    const avecEquipe = { ...champsRequis, equipe: equipe === '' ? null : equipe };
+    const dto = email.trim() ? { ...avecEquipe, email: email.trim() } : avecEquipe;
     this.api.post<ApiResponse<AgentCree>>('/pharmacien/agents', dto).subscribe({
       next: (response) => {
         this.isSaving.set(false);
@@ -115,7 +118,7 @@ export class AgentsComponent implements OnInit {
           return;
         }
         this.motDePasseTemporaire.set(response.data.motDePasseTemporaire ?? '');
-        this.nouveau = { telephone: '', email: '', prenom: '', nom: '', roleOfficine: 'ADJOINT' };
+        this.nouveau = { telephone: '', email: '', prenom: '', nom: '', roleOfficine: 'ADJOINT', equipe: '' };
         this.charger();
         this.toastr.success(this.i18n.t('PHARMACIEN.AGENTS.CREATE_SUCCESS'));
       },

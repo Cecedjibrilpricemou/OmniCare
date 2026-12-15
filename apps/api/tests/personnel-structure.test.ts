@@ -2,6 +2,7 @@
 // gestes de l'administrateur sur un compte (reactiver, reinitialiser).
 import {
   creerAgent,
+  definirEquipeAgent,
   getAgentsStructure,
   modifierProfilAgent,
   reactiverAgent,
@@ -9,7 +10,7 @@ import {
   rolesCreablesPour,
 } from '../src/services/admin-structure.service';
 import { normaliserSpecialite } from '../src/utils/specialite.util';
-import { createAgentStructureSchema, modifierProfilAgentSchema } from '../src/validators/api.schemas';
+import { createAgentStructureSchema, equipeAgentSchema, modifierProfilAgentSchema } from '../src/validators/api.schemas';
 import { ConflictError, ForbiddenError, ValidationError } from '../src/utils/app-error';
 
 jest.mock('../src/config/prisma', () => {
@@ -19,6 +20,7 @@ jest.mock('../src/config/prisma', () => {
     ascProfile: { create: jest.fn() },
     session: { deleteMany: jest.fn() },
     metierStructure: { findFirst: jest.fn() },
+    journalAudit: { create: jest.fn() },
   };
   prisma['$transaction'] = jest.fn((arg: unknown) =>
     typeof arg === 'function' ? (arg as (tx: unknown) => Promise<unknown>)(prisma) : Promise.all(arg as Promise<unknown>[]));
@@ -36,6 +38,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     medecinProfile: { create: M; update: M };
     ascProfile: { create: M };
     session: { deleteMany: M };
+    journalAudit: { create: M };
     $transaction: M;
   };
 };
@@ -280,3 +283,59 @@ describe('les specialites saisies avant la liste', () => {
   });
 });
 
+
+// 2026-12-15 : l'equipe d'un agent, jour ou nuit ; vide = les deux.
+describe('l equipe d un agent', () => {
+  it('se choisit a la creation ; sans choix, il est des deux equipes', async () => {
+    lire(ADMIN);
+    await creerAgent('admin', { ...base, role: 'CAISSIER' as never, equipe: 'NUIT' });
+    expect(prisma.utilisateur.create.mock.calls[0][0].data.equipe).toBe('NUIT');
+    await creerAgent('admin', { ...base, role: 'INFIRMIER' as never });
+    expect(prisma.utilisateur.create.mock.calls[1][0].data.equipe).toBeNull();
+  });
+
+  it('le schema accepte jour, nuit ou null, et rien d autre', () => {
+    const ok = { ...base, role: 'CAISSIER' };
+    expect(createAgentStructureSchema.safeParse({ ...ok, equipe: 'JOUR' }).success).toBe(true);
+    expect(createAgentStructureSchema.safeParse({ ...ok, equipe: null }).success).toBe(true);
+    expect(createAgentStructureSchema.safeParse(ok).success).toBe(true);
+    expect(createAgentStructureSchema.safeParse({ ...ok, equipe: 'SOIR' }).success).toBe(false);
+    expect(equipeAgentSchema.safeParse({ equipe: null }).success).toBe(true);
+    expect(equipeAgentSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('la liste du personnel la rend', async () => {
+    lire(ADMIN);
+    prisma.utilisateur.findMany.mockResolvedValue([{ id: 'a', role: 'CAISSIER', equipe: 'JOUR', medecinProfile: null, ordreVerifieLe: null }]);
+    const liste = await getAgentsStructure('admin');
+    expect(prisma.utilisateur.findMany.mock.calls[0][0].select.equipe).toBe(true);
+    expect(liste[0]).toMatchObject({ id: 'a', equipe: 'JOUR' });
+  });
+
+  it('change, et chaque changement va au journal d audit avec l avant et l apres', async () => {
+    lire(ADMIN, agent({ role: 'CAISSIER', equipe: 'JOUR' }));
+    expect(await definirEquipeAgent('admin', 'ag-1', 'NUIT')).toEqual({ id: 'ag-1', nomComplet: 'Alpha Bah', equipe: 'NUIT' });
+    expect(prisma.utilisateur.update).toHaveBeenCalledWith({ where: { id: 'ag-1' }, data: { equipe: 'NUIT' } });
+    expect(prisma.journalAudit.create).toHaveBeenCalledWith({
+      data: {
+        action: 'EQUIPE_AGENT_MODIFIEE', ressource: 'utilisateurs', idRessource: 'ag-1', idUtilisateur: 'admin',
+        metadonnees: { avant: 'JOUR', apres: 'NUIT' },
+      },
+    });
+  });
+
+  it('la meme equipe : rien n est ecrit', async () => {
+    lire(ADMIN, agent({ role: 'CAISSIER', equipe: null }));
+    await definirEquipeAgent('admin', 'ag-1', null);
+    expect(prisma.utilisateur.update).not.toHaveBeenCalled();
+    expect(prisma.journalAudit.create).not.toHaveBeenCalled();
+  });
+
+  it('ni un agent d une autre structure, ni l administrateur d une pharmacie', async () => {
+    lire(ADMIN, agent({ idStructure: 'ailleurs' }));
+    await expect(definirEquipeAgent('admin', 'ag-1', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
+    lire({ idStructure: 'ph-1', structure: { nom: 'Pharmacie', type: 'PHARMACIE' } }, agent());
+    await expect(definirEquipeAgent('admin', 'ag-1', 'JOUR')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(prisma.utilisateur.update).not.toHaveBeenCalled();
+  });
+});

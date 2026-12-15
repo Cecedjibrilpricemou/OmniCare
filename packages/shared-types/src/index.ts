@@ -2404,6 +2404,11 @@ export interface AgentStructureView {
   estActif?: boolean;
   /** Pour un medecin : le service ou il exerce, s'il est rattache. */
   service?: { id: string; nom: string } | null;
+  /**
+   * 2026-12-15 : son equipe, jour ou nuit ; `null` = les deux. Elle range le
+   * personnel ; l'argent d'une equipe se compte a l'heure du paiement.
+   */
+  equipe?: EquipeSoins | null;
 }
 
 /** PUT /admin-structure/agents/:id/bureau — un bureau change, un medecin demenage. */
