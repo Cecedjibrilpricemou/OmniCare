@@ -25,6 +25,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
 import { BrandComponent } from '../brand/brand.component';
 import { DirecteurService, type StructureDuDirecteur } from '../../../core/services/directeur.service';
 import { rubriquesDirecteur, type RubriqueNav } from '../../../core/navigation/menu-directeur';
+import { entreesParametres, parametresDirecteur } from '../../../core/navigation/parametres-structure';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
 import { OfflineQueueService } from '../../../core/services/offline-queue.service';
 
@@ -65,8 +66,14 @@ export class LaboLayoutComponent {
   readonly rubriques = computed<RubriqueNav[]>(() => this.estDirecteur()
     ? rubriquesDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true)
     : [{ titreKey: 'COMMON.NAVIGATION', items: this.navItems }]);
-  /** Toutes les entrees a plat : le fil d'Ariane du haut de page les lit. */
-  readonly entrees = computed(() => this.rubriques().flatMap((r) => r.items));
+  /**
+   * Toutes les entrees a plat : le fil d'Ariane du haut de page les lit. Lot A
+   * (2026-12-15) : avec les cartes des Parametres, qui ne sont plus au menu.
+   */
+  readonly entrees = computed(() => [
+    ...this.rubriques().flatMap((r) => r.items),
+    ...(this.estDirecteur() ? entreesParametres(parametresDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true)) : []),
+  ]);
   readonly racineFil = computed(() => (this.estDirecteur() ? 'ADMIN_STRUCTURE.ROLE' : 'LABO.ROLE'));
 
   // ── Les saisies faites sans reseau (EF-04-11, 2026-11-28) ──────────

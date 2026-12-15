@@ -1,0 +1,61 @@
+<div class="bb-tarifs">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-money-bill" aria-hidden="true"></i> {{ 'PARAMETRES.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PARAMETRES.CARTE_REGLES_CAISSE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PARAMETRES.DESC_REGLES_CAISSE' | translate }}</p>
+    </div>
+  </header>
+
+  <section class="bb-tarifs__bloc" aria-labelledby="tarifs-regles" data-role="regles-caisse">
+    <h2 id="tarifs-regles" class="bb-tarifs__titre">{{ 'ADMIN_STRUCTURE.TARIFS.REGLES_TITRE' | translate }}</h2>
+
+    <fieldset class="bb-tarifs__choix">
+      <legend>{{ 'ADMIN_STRUCTURE.TARIFS.QUAND' | translate }}</legend>
+      <label class="bb-tarifs__option">
+        <input type="radio" name="quand" [checked]="paiementAvant()" (change)="paiementAvant.set(true)" data-role="avant" />
+        <span><strong>{{ 'ADMIN_STRUCTURE.TARIFS.AVANT' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.AVANT_AIDE' | translate }}</span>
+      </label>
+      <label class="bb-tarifs__option">
+        <input type="radio" name="quand" [checked]="!paiementAvant()" (change)="paiementAvant.set(false)" data-role="apres" />
+        <span><strong>{{ 'ADMIN_STRUCTURE.TARIFS.APRES' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.APRES_AIDE' | translate }}</span>
+      </label>
+    </fieldset>
+
+    <fieldset class="bb-tarifs__choix">
+      <legend>{{ 'ADMIN_STRUCTURE.TARIFS.MODES' | translate }}</legend>
+      @for (m of modes; track m) {
+        <label class="bb-tarifs__option bb-tarifs__option--ligne">
+          <input type="checkbox" [checked]="modesAcceptes().includes(m)" (change)="basculerMode(m, $any($event.target).checked)" [attr.data-mode]="m" />
+          {{ ('PATIENT.PAIEMENTS.MODE_' + m) | translate }}
+        </label>
+      }
+      @if (modesAcceptes().length === 0) {
+        <p class="bb-tarifs__erreur" role="alert">{{ 'ADMIN_STRUCTURE.TARIFS.UN_MODE' | translate }}</p>
+      }
+    </fieldset>
+
+    <label class="bb-tarifs__plafond">
+      <span>{{ 'ADMIN_STRUCTURE.TARIFS.PLAFOND' | translate }}</span>
+      <span class="bb-tarifs__plafond-champ">
+        <input class="bb-tarifs__champ" type="number" min="0" max="100" step="1" [(ngModel)]="plafondRemise" data-role="plafond" /> %
+      </span>
+      <small>{{ 'ADMIN_STRUCTURE.TARIFS.PLAFOND_AIDE' | translate }}</small>
+    </label>
+
+    <!-- Lot 7c : la caution a l'hospitalisation. -->
+    <label class="bb-tarifs__plafond">
+      <span>{{ 'ADMIN_STRUCTURE.TARIFS.CAUTION' | translate }}</span>
+      <span class="bb-tarifs__plafond-champ">
+        <input class="bb-tarifs__champ" type="number" min="0" step="10000" [ngModel]="caution()" (ngModelChange)="caution.set($event)" data-role="caution" /> GNF
+      </span>
+      <small>{{ 'ADMIN_STRUCTURE.TARIFS.CAUTION_AIDE' | translate }}</small>
+    </label>
+
+    <div class="bb-tarifs__actions">
+      <button matButton="filled" type="button" data-action="enregistrer-regles" (click)="enregistrerRegles()" [disabled]="!reglesValides() || enCours()">
+        <i class="pi pi-check" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TARIFS.ENREGISTRER' | translate }}
+      </button>
+    </div>
+  </section>
+</div>

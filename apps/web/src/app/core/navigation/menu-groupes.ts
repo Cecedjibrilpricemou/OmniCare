@@ -41,10 +41,11 @@ export const PLAN_PHARMACIE: readonly PlanRubrique[] = [
   { titreKey: 'PHARMACIEN.NAV_CAISSE', routes: ['/pharmacien/caisse'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_VENTES', icon: 'pi-shopping-cart', routes: ['/pharmacien/commandes', '/pharmacien/ordonnances', '/pharmacien/palmares'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_STOCK', icon: 'pi-box', routes: ['/pharmacien/stocks', '/pharmacien/approvisionnements', '/pharmacien/peremptions', '/pharmacien/demandes-produits'] },
-  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', routes: ['/pharmacien/agents', '/pharmacien/connexions'] },
+  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', routes: ['/pharmacien/agents'] },
   { titreKey: 'MESSAGERIE.NAV', routes: ['/pharmacien/messagerie'] },
   { titreKey: 'BOITE_STRUCTURE.NAV', routes: ['/pharmacien/boite'] },
-  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_OFFICINE', icon: 'pi-cog', routes: ['/pharmacien/profil', '/pharmacien/assurances', '/pharmacien/horaires', '/pharmacien/position', '/pharmacien/dossier', '/pharmacien/apparence'] },
+  // Lot A (2026-12-15) : les reglages de l'officine, une seule page, en bas du menu.
+  { titreKey: 'PARAMETRES.NAV', routes: ['/pharmacien/parametres'] },
 ];
 
 /** Le medecin (et la sage-femme, meme espace). */

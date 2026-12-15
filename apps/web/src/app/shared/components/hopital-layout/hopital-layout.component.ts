@@ -27,6 +27,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
 import { BrandComponent } from '../brand/brand.component';
 import { DirecteurService, type StructureDuDirecteur } from '../../../core/services/directeur.service';
 import { rubriquesDirecteur, type RubriqueNav } from '../../../core/navigation/menu-directeur';
+import { entreesParametres, parametresDirecteur } from '../../../core/navigation/parametres-structure';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
 
 @Component({
@@ -68,8 +69,14 @@ export class HopitalLayoutComponent {
   readonly rubriques = computed<RubriqueNav[]>(() => this.estDirecteur()
     ? rubriquesDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true)
     : [{ titreKey: 'COMMON.NAVIGATION', items: this.navItems() }]);
-  /** Toutes les entrees a plat : le fil d'Ariane du haut de page les lit. */
-  readonly entrees = computed(() => this.rubriques().flatMap((r) => r.items));
+  /**
+   * Toutes les entrees a plat : le fil d'Ariane du haut de page les lit. Lot A
+   * (2026-12-15) : avec les cartes des Parametres, qui ne sont plus au menu.
+   */
+  readonly entrees = computed(() => [
+    ...this.rubriques().flatMap((r) => r.items),
+    ...(this.estDirecteur() ? entreesParametres(parametresDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true)) : []),
+  ]);
   readonly racineFil = computed(() => (this.estDirecteur() ? 'ADMIN_STRUCTURE.ROLE' : 'HOPITAL.ROLE'));
 
   constructor(iconRegistry: MatIconRegistry) {
@@ -123,6 +130,8 @@ export class HopitalLayoutComponent {
     const delegations = [
       { labelKey: 'ADMIN_STRUCTURE.NAV_FINANCES', icon: 'pi-chart-line', route: '/hopital/finances', code: 'GESTION_FINANCES' as CodePermission },
       { labelKey: 'ADMIN_STRUCTURE.NAV_TARIFS', icon: 'pi-wallet', route: '/hopital/tarifs', code: 'GESTION_TARIFS' as CodePermission },
+      // Lot A (2026-12-15) : les regles de caisse ont leur page, deleguee avec les tarifs.
+      { labelKey: 'PARAMETRES.CARTE_REGLES_CAISSE', icon: 'pi-money-bill', route: '/hopital/regles-caisse', code: 'GESTION_TARIFS' as CodePermission },
       { labelKey: 'ADMIN_STRUCTURE.NAV_CHAMBRES', icon: 'pi-th-large', route: '/hopital/chambres', code: 'GESTION_CHAMBRES' as CodePermission },
       { labelKey: 'ADMIN_STRUCTURE.NAV_STOCK', icon: 'pi-box', route: '/hopital/stock', code: 'GESTION_STOCK' as CodePermission },
       { labelKey: 'BOITE_STRUCTURE.NAV', icon: 'pi-inbox', route: '/hopital/boite', code: 'BOITE_STRUCTURE' as CodePermission },

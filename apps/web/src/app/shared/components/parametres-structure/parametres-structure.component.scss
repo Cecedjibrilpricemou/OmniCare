@@ -1,0 +1,56 @@
+// La page « Parametres » : des cartes rangees par theme.
+.bb-param {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  &__groupe { display: flex; flex-direction: column; gap: 10px; }
+
+  &__titre {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0;
+    font-family: var(--bb-font-display); font-size: 15px; font-weight: 800;
+    color: var(--bb-text-primary);
+    .pi { color: var(--bb-primary); }
+  }
+
+  &__cartes {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  &__carte {
+    display: flex; align-items: center; gap: 12px;
+    height: 100%;
+    padding: 14px 16px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    box-shadow: var(--bb-shadow-sm);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color var(--bb-transition), transform var(--bb-transition);
+
+    &:hover { border-color: var(--bb-primary); transform: translateY(-1px); }
+    &:focus-visible { outline: 3px solid var(--bb-focus-ring-color); outline-offset: 2px; }
+  }
+
+  &__icone { font-size: 20px; color: var(--bb-primary); flex-shrink: 0; }
+
+  &__texte {
+    display: flex; flex-direction: column; gap: 2px;
+    flex: 1; min-width: 0;
+    strong { font-size: 14.5px; color: var(--bb-text-primary); }
+    small { font-size: 13px; line-height: 1.45; color: var(--bb-text-secondary); }
+  }
+
+  &__fleche { color: var(--bb-text-muted); flex-shrink: 0; }
+
+  &__note {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0;
+    font-size: 13.5px; color: var(--bb-text-secondary);
+  }
+}

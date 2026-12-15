@@ -22,6 +22,7 @@ import { ThemeService } from '../../services/theme.service';
 import { LayoutService } from '../../services/layout.service';
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { entreesParametres, parametresAssureur } from '../../../core/navigation/parametres-structure';
 import { ProfilModalComponent } from '../profil-modal/profil-modal.component';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
@@ -100,7 +101,10 @@ export class AssureurLayoutComponent {
     { labelKey: 'ASSUREUR.NAV_PHARMACIES',  icon: 'pi-building',   route: '/assureur/pharmacies' },
     { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/assureur/messagerie' },
     { labelKey: 'BOITE_STRUCTURE.NAV', icon: 'pi-inbox', route: '/assureur/boite' },
-    { labelKey: 'PROFIL_STRUCTURE.NAV',     icon: 'pi-id-card',    route: '/assureur/profil' },
-    { labelKey: 'APPARENCE.NAV',            icon: 'pi-palette',    route: '/assureur/apparence' },
+    // Lot A (2026-12-15) : le profil et les couleurs, dans « Parametres ».
+    { labelKey: 'PARAMETRES.NAV',           icon: 'pi-cog',        route: '/assureur/parametres' },
   ];
+
+  /** Le fil d'Ariane : le menu, et les cartes des Parametres. */
+  readonly entreesFil = [...this.navItems, ...entreesParametres(parametresAssureur())];
 }
