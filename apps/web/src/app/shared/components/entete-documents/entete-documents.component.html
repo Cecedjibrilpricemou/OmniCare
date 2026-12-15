@@ -1,0 +1,52 @@
+<div class="bb-entete">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-file" aria-hidden="true"></i> {{ 'PARAMETRES.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PARAMETRES.CARTE_ENTETE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PARAMETRES.DESC_ENTETE' | translate }}</p>
+    </div>
+  </header>
+
+  @if (erreur()) {
+    <p class="bb-entete__erreur" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}</p>
+  } @else if (vue(); as v) {
+    <section class="bb-entete__bloc" data-role="saisie">
+      <label class="bb-entete__champ">
+        <span>{{ 'PARAMETRES.ENTETE.LIGNE' | translate }}</span>
+        <input type="text" [maxlength]="maxLigne" [ngModel]="ligne()" (ngModelChange)="ligne.set($event)"
+               [placeholder]="'PARAMETRES.ENTETE.LIGNE_EXEMPLE' | translate" data-role="ligne" />
+        <small>{{ 'PARAMETRES.ENTETE.LIGNE_AIDE' | translate }}</small>
+      </label>
+      <label class="bb-entete__champ">
+        <span>{{ 'PARAMETRES.ENTETE.MENTION' | translate }}</span>
+        <input type="text" [maxlength]="maxMention" [ngModel]="mention()" (ngModelChange)="mention.set($event)"
+               [placeholder]="'PARAMETRES.ENTETE.MENTION_EXEMPLE' | translate" data-role="mention" />
+        <small>{{ 'PARAMETRES.ENTETE.MENTION_AIDE' | translate }}</small>
+      </label>
+      <div class="bb-entete__actions">
+        <button matButton="filled" type="button" data-action="enregistrer-entete" (click)="enregistrer()" [disabled]="!change() || !valide() || enCours()">
+          <i class="pi pi-check" aria-hidden="true"></i> {{ 'PARAMETRES.ENTETE.ENREGISTRER' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <section class="bb-entete__apercu" data-role="apercu" [attr.aria-label]="'PARAMETRES.ENTETE.APERCU' | translate">
+      <p class="bb-entete__titre-apercu">{{ 'PARAMETRES.ENTETE.APERCU' | translate }}</p>
+      <div class="bb-entete__feuille">
+        <div class="bb-entete__haut">
+          @if (logo() && logo() !== logoCasse()) { <img [src]="logo()" alt="" (error)="logoCasse.set(logo())" /> }
+          <strong data-role="apercu-nom">{{ v.apercu.nom }}</strong>
+          @if (ligne().trim()) { <span data-role="apercu-ligne">{{ ligne().trim() }}</span> }
+        </div>
+        <div class="bb-entete__corps" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="bb-entete__pied">
+          <span data-role="apercu-pied">{{ piedApercu() }}</span>
+          <span>{{ coordonnees() }}</span>
+        </div>
+      </div>
+      <small>{{ 'PARAMETRES.ENTETE.PROFIL_AIDE' | translate }}</small>
+    </section>
+  } @else {
+    <p class="bb-entete__note">{{ 'COMMON.LOADING' | translate }}</p>
+  }
+</div>

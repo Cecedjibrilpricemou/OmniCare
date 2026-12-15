@@ -14,8 +14,14 @@ import type { IdentitePlateformeView } from '@baobaoheath/shared-types';
 import { prisma } from '../config/prisma';
 import { getIdentitePlateforme } from './parametres.service';
 
-/** Ce que les gabarits de documents lisent : nom, logo, coordonnees, pied de page. */
-export type IdentiteDocument = Pick<IdentitePlateformeView, 'nom' | 'logoUrl' | 'telephone' | 'emailContact' | 'copyright'>;
+/**
+ * Ce que les gabarits de documents lisent : nom, logo, coordonnees, pied de
+ * page. `ligneEntete` (lot C des parametres, 2026-12-15) : la ligne que le
+ * responsable a voulue sous le nom ; absente sinon.
+ */
+export type IdentiteDocument = Pick<IdentitePlateformeView, 'nom' | 'logoUrl' | 'telephone' | 'emailContact' | 'copyright'> & {
+  ligneEntete?: string;
+};
 
 /**
  * L'identite qui signe un document. `emailContact` porte ici l'adresse
@@ -28,7 +34,10 @@ export async function identiteDocument(idStructure: string | null | undefined): 
   if (!idStructure) return plateforme;
   const s = await prisma.structureSante.findUnique({
     where: { id: idStructure },
-    select: { nom: true, photoUrl: true, telephone: true, telephone2: true, email: true, adresse: true, quartier: true, commune: true, prefecture: true },
+    select: {
+      nom: true, photoUrl: true, telephone: true, telephone2: true, email: true, adresse: true, quartier: true, commune: true, prefecture: true,
+      enteteDocuments: { select: { ligneSousNom: true, mentionPied: true } },
+    },
   });
   if (!s) return plateforme;
   const adresse = [s.adresse, s.quartier, s.commune, s.prefecture]
@@ -36,12 +45,16 @@ export async function identiteDocument(idStructure: string | null | undefined): 
     .filter((v, i, t) => v && t.indexOf(v) === i)
     .join(', ');
   const verification = plateforme.siteWeb.trim() || plateforme.nom;
+  // Lot C : les deux mentions du responsable. La verification reste toujours.
+  const ligneEntete = (s.enteteDocuments?.ligneSousNom ?? '').trim();
+  const mention = (s.enteteDocuments?.mentionPied ?? '').trim();
   return {
     nom: s.nom,
     logoUrl: s.photoUrl ?? '',
     telephone: [s.telephone, s.telephone2].map((v) => (v ?? '').trim()).filter(Boolean).join(' / '),
     emailContact: [(s.email ?? '').trim(), adresse].filter(Boolean).join(' · '),
-    copyright: `Émis par ${s.nom} · vérifiable sur ${verification}`,
+    copyright: [mention, `Émis par ${s.nom} · vérifiable sur ${verification}`].filter(Boolean).join(' · '),
+    ...(ligneEntete ? { ligneEntete } : {}),
   };
 }
 

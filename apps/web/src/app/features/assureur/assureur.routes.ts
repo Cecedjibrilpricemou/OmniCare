@@ -59,6 +59,12 @@ export const ASSUREUR_ROUTES: Routes = [
           import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent)
       },
       {
+        // Lot C des parametres (2026-12-15) : les donnees de la structure en CSV ; le responsable seul.
+        path: 'export',
+        loadComponent: () =>
+          import('../../shared/components/export-structure/export-structure.component').then(m => m.ExportStructureComponent)
+      },
+      {
         // Lot C des parametres (2026-12-15) : les appareils connectes du personnel ; le responsable seul.
         path: 'appareils',
         loadComponent: () =>

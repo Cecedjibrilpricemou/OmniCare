@@ -7655,6 +7655,39 @@ export interface NotificationsStructureView {
 
 export type NotificationsStructureDto = Partial<Record<EvenementNotificationStructure, boolean>>;
 
+/**
+ * Lot C des parametres (2026-12-15) : les rubriques que le responsable d'une
+ * structure peut telecharger en CSV. Aucune ne porte de contenu medical.
+ */
+export const RUBRIQUES_EXPORT_STRUCTURE = ['personnel', 'tarifs', 'caisse', 'connexions', 'stock', 'lots'] as const;
+export type RubriqueExportStructure = (typeof RUBRIQUES_EXPORT_STRUCTURE)[number];
+
+/** Lot C des parametres (2026-12-15) : les deux mentions de l'en-tete des documents. */
+export interface EnteteDocumentsDto {
+  /** Sous le nom : numero d'agrement, specialite. `null` : aucune. */
+  ligneSousNom: string | null;
+  /** En pied de page, avant la ligne de verification : horaires. `null` : aucune. */
+  mentionPied: string | null;
+}
+
+export interface EnteteDocumentsView extends EnteteDocumentsDto {
+  /** L'en-tete tel que les documents l'impriment. */
+  apercu: {
+    nom: string;
+    logoUrl: string;
+    telephone: string;
+    emailContact: string;
+    copyright: string;
+    ligneEntete?: string;
+  };
+}
+
+export interface RubriquesExportView {
+  rubriques: RubriqueExportStructure[];
+  /** Au-dela, l'export est refuse : resserrer la periode. */
+  maxLignes: number;
+}
+
 export interface SeuilsStockDto {
   seuilAlerteDefaut: number;
   delaiPeremptionJours: number;

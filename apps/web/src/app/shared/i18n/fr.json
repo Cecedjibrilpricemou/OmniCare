@@ -6816,6 +6816,42 @@
     "TYPE_ASSURANCE": "Assurance"
   },
   "PARAMETRES": {
+    "CARTE_ENTETE": "En-tête des documents",
+    "DESC_ENTETE": "Ajoutez une ligne sous le nom et une mention en bas des ordonnances, reçus, factures et comptes rendus.",
+    "ENTETE": {
+      "LIGNE": "Ligne sous le nom",
+      "LIGNE_EXEMPLE": "Ex. : Agrément n° 042/MS/2025",
+      "LIGNE_AIDE": "Facultatif, 120 caractères au plus : numéro d'agrément, spécialité.",
+      "MENTION": "Mention en bas de page",
+      "MENTION_EXEMPLE": "Ex. : Ouvert 24 h/24, 7 j/7",
+      "MENTION_AIDE": "Facultatif, 160 caractères au plus. La ligne « vérifiable sur… » reste toujours.",
+      "ENREGISTRER": "Enregistrer",
+      "ENREGISTREE": "L'en-tête des documents est enregistré.",
+      "APERCU": "Aperçu",
+      "PROFIL_AIDE": "Le nom, le logo, les téléphones et l'adresse se changent dans « Profil de la structure »."
+    },
+    "GROUPE_DONNEES": "Données",
+    "CARTE_EXPORT": "Exporter les données",
+    "DESC_EXPORT": "Téléchargez en fichiers CSV (Excel) le personnel, les tarifs, la caisse, les connexions et, pour une officine, le stock.",
+    "EXPORT": {
+      "SANS_MEDICAL": "Aucun contenu médical n'est exporté : ni patient, ni diagnostic, ni ordonnance. Chaque export est noté au journal d'audit.",
+      "DU": "Du",
+      "AU": "Au",
+      "PERIODE_AIDE": "La période s'applique à la caisse et aux connexions : un an au plus. Si un fichier est trop gros, choisissez une période plus courte.",
+      "TELECHARGER": "Télécharger",
+      "PERSONNEL": "Le personnel",
+      "PERSONNEL_AIDE": "Nom, rôle, e-mail, téléphone, état du compte, dernière connexion. Jamais de mot de passe.",
+      "TARIFS": "Les tarifs",
+      "TARIFS_AIDE": "Chaque acte, sa catégorie et son prix.",
+      "CAISSE": "Les clôtures de caisse",
+      "CAISSE_AIDE": "Chaque session : caissier, montants par moyen de paiement, attendu, compté, écart.",
+      "CONNEXIONS": "Les connexions",
+      "CONNEXIONS_AIDE": "Qui s'est connecté, quand, d'où, et les tentatives échouées.",
+      "STOCK": "Le stock",
+      "STOCK_AIDE": "Chaque produit : quantité, seuil d'alerte, prix, rayon.",
+      "LOTS": "Les lots",
+      "LOTS_AIDE": "Chaque lot : numéro, quantité, date de péremption, prix d'achat."
+    },
     "CARTE_APPAREILS": "Appareils du personnel",
     "DESC_APPAREILS": "Les téléphones et ordinateurs où votre personnel est connecté ; déconnectez un appareil perdu ou un membre qui part.",
     "APPAREILS": {

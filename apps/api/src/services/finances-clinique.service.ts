@@ -372,7 +372,7 @@ export async function bordereauAssureur(idUtilisateur: string, idAssureur: strin
   @media print{body{margin:8mm} @page{size:A4 landscape;margin:8mm}}
 </style></head><body>
 <div class="entete">
-  <div><h1>${echapper(identite.nom)}</h1>
+  <div><h1>${echapper(identite.nom)}</h1>${identite.ligneEntete ? `<div class="p">${echapper(identite.ligneEntete)}</div>` : ''}
   ${identite.telephone ? `<div class="p">Tel. ${echapper(identite.telephone)}</div>` : ''}
   ${identite.emailContact ? `<div class="p">${echapper(identite.emailContact)}</div>` : ''}</div>
   <div><h1>Bordereau de tiers payant</h1><h2>${echapper(assureur.nom)} (${echapper(assureur.code)}) — ${echapper(libelleMois)}</h2>

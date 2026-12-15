@@ -196,7 +196,7 @@ describe('les parametres du directeur', () => {
 
   it('une clinique hospitaliere : les cartes rangees par theme', () => {
     expect(cartes('CLINIQUE', true)).toEqual({
-      IDENTITE: ['profil', 'apparence'],
+      IDENTITE: ['profil', 'apparence', 'entete'],
       NOTIFICATIONS: ['notifications'],
       PUBLIC: ['horaires', 'position', 'conseillees'],
       ORGANISATION: ['equipes', 'services', 'metiers', 'chambres'],
@@ -204,12 +204,13 @@ describe('les parametres du directeur', () => {
       EN_LIGNE: ['teleconsultation'],
       LABO: ['plateau-technique'],
       SECURITE: ['connexions', 'appareils', 'acces-urgence'],
+      DONNEES: ['export'],
       DOSSIER: ['dossier'],
     });
   });
 
   it('un laboratoire : ni argent, ni consultation en ligne, ni conseilles', () => {
-    expect(groupes('LABORATOIRE')).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'LABO', 'SECURITE', 'DOSSIER']);
+    expect(groupes('LABORATOIRE')).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'LABO', 'SECURITE', 'DONNEES', 'DOSSIER']);
     expect(param('LABORATOIRE')).toEqual(expect.arrayContaining(['/laboratoire/plateau-technique', '/laboratoire/horaires', '/laboratoire/position']));
     expect(param('LABORATOIRE').some((r) => r.startsWith('/hopital'))).toBe(false);
   });
@@ -222,7 +223,7 @@ describe('les parametres du directeur', () => {
   });
 
   it('tant que la structure n est pas connue : l essentiel', () => {
-    expect(groupes(null)).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'SECURITE', 'DOSSIER']);
+    expect(groupes(null)).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'SECURITE', 'DONNEES', 'DOSSIER']);
   });
 
   it('aucun reglage ne reste dans la barre, aucune carte ne double un lien de la barre', () => {

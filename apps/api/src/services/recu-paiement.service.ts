@@ -71,7 +71,7 @@ export async function documentRecu(user: JwtPayload, idFacture: string): Promise
     '<style>', styles, '</style></head><body>',
     '<header><div>',
     identite.logoUrl ? '<img src="' + echapper(identite.logoUrl) + '" alt="" style="height:40px;margin-bottom:6px"><br>' : '',
-    '<h1>', echapper(identite.nom), '</h1><div class="meta">Re&ccedil;u de paiement</div></div>',
+    '<h1>', echapper(identite.nom), '</h1>', identite.ligneEntete ? '<div class="meta">' + echapper(identite.ligneEntete) + '</div>' : '', '<div class="meta">Re&ccedil;u de paiement</div></div>',
     '<div style="text-align:right"><div class="meta">Re&ccedil;u N&deg; <strong>', echapper(facture.id), '</strong></div>',
     '<div class="meta">Pay&eacute; le <strong>', facture.payeeLe ? dateHeure(facture.payeeLe) : '&mdash;', '</strong></div></div></header>',
     '<h2>Patient</h2><div class="grid">',

@@ -1128,7 +1128,7 @@ export async function rendreBonExamen(d: DemandeAnalyseView): Promise<string> {
   @media print{body{margin:14mm}}
 </style></head><body>
 <header>
-  <div>${identite.logoUrl ? `<img src="${echapper(identite.logoUrl)}" alt="" style="height:40px;margin-bottom:6px"><br>` : ''}<h1>${echapper(identite.nom)}</h1><div class="meta">${echapper(d.laboratoire.nom)} — Bon d'examen</div></div>
+  <div>${identite.logoUrl ? `<img src="${echapper(identite.logoUrl)}" alt="" style="height:40px;margin-bottom:6px"><br>` : ''}<h1>${echapper(identite.nom)}</h1>${identite.ligneEntete ? `<div class="meta">${echapper(identite.ligneEntete)}</div>` : ''}<div class="meta">${echapper(d.laboratoire.nom)} — Bon d'examen</div></div>
   <div style="text-align:right"><div class="meta">N° <strong>${echapper(d.numero)}</strong></div><div class="meta">Episode ${echapper(d.numeroEpisode)}</div><div class="meta">Emis le ${date(d.creeLe)}</div><span class="badge${d.urgence !== 'ROUTINE' ? ' badge--urgent' : ''}">${urgence}</span></div>
 </header>
 <h2>Patient</h2>

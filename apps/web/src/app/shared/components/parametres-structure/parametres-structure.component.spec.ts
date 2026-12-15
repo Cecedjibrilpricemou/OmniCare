@@ -34,7 +34,7 @@ describe('la page Parametres', () => {
   it('montre un bloc par theme et une carte par reglage, chacune un lien', () => {
     const el = monter();
     expect([...el.querySelectorAll('[data-groupe]')].map((g) => g.getAttribute('data-groupe')))
-      .toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'ORGANISATION', 'STOCK', 'ARGENT', 'SECURITE', 'DOSSIER']);
+      .toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'ORGANISATION', 'STOCK', 'ARGENT', 'SECURITE', 'DONNEES', 'DOSSIER']);
     const carte = el.querySelector('[data-carte="/pharmacien/equipes"]') as HTMLAnchorElement;
     expect(carte.getAttribute('href')).toBe('/pharmacien/equipes');
     expect(carte.textContent).toContain('PARAMETRES.CARTE_EQUIPES');

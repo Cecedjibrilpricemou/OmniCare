@@ -56,7 +56,10 @@ export async function documentRecuVente(user: JwtPayload, idVente: string): Prom
   const [officine, titulaire] = await Promise.all([
     prisma.structureSante.findUnique({
       where: { id: idStructure },
-      select: { nom: true, adresse: true, quartier: true, commune: true, prefecture: true, telephone: true },
+      select: {
+        nom: true, adresse: true, quartier: true, commune: true, prefecture: true, telephone: true,
+        enteteDocuments: { select: { ligneSousNom: true, mentionPied: true } },
+      },
     }),
     prisma.utilisateur.findFirst({
       where: { idStructure, estActif: true, pharmacienProfile: { roleOfficine: 'TITULAIRE' } },
@@ -69,7 +72,11 @@ export async function documentRecuVente(user: JwtPayload, idVente: string): Prom
 
 export function rendreRecuVente(
   v: VenteComptoirView,
-  officine: { nom: string; adresse?: string | null; quartier?: string | null; commune?: string | null; prefecture?: string | null; telephone?: string | null } | null,
+  officine: {
+    nom: string; adresse?: string | null; quartier?: string | null; commune?: string | null; prefecture?: string | null; telephone?: string | null;
+    /** Lot C des parametres (2026-12-15) : les deux mentions du titulaire. */
+    enteteDocuments?: { ligneSousNom: string | null; mentionPied: string | null } | null;
+  } | null,
   titulaire: { prenom: string; nom: string } | null,
 ): string {
   const e = echapper;
@@ -77,9 +84,12 @@ export function rendreRecuVente(
   const articles = lignes.reduce((n, l) => n + l.quantite, 0);
   const adresse = [officine?.adresse, officine?.quartier].filter(Boolean).join(', ');
   const ville = officine?.prefecture ?? '';
+  const ligneSousNom = (officine?.enteteDocuments?.ligneSousNom ?? '').trim();
+  const mentionPied = (officine?.enteteDocuments?.mentionPied ?? '').trim();
 
   const enTete = [
     `<div class="nom">${e((officine?.nom ?? 'PHARMACIE').toUpperCase())}</div>`,
+    ligneSousNom ? `<div>${e(ligneSousNom.toUpperCase())}</div>` : '',
     titulaire ? `<div>DR ${e(`${titulaire.nom} ${titulaire.prenom}`.toUpperCase())}</div>` : '',
     adresse ? `<div>${e(adresse.toUpperCase())}</div>` : '',
     officine?.commune ? `<div>COMM. DE ${e(officine.commune.toUpperCase())}</div>` : '',
@@ -155,6 +165,7 @@ ${remboursements}
 <div class="sep"></div>
 <div>${e(paiement)}</div>
 <div class="merci">MERCI DE VOTRE VISITE<br>MEILLEURE SANTÉ</div>
+${mentionPied ? `<div class="centre">${e(mentionPied.toUpperCase())}</div>` : ''}
 <div class="code">${codeBarresSvg(v.numero)}<div>${e(v.numero)}</div></div>
 </body></html>`;
 }
