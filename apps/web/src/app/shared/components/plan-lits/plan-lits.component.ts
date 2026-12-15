@@ -10,18 +10,20 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
 import type { ApiResponse, ChangerEtatLitDto, EtatLit, GenreChambre, LitPlanView, PlanLitsView } from '@baobaoheath/shared-types';
 
 import { ApiService } from '../../../core/services/api.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
 @Component({
   selector: 'app-plan-lits',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, RouterLink, TranslatePipe],
   templateUrl: './plan-lits.component.html',
   styleUrl: './plan-lits.component.scss',
 })
@@ -29,6 +31,13 @@ export class PlanLitsComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+
+  /**
+   * Le directeur cree lui-meme les chambres : un plan vide le mene a la page
+   * « Chambres et lits », dans Parametres. Le personnel lit seulement qui les cree.
+   */
+  readonly estDirecteur = computed(() => this.auth.userRole() === 'ADMIN_STRUCTURE');
 
   readonly plan = signal<PlanLitsView | null>(null);
   readonly chargement = signal(true);

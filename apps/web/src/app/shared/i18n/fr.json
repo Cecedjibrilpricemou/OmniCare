@@ -4723,6 +4723,8 @@
     "PLAN_SOINS": "Plan de soins"
   },
   "PLAN_LITS": {
+    "VIDE_DIRECTEUR": "Aucune chambre n'est encore déclarée. Créez d'abord une catégorie de chambre et son prix par nuit, puis vos chambres : leurs lits se créent avec elles.",
+    "CREER_CHAMBRES": "Créer les chambres et les lits",
     "TAG": "Hospitalisation",
     "TITRE": "Plan des lits",
     "SOUS_TITRE": "L’état de chaque lit de l’établissement, chambre par chambre.",

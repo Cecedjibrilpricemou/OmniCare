@@ -73,6 +73,13 @@ function monter(role: string, peut = true, sejours: SejourView[] = [ATTENTE, INS
 }
 
 describe('les patients hospitalises', () => {
+  // Les heures des equipes se reglent dans Parametres > Heures des equipes,
+  // plus en haut de cette page de travail (2026-12-15).
+  it('le directeur n y regle plus les heures des equipes', () => {
+    const { el } = monter('ADMIN_STRUCTURE');
+    expect(el.querySelector('app-equipes-soins')).toBeNull();
+  });
+
   it('l accueil installe : seulement les lits libres et inoccupes', () => {
     const { c, el, hospi } = monter('AGENT_ACCUEIL');
     expect(hospi.lister).toHaveBeenCalledWith(false);
