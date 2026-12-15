@@ -1,5 +1,6 @@
 // core/services/auth.service.ts
 import { Injectable, inject, signal, computed } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { tap, map, switchMap } from 'rxjs/operators';
@@ -83,8 +84,19 @@ export class AuthService {
   }
 
   // Refresh uses the HttpOnly cookie automatically — response just confirms new cookies were issued.
+  // 2026-12-15 : sans session, le serveur repond 200 « authenticated: false »
+  // (plus de ligne rouge dans la console du visiteur). On le traite ici comme
+  // un echec, comme avant : pas de lecture du profil au demarrage, et
+  // l'intercepteur deconnecte toujours une session perdue.
   refreshToken(): Observable<BackendAckResponse> {
-    return this.api.post<BackendAckResponse>('/auth/refresh', {});
+    return this.api.post<BackendAckResponse>('/auth/refresh', {}).pipe(
+      map((reponse) => {
+        if (reponse?.data?.authenticated === false) {
+          throw new HttpErrorResponse({ status: 401, statusText: 'Unauthorized', url: '/auth/refresh', error: { success: false, message: 'Aucune session' } });
+        }
+        return reponse;
+      }),
+    );
   }
 
   fetchCurrentUser(): Observable<User> {

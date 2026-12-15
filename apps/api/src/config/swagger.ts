@@ -524,9 +524,9 @@ export const swaggerDocument = {
       post: {
         tags: ['Authentification'],
         summary: 'Renouveler les tokens',
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['refreshToken'], properties: { refreshToken: { type: 'string' } } } } } },
+        requestBody: { required: false, content: { 'application/json': { schema: { type: 'object', properties: { refreshToken: { type: 'string' } } } } } },
         responses: {
-          200: { description: 'Tokens renouvelés', content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/ApiResponse' }, { properties: { data: { $ref: '#/components/schemas/AuthAck' } } }] } } } },
+          200: { description: 'Tokens renouvelés (authenticated: true), ou aucune session à renouveler (authenticated: false, aucun cookie posé)', content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/ApiResponse' }, { properties: { data: { $ref: '#/components/schemas/AuthAck' } } }] } } } },
           401: { description: 'Refresh token invalide ou expiré' },
         },
       },
