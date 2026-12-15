@@ -37,9 +37,20 @@ describe('création d\'un agent d\'officine', () => {
 
   it('envoie le rôle choisi', () => {
     const { c, envois } = monter(() => of({ success: true, data: { agent: {}, motDePasseTemporaire: 'x' } }));
-    c.nouveau = { telephone: '620000111', email: '', prenom: 'A', nom: 'B', roleOfficine: 'CAISSIER' };
+    c.nouveau = { telephone: '620000111', email: '', prenom: 'A', nom: 'B', roleOfficine: 'CAISSIER', equipe: '' };
     c.creer();
     expect(envois[0]).toMatchObject({ roleOfficine: 'CAISSIER' });
+  });
+
+  it('2026-12-15 : envoie l equipe choisie ; « les deux » part comme null', () => {
+    const { c, envois } = monter(() => of({ success: true, data: { agent: {}, motDePasseTemporaire: 'x' } }));
+    c.nouveau = { telephone: '620000111', email: '', prenom: 'A', nom: 'B', roleOfficine: 'CAISSIER', equipe: 'NUIT' };
+    c.creer();
+    expect(envois[0]).toMatchObject({ equipe: 'NUIT' });
+    expect(c.nouveau.equipe).toBe('');
+    c.nouveau = { telephone: '620000112', email: '', prenom: 'C', nom: 'D', roleOfficine: 'ADJOINT', equipe: '' };
+    c.creer();
+    expect(envois[1]).toMatchObject({ equipe: null });
   });
 
   it('affiche la raison donnée par l\'API quand elle refuse', () => {

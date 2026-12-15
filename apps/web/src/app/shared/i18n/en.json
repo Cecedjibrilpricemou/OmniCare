@@ -4381,7 +4381,14 @@
       "BUREAU_AUCUN": "Set their office",
       "BUREAU_OK": "Office saved.",
       "METIER_PERSO_LABEL": "Your facility’s job role (optional)",
-      "METIER_PERSO_AUCUN": "None: the whole base role"
+      "METIER_PERSO_AUCUN": "None: the whole base role",
+      "EQUIPE_LABEL": "Shift",
+      "EQUIPE_HINT": "You can change it later in the list.",
+      "EQUIPE_ARIA": "Shift of {{nom}}",
+      "EQUIPE_OK": "Shift saved.",
+      "FILTRE_EQUIPE": "Filter by shift",
+      "FILTRE_TOUTES": "All staff",
+      "FILTRE_VIDE": "Nobody in this shift yet."
     },
     "DASHBOARD": {
       "ACTIVE_AGENTS": "Active agents",
@@ -5844,6 +5851,7 @@
       "APPAREIL": "Device",
       "AGENT": "Agent",
       "AJOUTE_LE": "Added on",
+      "EQUIPE": "Shift",
       "ANALYSES": "Lab orders",
       "ANORMAL": "Abnormal",
       "ARRIVEE": "Arrival",

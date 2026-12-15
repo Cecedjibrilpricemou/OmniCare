@@ -3,7 +3,7 @@ import { randomInt } from 'crypto';
 import { prisma } from '../config/prisma';
 import { hashPassword } from '../utils/password.utils';
 import { assertMotDePasseConforme } from '../utils/politique-mot-de-passe';
-import { Role, RoleOfficine, TypeStructure } from '../config/generated/client/client';
+import { EquipeSoins, Role, RoleOfficine, TypeStructure } from '../config/generated/client/client';
 import { envoyerEmailAdminStructure, envoyerEmailAgent, envoyerReinitialisationAgent } from './email.service';
 import type { SpecialiteMedicale } from '@baobaoheath/shared-types';
 import { normaliserSpecialite } from '../utils/specialite.util';
@@ -589,6 +589,8 @@ export async function getAgentsStructure(adminId: string) {
             id: true, telephone: true, email: true, prenom: true, nom: true, role: true,
             creeLe: true, derniereConnexion: true, estActif: true,
             numeroOrdre: true, ordreVerifieLe: true,
+            // 2026-12-15 : son equipe, jour ou nuit ; null = les deux.
+            equipe: true,
             // Lot metiers : le metier propre a la structure, s'il en a un.
             metier: { select: { id: true, nom: true } },
             // Le bureau et la specialite n'existent que pour un medecin.
@@ -620,6 +622,8 @@ export async function creerAgent(adminId: string, dto: {
     idService?: string;
     /** Lot metiers (2026-12-04) : un metier de la structure, sur ce role de base. */
     idMetier?: string;
+    /** 2026-12-15 : son equipe, jour ou nuit ; absente ou null = les deux. */
+    equipe?: EquipeSoins | null;
 }) {
     if (!dto.email?.trim()) {
         throw new ValidationError('Une adresse email professionnelle est obligatoire pour se connecter');
@@ -680,6 +684,7 @@ export async function creerAgent(adminId: string, dto: {
                 motDePasseHash, prenom: dto.prenom, nom: dto.nom,
                 role: dto.role, idStructure: admin.idStructure,
                 idMetier: dto.idMetier ?? null,
+                equipe: dto.equipe ?? null,
                 doitChangerMotDePasse: isTemporaire,
                 // Declare, pas verifie : la verification au registre de l'ordre
                 // reste a l'administration nationale.
@@ -765,6 +770,31 @@ async function agentDeMaStructure(adminId: string, agentId: string) {
         throw new ForbiddenError("Cet agent n'appartient pas à votre structure");
     }
     return { admin, agent };
+}
+
+/**
+ * L'equipe d'un agent (2026-12-15) : jour, nuit, ou les deux (`null`).
+ *
+ * Elle range le personnel ; l'argent d'une equipe se compte a l'heure du
+ * paiement, pas d'apres elle : changer un agent d'equipe ne deplace aucun
+ * montant passe. Chaque changement va au journal d'audit, avec l'equipe
+ * d'avant et d'apres.
+ */
+export async function definirEquipeAgent(adminId: string, agentId: string, equipe: EquipeSoins | null) {
+    const { agent } = await agentDeMaStructure(adminId, agentId);
+    const avant = (await prisma.utilisateur.findUnique({ where: { id: agentId }, select: { equipe: true } }))?.equipe ?? null;
+    if (avant !== equipe) {
+        await prisma.$transaction([
+            prisma.utilisateur.update({ where: { id: agentId }, data: { equipe } }),
+            prisma.journalAudit.create({
+                data: {
+                    action: 'EQUIPE_AGENT_MODIFIEE', ressource: 'utilisateurs', idRessource: agentId, idUtilisateur: adminId,
+                    metadonnees: { avant, apres: equipe },
+                },
+            }),
+        ]);
+    }
+    return { id: agent.id, nomComplet: `${agent.prenom} ${agent.nom}`, equipe };
 }
 
 /**

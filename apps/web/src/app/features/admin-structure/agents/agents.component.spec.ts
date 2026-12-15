@@ -174,3 +174,68 @@ describe('mes agents', () => {
   });
 });
 
+
+// 2026-12-15 : l'equipe d'un agent, jour, nuit ou les deux.
+describe('l equipe d un agent', () => {
+  it('se choisit a la creation ; sans choix, l agent est des deux equipes', () => {
+    const { c, api } = monter([]);
+    c.newAgent = { telephone: '620', email: 'c@x.test', prenom: 'C', nom: 'S', metier: 'CAISSIER', specialite: '', numeroOrdre: '', idService: '', equipe: 'NUIT' } as typeof c.newAgent;
+    c.creerAgent();
+    expect(api.post).toHaveBeenCalledWith('/admin-structure/agents', expect.objectContaining({ equipe: 'NUIT' }));
+    c.newAgent = { telephone: '621', email: 'd@x.test', prenom: 'D', nom: 'S', metier: 'CAISSIER', specialite: '', numeroOrdre: '', idService: '' } as typeof c.newAgent;
+    c.creerAgent();
+    expect(api.post.mock.calls[1]![1]).toEqual(expect.objectContaining({ equipe: null }));
+  });
+
+  it('le formulaire propose les deux, jour et nuit', () => {
+    const { c, fixture, el } = monter([]);
+    c.showForm.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('#agent-equipe')).not.toBeNull();
+    expect(c.choixEquipes).toEqual(['', 'JOUR', 'NUIT']);
+  });
+
+  it('se change dans la liste ; la meme equipe n envoie rien', () => {
+    const { el, api } = monter([agent({ id: 'a1', equipe: 'JOUR' })]);
+    const choix = el.querySelector<HTMLSelectElement>('[data-role="equipe-a1"]')!;
+    expect(choix.value).toBe('JOUR');
+    choix.value = 'NUIT';
+    choix.dispatchEvent(new Event('change'));
+    expect(api.put).toHaveBeenCalledWith('/admin-structure/agents/a1/equipe', { equipe: 'NUIT' });
+    choix.value = '';
+    choix.dispatchEvent(new Event('change'));
+    expect(api.put).toHaveBeenLastCalledWith('/admin-structure/agents/a1/equipe', { equipe: null });
+    api.put.mockClear();
+    choix.value = 'JOUR';
+    choix.dispatchEvent(new Event('change'));
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('un compte desactive montre son equipe sans la changer', () => {
+    const { el } = monter([agent({ id: 'a1', estActif: false, equipe: 'NUIT' })]);
+    expect(el.querySelector('[data-role="equipe-a1"]')).toBeNull();
+    expect(el.querySelector('.bb-agents__equipe')?.textContent).toContain('EQUIPES_OFFICINE.CHOIX_NUIT');
+  });
+
+  it('le filtre montre une equipe exacte ; « les deux » a part', () => {
+    const liste = [agent({ id: 'j', equipe: 'JOUR' }), agent({ id: 'n', equipe: 'NUIT' }), agent({ id: 'd', equipe: null })];
+    const { c, el, fixture } = monter(liste);
+    const ids = () => c.agentsAffiches().map((a) => a.id);
+    expect(ids()).toEqual(['j', 'n', 'd']);
+    el.querySelector<HTMLButtonElement>('[data-filtre="NUIT"]')!.click();
+    fixture.detectChanges();
+    expect(ids()).toEqual(['n']);
+    expect(el.querySelectorAll('.bb-agents__item').length).toBe(1);
+    el.querySelector<HTMLButtonElement>('[data-filtre="DEUX"]')!.click();
+    expect(ids()).toEqual(['d']);
+    el.querySelector<HTMLButtonElement>('[data-filtre="TOUTES"]')!.click();
+    expect(ids()).toEqual(['j', 'n', 'd']);
+  });
+
+  it('l export porte l equipe', () => {
+    const { c } = monter([]);
+    const col = c.colonnes.find((x) => x.titre === 'EXPORT.COL.EQUIPE')!;
+    expect(col.valeur(agent({ equipe: 'JOUR' }))).toBe('EQUIPES_OFFICINE.CHOIX_JOUR');
+    expect(col.valeur(agent({ equipe: null }))).toBe('EQUIPES_OFFICINE.LES_DEUX');
+  });
+});

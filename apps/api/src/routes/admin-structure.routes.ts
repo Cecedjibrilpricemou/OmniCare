@@ -56,6 +56,7 @@ import {
   definirPartenariatSchema,
   decrireVisuelSchema,
   modifierProfilAgentSchema,
+  equipeAgentSchema,
   creerServiceSchema,
   modifierServiceSchema,
   definirPositionSchema,
@@ -225,6 +226,12 @@ router.put('/agents/:id/reactiver', requireRole('ADMIN_STRUCTURE'), async (req: 
 router.put('/agents/:id/profil', requireRole('ADMIN_STRUCTURE'), validateBody(modifierProfilAgentSchema), async (req: AuthRequest, res: Response) => {
   const data = await service.modifierProfilAgent(req.user!.userId, String(req.params.id), req.body);
   res.json({ success: true, data, message: `Profil de ${data.nomComplet} enregistré.` });
+});
+
+// L'equipe d'un agent : jour, nuit, ou les deux (2026-12-15).
+router.put('/agents/:id/equipe', requireRole('ADMIN_STRUCTURE'), validateBody(equipeAgentSchema), async (req: AuthRequest, res: Response) => {
+  const data = await service.definirEquipeAgent(req.user!.userId, String(req.params.id), (req.body as { equipe: 'JOUR' | 'NUIT' | null }).equipe);
+  res.json({ success: true, data, message: `Équipe de ${data.nomComplet} enregistrée.` });
 });
 
 // Un mot de passe temporaire, rendu une fois ; ses sessions sont fermees.

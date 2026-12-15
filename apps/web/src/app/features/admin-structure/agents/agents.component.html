@@ -151,6 +151,18 @@
             </mat-form-field>
           </div>
         }
+        <!-- 2026-12-15 : l'equipe, jour ou nuit ; par defaut les deux. -->
+        <div class="bb-agents__field">
+          <label for="agent-equipe">{{ 'ADMIN_STRUCTURE.AGENTS.EQUIPE_LABEL' | translate }}</label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+            <mat-select id="agent-equipe" [(ngModel)]="newAgent.equipe">
+              @for (e of choixEquipes; track e) {
+                <mat-option [value]="e">{{ equipeLabel(e) }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ 'ADMIN_STRUCTURE.AGENTS.EQUIPE_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
         <!-- Mot de passe supprimé — généré automatiquement par le backend -->
         <div class="bb-agents__field bb-agents__field--info">
           <i class="pi pi-info-circle" aria-hidden="true"></i>
@@ -178,8 +190,20 @@
       <span>{{ 'ADMIN_STRUCTURE.AGENTS.EMPTY_SUB' | translate }}</span>
     </div>
   } @else {
+    <!-- 2026-12-15 : le personnel d'une equipe. -->
+    <div class="bb-agents__filtres" role="group" [attr.aria-label]="'ADMIN_STRUCTURE.AGENTS.FILTRE_EQUIPE' | translate">
+      @for (f of filtresEquipe; track f) {
+        <button type="button" class="bb-agents__filtre" [class.bb-agents__filtre--actif]="filtreEquipe() === f"
+                [attr.aria-pressed]="filtreEquipe() === f" [attr.data-filtre]="f || 'DEUX'" (click)="filtreEquipe.set(f)">
+          {{ equipeLabel(f) }}
+        </button>
+      }
+    </div>
+    @if (agentsAffiches().length === 0) {
+      <p class="bb-agents__filtre-vide">{{ 'ADMIN_STRUCTURE.AGENTS.FILTRE_VIDE' | translate }}</p>
+    }
     <div class="bb-agents__list">
-      @for (agent of agents(); track agent.id) {
+      @for (agent of agentsAffiches(); track agent.id) {
         <div class="bb-agents__item" [class.bb-agents__item--inactif]="agent.estActif === false">
           <div class="bb-agents__avatar" aria-hidden="true">
             {{ agent.prenom.charAt(0) }}{{ agent.nom.charAt(0) }}
@@ -188,6 +212,22 @@
             <p class="bb-agents__name">{{ agent.prenom }} {{ agent.nom }}</p>
             <p class="bb-agents__contact">{{ agent.telephone }}@if (agent.email) { · {{ agent.email }} }</p>
             <p class="bb-agents__meta">{{ 'ADMIN_STRUCTURE.AGENTS.ADDED_ON' | translate: { date: formatDate(agent.creeLe) } }}</p>
+            <!-- 2026-12-15 : son equipe ; elle se change ici, sauf pour un compte desactive. -->
+            <p class="bb-agents__meta bb-agents__equipe">
+              <i class="pi pi-clock" aria-hidden="true"></i>
+              @if (agent.estActif === false) {
+                {{ 'ADMIN_STRUCTURE.AGENTS.EQUIPE_LABEL' | translate }} : {{ equipeLabel(equipeDe(agent)) }}
+              } @else {
+                <label [attr.for]="'equipe-' + agent.id">{{ 'ADMIN_STRUCTURE.AGENTS.EQUIPE_LABEL' | translate }}</label>
+                <select [id]="'equipe-' + agent.id" [attr.data-role]="'equipe-' + agent.id"
+                        [attr.aria-label]="'ADMIN_STRUCTURE.AGENTS.EQUIPE_ARIA' | translate: { nom: agent.prenom + ' ' + agent.nom }"
+                        [value]="equipeDe(agent)" (change)="changerEquipe(agent, $any($event.target).value)">
+                  @for (e of choixEquipes; track e) {
+                    <option [value]="e" [selected]="equipeDe(agent) === e">{{ equipeLabel(e) }}</option>
+                  }
+                </select>
+              }
+            </p>
             @if (agent.service) {
               <p class="bb-agents__meta bb-agents__service"><i class="pi pi-sitemap" aria-hidden="true"></i> {{ agent.service.nom }}</p>
             }

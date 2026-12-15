@@ -15,7 +15,7 @@ import {
   Metier, estMetierMedical, estRolePraticien, libelleSpecialite, metierDe, metiersPour, SPECIALITES_DE_SPECIALISTE, versCreation,
 } from '../../../shared/utils/metiers-personnel';
 import type {
-  AgentStructureView, CreationAgentView, HorodatageApi, MetierStructureView, ReinitialisationMotDePasseView, ServiceHospitalierView, SpecialiteMedicale, TypeStructure,
+  AgentStructureView, CreationAgentView, EquipeSoins, HorodatageApi, MetierStructureView, ReinitialisationMotDePasseView, ServiceHospitalierView, SpecialiteMedicale, TypeStructure,
 } from '@baobaoheath/shared-types';
 import { messageDErreur } from '../../../shared/utils/erreur-http';
 import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
@@ -30,6 +30,11 @@ interface MotDePasseAffiche {
   /** `creation` ou `reinitialisation` : le titre de la modale. */
   occasion: 'creation' | 'reinitialisation';
 }
+
+/** 2026-12-15 : '' = l'agent travaille dans les deux equipes. */
+type ChoixEquipe = EquipeSoins | '';
+/** Le filtre de la liste : tout le personnel, ou une equipe exacte. */
+type FiltreEquipe = 'TOUTES' | ChoixEquipe;
 
 @Component({
   selector: 'app-agents',
@@ -79,11 +84,52 @@ export class AgentsComponent implements OnInit {
     this.minuterie = setTimeout(() => { this.successMsg.set(''); this.errorMsg.set(''); }, duree);
   }
 
-  newAgent: { telephone: string; email: string; prenom: string; nom: string; metier: Metier | ''; specialite: SpecialiteMedicale | ''; numeroOrdre: string; idService: string; idMetier?: string } =
+  newAgent: { telephone: string; email: string; prenom: string; nom: string; metier: Metier | ''; specialite: SpecialiteMedicale | ''; numeroOrdre: string; idService: string; idMetier?: string; equipe?: ChoixEquipe } =
     this.formulaireVide();
 
   private formulaireVide() {
-    return { telephone: '', email: '', prenom: '', nom: '', metier: '' as Metier | '', specialite: '' as SpecialiteMedicale | '', numeroOrdre: '', idService: '', idMetier: '' };
+    return { telephone: '', email: '', prenom: '', nom: '', metier: '' as Metier | '', specialite: '' as SpecialiteMedicale | '', numeroOrdre: '', idService: '', idMetier: '', equipe: '' as ChoixEquipe };
+  }
+
+  // ── L'equipe d'un agent (2026-12-15) : jour, nuit, ou les deux ──────
+  //
+  // Elle range le personnel. L'argent d'une equipe se compte a l'heure du
+  // paiement, pas d'apres ce choix : changer un agent d'equipe ne deplace
+  // aucun montant passe.
+  readonly choixEquipes: ChoixEquipe[] = ['', 'JOUR', 'NUIT'];
+  readonly filtresEquipe: FiltreEquipe[] = ['TOUTES', 'JOUR', 'NUIT', ''];
+  readonly filtreEquipe = signal<FiltreEquipe>('TOUTES');
+  /** La liste affichee : tout le personnel, ou ceux d'une equipe exacte. */
+  readonly agentsAffiches = computed(() => {
+    const f = this.filtreEquipe();
+    return f === 'TOUTES' ? this.agents() : this.agents().filter((a) => (a.equipe ?? '') === f);
+  });
+
+  equipeLabel(choix: FiltreEquipe): string {
+    if (choix === 'TOUTES') return this.i18n.t('ADMIN_STRUCTURE.AGENTS.FILTRE_TOUTES');
+    if (choix === '') return this.i18n.t('EQUIPES_OFFICINE.LES_DEUX');
+    return this.i18n.t(choix === 'JOUR' ? 'EQUIPES_OFFICINE.CHOIX_JOUR' : 'EQUIPES_OFFICINE.CHOIX_NUIT');
+  }
+
+  equipeDe(agent: AgentStructureView): ChoixEquipe {
+    return agent.equipe ?? '';
+  }
+
+  changerEquipe(agent: AgentStructureView, choix: ChoixEquipe) {
+    if (choix === this.equipeDe(agent)) return;
+    this.api.put<{ success: boolean; message?: string }>(`/admin-structure/agents/${agent.id}/equipe`, {
+      equipe: choix === '' ? null : choix,
+    }).subscribe({
+      next: (r) => {
+        this.annoncer(r?.message ?? this.i18n.t('ADMIN_STRUCTURE.AGENTS.EQUIPE_OK'));
+        this.loadAgents();
+      },
+      error: (err) => {
+        this.annoncer(err?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'), 'erreur');
+        // Le choix affiche revient a l'equipe enregistree.
+        this.loadAgents();
+      },
+    });
   }
 
   /** Les metiers de l'etablissement (2026-12-04), ouverts. */
@@ -190,6 +236,7 @@ export class AgentsComponent implements OnInit {
     { titre: 'EXPORT.COL.TELEPHONE', valeur: (a) => a.telephone },
     { titre: 'EXPORT.COL.COURRIEL', valeur: (a) => a.email },
     { titre: 'EXPORT.COL.BUREAU', valeur: (a) => a.bureau },
+    { titre: 'EXPORT.COL.EQUIPE', valeur: (a) => this.equipeLabel(this.equipeDe(a)) },
     { titre: 'EXPORT.COL.AJOUTE_LE', valeur: (a) => new Date(a.creeLe) },
   ];
 
@@ -241,6 +288,7 @@ export class AgentsComponent implements OnInit {
       ...(numeroOrdre ? { numeroOrdre } : {}),
       ...(this.estMedical(a.metier) && a.idService ? { idService: a.idService } : {}),
       ...(a.idMetier && this.metiersPersoPour(a.metier).some((m) => m.id === a.idMetier) ? { idMetier: a.idMetier } : {}),
+      equipe: a.equipe || null,
     };
 
     this.api.post<{ data?: CreationAgentView } | CreationAgentView>('/admin-structure/agents', payload).subscribe({

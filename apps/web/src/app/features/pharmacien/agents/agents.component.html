@@ -45,6 +45,15 @@
           }
         </select>
       </label>
+      <!-- 2026-12-15 : l'equipe se choisit des la creation ; elle se change ensuite dans la liste. -->
+      <label>
+        <span>{{ 'EQUIPES_OFFICINE.EQUIPE_AGENT' | translate }}</span>
+        <select name="equipe" data-role="equipe-nouveau" [(ngModel)]="nouveau.equipe">
+          @for (choix of choixEquipes; track choix) {
+            <option [value]="choix">{{ equipeLabel(choix) }}</option>
+          }
+        </select>
+      </label>
     </div>
     <button class="bb-agents__primary" type="submit" [disabled]="isSaving()">
       {{ (isSaving() ? 'COMMON.SAVING' : 'PHARMACIEN.AGENTS.CREATE') | translate }}

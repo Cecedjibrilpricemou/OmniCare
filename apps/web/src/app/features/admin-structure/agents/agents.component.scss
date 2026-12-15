@@ -169,3 +169,26 @@
 
   &__bureau-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 }
+
+// 2026-12-15 : le filtre par equipe, et l'equipe de chaque agent.
+.bb-agents {
+  &__filtres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  &__filtre {
+    min-height: 36px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--bb-border-light); background: var(--bb-surface-card);
+    color: var(--bb-text-secondary); font-size: 13px; font-weight: 600;
+    &:hover { border-color: var(--agt-accent); color: var(--bb-text-primary); }
+    &:focus-visible { outline: 2px solid var(--agt-accent); outline-offset: 2px; }
+    &--actif { background: var(--agt-accent-soft); border-color: var(--agt-accent); color: var(--bb-text-primary); }
+  }
+  &__filtre-vide { color: var(--bb-text-secondary); font-size: 13.5px; margin: 4px 0 12px; }
+  &__equipe {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    select {
+      min-height: 32px; padding: 2px 8px; border-radius: var(--bb-radius-md, 8px);
+      border: 1px solid var(--bb-border-light); background: var(--bb-surface-card); color: var(--bb-text-primary);
+      font: inherit;
+      &:focus-visible { outline: 2px solid var(--agt-accent); outline-offset: 1px; }
+    }
+  }
+}

@@ -41,6 +41,8 @@ type CreateAgentPharmacieDto = {
   nom: string;
   motDePasse?: string;
   roleOfficine?: 'ADJOINT' | 'PREPARATEUR' | 'CAISSIER';
+  /** 2026-12-15 : son equipe des la creation ; absente ou null = les deux. */
+  equipe?: 'JOUR' | 'NUIT' | null;
 };
 
 function genererMotDePasseTemp(): string {
@@ -1135,6 +1137,7 @@ export async function creerAgentPharmacie(pharmacienId: string, dto: CreateAgent
         idStructure: pharmacien.idStructure,
         estResponsable: false,
         roleOfficine: dto.roleOfficine ?? 'ADJOINT',
+        equipe: dto.equipe ?? null,
       },
     });
 
@@ -1242,11 +1245,23 @@ export async function definirEquipeAgent(
   equipe: 'JOUR' | 'NUIT' | null,
 ) {
   const { agent } = await trouverAgentDuTitulaire(pharmacienId, agentId);
-  return prisma.pharmacienProfile.update({
-    where: { idUtilisateur: agent.id },
-    data: { equipe },
-    select: { equipe: true },
-  });
+  const avant = agent.pharmacienProfile?.equipe ?? null;
+  if (avant === equipe) return { equipe };
+  // 2026-12-15 : chaque changement va au journal d'audit, comme a la clinique.
+  const [profil] = await prisma.$transaction([
+    prisma.pharmacienProfile.update({
+      where: { idUtilisateur: agent.id },
+      data: { equipe },
+      select: { equipe: true },
+    }),
+    prisma.journalAudit.create({
+      data: {
+        action: 'EQUIPE_AGENT_MODIFIEE', ressource: 'profils_pharmacien', idRessource: agent.id, idUtilisateur: pharmacienId,
+        metadonnees: { avant, apres: equipe },
+      },
+    }),
+  ]);
+  return profil;
 }
 
 export async function getJournalConnexions(pharmacienId: string, page = 1, limit = 25) {

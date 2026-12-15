@@ -19,13 +19,15 @@ import {
   getPositionOfficine,
   definirPositionOfficine,
   definirEquipeAgent,
+  creerAgentPharmacie,
 } from '../src/services/pharmacien.service';
+import { createAgentPharmacieSchema } from '../src/validators/api.schemas';
 import { ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
 jest.mock('../src/config/prisma', () => ({
   prisma: {
-    utilisateur: { findUnique: jest.fn(), findFirst: jest.fn() },
-    pharmacienProfile: { update: jest.fn() },
+    utilisateur: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
+    pharmacienProfile: { update: jest.fn(), create: jest.fn() },
     patientProfile: { findUnique: jest.fn() },
     ordonnance: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     ligneOrdonnance: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
@@ -36,6 +38,7 @@ jest.mock('../src/config/prisma', () => ({
     acteDelivrance: { create: jest.fn(), aggregate: jest.fn() },
     mouvementStock: { create: jest.fn(), groupBy: jest.fn() },
     structureSante: { findUniqueOrThrow: jest.fn(), update: jest.fn() },
+    journalAudit: { create: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
@@ -895,17 +898,54 @@ describe('position de l officine', () => {
 
 describe('l equipe d un agent (2026-12-05)', () => {
   const TITULAIRE = { ...PHARMACIEN, pharmacienProfile: { idStructure: 'pharma-1', roleOfficine: 'TITULAIRE' } };
-  const m = prisma as unknown as { utilisateur: { findUnique: jest.Mock; findFirst: jest.Mock }; pharmacienProfile: { update: jest.Mock } };
+  const m = prisma as unknown as {
+    utilisateur: { findUnique: jest.Mock; findFirst: jest.Mock }; pharmacienProfile: { update: jest.Mock };
+    journalAudit: { create: jest.Mock }; $transaction: jest.Mock;
+  };
+  beforeEach(() => m.$transaction.mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops)));
 
   it('le titulaire range un agent de son officine en jour, en nuit, ou dans les deux', async () => {
     m.utilisateur.findUnique.mockResolvedValue(TITULAIRE);
-    m.utilisateur.findFirst.mockResolvedValue({ id: 'ag-1', pharmacienProfile: { roleOfficine: 'CAISSIER' } });
+    m.utilisateur.findFirst.mockResolvedValue({ id: 'ag-1', pharmacienProfile: { roleOfficine: 'CAISSIER', equipe: null } });
     m.pharmacienProfile.update.mockResolvedValue({ equipe: 'NUIT' });
     expect(await definirEquipeAgent('ph-u', 'ag-1', 'NUIT')).toEqual({ equipe: 'NUIT' });
     expect(m.utilisateur.findFirst.mock.calls[0][0].where).toEqual({ id: 'ag-1', idStructure: 'pharma-1', role: 'PHARMACIEN' });
     expect(m.pharmacienProfile.update).toHaveBeenCalledWith({ where: { idUtilisateur: 'ag-1' }, data: { equipe: 'NUIT' }, select: { equipe: true } });
+    m.utilisateur.findFirst.mockResolvedValue({ id: 'ag-1', pharmacienProfile: { roleOfficine: 'CAISSIER', equipe: 'NUIT' } });
     await definirEquipeAgent('ph-u', 'ag-1', null);
     expect(m.pharmacienProfile.update.mock.calls[1][0].data).toEqual({ equipe: null });
+  });
+
+  it('2026-12-15 : l equipe se choisit des la creation ; sans choix, les deux', async () => {
+    const t = prisma as unknown as { utilisateur: { findUnique: jest.Mock; create: jest.Mock }; pharmacienProfile: { create: jest.Mock }; $transaction: jest.Mock };
+    t.utilisateur.findUnique.mockImplementation((q: { where: { id?: string } }) => Promise.resolve(q.where.id === 'ph-u' ? TITULAIRE : null));
+    t.utilisateur.create.mockResolvedValue({ id: 'ag-n', telephone: '620000999', email: null, prenom: 'Aissatou', nom: 'Diallo', role: 'PHARMACIEN' });
+    t.$transaction.mockImplementation((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
+    await creerAgentPharmacie('ph-u', { telephone: '620000999', prenom: 'Aissatou', nom: 'Diallo', equipe: 'NUIT' });
+    expect(t.pharmacienProfile.create.mock.calls[0][0].data.equipe).toBe('NUIT');
+    await creerAgentPharmacie('ph-u', { telephone: '620000998', prenom: 'Mamadou', nom: 'Barry' });
+    expect(t.pharmacienProfile.create.mock.calls[1][0].data.equipe).toBeNull();
+    const ok = { telephone: '620000999', prenom: 'A', nom: 'B' };
+    expect(createAgentPharmacieSchema.safeParse({ ...ok, equipe: 'JOUR' }).success).toBe(true);
+    expect(createAgentPharmacieSchema.safeParse({ ...ok, equipe: 'SOIR' }).success).toBe(false);
+  });
+
+  it('2026-12-15 : chaque changement va au journal d audit ; sans changement, rien n est ecrit', async () => {
+    m.utilisateur.findUnique.mockResolvedValue(TITULAIRE);
+    m.utilisateur.findFirst.mockResolvedValue({ id: 'ag-1', pharmacienProfile: { roleOfficine: 'CAISSIER', equipe: 'JOUR' } });
+    m.pharmacienProfile.update.mockResolvedValue({ equipe: 'NUIT' });
+    await definirEquipeAgent('ph-u', 'ag-1', 'NUIT');
+    expect(m.journalAudit.create).toHaveBeenCalledWith({
+      data: {
+        action: 'EQUIPE_AGENT_MODIFIEE', ressource: 'profils_pharmacien', idRessource: 'ag-1', idUtilisateur: 'ph-u',
+        metadonnees: { avant: 'JOUR', apres: 'NUIT' },
+      },
+    });
+    m.journalAudit.create.mockClear();
+    m.pharmacienProfile.update.mockClear();
+    expect(await definirEquipeAgent('ph-u', 'ag-1', 'JOUR')).toEqual({ equipe: 'JOUR' });
+    expect(m.pharmacienProfile.update).not.toHaveBeenCalled();
+    expect(m.journalAudit.create).not.toHaveBeenCalled();
   });
 
   it('ni un autre agent, ni un agent d une autre officine', async () => {
