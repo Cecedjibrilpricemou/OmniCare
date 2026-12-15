@@ -109,6 +109,7 @@
     </mat-toolbar>
 
     <main class="bb-shell__page">
+      <app-retour-parametres [routes]="routesParametres()" [cible]="cibleParametres()" />
       <router-outlet></router-outlet>
     </main>
   </mat-sidenav-content>

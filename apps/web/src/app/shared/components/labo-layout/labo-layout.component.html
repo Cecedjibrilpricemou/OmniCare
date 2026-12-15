@@ -149,6 +149,7 @@
           <p class="form-hint labo-autres-comptes">{{ 'LABO.HORS_LIGNE.AUTRES_COMPTES' | translate: { n: offlineQueue.nbAutresComptes() } }}</p>
         }
       }
+      <app-retour-parametres [routes]="routesParametres()" [cible]="cibleParametres()" />
       <router-outlet></router-outlet>
     </main>
   </mat-sidenav-content>

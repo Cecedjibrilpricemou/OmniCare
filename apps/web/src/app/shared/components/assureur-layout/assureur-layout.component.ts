@@ -31,11 +31,12 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
 import { BrandComponent } from '../brand/brand.component';
 
 import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-messagerie.component';
+import { RetourParametresComponent } from '../retour-parametres/retour-parametres.component';
 
 @Component({
   selector: 'app-assureur-layout',
   standalone: true,
-  imports: [PastilleMessagerieComponent, BrandComponent, 
+  imports: [RetourParametresComponent, PastilleMessagerieComponent, BrandComponent, 
     CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -107,4 +108,6 @@ export class AssureurLayoutComponent {
 
   /** Le fil d'Ariane : le menu, et les cartes des Parametres. */
   readonly entreesFil = [...this.navItems, ...entreesParametres(parametresAssureur())];
+  /** Sur une page des Parametres, un lien y ramene (2026-12-15). */
+  readonly routesParametres = entreesParametres(parametresAssureur()).map((e) => e.route);
 }

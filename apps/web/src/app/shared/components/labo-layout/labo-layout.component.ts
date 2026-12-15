@@ -24,7 +24,8 @@ import { TopbarCrumbComponent } from '../topbar-crumb/topbar-crumb.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
 import { BrandComponent } from '../brand/brand.component';
 import { DirecteurService, type StructureDuDirecteur } from '../../../core/services/directeur.service';
-import { rubriquesDirecteur, type RubriqueNav } from '../../../core/navigation/menu-directeur';
+import { espaceDuDirecteur, rubriquesDirecteur, type RubriqueNav } from '../../../core/navigation/menu-directeur';
+import { RetourParametresComponent } from '../retour-parametres/retour-parametres.component';
 import { entreesParametres, parametresDirecteur } from '../../../core/navigation/parametres-structure';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
 import { OfflineQueueService } from '../../../core/services/offline-queue.service';
@@ -33,6 +34,7 @@ import { OfflineQueueService } from '../../../core/services/offline-queue.servic
   selector: 'app-labo-layout',
   standalone: true,
   imports: [
+    RetourParametresComponent,
     BrandComponent, CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -70,10 +72,14 @@ export class LaboLayoutComponent {
    * Toutes les entrees a plat : le fil d'Ariane du haut de page les lit. Lot A
    * (2026-12-15) : avec les cartes des Parametres, qui ne sont plus au menu.
    */
-  readonly entrees = computed(() => [
-    ...this.rubriques().flatMap((r) => r.items),
-    ...(this.estDirecteur() ? entreesParametres(parametresDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true)) : []),
-  ]);
+  readonly entrees = computed(() => [...this.rubriques().flatMap((r) => r.items), ...this.pagesParametres()]);
+  /** Les pages des cartes des Parametres : le directeur seul (2026-12-15). */
+  readonly pagesParametres = computed(() => (this.estDirecteur()
+    ? entreesParametres(parametresDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true))
+    : []));
+  /** Sur une de ces pages, un lien ramene aux Parametres. */
+  readonly routesParametres = computed(() => this.pagesParametres().map((e) => e.route));
+  readonly cibleParametres = computed(() => `${espaceDuDirecteur(this.structure()?.type)}/parametres`);
   readonly racineFil = computed(() => (this.estDirecteur() ? 'ADMIN_STRUCTURE.ROLE' : 'LABO.ROLE'));
 
   // ── Les saisies faites sans reseau (EF-04-11, 2026-11-28) ──────────
