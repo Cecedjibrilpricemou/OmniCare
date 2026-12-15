@@ -7,27 +7,31 @@
     </div>
   </header>
 
-  @for (g of groupes(); track g.id) {
-    <section class="bb-param__groupe" [attr.aria-labelledby]="'param-' + g.id" [attr.data-groupe]="g.id">
-      <h2 class="bb-param__titre" [id]="'param-' + g.id">
-        <i class="pi {{ g.icon }}" aria-hidden="true"></i> {{ g.titreKey | translate }}
-      </h2>
-      <ul class="bb-param__cartes">
-        @for (c of g.cartes; track c.route) {
-          <li>
-            <a class="bb-param__carte" [routerLink]="c.route" [attr.data-carte]="c.route">
-              <i class="pi {{ c.icon }} bb-param__icone" aria-hidden="true"></i>
-              <span class="bb-param__texte">
-                <strong>{{ c.labelKey | translate }}</strong>
-                <small>{{ c.descKey | translate }}</small>
-              </span>
-              <i class="pi pi-angle-right bb-param__fleche" aria-hidden="true"></i>
-            </a>
-          </li>
-        }
-      </ul>
-    </section>
-  }
+  <!-- 2026-12-15 : un bloc par theme, ses reglages en liste ; les blocs se
+       rangent en colonnes, sans trou entre eux. -->
+  <div class="bb-param__blocs">
+    @for (g of groupes(); track g.id) {
+      <section class="bb-param__groupe" [attr.aria-labelledby]="'param-' + g.id" [attr.data-groupe]="g.id">
+        <h2 class="bb-param__titre" [id]="'param-' + g.id">
+          <i class="pi {{ g.icon }}" aria-hidden="true"></i> {{ g.titreKey | translate }}
+        </h2>
+        <ul class="bb-param__liste">
+          @for (c of g.cartes; track c.route) {
+            <li>
+              <a class="bb-param__ligne" [routerLink]="c.route" [attr.data-carte]="c.route">
+                <i class="pi {{ c.icon }} bb-param__icone" aria-hidden="true"></i>
+                <span class="bb-param__texte">
+                  <strong>{{ c.labelKey | translate }}</strong>
+                  <small>{{ c.descKey | translate }}</small>
+                </span>
+                <i class="pi pi-angle-right bb-param__fleche" aria-hidden="true"></i>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
 
   <p class="bb-param__note" data-role="mon-compte">
     <i class="pi pi-user" aria-hidden="true"></i> {{ 'PARAMETRES.NOTE_MON_COMPTE' | translate }}

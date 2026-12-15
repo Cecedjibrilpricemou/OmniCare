@@ -6816,6 +6816,7 @@
     "TYPE_ASSURANCE": "Assurance"
   },
   "PARAMETRES": {
+    "RETOUR": "Retour aux paramètres",
     "NAV": "Paramètres",
     "TAG": "Paramètres",
     "TITRE": "Paramètres",

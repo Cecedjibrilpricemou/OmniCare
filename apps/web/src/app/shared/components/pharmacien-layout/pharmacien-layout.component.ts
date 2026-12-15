@@ -26,11 +26,12 @@ import { BrandComponent } from '../brand/brand.component';
 import { grouperMenu, PLAN_PHARMACIE } from '../../../core/navigation/menu-groupes';
 import { entreesParametres, parametresPharmacie } from '../../../core/navigation/parametres-structure';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+import { RetourParametresComponent } from '../retour-parametres/retour-parametres.component';
 
 @Component({
   selector: 'app-pharmacien-layout',
   standalone: true,
-  imports: [BrandComponent, 
+  imports: [RetourParametresComponent, BrandComponent, 
     CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -127,9 +128,15 @@ export class PharmacienLayoutComponent {
 
   /** Le fil d'Ariane : le menu, et pour le titulaire les cartes des Parametres (lot A). */
   get entreesFil() {
-    const titulaire = this.currentUser()?.roleOfficine === 'TITULAIRE';
-    return [...this.navItems, ...(titulaire ? entreesParametres(parametresPharmacie()) : [])];
+    return [...this.navItems, ...this.pagesParametres()];
   }
+
+  /** Les pages des cartes des Parametres : le titulaire seul (2026-12-15). */
+  readonly pagesParametres = computed(() =>
+    (this.currentUser()?.roleOfficine === 'TITULAIRE' ? entreesParametres(parametresPharmacie()) : []));
+
+  /** Sur une de ces pages, un lien ramene aux Parametres. */
+  readonly routesParametres = computed(() => this.pagesParametres().map((e) => e.route));
 
   /** Le menu en rubriques depliantes (2026-12-05) : la meme liste, rangee. */
   readonly rubriques = computed(() => grouperMenu(this.navItems, PLAN_PHARMACIE));
