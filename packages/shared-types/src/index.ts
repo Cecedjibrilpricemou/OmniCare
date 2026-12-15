@@ -7636,6 +7636,25 @@ export interface SeuilsStockView {
   modifiable: boolean;
 }
 
+/**
+ * Lot B des parametres (2026-12-15) : ce que la structure recoit par courriel.
+ * Par courriel seulement ; jamais le contenu d'un message ni d'un dossier.
+ */
+export const EVENEMENTS_NOTIFICATION_STRUCTURE = ['messagesPublic', 'demandesRendezVous', 'ecartsCaisse', 'resumeStock'] as const;
+export type EvenementNotificationStructure = (typeof EVENEMENTS_NOTIFICATION_STRUCTURE)[number];
+
+export interface NotificationsStructureView {
+  /** Ce que cette structure peut recevoir, selon son type. */
+  evenements: EvenementNotificationStructure[];
+  valeurs: Record<EvenementNotificationStructure, boolean>;
+  /** Ou partent les courriels. */
+  destinataires: string[];
+  /** Vrai : l'adresse de contact de la structure ; faux : celle de ses responsables. */
+  versContact: boolean;
+}
+
+export type NotificationsStructureDto = Partial<Record<EvenementNotificationStructure, boolean>>;
+
 export interface SeuilsStockDto {
   seuilAlerteDefaut: number;
   delaiPeremptionJours: number;

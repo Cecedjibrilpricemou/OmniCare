@@ -14,6 +14,9 @@ jest.mock('../src/services/chiffre-equipes.service', () => ({
   etatGardeSession: async () => ({ aCloturer: false, finGarde: '2026-12-05T19:00:00.000Z' }),
 }));
 
+// Lot B des parametres : l avis d ecart a ses propres tests (notifications-structure.test.ts).
+jest.mock('../src/services/notifications-structure.service', () => ({ prevenirEcartCaisse: jest.fn() }));
+
 jest.mock('../src/config/prisma', () => {
   const prisma: Record<string, unknown> = {
     utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
@@ -156,6 +159,10 @@ describe('sessions de caisse', () => {
       }),
     }));
     expect(result.ecartGnf).toBe(-1_000);
+    const { prevenirEcartCaisse } = jest.requireMock('../src/services/notifications-structure.service') as { prevenirEcartCaisse: jest.Mock };
+    expect(prevenirEcartCaisse).toHaveBeenCalledWith('pharmacie-1', {
+      ecartGnf: -1_000, idCaissier: 'owner-1', clotureeLe: new Date('2026-10-19T18:00:00Z'), chemin: '/pharmacien/caisse',
+    });
   });
 
   it('exige une justification et ne cloture pas en presence d un ecart non motive', async () => {

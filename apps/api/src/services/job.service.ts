@@ -13,6 +13,7 @@ import { interrompreSeancesNonFaites } from './seance-video.service';
 import { marquerAbsents, rembourserSansChoix } from './annulations-teleconsultation.service';
 import { verifierSurveillance } from './alertes-surveillance.service';
 import { expirerVentesEnAttente } from './vente.service';
+import { envoyerResumesStock } from './notifications-structure.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -162,6 +163,17 @@ export function startBackgroundJobs() {
     }).catch((error: unknown) => logger.error('[JOB] rapprochement failed', { error }));
   };
   setInterval(runRapprochement, 60 * 60 * 1000).unref();
+
+  // Lot B des parametres (2026-12-15) : le resume du stock, chaque matin a
+  // partir de 7 h, aux pharmacies qui l'ont demande. Chaque heure : une
+  // pharmacie ne le recoit qu'une fois par jour (la ligne est prise avant).
+  const runResumesStock = () => {
+    void withOptionalRedisLock('resumes-stock', async () => {
+      const r = await envoyerResumesStock();
+      if (r.envoyes > 0 || isVerboseJobsEnabled()) logger.info('[JOB] resumes du stock', r);
+    }).catch((error: unknown) => logger.error('[JOB] resumes du stock failed', { error }));
+  };
+  setInterval(runResumesStock, 60 * 60 * 1000).unref();
 
   // A1 (2026-12-13) : une vente mobile non payee en 30 minutes rend ses
   // boites au stock, apres une derniere relecture chez l'operateur.

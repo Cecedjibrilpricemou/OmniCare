@@ -6816,6 +6816,25 @@
     "TYPE_ASSURANCE": "Assurance"
   },
   "PARAMETRES": {
+    "GROUPE_NOTIFICATIONS": "Notifications",
+    "CARTE_NOTIFICATIONS": "Avis par courriel",
+    "DESC_NOTIFICATIONS": "Ce que la structure reçoit par courriel : messages du public, demandes de rendez-vous, écarts de caisse, résumé du stock.",
+    "NOTIFS": {
+      "MESSAGES_PUBLIC": "Un message du public",
+      "MESSAGES_PUBLIC_AIDE": "Quand un visiteur écrit à la structure depuis sa fiche publique. Un seul courriel tant que les messages précédents ne sont pas lus.",
+      "DEMANDES_RENDEZ_VOUS": "Une nouvelle demande de rendez-vous",
+      "DEMANDES_RENDEZ_VOUS_AIDE": "Au cabinet ou en ligne. Le courriel ne donne ni le nom du patient ni le motif.",
+      "ECARTS_CAISSE": "Un écart de caisse",
+      "ECARTS_CAISSE_AIDE": "Quand une caisse est clôturée avec un écart : le montant, le caissier et l'heure. Jamais le motif saisi.",
+      "RESUME_STOCK": "Le résumé du stock, chaque matin",
+      "RESUME_STOCK_AIDE": "Après 7 h : les produits au seuil d'alerte, les lots périmés et ceux qui se périment bientôt. Rien n'est envoyé s'il n'y a rien à signaler.",
+      "PAR_COURRIEL": "Ces avis partent par courriel uniquement, jamais par SMS.",
+      "VERS_CONTACT": "Les courriels partent à l'adresse de contact de la structure :",
+      "VERS_RESPONSABLES": "La structure n'a pas d'adresse de contact à part : les courriels partent à ses responsables :",
+      "AUCUNE_ADRESSE": "Aucune adresse ne peut recevoir ces courriels. Ajoutez une adresse de contact dans le profil de la structure.",
+      "ENREGISTRER": "Enregistrer",
+      "ENREGISTRES": "Vos choix sont enregistrés."
+    },
     "GROUPE_STOCK": "Stock",
     "CARTE_SEUILS": "Seuils du stock",
     "DESC_SEUILS": "Le seuil d'alerte d'un produit nouveau et le délai avant péremption.",

@@ -1072,6 +1072,8 @@ model StructureSante {
   equipesSoins EquipesSoins?
   /// Lot B des parametres (2026-12-15) : les seuils du stock d une pharmacie.
   seuilsStock SeuilsStock?
+  /// Lot B des parametres : ce que la structure recoit par courriel.
+  notificationsStructure NotificationsStructure?
   facturesVisite FactureVisite[]
   /// Lot 6 (2026-12-04) : ses categories de chambre, ses chambres et leurs lits.
   categoriesChambre CategorieChambre[]
@@ -5587,6 +5589,30 @@ model SeuilsStock {
   idModifiePar         String?
 
   @@map("seuils_stock")
+}
+
+/// Lot B des parametres (2026-12-15) : ce que la structure recoit par
+/// courriel, au choix de son responsable. Par courriel seulement, jamais de
+/// SMS ; jamais de contenu medical ni le nom d'un patient. Sans ligne : le
+/// message du public seul, comme avant.
+model NotificationsStructure {
+  idStructure         String         @id
+  structure           StructureSante @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  /// Un visiteur a ecrit a la structure (la boite).
+  messagesPublic      Boolean        @default(true)
+  /// Une demande de rendez-vous est arrivee (etablissements de soins).
+  demandesRendezVous  Boolean        @default(false)
+  /// Une caisse a ete fermee avec un ecart.
+  ecartsCaisse        Boolean        @default(false)
+  /// Chaque matin, le stock bas et les peremptions proches (pharmacies).
+  resumeStock         Boolean        @default(false)
+  /// Le dernier resume envoye : un seul par jour, meme a plusieurs serveurs.
+  resumeStockEnvoyeLe DateTime?
+  modifieLe           DateTime       @updatedAt
+  idModifiePar        String?
+
+  @@index([resumeStock])
+  @@map("notifications_structure")
 }
 
 model ReleveSoins {

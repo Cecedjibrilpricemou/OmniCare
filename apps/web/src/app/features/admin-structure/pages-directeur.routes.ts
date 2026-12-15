@@ -58,6 +58,8 @@ export const PAGES_DIRECTEUR: Routes = [
   { path: 'boite', ...DELEGUE('BOITE_STRUCTURE'), loadComponent: () => import('../../shared/components/boite-structure/boite-structure.component').then(m => m.BoiteStructureComponent) },
   { path: 'profil', ...DIRECTEUR, loadComponent: () => import('../../shared/components/profil-structure/profil-structure.component').then(m => m.ProfilStructureComponent) },
   { path: 'apparence', ...DIRECTEUR, loadComponent: () => import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent) },
+  // Lot B des parametres (2026-12-15) : ce que l'etablissement recoit par courriel.
+  { path: 'notifications', ...DIRECTEUR, loadComponent: () => import('../../shared/components/notifications-structure/notifications-structure.component').then(m => m.NotificationsStructureComponent) },
   // La relecture des acces d'urgence pris dans son etablissement, et eux
   // seuls : l'API limite au sien ce qu'elle lui montre.
   // Lot B des parametres (2026-12-15) : les connexions du personnel ; la page est celle de l'officine.

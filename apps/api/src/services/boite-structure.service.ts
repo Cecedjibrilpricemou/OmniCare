@@ -43,6 +43,7 @@ import { estResponsable, membre, structureDuMembre } from './apparence.service';
 import { envoyerAlerteBoiteStructure, envoyerReponseBoiteStructure } from './email.service';
 import { aLaPermission } from './metiers.service';
 import { notifierSansBloquer } from './notification.service';
+import { reglagesNotificationsDe } from './notifications-structure-lecture';
 
 /** Les roles qui peuvent tenir la boite : les responsables, et les delegues possibles. */
 export const ROLES_BOITE: readonly Role[] = [
@@ -208,6 +209,8 @@ export async function deposer(s: StructureOuverte, d: Depot, maintenant = new Da
   }
 
   if (nonLusAvant > 0) return true;
+  // Lot B des parametres (2026-12-15) : le responsable peut couper ce courriel.
+  if (!(await reglagesNotificationsDe(idStructure)).messagesPublic) return true;
   const responsables = teneurs.filter((t) => !DELEGUES_POSSIBLES.includes(t.role));
   // Si l'e-mail de contact est l'adresse de la boite elle-meme, l'alerte y
   // reviendrait comme un nouveau message et personne ne serait prevenu :

@@ -36,6 +36,7 @@ import statsRoutes from './routes/stats.routes';
 import uploadRoutes from './routes/upload.routes';
 import parametresRoutes from './routes/parametres.routes';
 import apparenceRoutes from './routes/apparence.routes';
+import notificationsStructureRoutes from './routes/notifications-structure.routes';
 import profilStructureRoutes from './routes/profil-structure.routes';
 import messagerieRoutes from './routes/messagerie.routes';
 import boiteStructureRoutes from './routes/boite-structure.routes';
@@ -455,6 +456,8 @@ app.use('/api/v1/stats', statsRoutes);
 app.use('/api/v1/uploads', uploadRoutes);
 app.use('/api/v1/parametres', parametresRoutes);
 app.use('/api/v1/apparence', apparenceRoutes);
+// Lot B des parametres (2026-12-15) : ce que la structure recoit par courriel.
+app.use('/api/v1/notifications-structure', notificationsStructureRoutes);
 // Le profil de la structure (2026-12-05), par son responsable.
 app.use('/api/v1/profil-structure', profilStructureRoutes);
 // La messagerie interne d'une structure (2026-12-05).

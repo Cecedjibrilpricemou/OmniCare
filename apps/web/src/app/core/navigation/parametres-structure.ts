@@ -34,6 +34,15 @@ const groupe = (id: string, icon: string, cartes: CarteParametre[]): GroupeParam
   ({ id, titreKey: `PARAMETRES.GROUPE_${id}`, icon, cartes });
 
 /**
+ * Lot B (2026-12-15) : ce que la structure recoit par courriel. Toutes en ont
+ * une ; la page ne propose que ce qui concerne son type.
+ */
+const notifications = (base: string): GroupeParametres =>
+  groupe('NOTIFICATIONS', 'pi-envelope', [
+    { labelKey: 'PARAMETRES.CARTE_NOTIFICATIONS', icon: 'pi-envelope', route: `${base}/notifications`, descKey: 'PARAMETRES.DESC_NOTIFICATIONS' },
+  ]);
+
+/**
  * Les parametres du directeur d'un etablissement, selon son type. `type` vaut
  * `null` tant que la structure n'est pas connue : l'essentiel, puis le reste.
  */
@@ -85,6 +94,7 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
       { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
       { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${R}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
     ]),
+    notifications(R),
     groupe('PUBLIC', 'pi-map', publique),
     groupe('ORGANISATION', 'pi-sitemap', organisation),
     groupe('ARGENT', 'pi-wallet', argent),
@@ -109,6 +119,7 @@ export function parametresPharmacie(): GroupeParametres[] {
       { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${P}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
       { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${P}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
     ]),
+    notifications(P),
     groupe('PUBLIC', 'pi-map', [
       { labelKey: 'PHARMACIEN.NAV_HORAIRES', icon: 'pi-clock', route: `${P}/horaires`, descKey: 'PARAMETRES.DESC_HORAIRES' },
       { labelKey: 'PHARMACIEN.NAV_POSITION', icon: 'pi-map-marker', route: `${P}/position`, descKey: 'PARAMETRES.DESC_POSITION' },
@@ -139,6 +150,7 @@ export function parametresAssureur(): GroupeParametres[] {
       { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: '/assureur/profil', descKey: 'PARAMETRES.DESC_PROFIL' },
       { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: '/assureur/apparence', descKey: 'PARAMETRES.DESC_APPARENCE' },
     ]),
+    notifications('/assureur'),
   ];
 }
 
