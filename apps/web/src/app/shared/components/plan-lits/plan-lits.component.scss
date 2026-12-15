@@ -109,3 +109,6 @@
     small { color: var(--bb-text-secondary); }
   }
 }
+
+// Le directeur, devant un plan vide : la page qui cree les chambres.
+.bb-plan__vide-directeur { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }

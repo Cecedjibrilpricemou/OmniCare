@@ -23,7 +23,16 @@
     </ul>
 
     @if (p.compteurs.total === 0) {
-      <p class="bb-plan__muet" data-role="vide">{{ 'PLAN_LITS.VIDE' | translate }}</p>
+      @if (estDirecteur()) {
+        <div class="bb-plan__vide-directeur" data-role="vide">
+          <p class="bb-plan__muet">{{ 'PLAN_LITS.VIDE_DIRECTEUR' | translate }}</p>
+          <a matButton="filled" routerLink="/hopital/chambres" data-action="creer-chambres">
+            <i class="pi pi-th-large" aria-hidden="true"></i> {{ 'PLAN_LITS.CREER_CHAMBRES' | translate }}
+          </a>
+        </div>
+      } @else {
+        <p class="bb-plan__muet" data-role="vide">{{ 'PLAN_LITS.VIDE' | translate }}</p>
+      }
     } @else {
       <div class="bb-plan__filtres">
         <label>

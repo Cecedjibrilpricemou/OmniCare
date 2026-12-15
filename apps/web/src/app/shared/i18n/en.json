@@ -4723,6 +4723,8 @@
     "PLAN_SOINS": "Care plan"
   },
   "PLAN_LITS": {
+    "VIDE_DIRECTEUR": "No room has been set up yet. First create a room category and its price per night, then your rooms: their beds are created with them.",
+    "CREER_CHAMBRES": "Create rooms and beds",
     "TAG": "Inpatient care",
     "TITRE": "Bed board",
     "SOUS_TITRE": "The state of every bed in the facility, room by room.",

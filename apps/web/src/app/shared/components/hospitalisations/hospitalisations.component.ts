@@ -10,7 +10,6 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { EquipesSoinsComponent } from '../releve/equipes-soins.component';
 import { Observable } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { MODES_SORTIE, type ApiResponse, type ChambrePlanView, type ModeSortie, type PlanLitsView, type SejourView } from '@baobaoheath/shared-types';
@@ -30,7 +29,7 @@ export interface LitPropose { id: string; code: string; libelle: string; genre: 
 @Component({
   selector: 'app-hospitalisations',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, EquipesSoinsComponent, FormsModule, MatButtonModule, RouterLink, TranslatePipe, ErreurChargementComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, RouterLink, TranslatePipe, ErreurChargementComponent],
   templateUrl: './hospitalisations.component.html',
   styleUrl: './hospitalisations.component.scss',
 })
@@ -51,7 +50,6 @@ export class HospitalisationsComponent implements OnInit {
   readonly estPraticien = computed(() => ['MEDECIN', 'SAGE_FEMME'].includes(this.auth.userRole() ?? ''));
   /** Lot 8a : le plan de soins, pour les soignants seulement (c'est du dossier medical). */
   /** Lot 8b : l'administrateur regle les heures des equipes de soins. */
-  readonly estAdmin = computed(() => this.auth.userRole() === 'ADMIN_STRUCTURE');
   readonly estSoignant = computed(() => ['MEDECIN', 'SAGE_FEMME', 'INFIRMIER'].includes(this.auth.userRole() ?? ''));
   readonly peutInstaller = computed(() => {
     this.permissions.permissions();

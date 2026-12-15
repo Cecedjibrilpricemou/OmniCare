@@ -3,6 +3,7 @@
 // les soignants.
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
@@ -10,6 +11,7 @@ import type { PlanLitsView } from '@baobaoheath/shared-types';
 
 import { PlanLitsComponent } from './plan-lits.component';
 import { ApiService } from '../../../core/services/api.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../services/i18n.service';
 
 class I18nMaquette {
@@ -41,7 +43,7 @@ const PLAN: PlanLitsView = {
   voitPrix: true,
 };
 
-function monter(plan: PlanLitsView = PLAN, erreur?: { status: number }) {
+function monter(plan: PlanLitsView = PLAN, erreur?: { status: number }, role = 'AGENT_ACCUEIL') {
   const api = {
     get: vi.fn(() => (erreur ? throwError(() => erreur) : of({ success: true, data: plan }))),
     patch: vi.fn(() => of({ success: true, data: plan })),
@@ -51,6 +53,8 @@ function monter(plan: PlanLitsView = PLAN, erreur?: { status: number }) {
     imports: [PlanLitsComponent],
     providers: [
       provideZonelessChangeDetection(),
+      provideRouter([]),
+      { provide: AuthService, useValue: { userRole: signal(role) } },
       { provide: ApiService, useValue: api },
       { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },
@@ -113,9 +117,17 @@ describe('le plan des lits', () => {
     expect(el.querySelector('[data-role="sans-etablissement"]')).not.toBeNull();
   });
 
-  it('aucune chambre declaree', () => {
+  it('aucune chambre declaree : le personnel lit qui les cree', () => {
     const { el } = monter({ ...PLAN, services: [], compteurs: { total: 0, LIBRE: 0, A_NETTOYER: 0, HORS_SERVICE: 0, OCCUPE: 0 } });
-    expect(el.querySelector('[data-role="vide"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="vide"]')?.textContent).toContain('PLAN_LITS.VIDE');
+    expect(el.querySelector('[data-action="creer-chambres"]')).toBeNull();
+  });
+
+  it('aucune chambre declaree : le directeur va droit a « Chambres et lits »', () => {
+    const vide = { ...PLAN, services: [], compteurs: { total: 0, LIBRE: 0, A_NETTOYER: 0, HORS_SERVICE: 0, OCCUPE: 0 } };
+    const { el } = monter(vide, undefined, 'ADMIN_STRUCTURE');
+    expect(el.querySelector('[data-role="vide"]')?.textContent).toContain('PLAN_LITS.VIDE_DIRECTEUR');
+    expect(el.querySelector('[data-action="creer-chambres"]')?.getAttribute('href')).toBe('/hopital/chambres');
   });
 
   it('un lit occupe : le nom du patient, et pas de menage (lot 7)', () => {
