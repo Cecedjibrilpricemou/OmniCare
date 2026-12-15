@@ -25,6 +25,7 @@ import { gardeGestion } from '../services/metiers.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
 import * as textesSite from '../services/textes-site.service';
+import { journalConnexionsEtablissement } from '../services/journal-connexions.service';
 import type {
   AgentStructureView,
   CreationAgentView,
@@ -88,6 +89,19 @@ router.get('/structures/publiques', async (_req: Request, res: Response) => {
 });
 
 router.use(authenticate);
+
+// Lot B des parametres (2026-12-15) : les connexions du personnel de
+// l'etablissement, comme le titulaire d'une officine lit celles de la sienne.
+router.get('/connexions', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  const page = Number(req.query['page'] ?? 1);
+  const limit = Number(req.query['limit'] ?? 25);
+  const data = await journalConnexionsEtablissement(
+    req.user!.userId,
+    Number.isFinite(page) ? page : 1,
+    Number.isFinite(limit) ? limit : 25,
+  );
+  res.json({ success: true, data });
+});
 
 router.get('/agents', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
   const data: AgentStructureView[] = await service.getAgentsStructure(req.user!.userId);

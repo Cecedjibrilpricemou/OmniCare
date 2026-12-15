@@ -6816,6 +6816,9 @@
     "TYPE_ASSURANCE": "Assurance"
   },
   "PARAMETRES": {
+    "CARTE_CONNEXIONS": "Connexions du personnel",
+    "DESC_CONNEXIONS_ETABLISSEMENT": "Qui s'est connecté, quand, d'où, et les tentatives échouées.",
+    "CONNEXIONS_SOUS_TITRE": "Les connexions et tentatives d'accès du personnel de votre établissement.",
     "RETOUR": "Retour aux paramètres",
     "NAV": "Paramètres",
     "TAG": "Paramètres",

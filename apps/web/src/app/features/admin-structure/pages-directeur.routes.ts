@@ -13,6 +13,7 @@ import { sourcePositionStructure } from './position/source-position-structure';
 import { SOURCE_HORAIRES } from '../pharmacien/horaires/horaires.component';
 import { sourceHorairesStructure } from './horaires/source-horaires-structure';
 import { GROUPES_PARAMETRES, groupesDirecteur } from '../../shared/components/parametres-structure/groupes-parametres';
+import { SOURCE_CONNEXIONS } from '../pharmacien/connexions/connexions.component';
 
 const DIRECTEUR = { canActivate: [roleGuard], data: { roles: ['ADMIN_STRUCTURE'] } };
 /**
@@ -59,6 +60,12 @@ export const PAGES_DIRECTEUR: Routes = [
   { path: 'apparence', ...DIRECTEUR, loadComponent: () => import('../../shared/components/apparence-structure/apparence-structure.component').then(m => m.ApparenceStructureComponent) },
   // La relecture des acces d'urgence pris dans son etablissement, et eux
   // seuls : l'API limite au sien ce qu'elle lui montre.
+  // Lot B des parametres (2026-12-15) : les connexions du personnel ; la page est celle de l'officine.
+  {
+    path: 'connexions', ...DIRECTEUR,
+    providers: [{ provide: SOURCE_CONNEXIONS, useValue: { url: '/admin-structure/connexions', sousTitreKey: 'PARAMETRES.CONNEXIONS_SOUS_TITRE' } }],
+    loadComponent: () => import('../pharmacien/connexions/connexions.component').then(m => m.ConnexionsComponent),
+  },
   { path: 'acces-urgence', ...DIRECTEUR, loadComponent: () => import('../commun/bris-de-glace/bris-de-glace-revue.component').then(m => m.BrisDeGlaceRevueComponent) },
 ];
 

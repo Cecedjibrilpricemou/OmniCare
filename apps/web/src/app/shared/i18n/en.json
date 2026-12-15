@@ -6816,6 +6816,9 @@
     "TYPE_ASSURANCE": "Insurance"
   },
   "PARAMETRES": {
+    "CARTE_CONNEXIONS": "Staff sign-ins",
+    "DESC_CONNEXIONS_ETABLISSEMENT": "Who signed in, when, from where, and failed attempts.",
+    "CONNEXIONS_SOUS_TITRE": "Sign-ins and access attempts by your facility's staff.",
     "RETOUR": "Back to settings",
     "NAV": "Settings",
     "TAG": "Settings",
