@@ -15,6 +15,7 @@ import { MatButtonModule } from '@angular/material/button';
 import {
   PERIODES_FINANCES,
   type ApiResponse,
+  type ArgentEquipeView,
   type FinancesEtablissementView,
   type PeriodeFinances,
   type PointFinancesView,
@@ -25,6 +26,9 @@ import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { environment } from '../../../../environments/environment';
 import { PharmaciesFinancesComponent } from '../pharmacies/pharmacies-finances.component';
+import { BlocGraphiqueComponent } from '../../../shared/components/graphiques/bloc-graphique.component';
+import { GraphiqueColonnesComponent, type PointColonnes } from '../../../shared/components/graphiques/graphique-colonnes.component';
+import { evolution } from '../../../shared/components/graphiques/graphiques.util';
 
 const JOUR_MS = 86_400_000;
 /** AAAA-MM-JJ d'un instant, en UTC : l'heure de Conakry. */
@@ -41,7 +45,7 @@ interface Repartition {
 @Component({
   selector: 'app-admin-finances',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, MatButtonModule, TranslatePipe, PharmaciesFinancesComponent],
+  imports: [DatePipe, DecimalPipe, MatButtonModule, TranslatePipe, PharmaciesFinancesComponent, BlocGraphiqueComponent, GraphiqueColonnesComponent],
   templateUrl: './finances.component.html',
   styleUrl: './finances.component.scss',
 })
@@ -107,6 +111,29 @@ export class FinancesComponent implements OnInit {
     ];
   });
 
+  // ── Jour et nuit (2026-12-15) ─────────────────────────────────────
+  //
+  // Un paiement compte pour l'equipe de l'heure ou il est encaisse, pas
+  // d'apres l'equipe du caissier : l'API fait le partage.
+  readonly seriesEquipes = computed(() => [
+    { libelle: this.i18n.t('ADMIN_STRUCTURE.FINANCES.EQUIPE_JOUR') },
+    { libelle: this.i18n.t('ADMIN_STRUCTURE.FINANCES.EQUIPE_NUIT') },
+  ]);
+
+  readonly pointsEquipes = computed<PointColonnes[]>(() =>
+    (this.donnees()?.equipes?.serie ?? []).map((p) => ({
+      etiquette: this.etiquette(p), detail: this.libelleTranche(p), valeurs: [p.jourGnf, p.nuitGnf],
+    })));
+
+  libelleEquipe(e: ArgentEquipeView): string {
+    return this.i18n.t(e.equipe === 'JOUR' ? 'ADMIN_STRUCTURE.FINANCES.EQUIPE_JOUR' : 'ADMIN_STRUCTURE.FINANCES.EQUIPE_NUIT');
+  }
+
+  /** L'evolution d'une equipe par rapport a la periode d'avant, en %, ou null sans base. */
+  evolutionEquipe(e: ArgentEquipeView): number | null {
+    return evolution(e.encaisseGnf, e.encaissePrecedentGnf);
+  }
+
   readonly maxSerie = computed(() => Math.max(0, ...(this.donnees()?.serie ?? []).map((p) => p.encaisseGnf)));
 
   /** Une etiquette sur deux, ou sur trois, pour que l'axe reste lisible. */
@@ -167,7 +194,7 @@ export class FinancesComponent implements OnInit {
     return max > 0 ? (p.encaisseGnf * 100) / max : 0;
   }
 
-  etiquette(p: PointFinancesView): string {
+  etiquette(p: Pick<PointFinancesView, 'debut'>): string {
     const d = this.donnees();
     const t = new Date(p.debut);
     if (!d) return '';
@@ -177,7 +204,7 @@ export class FinancesComponent implements OnInit {
   }
 
   /** La tranche en clair, pour l'infobulle et le tableau. */
-  libelleTranche(p: PointFinancesView): string {
+  libelleTranche(p: Pick<PointFinancesView, 'debut'>): string {
     const d = this.donnees();
     const t = new Date(p.debut);
     if (!d) return '';

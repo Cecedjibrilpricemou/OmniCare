@@ -7,6 +7,7 @@ import { prisma } from '../config/prisma';
 import type {
   CloturerSessionCaisseDto,
   OuvrirSessionCaisseDto,
+  PeriodeFinances,
   RapportCaisseView,
   SessionCaisseView,
 } from '@baobaoheath/shared-types';
@@ -26,20 +27,27 @@ function jour(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-export function bornes(periode: 'JOUR' | 'MOIS' | 'ANNEE', date: string | undefined, maintenant = new Date()) {
+/**
+ * Debut inclus, fin exclue, de la periode qui contient `date`. 2026-12-15 :
+ * la semaine (du lundi) et le semestre (janvier-juin, juillet-decembre)
+ * s'ajoutent au jour, au mois et a l'annee.
+ */
+export function bornes(periode: PeriodeFinances, date: string | undefined, maintenant = new Date()) {
   const reference = date ? new Date(`${date}T00:00:00`) : new Date(maintenant);
   if (Number.isNaN(reference.getTime())) throw new ValidationError('Date de rapport invalide');
-  const debut = periode === 'ANNEE'
-    ? new Date(reference.getFullYear(), 0, 1)
-    : periode === 'MOIS'
-      ? new Date(reference.getFullYear(), reference.getMonth(), 1)
-      : jour(reference);
-  const fin = periode === 'ANNEE'
-    ? new Date(reference.getFullYear() + 1, 0, 1)
-    : periode === 'MOIS'
-      ? new Date(reference.getFullYear(), reference.getMonth() + 1, 1)
-      : new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + 1);
-  return { debut, fin };
+  const a = reference.getFullYear();
+  const m = reference.getMonth();
+  const j = reference.getDate();
+  switch (periode) {
+    case 'SEMAINE': {
+      const lundi = j - ((reference.getDay() + 6) % 7);
+      return { debut: new Date(a, m, lundi), fin: new Date(a, m, lundi + 7) };
+    }
+    case 'MOIS': return { debut: new Date(a, m, 1), fin: new Date(a, m + 1, 1) };
+    case 'SEMESTRE': { const d = m < 6 ? 0 : 6; return { debut: new Date(a, d, 1), fin: new Date(a, d + 6, 1) }; }
+    case 'ANNEE': return { debut: new Date(a, 0, 1), fin: new Date(a + 1, 0, 1) };
+    default: { const debut = jour(reference); return { debut, fin: new Date(a, m, j + 1) }; }
+  }
 }
 
 type Client = Pick<typeof prisma, 'remboursementVente'>;
@@ -257,7 +265,7 @@ export async function cloturerSession(
 
 export async function rapportCaisse(
   user: JwtPayload,
-  periode: 'JOUR' | 'MOIS' | 'ANNEE',
+  periode: PeriodeFinances,
   date?: string,
 ): Promise<RapportCaisseView> {
   const idStructure = await officineDe(user.userId);

@@ -13,7 +13,7 @@
 // Chaque consultation va au journal d'audit.
 import { Role, StatutVente, TypeStructure } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
-import type { ActivitePharmacieView, PharmacieRattacheeView } from '@baobaoheath/shared-types';
+import type { ActivitePharmacieView, PeriodeFinances, PharmacieRattacheeView } from '@baobaoheath/shared-types';
 import type { JwtPayload } from '../types/auth.types';
 import { NotFoundError } from '../utils/app-error';
 import { bornes } from './caisse.service';
@@ -47,7 +47,7 @@ async function pharmacieSuivie(user: JwtPayload, idPharmacie: string): Promise<{
 export async function activitePharmacieClinique(
   user: JwtPayload,
   idPharmacie: string,
-  periode: 'JOUR' | 'MOIS' | 'ANNEE',
+  periode: PeriodeFinances,
   maintenant = new Date(),
 ): Promise<ActivitePharmacieView> {
   const { idStructure, delegue } = await pharmacieSuivie(user, idPharmacie);

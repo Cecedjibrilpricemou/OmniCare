@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
 import type { RangementStockDto, RayonOfficineView, RembourserVenteDto } from '@baobaoheath/shared-types';
-import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto } from '@baobaoheath/shared-types';
+import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto, PeriodeFinances } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
   DefinirPositionDto,
@@ -280,7 +280,7 @@ export class PharmacienService {
   }
 
   /** `date` (AAAA-MM-JJ) : la periode qui contient ce jour ; sans elle, la periode en cours. */
-  getRapportCaisse(periode: 'JOUR' | 'MOIS' | 'ANNEE', date?: string): Observable<ApiResponse<RapportCaisseView>> {
+  getRapportCaisse(periode: PeriodeFinances, date?: string): Observable<ApiResponse<RapportCaisseView>> {
     return this.api.get<ApiResponse<RapportCaisseView>>('/pharmacien/caisse/rapport', date ? { periode, date } : { periode });
   }
 

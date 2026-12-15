@@ -92,6 +92,13 @@ describe('l activite d une pharmacie de la clinique', () => {
     expect(activitePharmacie).toHaveBeenCalledTimes(2);
   });
 
+  it('2026-12-15 : la semaine et le semestre aussi', () => {
+    const { fixture, activitePharmacie } = monter();
+    expect(fixture.componentInstance.periodes).toEqual(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']);
+    fixture.componentInstance.choisir('SEMESTRE');
+    expect(activitePharmacie).toHaveBeenLastCalledWith('ph-1', 'SEMESTRE');
+  });
+
   it('un echec est dit', () => {
     const { el } = monter(true);
     expect(el.querySelector('[role="alert"]')!.textContent).toContain('ACTIVITE_PHARMACIE.ERREUR');

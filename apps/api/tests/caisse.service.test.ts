@@ -1,4 +1,5 @@
 import {
+  bornes,
   cloturerSession,
   ouvrirSession,
   rapportCaisse,
@@ -194,5 +195,24 @@ describe('rapport financier de caisse', () => {
     expect(prisma.sessionCaisse.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ idStructure: 'pharmacie-1', idUtilisateur: 'owner-1' }),
     }));
+  });
+});
+
+// 2026-12-15 : la semaine et le semestre s'ajoutent au jour, au mois et a l'annee.
+describe('les periodes du rapport', () => {
+  const de = (a: number, m: number, j: number) => new Date(a, m, j);
+  it('jour, semaine du lundi, mois, semestre, annee', () => {
+    // Le jeudi 3 decembre 2026.
+    expect(bornes('JOUR', '2026-12-03')).toEqual({ debut: de(2026, 11, 3), fin: de(2026, 11, 4) });
+    expect(bornes('SEMAINE', '2026-12-03')).toEqual({ debut: de(2026, 10, 30), fin: de(2026, 11, 7) });
+    expect(bornes('SEMAINE', '2026-12-06').debut).toEqual(de(2026, 10, 30)); // un dimanche
+    expect(bornes('SEMAINE', '2026-11-30').debut).toEqual(de(2026, 10, 30)); // le lundi lui-meme
+    expect(bornes('MOIS', '2026-12-03')).toEqual({ debut: de(2026, 11, 1), fin: de(2027, 0, 1) });
+    expect(bornes('SEMESTRE', '2026-03-15')).toEqual({ debut: de(2026, 0, 1), fin: de(2026, 6, 1) });
+    expect(bornes('SEMESTRE', '2026-12-03')).toEqual({ debut: de(2026, 6, 1), fin: de(2027, 0, 1) });
+    expect(bornes('ANNEE', '2026-12-03')).toEqual({ debut: de(2026, 0, 1), fin: de(2027, 0, 1) });
+  });
+  it('une date invalide est refusee', () => {
+    expect(() => bornes('SEMAINE', 'pas-une-date')).toThrow(ValidationError);
   });
 });

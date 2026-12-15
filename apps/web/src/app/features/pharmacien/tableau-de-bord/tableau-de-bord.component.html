@@ -70,7 +70,9 @@
         <p class="bb-tdb__periode-texte" data-role="periode-texte">
           @switch (r.periode) {
             @case ('JOUR') { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_JOUR' | translate: { date: (r.dateDebut | date:'EEEE d MMMM y':'UTC') ?? '' } }} }
+            @case ('SEMAINE') { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_SEMAINE' | translate: { debut: (r.dateDebut | date:'d MMMM y':'UTC') ?? '' } }} }
             @case ('MOIS') { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_MOIS' | translate: { mois: (r.dateDebut | date:'MMMM y':'UTC') ?? '' } }} }
+            @case ('SEMESTRE') { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_SEMESTRE' | translate: { debut: (r.dateDebut | date:'d MMMM y':'UTC') ?? '' } }} }
             @default { {{ 'PHARMACIEN.TDB.PERIODE_TEXTE_ANNEE' | translate: { annee: (r.dateDebut | date:'y':'UTC') ?? '' } }} }
           }
         </p>

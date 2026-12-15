@@ -4404,7 +4404,7 @@ export interface RapportCaisseView {
    * pour celui de toute l'officine.
    */
   seulementMesVentes?: boolean;
-  periode: 'JOUR' | 'MOIS' | 'ANNEE';
+  periode: PeriodeFinances;
   dateDebut: HorodatageApi;
   dateFin: HorodatageApi;
   chiffreAffairesGnf: number;
@@ -6623,6 +6623,27 @@ export interface PointFinancesView {
   encaisseGnf: number;
 }
 
+/**
+ * L'argent d'une equipe sur la periode (2026-12-15). Un paiement compte pour
+ * l'equipe de l'heure ou il est encaisse : de 7 h a 19 h (reglable) le jour,
+ * le reste la nuit. Un paiement apres minuit compte dans la periode du jour
+ * ou il est fait.
+ */
+export interface ArgentEquipeView {
+  equipe: EquipeSoins;
+  encaisseGnf: number;
+  nombre: number;
+  /** La meme chose sur la periode precedente, pour comparer. */
+  encaissePrecedentGnf: number;
+}
+
+/** Un point du graphique des equipes : une heure, un jour ou un mois. */
+export interface PointEquipesView {
+  debut: HorodatageApi;
+  jourGnf: number;
+  nuitGnf: number;
+}
+
 /** Lot 5b (2026-12-04) : ce qu'un assureur doit a l'etablissement. */
 export interface CreanceAssureurView {
   idAssureur: string;
@@ -6681,6 +6702,17 @@ export interface FinancesEtablissementView {
   /** La tranche du graphique. */
   pas: 'HEURE' | 'JOUR' | 'MOIS';
   caisses: CaisseDeLaPeriodeView[];
+  /**
+   * 2026-12-15 : l'argent de l'equipe de jour et de celle de nuit, selon
+   * l'heure du paiement. Jour puis nuit ; leur somme fait `encaisseGnf`.
+   */
+  equipes: {
+    /** Les heures de l'etablissement (heure de Conakry) : le jour commence a debutJour, la nuit a debutNuit. */
+    debutJour: number;
+    debutNuit: number;
+    parEquipe: ArgentEquipeView[];
+    serie: PointEquipesView[];
+  };
 }
 
 // ── Le tableau de bord du directeur, lot 1 (2026-12-14) ─────────────────────
@@ -7609,7 +7641,7 @@ export interface PharmacieRattacheeView {
  */
 export interface ActivitePharmacieView {
   pharmacie: { id: string; nom: string };
-  periode: 'JOUR' | 'MOIS' | 'ANNEE';
+  periode: PeriodeFinances;
   dateDebut: HorodatageApi;
   dateFin: HorodatageApi;
   /** Net des annulations et des remboursements. */

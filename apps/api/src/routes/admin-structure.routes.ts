@@ -12,7 +12,7 @@ import * as demandes from '../services/demande-agrement.service';
 import { uploadLogoController } from '../controllers/upload.controller';
 import { ValidationError } from '../utils/app-error';
 import * as plateau from '../services/plateau-technique.service';
-import type { PharmacieRattacheeView, StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
+import type { PeriodeFinances, PharmacieRattacheeView, StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
 import * as service from '../services/admin-structure.service';
 import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
@@ -132,7 +132,7 @@ router.get('/finances/pharmacies', gardeGestion('GESTION_FINANCES'), async (req:
 });
 
 router.get('/pharmacies/:id/activite', gardeGestion('GESTION_FINANCES'), validateQuery(activitePharmacieQuerySchema), async (req: AuthRequest, res: Response) => {
-  const { periode } = req.query as { periode: 'JOUR' | 'MOIS' | 'ANNEE' };
+  const { periode } = req.query as { periode: PeriodeFinances };
   res.json({ success: true, data: await activitePharmacieClinique(req.user!, req.params['id'] as string, periode) });
 });
 
