@@ -8,7 +8,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import type { EquipeSoins, RapportCaisseView, RuptureStockView, TableauDeBordOfficineView } from '@baobaoheath/shared-types';
+import type { EquipeSoins, PeriodeFinances, RapportCaisseView, RuptureStockView, TableauDeBordOfficineView } from '@baobaoheath/shared-types';
 
 import { PharmacienService } from '../../../core/services/pharmacien.service';
 import { ColonneExport, ExportListeComponent } from '../../../shared/components/export-liste/export-liste.component';
@@ -16,8 +16,9 @@ import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pi
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 
-type Periode = 'JOUR' | 'MOIS' | 'ANNEE';
-const PERIODES: Periode[] = ['JOUR', 'MOIS', 'ANNEE'];
+// 2026-12-15 : la semaine et le semestre aussi.
+type Periode = PeriodeFinances;
+const PERIODES: Periode[] = ['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE'];
 
 /** B1 : la periode choisie est retenue d'une visite a l'autre, sur cet appareil. */
 const CLE_PERIODE = 'bb-pharma-tdb-periode';

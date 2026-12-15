@@ -5,7 +5,7 @@ import type {
   EtatCatalogueView, ProduitPrescriptionDistanceView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
   AnomalieView, AudienceView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, RemboursementSeanceView, StatutRemboursementSeance, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
-  PageJournalView, Role, SeuilsAnomalies,
+  PageJournalView, PeriodeFinances, Role, SeuilsAnomalies,
   FiltreAlertesDto, FiltreConnexionsDto, PageAlertesView, PageConnexionsView, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
   TypeDemandeRgpd,
 } from '@baobaoheath/shared-types';
@@ -181,7 +181,7 @@ export class AdminService {
   }
 
   /** L'activite d'une pharmacie de la clinique : des totaux, en lecture seule (2026-12-05). */
-  activitePharmacie(idPharmacie: string, periode: 'JOUR' | 'MOIS' | 'ANNEE'): Observable<ApiResponse<ActivitePharmacieView>> {
+  activitePharmacie(idPharmacie: string, periode: PeriodeFinances): Observable<ApiResponse<ActivitePharmacieView>> {
     return this.api.get<ApiResponse<ActivitePharmacieView>>(`/admin-structure/pharmacies/${idPharmacie}/activite`, { periode });
   }
 

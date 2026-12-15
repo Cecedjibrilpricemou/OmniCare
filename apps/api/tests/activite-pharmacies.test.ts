@@ -26,6 +26,7 @@ jest.mock('../src/config/prisma', () => ({
 jest.mock('../src/services/vente.service', () => ({ officineDe: jest.fn(), estTitulaire: jest.fn() }));
 
 import { ForbiddenError, NotFoundError } from '../src/utils/app-error';
+import { activitePharmacieQuerySchema, rapportCaisseQuerySchema } from '../src/validators/api.schemas';
 import { activitePharmacieClinique, pharmaciesSuivies } from '../src/services/activite-pharmacies.service';
 
 type M = jest.Mock;
@@ -88,6 +89,17 @@ describe('l activite d une pharmacie de la clinique', () => {
     expect(gte.getDate()).toBe(1);
     expect(lt.getMonth()).toBe((gte.getMonth() + 1) % 12);
     expect(v.periode).toBe('MOIS');
+  });
+
+  it('2026-12-15 : la semaine et le semestre ; le schema les accepte', async () => {
+    const v = await activitePharmacieClinique(qui('ADMIN_STRUCTURE'), 'ph-1', 'SEMAINE', MAINTENANT);
+    const { gte, lt } = prisma.venteComptoir.groupBy.mock.calls[0][0].where.creeLe;
+    expect(gte.getDay()).toBe(1);
+    expect((lt.getTime() - gte.getTime()) / 86_400_000).toBeCloseTo(7, 0);
+    expect(v.periode).toBe('SEMAINE');
+    expect(activitePharmacieQuerySchema.parse({ periode: 'SEMESTRE' }).periode).toBe('SEMESTRE');
+    expect(rapportCaisseQuerySchema.parse({ periode: 'SEMAINE' }).periode).toBe('SEMAINE');
+    expect(activitePharmacieQuerySchema.safeParse({ periode: 'DECENNIE' }).success).toBe(false);
   });
 
   it('le personnel : nom, poste, equipe, actif ; rien d autre', async () => {

@@ -139,6 +139,43 @@
         }
       </section>
 
+      <!-- ── Jour et nuit (2026-12-15) : a l'heure du paiement ────────── -->
+      @if (d.equipes; as eq) {
+        <section class="bb-fin__bloc" aria-labelledby="fin-equipes" data-role="equipes">
+          <h2 id="fin-equipes" class="bb-fin__titre">{{ 'ADMIN_STRUCTURE.FINANCES.EQUIPES_TITRE' | translate }}</h2>
+          <p class="bb-fin__muet">{{ 'ADMIN_STRUCTURE.FINANCES.EQUIPES_AIDE' | translate: { jour: eq.debutJour, nuit: eq.debutNuit } }}</p>
+          <div class="bb-fin__tuiles">
+            @for (e of eq.parEquipe; track e.equipe) {
+              <article class="bb-fin__tuile" [attr.data-equipe]="e.equipe">
+                <h3 class="bb-fin__equipe">
+                  <i class="pi" [class.pi-sun]="e.equipe === 'JOUR'" [class.pi-moon]="e.equipe === 'NUIT'" aria-hidden="true"></i>
+                  {{ libelleEquipe(e) }}
+                </h3>
+                <p class="bb-fin__montant" data-role="montant-equipe">{{ e.encaisseGnf | number:'1.0-0' }} <small>GNF</small></p>
+                <p class="bb-fin__detail">
+                  {{ 'ADMIN_STRUCTURE.FINANCES.NB_PAIEMENTS' | translate: { n: e.nombre } }}
+                  · {{ 'ADMIN_STRUCTURE.FINANCES.PART_DU_TOTAL' | translate: { p: part(e.encaisseGnf, d.encaisseGnf) } }}
+                </p>
+                @if (evolutionEquipe(e); as ev) {
+                  <p class="bb-fin__detail">
+                    <span class="bb-fin__evolution" [class.bb-fin__evolution--baisse]="ev < 0" data-role="evolution-equipe">
+                      <i class="pi" [class.pi-arrow-up-right]="ev >= 0" [class.pi-arrow-down-right]="ev < 0" aria-hidden="true"></i>
+                      {{ ev > 0 ? '+' : '' }}{{ ev }} % {{ 'ADMIN_STRUCTURE.FINANCES.VS_PRECEDENTE' | translate }}
+                    </span>
+                  </p>
+                }
+              </article>
+            }
+          </div>
+        </section>
+        <app-bloc-graphique #bEquipes data-role="graphique-equipes"
+                            [titre]="'ADMIN_STRUCTURE.FINANCES.GRAPH_EQUIPES' | translate"
+                            [avecTableau]="d.encaisseGnf > 0">
+          <app-graphique-colonnes [titre]="('ADMIN_STRUCTURE.FINANCES.GRAPH_EQUIPES' | translate) + ' : ' + libellePeriode()"
+                                  [series]="seriesEquipes()" [points]="pointsEquipes()" [enTableau]="bEquipes.enTableau()" />
+        </app-bloc-graphique>
+      }
+
       <!-- ── D'ou vient l'argent ──────────────────────────────────────── -->
       <div class="bb-fin__grille">
         @for (b of repartitions(); track b.role) {

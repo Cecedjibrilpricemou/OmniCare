@@ -19,6 +19,8 @@ jest.mock('../src/config/prisma', () => {
     ligneFactureVisite: { groupBy: jest.fn() },
     sessionCaisse: { findMany: jest.fn() },
     renduVisite: { aggregate: jest.fn(async () => ({ _sum: { montantGnf: 0 }, _count: { _all: 0 } })) },
+    // 2026-12-15 : les heures des equipes ; sans reglage, 7 h et 19 h.
+    equipesSoins: { findUnique: jest.fn(async () => null) },
     $queryRaw: jest.fn(),
   };
   return { prisma };
@@ -30,7 +32,7 @@ jest.mock('../src/services/document-emetteur.service', () => ({
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $queryRaw: M } };
 
-import { actesDuBordereau, bordereauAssureur, bornesPeriode, financesEtablissement, periodePrecedente, tranches } from '../src/services/finances-clinique.service';
+import { actesDuBordereau, bordereauAssureur, bornesPeriode, equipeDeLHeure, financesEtablissement, periodePrecedente, tranches } from '../src/services/finances-clinique.service';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -220,5 +222,76 @@ describe('lot 5b : ce que doivent les assureurs', () => {
     prisma.utilisateur.findUnique.mockResolvedValue({ role: 'MEDECIN', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } });
     await expect(bordereauAssureur('u-med', 'as-1', '2026-12')).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.factureVisite.findMany).not.toHaveBeenCalled();
+  });
+});
+
+// 2026-12-15 : l'argent de l'equipe de jour et de celle de nuit, a l'heure du paiement.
+describe('l argent des equipes', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } });
+    prisma.utilisateur.findMany.mockResolvedValue([]);
+    prisma.encaissementVisite.aggregate.mockResolvedValue({ _sum: { montantGnf: 0 }, _count: { _all: 0 } });
+    prisma.encaissementVisite.groupBy.mockResolvedValue([]);
+    prisma.factureVisite.aggregate.mockResolvedValue({ _sum: {}, _count: { _all: 0 } });
+    prisma.factureVisite.groupBy.mockResolvedValue([]);
+    prisma.reglementAssureur.groupBy.mockResolvedValue([]);
+    prisma.assureur.findMany.mockResolvedValue([]);
+    prisma.ligneFactureVisite.groupBy.mockResolvedValue([]);
+    prisma.sessionCaisse.findMany.mockResolvedValue([]);
+    prisma.equipesSoins.findUnique.mockResolvedValue(null);
+  });
+
+  /** Les deux requetes du tableau general, puis celles des equipes : la periode, puis la precedente. */
+  function requetes(periode: unknown[], precedente: unknown[]) {
+    prisma.$queryRaw
+      .mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce(periode).mockResolvedValueOnce(precedente);
+  }
+
+  it('une heure est du jour de 7 h a 19 h, de la nuit sinon ; les heures se reglent', () => {
+    const h = { debutJour: 7, debutNuit: 19 };
+    expect([6, 7, 12, 18, 19, 23, 0].map((x) => equipeDeLHeure(x, h))).toEqual(['NUIT', 'JOUR', 'JOUR', 'JOUR', 'NUIT', 'NUIT', 'NUIT']);
+    expect(equipeDeLHeure(7, { debutJour: 8, debutNuit: 20 })).toBe('NUIT');
+    expect(equipeDeLHeure(19, { debutJour: 8, debutNuit: 20 })).toBe('JOUR');
+  });
+
+  it('range chaque paiement par l heure ou il est encaisse, sur la periode et la precedente', async () => {
+    requetes([
+      { tranche: new Date('2026-12-03T00:00:00Z'), heure: 9, nombre: 2n, montant: 100000n },
+      { tranche: new Date('2026-12-03T00:00:00Z'), heure: 21, nombre: 1n, montant: 40000n },
+      { tranche: new Date('2026-12-04T00:00:00Z'), heure: 2, nombre: 1n, montant: 15000n },
+      { tranche: new Date('2026-12-04T00:00:00Z'), heure: 18, nombre: 3n, montant: 60000n },
+    ], [{ heure: 10, nombre: 1n, montant: 80000n }, { heure: 23, nombre: 1n, montant: 20000n }]);
+    const v = await financesEtablissement('u-adm', 'MOIS', '2026-12-03');
+    expect(v.equipes.debutJour).toBe(7);
+    expect(v.equipes.debutNuit).toBe(19);
+    expect(v.equipes.parEquipe).toEqual([
+      { equipe: 'JOUR', encaisseGnf: 160000, nombre: 5, encaissePrecedentGnf: 80000 },
+      { equipe: 'NUIT', encaisseGnf: 55000, nombre: 2, encaissePrecedentGnf: 20000 },
+    ]);
+    expect(v.equipes.serie).toHaveLength(31);
+    expect(v.equipes.serie[2]).toEqual({ debut: '2026-12-03T00:00:00.000Z', jourGnf: 100000, nuitGnf: 40000 });
+    expect(v.equipes.serie[3]).toEqual({ debut: '2026-12-04T00:00:00.000Z', jourGnf: 60000, nuitGnf: 15000 });
+    expect(v.equipes.serie[0]).toEqual({ debut: '2026-12-01T00:00:00.000Z', jourGnf: 0, nuitGnf: 0 });
+  });
+
+  it('suit les heures reglees par l etablissement', async () => {
+    prisma.equipesSoins.findUnique.mockResolvedValue({ debutJour: 8, debutNuit: 20 });
+    requetes([{ tranche: new Date('2026-12-03T07:00:00Z'), heure: 7, nombre: 1n, montant: 5000n }], []);
+    const v = await financesEtablissement('u-adm', 'JOUR', '2026-12-03');
+    expect(v.equipes.parEquipe.map((e) => e.encaisseGnf)).toEqual([0, 5000]);
+    expect(v.equipes.serie).toHaveLength(24);
+    expect(v.equipes.serie[7]).toEqual({ debut: '2026-12-03T07:00:00.000Z', jourGnf: 0, nuitGnf: 5000 });
+  });
+
+  it('ne compte que le confirme et non annule, dans son etablissement et sa periode', async () => {
+    requetes([], []);
+    await financesEtablissement('u-adm', 'SEMAINE', '2026-12-03');
+    const [sqlPeriode, sqlPrecedente] = prisma.$queryRaw.mock.calls.slice(2) as [[TemplateStringsArray, ...unknown[]], [TemplateStringsArray, ...unknown[]]];
+    expect(sqlPeriode[0].join('?')).toContain(`"statut" = 'CONFIRME' AND "annuleLe" IS NULL`);
+    expect(sqlPeriode.slice(1)).toEqual(['day', 'cl-1', new Date('2026-11-30T00:00:00Z'), new Date('2026-12-07T00:00:00Z')]);
+    expect(sqlPrecedente.slice(1)).toEqual(['cl-1', new Date('2026-11-23T00:00:00Z'), new Date('2026-11-30T00:00:00Z')]);
+    expect(prisma.equipesSoins.findUnique).toHaveBeenCalledWith({ where: { idStructure: 'cl-1' }, select: { debutJour: true, debutNuit: true } });
   });
 });

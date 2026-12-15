@@ -281,13 +281,14 @@ export const cloturerSessionCaisseSchema = z.object({
 }).strict();
 
 export const rapportCaisseQuerySchema = z.object({
-  periode: z.enum(['JOUR', 'MOIS', 'ANNEE']).default('JOUR'),
+  // 2026-12-15 : la semaine et le semestre aussi.
+  periode: z.enum(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']).default('JOUR'),
   date: z.string().date().optional(),
 }).strict();
 
 /** L'activite d'une pharmacie de la clinique (2026-12-05) : la periode seule. */
 export const activitePharmacieQuerySchema = z.object({
-  periode: z.enum(['JOUR', 'MOIS', 'ANNEE']).default('JOUR'),
+  periode: z.enum(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']).default('JOUR'),
 }).strict();
 
 export const annulerVenteSchema = z.object({

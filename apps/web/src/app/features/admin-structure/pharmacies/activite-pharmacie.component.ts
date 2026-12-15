@@ -6,13 +6,14 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
-import type { ActivitePharmacieView, EquipeSoins } from '@baobaoheath/shared-types';
+import type { ActivitePharmacieView, EquipeSoins, PeriodeFinances } from '@baobaoheath/shared-types';
 
 import { AdminService } from '../../../core/services/admin.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 
-type Periode = 'JOUR' | 'MOIS' | 'ANNEE';
+// 2026-12-15 : la semaine et le semestre aussi.
+type Periode = PeriodeFinances;
 
 @Component({
   selector: 'app-activite-pharmacie',
@@ -27,7 +28,7 @@ export class ActivitePharmacieComponent implements OnInit {
 
   readonly idPharmacie = input.required<string>();
 
-  readonly periodes: Periode[] = ['JOUR', 'MOIS', 'ANNEE'];
+  readonly periodes: Periode[] = ['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE'];
   readonly periode = signal<Periode>('JOUR');
   readonly vue = signal<ActivitePharmacieView | null>(null);
   readonly chargement = signal(true);

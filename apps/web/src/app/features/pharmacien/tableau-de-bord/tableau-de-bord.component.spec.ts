@@ -117,6 +117,21 @@ describe('tableau de bord pharmacien', () => {
     expect(texte()).not.toContain('/');
   });
 
+  it('2026-12-15 : la semaine et le semestre s ajoutent, avec leur periode en mots', () => {
+    const { el, rendre, periodes } = monter();
+    const texte = () => el.querySelector('[data-role="periode-texte"]')!.textContent!.trim();
+    expect([...el.querySelectorAll('.bb-tdb__rapport-filtres button')].map((b) => b.getAttribute('data-periode')))
+      .toEqual(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']);
+    bouton(el, 'SEMAINE').click();
+    rendre();
+    expect(periodes.at(-1)).toBe('SEMAINE');
+    expect(texte()).toMatch(/^Semaine du lundi 1 \S+ 2026$/);
+    bouton(el, 'SEMESTRE').click();
+    rendre();
+    expect(periodes.at(-1)).toBe('SEMESTRE');
+    expect(texte()).toMatch(/^Semestre commencé le 1 \S+ 2026$/);
+  });
+
   it('B1 : montre la journee d hier sous le chiffre du jour, et seulement pour « Aujourd hui »', () => {
     const { el, rendre, jours } = monter();
     expect(jours).toEqual([veille()]);

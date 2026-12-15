@@ -19,6 +19,7 @@ import type {
   PalmaresVentesView,
   SessionCaisseView,
   RapportCaisseView,
+  PeriodeFinances,
 } from '@baobaoheath/shared-types';
 import { creerApprovisionnementSchema, definirHorairesSchema, definirPositionSchema, rapprocherProduitsSchema } from '../validators/api.schemas';
 import { Router, Response } from 'express';
@@ -192,7 +193,7 @@ router.post('/caisse/sessions/:id/cloturer', requirePersonnelCaisse, validateBod
 });
 
 router.get('/caisse/rapport', requirePersonnelCaisse, validateQuery(rapportCaisseQuerySchema), async (req: AuthRequest, res: Response) => {
-  const { periode, date } = req.query as { periode: 'JOUR' | 'MOIS' | 'ANNEE'; date?: string };
+  const { periode, date } = req.query as { periode: PeriodeFinances; date?: string };
   const data: RapportCaisseView = await caisse.rapportCaisse(req.user!, periode, date);
   res.json({ success: true, data });
 });

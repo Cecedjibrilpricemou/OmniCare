@@ -35,6 +35,17 @@ const MARS: FinancesEtablissementView = {
   serie: Array.from({ length: 31 }, (_, i) => ({ debut: new Date(Date.UTC(2026, 2, i + 1)).toISOString(), encaisseGnf: i === 2 ? 250000 : 0 })),
   pas: 'JOUR',
   caisses: [{ id: 'sc-1', caissier: 'Fanta Camara', statut: 'CLOTUREE', ouverteLe: '2026-03-03T08:00:00.000Z', clotureeLe: '2026-03-03T18:00:00.000Z', encaisseGnf: 200000, ecartGnf: -5000, motifEcart: 'billet manquant' }],
+  // 2026-12-15 : le jour et la nuit, a l'heure du paiement.
+  equipes: {
+    debutJour: 7, debutNuit: 19,
+    parEquipe: [
+      { equipe: 'JOUR', encaisseGnf: 200000, nombre: 2, encaissePrecedentGnf: 100000 },
+      { equipe: 'NUIT', encaisseGnf: 50000, nombre: 1, encaissePrecedentGnf: 0 },
+    ],
+    serie: Array.from({ length: 31 }, (_, i) => ({
+      debut: new Date(Date.UTC(2026, 2, i + 1)).toISOString(), jourGnf: i === 2 ? 200000 : 0, nuitGnf: i === 2 ? 50000 : 0,
+    })),
+  },
 };
 
 function monter(vue: FinancesEtablissementView = MARS, pharmacies: { id: string; nom: string }[] = []) {
@@ -180,5 +191,37 @@ describe('l activite des pharmacies rattachees (2026-12-13)', () => {
     expect(el.querySelector('app-activite-pharmacie')).not.toBeNull();
     expect(api.get).toHaveBeenCalledWith('/admin-structure/pharmacies/ph-1/activite', { periode: 'JOUR' });
     expect(el.querySelector('app-activite-pharmacie input')).toBeNull();
+  });
+});
+
+describe('jour et nuit (2026-12-15)', () => {
+  it('montre l argent de chaque equipe, sa part et son evolution', () => {
+    const { el } = monter();
+    const jour = el.querySelector('[data-role="equipes"] [data-equipe="JOUR"]')!;
+    const nuit = el.querySelector('[data-role="equipes"] [data-equipe="NUIT"]')!;
+    expect(jour.textContent).toContain('ADMIN_STRUCTURE.FINANCES.EQUIPE_JOUR');
+    expect(jour.querySelector('[data-role="montant-equipe"]')!.textContent).toMatch(/200\s000/);
+    expect(jour.textContent).toContain('{"p":80}');
+    expect(jour.querySelector('[data-role="evolution-equipe"]')!.textContent).toContain('+100 %');
+    expect(nuit.querySelector('[data-role="montant-equipe"]')!.textContent).toMatch(/50\s000/);
+    expect(nuit.textContent).toContain('{"p":20}');
+    // Sans base la periode d'avant, pas d'evolution.
+    expect(nuit.querySelector('[data-role="evolution-equipe"]')).toBeNull();
+  });
+
+  it('dit les heures des equipes', () => {
+    const { el } = monter({ ...MARS, equipes: { ...MARS.equipes, debutJour: 8, debutNuit: 20 } });
+    expect(el.querySelector('[data-role="equipes"]')!.textContent).toContain('{"jour":8,"nuit":20}');
+  });
+
+  it('le graphique empile le jour et la nuit, et a son tableau', () => {
+    const { c, el, fixture } = monter();
+    expect(c.seriesEquipes().map((x) => x.libelle)).toEqual(['ADMIN_STRUCTURE.FINANCES.EQUIPE_JOUR', 'ADMIN_STRUCTURE.FINANCES.EQUIPE_NUIT']);
+    expect(c.pointsEquipes()).toHaveLength(31);
+    expect(c.pointsEquipes()[2]!.valeurs).toEqual([200000, 50000]);
+    const bloc = el.querySelector('[data-role="graphique-equipes"]')!;
+    bloc.querySelector<HTMLButtonElement>('[data-action="tableau"]')!.click();
+    fixture.detectChanges();
+    expect(bloc.querySelector('[data-role="table"]')!.textContent).toMatch(/250\s000/);
   });
 });

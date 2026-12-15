@@ -22,6 +22,7 @@ import { prisma } from '../config/prisma';
 import { NotFoundError, ValidationError } from '../utils/app-error';
 import { identiteDocument } from './document-emetteur.service';
 import { etablissementDe } from './tarifs-clinique.service';
+import { heuresDe, type Heures } from './gardes.service';
 
 const UTC = (a: number, m: number, j = 1, h = 0) => new Date(Date.UTC(a, m, j, h));
 
@@ -68,6 +69,74 @@ export function tranches(pas: FinancesEtablissementView['pas'], debut: Date, fin
 }
 
 const nom = (u: { prenom: string; nom: string } | null | undefined) => (u ? `${u.prenom} ${u.nom}`.trim() : '');
+
+// ── L'argent des equipes de jour et de nuit (2026-12-15) ────────────────
+//
+// **Un paiement compte pour l'equipe de l'heure ou il est encaisse**, comme
+// aux pharmacies : de debutJour a debutNuit le jour, le reste la nuit. Pas
+// d'apres l'equipe du caissier : un agent « des deux equipes », qui fait des
+// heures en plus ou qui remplace, compte quand meme au bon endroit, et
+// changer un agent d'equipe ne deplace aucun montant passe.
+//
+// Un paiement de 2 h du matin est de l'equipe de nuit, et compte dans la
+// periode du jour ou il est fait (le 1er du mois s'il est fait le 1er).
+
+/** L'equipe d'une heure de la journee (0 a 23, heure de Conakry). */
+export function equipeDeLHeure(heure: number, h: Heures): 'JOUR' | 'NUIT' {
+  return heure >= h.debutJour && heure < h.debutNuit ? 'JOUR' : 'NUIT';
+}
+
+type LigneHeure = { heure: number | bigint; nombre: bigint; montant: bigint | null };
+
+async function argentDesEquipes(
+  idStructure: string,
+  periode: { debut: Date; fin: Date },
+  avant: { debut: Date; fin: Date },
+  pas: FinancesEtablissementView['pas'],
+): Promise<FinancesEtablissementView['equipes']> {
+  const tronque = pas === 'HEURE' ? 'hour' : pas === 'JOUR' ? 'day' : 'month';
+  const [h, parTrancheEtHeure, precedent] = await Promise.all([
+    heuresDe(idStructure),
+    // Par tranche du graphique et par heure de la journee : au plus 24 lignes par tranche.
+    prisma.$queryRaw<(LigneHeure & { tranche: Date })[]>`
+      SELECT date_trunc(${tronque}, "creeLe") AS tranche, EXTRACT(HOUR FROM "creeLe")::int AS heure,
+             COUNT(*) AS nombre, SUM("montantGnf") AS montant
+      FROM "encaissements_visite"
+      WHERE "idStructure" = ${idStructure} AND "creeLe" >= ${periode.debut} AND "creeLe" < ${periode.fin}
+        AND "statut" = 'CONFIRME' AND "annuleLe" IS NULL
+      GROUP BY 1, 2`,
+    prisma.$queryRaw<LigneHeure[]>`
+      SELECT EXTRACT(HOUR FROM "creeLe")::int AS heure, COUNT(*) AS nombre, SUM("montantGnf") AS montant
+      FROM "encaissements_visite"
+      WHERE "idStructure" = ${idStructure} AND "creeLe" >= ${avant.debut} AND "creeLe" < ${avant.fin}
+        AND "statut" = 'CONFIRME' AND "annuleLe" IS NULL
+      GROUP BY 1`,
+  ]);
+  const cumul = {
+    JOUR: { equipe: 'JOUR' as const, encaisseGnf: 0, nombre: 0, encaissePrecedentGnf: 0 },
+    NUIT: { equipe: 'NUIT' as const, encaisseGnf: 0, nombre: 0, encaissePrecedentGnf: 0 },
+  };
+  const parTranche = new Map<number, { jourGnf: number; nuitGnf: number }>();
+  for (const l of parTrancheEtHeure ?? []) {
+    const equipe = equipeDeLHeure(Number(l.heure), h);
+    const montant = Number(l.montant ?? 0);
+    cumul[equipe].encaisseGnf += montant;
+    cumul[equipe].nombre += Number(l.nombre);
+    const cle = new Date(l.tranche).getTime();
+    const point = parTranche.get(cle) ?? { jourGnf: 0, nuitGnf: 0 };
+    if (equipe === 'JOUR') point.jourGnf += montant; else point.nuitGnf += montant;
+    parTranche.set(cle, point);
+  }
+  for (const l of precedent ?? []) cumul[equipeDeLHeure(Number(l.heure), h)].encaissePrecedentGnf += Number(l.montant ?? 0);
+  return {
+    debutJour: h.debutJour,
+    debutNuit: h.debutNuit,
+    parEquipe: [cumul.JOUR, cumul.NUIT],
+    serie: tranches(pas, periode.debut, periode.fin).map((t) => ({
+      debut: t.toISOString(), ...(parTranche.get(t.getTime()) ?? { jourGnf: 0, nuitGnf: 0 }),
+    })),
+  };
+}
 
 export async function financesEtablissement(idUtilisateur: string, periode: PeriodeFinances, date?: string): Promise<FinancesEtablissementView> {
   const idStructure = await etablissementDe(idUtilisateur, 'GESTION_FINANCES');
@@ -158,6 +227,7 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
   }));
   const parMontant = <T extends { montantGnf: number }>(a: T, b: T) => b.montantGnf - a.montantGnf;
   const f = facturation._sum;
+  const equipes = await argentDesEquipes(idStructure, { debut, fin }, avant, pas);
 
   return {
     periode,
@@ -187,6 +257,7 @@ export async function financesEtablissement(idUtilisateur: string, periode: Peri
     serie: tranches(pas, debut, fin).map((t) => ({ debut: t.toISOString(), encaisseGnf: parTranche.get(t.getTime()) ?? 0 })),
     pas,
     caisses,
+    equipes,
   };
 }
 
