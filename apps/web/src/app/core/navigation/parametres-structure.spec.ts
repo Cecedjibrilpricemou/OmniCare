@@ -10,15 +10,16 @@ describe('les parametres de la pharmacie', () => {
       ORGANISATION: ['/pharmacien/equipes'],
       STOCK: ['/pharmacien/seuils'],
       ARGENT: ['/pharmacien/assurances'],
-      SECURITE: ['/pharmacien/connexions'],
+      SECURITE: ['/pharmacien/connexions', '/pharmacien/appareils'],
       DOSSIER: ['/pharmacien/dossier'],
     });
   });
 });
 
 describe('les parametres de l assureur', () => {
-  it('son profil, ses couleurs et ses avis par courriel', () => {
-    expect(entreesParametres(parametresAssureur()).map((e) => e.route)).toEqual(['/assureur/profil', '/assureur/apparence', '/assureur/notifications']);
+  it('son profil, ses couleurs, ses avis par courriel et les appareils de son equipe', () => {
+    expect(entreesParametres(parametresAssureur()).map((e) => e.route))
+      .toEqual(['/assureur/profil', '/assureur/apparence', '/assureur/notifications', '/assureur/appareils']);
   });
 });
 

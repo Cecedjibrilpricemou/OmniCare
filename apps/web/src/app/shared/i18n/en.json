@@ -6816,6 +6816,16 @@
     "TYPE_ASSURANCE": "Insurance"
   },
   "PARAMETRES": {
+    "CARTE_APPAREILS": "Staff devices",
+    "DESC_APPAREILS": "The phones and computers where your staff are signed in; sign out a lost device or a departing member.",
+    "APPAREILS": {
+      "VIDE": "No staff member is signed in right now.",
+      "SOI": "You: manage your own devices in “My account”",
+      "PARTOUT": "Sign out everywhere",
+      "PARTOUT_CONFIRM": "Sign {{nom}} out of all their devices? They will need to sign in again with their password. Their account stays active.",
+      "SESSION_FERMEE": "{{nom}}'s device signed out.",
+      "MEMBRE_DECONNECTE": "{{nom}} is signed out of all their devices."
+    },
     "GROUPE_NOTIFICATIONS": "Notifications",
     "CARTE_NOTIFICATIONS": "Email notices",
     "DESC_NOTIFICATIONS": "What the facility receives by email: public messages, appointment requests, cash discrepancies, stock summary.",

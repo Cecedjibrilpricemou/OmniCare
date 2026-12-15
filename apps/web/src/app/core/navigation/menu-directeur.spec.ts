@@ -203,7 +203,7 @@ describe('les parametres du directeur', () => {
       ARGENT: ['tarifs', 'regles-caisse', 'assurances'],
       EN_LIGNE: ['teleconsultation'],
       LABO: ['plateau-technique'],
-      SECURITE: ['connexions', 'acces-urgence'],
+      SECURITE: ['connexions', 'appareils', 'acces-urgence'],
       DOSSIER: ['dossier'],
     });
   });

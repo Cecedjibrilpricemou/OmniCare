@@ -68,6 +68,8 @@ export const PAGES_DIRECTEUR: Routes = [
     providers: [{ provide: SOURCE_CONNEXIONS, useValue: { url: '/admin-structure/connexions', sousTitreKey: 'PARAMETRES.CONNEXIONS_SOUS_TITRE' } }],
     loadComponent: () => import('../pharmacien/connexions/connexions.component').then(m => m.ConnexionsComponent),
   },
+  // Lot C des parametres (2026-12-15) : les appareils connectes du personnel.
+  { path: 'appareils', ...DIRECTEUR, loadComponent: () => import('../../shared/components/appareils-personnel/appareils-personnel.component').then(m => m.AppareilsPersonnelComponent) },
   { path: 'acces-urgence', ...DIRECTEUR, loadComponent: () => import('../commun/bris-de-glace/bris-de-glace-revue.component').then(m => m.BrisDeGlaceRevueComponent) },
 ];
 

@@ -6816,6 +6816,16 @@
     "TYPE_ASSURANCE": "Assurance"
   },
   "PARAMETRES": {
+    "CARTE_APPAREILS": "Appareils du personnel",
+    "DESC_APPAREILS": "Les téléphones et ordinateurs où votre personnel est connecté ; déconnectez un appareil perdu ou un membre qui part.",
+    "APPAREILS": {
+      "VIDE": "Aucun membre du personnel n'est connecté en ce moment.",
+      "SOI": "Vous : vos appareils se gèrent dans « Mon compte »",
+      "PARTOUT": "Déconnecter partout",
+      "PARTOUT_CONFIRM": "Déconnecter {{nom}} de tous ses appareils ? Il faudra se reconnecter avec le mot de passe. Le compte reste actif.",
+      "SESSION_FERMEE": "Appareil de {{nom}} déconnecté.",
+      "MEMBRE_DECONNECTE": "{{nom}} : tous les appareils sont déconnectés."
+    },
     "GROUPE_NOTIFICATIONS": "Notifications",
     "CARTE_NOTIFICATIONS": "Avis par courriel",
     "DESC_NOTIFICATIONS": "Ce que la structure reçoit par courriel : messages du public, demandes de rendez-vous, écarts de caisse, résumé du stock.",

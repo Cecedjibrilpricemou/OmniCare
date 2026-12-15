@@ -8144,6 +8144,17 @@ export interface SessionAppareilView {
   courante: boolean;
 }
 
+/**
+ * Lot C des parametres (2026-12-15) : les appareils d'un membre du personnel,
+ * tels que les voit le responsable de la structure.
+ */
+export interface AppareilsMembreView {
+  utilisateur: { id: string; prenom: string; nom: string; role: string };
+  /** Le responsable lui-meme : ses appareils se gerent dans « Mon compte ». */
+  soi: boolean;
+  sessions: SessionAppareilView[];
+}
+
 // ── Securite S1d (2026-12-06) : le code d'application du back-office ──
 //
 // Les comptes du back-office se connectent avec leur mot de passe, puis le
