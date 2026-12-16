@@ -103,9 +103,10 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
     { labelKey: 'PROFIL_STRUCTURE.NAV', icon: 'pi-id-card', route: `${R}/profil`, descKey: 'PARAMETRES.DESC_PROFIL' },
     { labelKey: 'APPARENCE.NAV', icon: 'pi-palette', route: `${R}/apparence`, descKey: 'PARAMETRES.DESC_APPARENCE' },
   ];
-  // Lot C (2026-12-15) : ordonnances, recus, factures, comptes rendus. Un
-  // laboratoire imprime ses comptes rendus sous l'identite de la plateforme.
-  if (accueil) identite.push(ENTETE(R));
+  // Lot C (2026-12-15) : ordonnances, recus, factures, comptes rendus. Le
+  // laboratoire aussi depuis le 2026-12-16 : ses comptes rendus portent son
+  // en-tete.
+  if (accueil || type === 'LABORATOIRE') identite.push(ENTETE(R));
 
   return [
     groupe('IDENTITE', 'pi-id-card', identite),

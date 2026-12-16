@@ -213,7 +213,7 @@ describe('les parametres du directeur', () => {
 
   it('un laboratoire : ni argent, ni consultation en ligne, ni conseilles', () => {
     expect(groupes('LABORATOIRE')).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'LABO', 'SECURITE', 'DONNEES', 'DOSSIER']);
-    expect(param('LABORATOIRE')).toEqual(expect.arrayContaining(['/laboratoire/plateau-technique', '/laboratoire/horaires', '/laboratoire/position']));
+    expect(param('LABORATOIRE')).toEqual(expect.arrayContaining(['/laboratoire/plateau-technique', '/laboratoire/horaires', '/laboratoire/position', '/laboratoire/entete']));
     expect(param('LABORATOIRE').some((r) => r.startsWith('/hopital'))).toBe(false);
   });
 
