@@ -17,7 +17,7 @@ import type {
 } from '@baobaoheath/shared-types';
 import type { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
-import { estStructureHospitaliere } from '../utils/officine.util';
+import { aUnStockInterne } from '../utils/officine.util';
 import { structureGeree } from './gestion-deleguee';
 import { enregistrerMouvementStock } from './mouvement-stock.service';
 
@@ -27,7 +27,7 @@ const BIENTOT_JOURS = 30;
 
 async function cliniqueDe(user: JwtPayload): Promise<string> {
   const { idStructure, type } = await structureGeree(user.userId, 'GESTION_STOCK');
-  if (!estStructureHospitaliere(type)) throw new ForbiddenError('Le stock interne est celui d un etablissement de soins');
+  if (!aUnStockInterne(type)) throw new ForbiddenError('Le stock interne est celui d un etablissement qui hospitalise');
   return idStructure;
 }
 

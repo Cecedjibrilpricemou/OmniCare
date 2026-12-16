@@ -26,7 +26,7 @@ jest.mock('../src/services/facture-visite.service', () => ({ factureDe: jest.fn(
 jest.mock('../src/services/mouvement-stock.service', () => ({ enregistrerMouvementStock: jest.fn() }));
 jest.mock('../src/services/gestion-deleguee', () => ({ structureGeree: jest.fn(async () => ({ idStructure: 'st-1', type: 'CLINIQUE', delegue: false })) }));
 
-import { ConflictError, NotFoundError } from '../src/utils/app-error';
+import { ConflictError, ForbiddenError, NotFoundError } from '../src/utils/app-error';
 import { aRegulariser, consommerALaPrise, regulariser, retourAuStock, sortirDuStock } from '../src/services/stock-soins.service';
 
 type M = jest.Mock;
@@ -34,6 +34,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<
 const { factureDe, recalculer } = jest.requireMock('../src/services/facture-visite.service') as Record<string, M>;
 const { enregistrerMouvementStock } = jest.requireMock('../src/services/mouvement-stock.service') as Record<string, M>;
 const { consommerLots } = jest.requireMock('../src/services/approvisionnement.service') as Record<string, M>;
+const { structureGeree } = jest.requireMock('../src/services/gestion-deleguee') as { structureGeree: M };
 
 const tx = prisma as never;
 const MAINTENANT = new Date('2026-12-06T08:05:00Z');
@@ -109,6 +110,17 @@ describe('l annulation sur la facture', () => {
 
 describe('a regulariser', () => {
   const C = { id: 'cs-1', idAdministration: 'ad-1', idMedicament: 'm-1', quantite: 2, creeLe: MAINTENANT, administration: { ligne: { libelle: 'Ceftriaxone 1 g', sejour: { numero: 'HO-7' } } } };
+
+  it('un centre de sante regularise ses prises (2026-12-16) ; pas une pharmacie', async () => {
+    // Avant, le centre hospitalisait sans pouvoir ouvrir cette liste : ses
+    // prises restaient a regulariser pour toujours.
+    structureGeree.mockResolvedValueOnce({ idStructure: 'cs-1', type: 'CENTRE', delegue: false });
+    prisma.consommationSoin.findMany.mockResolvedValue([]);
+    prisma.stock.findMany.mockResolvedValue([]);
+    await expect(aRegulariser(qui())).resolves.toEqual([]);
+    structureGeree.mockResolvedValueOnce({ idStructure: 'ph-1', type: 'PHARMACIE', delegue: false });
+    await expect(aRegulariser(qui())).rejects.toBeInstanceOf(ForbiddenError);
+  });
 
   it('la liste : le numero d hospitalisation, jamais le nom', async () => {
     prisma.consommationSoin.findMany.mockResolvedValue([C]);

@@ -11,6 +11,20 @@ export function estStructureHospitaliere(type: TypeStructure): boolean {
   return TYPES_STRUCTURES_HOSPITALIERES.includes(type);
 }
 
+/**
+ * Les structures qui ont un stock interne : celles qui gardent des patients
+ * dans leurs lits et leur donnent des medicaments (le plan de soins).
+ *
+ * 2026-12-16 : le centre de sante aussi, puisqu'il hospitalise. Sans stock,
+ * chaque prise donnee y restait « a regulariser » pour toujours. Il n'a pas
+ * de pharmacie pour autant : seulement le stock des soins.
+ */
+export const TYPES_AVEC_STOCK_INTERNE: readonly TypeStructure[] = [...TYPES_STRUCTURES_HOSPITALIERES, TypeStructure.CENTRE];
+
+export function aUnStockInterne(type: TypeStructure): boolean {
+  return TYPES_AVEC_STOCK_INTERNE.includes(type);
+}
+
 export function estStructureOfficinale(type: TypeStructure): boolean {
   return type === TypeStructure.PHARMACIE;
 }
