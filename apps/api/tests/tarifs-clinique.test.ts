@@ -107,4 +107,18 @@ describe('les regles de caisse', () => {
     await expect(definirReglesCaisse('u-adm', { ...regles, modesAcceptes: [] })).rejects.toBeInstanceOf(ValidationError);
     await expect(definirReglesCaisse('u-adm', { ...regles, plafondRemisePourcent: 120 })).rejects.toBeInstanceOf(ValidationError);
   });
+
+  it('le laboratoire autonome regle aussi sa caisse (sans fixer de tarifs)', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'lab-1', structure: { type: 'LABORATOIRE' } });
+    prisma.reglesCaisse.findUnique.mockResolvedValue(null);
+    expect((await lireReglesCaisse('u-lab')).paiementAvantConsultation).toBe(true);
+    prisma.reglesCaisse.upsert.mockResolvedValue({ paiementAvantConsultation: false, modesAcceptes: ['ESPECES'], plafondRemisePourcent: 0 });
+    await definirReglesCaisse('u-lab', { paiementAvantConsultation: false, modesAcceptes: ['ESPECES'] as never, plafondRemisePourcent: 0 });
+    expect(prisma.reglesCaisse.upsert.mock.calls[0][0].where).toEqual({ idStructure: 'lab-1' });
+  });
+
+  it('pas la pharmacie', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ role: 'ADMIN_STRUCTURE', idStructure: 'ph-1', structure: { type: 'PHARMACIE' } });
+    await expect(lireReglesCaisse('u-ph')).rejects.toBeInstanceOf(ForbiddenError);
+  });
 });

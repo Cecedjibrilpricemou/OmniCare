@@ -2,7 +2,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-import { ancienneAdresseDirecteurGuard, espaceDirecteurGuard } from './core/guards/directeur.guard';
+import { ancienneAdresseDirecteurGuard, espaceCaissierGuard, espaceDirecteurGuard } from './core/guards/directeur.guard';
 
 export const routes: Routes = [
 
@@ -102,7 +102,7 @@ export const routes: Routes = [
     // L'espace de l'etablissement : son accueil, et son directeur, qui y voit
     // en plus les menus de gestion (comme le titulaire en pharmacie).
     path: 'hopital',
-    canActivate: [authGuard, roleGuard, espaceDirecteurGuard('/hopital')],
+    canActivate: [authGuard, roleGuard, espaceDirecteurGuard('/hopital'), espaceCaissierGuard('/hopital')],
     data: { roles: ['AGENT_ACCUEIL', 'CAISSIER', 'ADMIN_STRUCTURE'] },
     loadChildren: () =>
       import('./features/hopital/hopital.routes').then(m => m.HOPITAL_ROUTES)
@@ -119,10 +119,10 @@ export const routes: Routes = [
 
   // ── Module Laboratoire (P2, EF-04) ──────────────────────────────────
   {
-    // Un laboratoire : ses techniciens, et son directeur.
+    // Un laboratoire : ses techniciens, son directeur, et (A1a) son caissier.
     path: 'laboratoire',
-    canActivate: [authGuard, roleGuard, espaceDirecteurGuard('/laboratoire')],
-    data: { roles: ['TECHNICIEN_LABO', 'ADMIN_STRUCTURE'] },
+    canActivate: [authGuard, roleGuard, espaceDirecteurGuard('/laboratoire'), espaceCaissierGuard('/laboratoire')],
+    data: { roles: ['TECHNICIEN_LABO', 'ADMIN_STRUCTURE', 'CAISSIER'] },
     loadChildren: () =>
       import('./features/laboratoire/laboratoire.routes').then(m => m.LABORATOIRE_ROUTES)
   },

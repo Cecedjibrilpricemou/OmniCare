@@ -36,7 +36,7 @@ const ENC: EncaissementVisiteView = {
 };
 const EN_ATTENTE: EncaissementVisiteView = { ...ENC, id: 'e-2', modePaiement: 'ORANGE_MONEY', canal: 'TELEPHONE', statut: 'EN_ATTENTE', numeroPayeur: '620000099' };
 
-function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: FactureCaisseView = FACTURE, aRendre: FactureARendreView[] = []) {
+function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: FactureCaisseView = FACTURE, aRendre: FactureARendreView[] = [], typeStructure = 'CLINIQUE') {
   const caisse = {
     aRendre: vi.fn(() => of({ success: true, data: aRendre })),
     rendre: vi.fn(() => of({ success: true, data: { ...facture, payeGnf: 300000, aRendreGnf: 0, rendus: [{ id: 'rd-1', numero: 'RD-1', montantGnf: 200000, creeLe: '', caissier: 'X' }] } })),
@@ -63,7 +63,7 @@ function monter(session: SessionCaisseCliniqueView | null = SESSION, facture: Fa
       { provide: CaisseCliniqueService, useValue: caisse },
       { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },
-      { provide: PermissionsService, useValue: { peut: () => true, charger: () => undefined } },
+      { provide: PermissionsService, useValue: { peut: () => true, charger: () => undefined, typeStructure: signal(typeStructure) } },
     ],
   });
   const fixture = TestBed.createComponent(CaisseComponent);
@@ -138,6 +138,13 @@ describe('la caisse de l etablissement', () => {
       (el.querySelector('[data-action="carte-assurance"]') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(el.querySelector('app-carte-assurance-caisse')).not.toBeNull();
+    });
+
+    it('A1a : au laboratoire autonome, pas encore de carte d assurance', () => {
+      const { c, el, fixture } = monter(SESSION, FACTURE, [], 'LABORATOIRE');
+      c.choisir('fv-1');
+      fixture.detectChanges();
+      expect(el.querySelector('[data-action="carte-assurance"]')).toBeNull();
     });
 
     it('avec carte : la part de l assureur est deduite, et la carte se retire', () => {

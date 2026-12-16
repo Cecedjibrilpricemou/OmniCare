@@ -8,13 +8,15 @@ import { vi } from 'vitest';
 import { ReglesCaisseComponent } from './regles-caisse.component';
 import { ApiService } from '../../../core/services/api.service';
 import { I18nService } from '../../../shared/services/i18n.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 
 class I18nMaquette {
   readonly lang = signal<'fr' | 'en'>('fr');
   t(cle: string): string { return cle; }
 }
 
-function monter(lecture: 'ok' | 'echec' = 'ok') {
+function monter(lecture: 'ok' | 'echec' = 'ok', type: string | null = 'CLINIQUE') {
+  const permissions = { typeStructure: signal(type), charger: vi.fn() };
   const api = {
     get: vi.fn(() => lecture === 'ok'
       ? of({ success: true, data: { paiementAvantConsultation: true, modesAcceptes: ['ESPECES', 'ORANGE_MONEY'], plafondRemisePourcent: 5, cautionHospitalisationGnf: 200000 } })
@@ -30,6 +32,7 @@ function monter(lecture: 'ok' | 'echec' = 'ok') {
       { provide: ApiService, useValue: api },
       { provide: ToastrService, useValue: toastr },
       { provide: I18nService, useClass: I18nMaquette },
+      { provide: PermissionsService, useValue: permissions },
     ],
   });
   const fixture = TestBed.createComponent(ReglesCaisseComponent);
@@ -74,6 +77,21 @@ describe('les regles de caisse', () => {
     c.plafondRemise.set(101);
     c.enregistrerRegles();
     expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('une clinique : avant ou apres la consultation, et la caution', () => {
+    const { el } = monter();
+    expect(el.textContent).toContain('ADMIN_STRUCTURE.TARIFS.AVANT_AIDE');
+    expect(el.textContent).not.toContain('ADMIN_STRUCTURE.TARIFS.AVANT_LABO');
+    expect(el.querySelector('[data-role="caution"]')).not.toBeNull();
+  });
+
+  it('un laboratoire : avant ou apres le prelevement, sans caution', () => {
+    const { el } = monter('ok', 'LABORATOIRE');
+    expect(el.textContent).toContain('ADMIN_STRUCTURE.TARIFS.AVANT_LABO_AIDE');
+    expect(el.textContent).toContain('ADMIN_STRUCTURE.TARIFS.APRES_LABO_AIDE');
+    expect(el.textContent).not.toContain('ADMIN_STRUCTURE.TARIFS.AVANT_AIDE');
+    expect(el.querySelector('[data-role="caution"]')).toBeNull();
   });
 
   it('une lecture en echec le dit', () => {

@@ -4,6 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { DirecteurService } from '../services/directeur.service';
+import { PermissionsService } from '../services/permissions.service';
 import { espaceDuDirecteur, traduireAncienneAdresse } from '../navigation/menu-directeur';
 
 /**
@@ -32,6 +33,25 @@ export const espaceDirecteurGuard = (espace: '/hopital' | '/laboratoire'): CanAc
       if (s.illisible) return true;
       const sien = espaceDuDirecteur(s.type);
       return sien === espace ? true : router.parseUrl(`${sien}/pilotage`);
+    }),
+  );
+};
+
+/**
+ * A1a (2026-12-16) : le caissier d'un laboratoire autonome encaisse dans
+ * `/laboratoire/caisse`, celui d'une clinique dans `/hopital/caisse`. Une
+ * adresse de l'autre espace le ramene a sa caisse. Les autres metiers ne sont
+ * pas concernes.
+ */
+export const espaceCaissierGuard = (espace: '/hopital' | '/laboratoire'): CanActivateFn => () => {
+  if (inject(AuthService).currentUser()?.role !== 'CAISSIER') return true;
+  const router = inject(Router);
+  return inject(PermissionsService).lire().pipe(
+    map((p) => {
+      // Lecture en echec : on laisse entrer, le serveur refusera ce qui n'est pas permis.
+      if (!p) return true;
+      const sien = p.typeStructure === 'LABORATOIRE' ? '/laboratoire' : '/hopital';
+      return sien === espace ? true : router.parseUrl(`${sien}/caisse`);
     }),
   );
 };

@@ -67,7 +67,7 @@ export class LaboLayoutComponent {
   readonly menuIllisible = computed(() => this.structure()?.illisible === true);
   readonly rubriques = computed<RubriqueNav[]>(() => this.estDirecteur()
     ? rubriquesDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true)
-    : [{ titreKey: 'COMMON.NAVIGATION', items: this.navItems }]);
+    : [{ titreKey: 'COMMON.NAVIGATION', items: this.navItems() }]);
   /**
    * Toutes les entrees a plat : le fil d'Ariane du haut de page les lit. Lot A
    * (2026-12-15) : avec les cartes des Parametres, qui ne sont plus au menu.
@@ -131,10 +131,16 @@ export class LaboLayoutComponent {
     return `${u.prenom?.charAt(0) ?? ''}${u.nom?.charAt(0) ?? ''}`.toUpperCase();
   }
 
-  navItems = [
-    { labelKey: 'LABO.NAV_DASHBOARD', icon: 'pi-th-large', route: '/laboratoire/tableau-de-bord' },
-    { labelKey: 'LABO.NAV_DEMANDES',  icon: 'pi-list',     route: '/laboratoire/demandes' },
-    { labelKey: 'LABO.NAV_PLATEAU',   icon: 'pi-sliders-h', route: '/laboratoire/plateau-technique' },
-    { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/laboratoire/messagerie' },
-  ];
+  /** A1a (2026-12-16) : la caisse du laboratoire ; le caissier n'a qu'elle et la messagerie. */
+  private readonly caisse = { labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/laboratoire/caisse' };
+  private readonly messagerie = { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/laboratoire/messagerie' };
+  readonly navItems = computed(() => (this.currentUser()?.role === 'CAISSIER'
+    ? [this.caisse, this.messagerie]
+    : [
+      { labelKey: 'LABO.NAV_DASHBOARD', icon: 'pi-th-large', route: '/laboratoire/tableau-de-bord' },
+      { labelKey: 'LABO.NAV_DEMANDES',  icon: 'pi-list',     route: '/laboratoire/demandes' },
+      { labelKey: 'LABO.NAV_PLATEAU',   icon: 'pi-sliders-h', route: '/laboratoire/plateau-technique' },
+      this.caisse,
+      this.messagerie,
+    ]));
 }

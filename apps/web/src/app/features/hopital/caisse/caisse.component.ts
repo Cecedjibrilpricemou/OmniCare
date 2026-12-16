@@ -47,6 +47,11 @@ export class CaisseComponent implements OnInit {
   private readonly i18n = inject(I18nService);
   /** Les metiers de l'etablissement (2026-12-04) : la remise et l'assurance peuvent etre retirees. */
   readonly permissions = inject(PermissionsService);
+  /**
+   * A1a (2026-12-16) : la meme caisse sert le laboratoire autonome. La carte
+   * d'assurance n'y est pas encore prise (lot A1b) : le bouton est cache.
+   */
+  readonly assuranceOuverte = computed(() => this.permissions.typeStructure() !== 'LABORATOIRE' && this.permissions.peut('CAISSE_ASSURANCE'));
 
   readonly modes: ModePaiement[] = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'];
   readonly enCours = signal(false);
@@ -129,6 +134,7 @@ export class CaisseComponent implements OnInit {
   readonly motifAnnulation = signal('');
 
   ngOnInit(): void {
+    this.permissions.charger();
     this.chargerSession();
     this.chercher();
     this.chargerARendre();

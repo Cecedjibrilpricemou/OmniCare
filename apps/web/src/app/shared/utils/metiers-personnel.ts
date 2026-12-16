@@ -38,7 +38,8 @@ export function rolesCreablesPour(type: TypeStructure | null | undefined): RoleA
     case 'HOPITAL_REG':
     case 'CHU':
     case 'CLINIQUE': return ['MEDECIN', 'SAGE_FEMME', 'INFIRMIER', 'AGENT_ACCUEIL', 'CAISSIER', 'TECHNICIEN_LABO'];
-    case 'LABORATOIRE': return ['TECHNICIEN_LABO'];
+    // 2026-12-16 : le laboratoire autonome a sa caisse, et peut avoir son caissier.
+    case 'LABORATOIRE': return ['TECHNICIEN_LABO', 'CAISSIER'];
     default: return [];
   }
 }

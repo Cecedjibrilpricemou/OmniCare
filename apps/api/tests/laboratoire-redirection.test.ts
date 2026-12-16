@@ -30,6 +30,8 @@ jest.mock('../src/config/prisma', () => {
   return { prisma };
 });
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
+// A1a : la facture du laboratoire autonome a ses propres tests (facture-visite).
+jest.mock('../src/services/facture-visite.service', () => ({ retirerDuLaboratoire: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('../src/services/notification.service', () => ({
   notifierSansBloquer: jest.fn().mockResolvedValue(undefined),
   envoyerSmsSimule: jest.fn().mockResolvedValue(undefined),

@@ -46,7 +46,8 @@ export function rolesCreablesPour(type: TypeStructure | null | undefined): Role[
         case TypeStructure.CLINIQUE:
             return [Role.MEDECIN, Role.SAGE_FEMME, Role.INFIRMIER, Role.AGENT_ACCUEIL, Role.CAISSIER, Role.TECHNICIEN_LABO];
         case TypeStructure.LABORATOIRE:
-            return [Role.TECHNICIEN_LABO];
+            // 2026-12-16 : le laboratoire autonome a sa caisse, et peut avoir son caissier.
+            return [Role.TECHNICIEN_LABO, Role.CAISSIER];
         default:
             return [];
     }

@@ -57,9 +57,10 @@ describe('le menu du directeur', () => {
   });
 
   it('un laboratoire : ses ecrans, dans /laboratoire, sans accueil, ni identites, ni conseilles', () => {
-    expect(titres('LABORATOIRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'LABO', 'EQUIPE', 'PARAMETRES.NAV']);
+    // A1a (2026-12-16) : sa caisse, en lien direct.
+    expect(titres('LABORATOIRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'CAISSE', 'LABO', 'EQUIPE', 'PARAMETRES.NAV']);
     const r = routes('LABORATOIRE');
-    for (const attendu of ['/laboratoire/pilotage', '/laboratoire/demandes', '/laboratoire/agents', '/laboratoire/acces-urgence', '/laboratoire/dossier', '/laboratoire/apparence']) {
+    for (const attendu of ['/laboratoire/pilotage', '/laboratoire/caisse', '/laboratoire/demandes', '/laboratoire/agents', '/laboratoire/acces-urgence', '/laboratoire/dossier', '/laboratoire/apparence']) {
       expect(r).toContain(attendu);
     }
     expect(r.some((x) => x.startsWith('/hopital'))).toBe(false);
@@ -166,7 +167,7 @@ describe('les rubriques depliantes du directeur', () => {
   });
 
   it('les liens directs : tableau de bord, messagerie, boite, argent, equipe, parametres ; les autres rubriques ont leur icone', () => {
-    const DIRECTS = ['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'STOCK', 'EQUIPE', 'PARAMETRES.NAV'];
+    const DIRECTS = ['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'CAISSE', 'STOCK', 'EQUIPE', 'PARAMETRES.NAV'];
     for (const type of ['POSTE', 'CENTRE', 'CHU', 'CLINIQUE', 'LABORATOIRE'] as TypeStructure[]) {
       const rubriques = rubriquesDirecteur(type, type !== 'CENTRE');
       const [pilotage, messagerie, boite] = rubriques;
@@ -211,8 +212,10 @@ describe('les parametres du directeur', () => {
     });
   });
 
-  it('un laboratoire : ni argent, ni consultation en ligne, ni conseilles', () => {
-    expect(groupes('LABORATOIRE')).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'LABO', 'SECURITE', 'DONNEES', 'DOSSIER']);
+  it('un laboratoire : ses regles de caisse, sans tarifs, ni consultation en ligne, ni conseilles', () => {
+    expect(groupes('LABORATOIRE')).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'ARGENT', 'LABO', 'SECURITE', 'DONNEES', 'DOSSIER']);
+    // A1a (2026-12-16) : il regle sa caisse ; ses prix sont ceux du plateau.
+    expect(param('LABORATOIRE')).toContain('/laboratoire/regles-caisse');
     expect(param('LABORATOIRE')).toEqual(expect.arrayContaining(['/laboratoire/plateau-technique', '/laboratoire/horaires', '/laboratoire/position', '/laboratoire/entete']));
     expect(param('LABORATOIRE').some((r) => r.startsWith('/hopital'))).toBe(false);
   });

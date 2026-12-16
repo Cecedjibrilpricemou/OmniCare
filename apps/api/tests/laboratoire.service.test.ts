@@ -3,6 +3,7 @@
 import { motInterditDans } from '../src/services/message-sortant.service';
 import {
   accuserAlerte,
+  accuserReception,
   libererResultats,
   mesResultatsALiberer,
   enregistrerPrelevement,
@@ -41,6 +42,11 @@ jest.mock('../src/services/parametres.service', () => ({
 // Jamais de SMS : le vrai gabarit des courriels tourne, seul l'envoi est simule.
 jest.mock('../src/services/courriel.service', () => ({ envoyerCourriel: jest.fn() }));
 jest.mock('../src/services/access-control.service', () => ({ buildPatientWhereForUser: jest.fn().mockResolvedValue({}) }));
+// 2026-12-16 : la facture du laboratoire autonome et ses regles de caisse.
+jest.mock('../src/services/facture-visite.service', () => ({
+  facturerAuLaboratoire: jest.fn(), fermerVisitesDuLaboratoire: jest.fn(), resteDuAuLaboratoire: jest.fn(), retirerDuLaboratoire: jest.fn(),
+}));
+jest.mock('../src/services/tarifs-clinique.service', () => ({ lireReglesDeLaStructure: jest.fn() }));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
@@ -59,6 +65,8 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
 const { notifierSansBloquer, envoyerSmsSimule } = jest.requireMock('../src/services/notification.service') as { notifierSansBloquer: M; envoyerSmsSimule: M };
 const { getIdentitePlateforme } = jest.requireMock('../src/services/parametres.service') as { getIdentitePlateforme: M };
 const { envoyerCourriel } = jest.requireMock('../src/services/courriel.service') as { envoyerCourriel: M };
+const factures = jest.requireMock('../src/services/facture-visite.service') as Record<string, M>;
+const { lireReglesDeLaStructure } = jest.requireMock('../src/services/tarifs-clinique.service') as { lireReglesDeLaStructure: M };
 /** Le courriel numero i : destinataire, et tout ce qu'on y lit (sujet + corps). */
 const courriel = (i = 0) => {
   const c = envoyerCourriel.mock.calls[i][0] as { destinataire: string; sujet: string; html: string };
@@ -110,6 +118,50 @@ beforeEach(() => {
   prisma.demandeAnalyse.updateMany.mockResolvedValue({ count: 1 });
   prisma.attributionDemandeAnalyse.create.mockResolvedValue({});
   prisma.journalAudit.create.mockResolvedValue({});
+  // 2026-12-16 : par defaut, rien a payer au laboratoire.
+  factures['resteDuAuLaboratoire']!.mockResolvedValue(null);
+  lireReglesDeLaStructure.mockResolvedValue({ paiementAvantConsultation: true, modesAcceptes: ['ESPECES'], plafondRemisePourcent: 0, cautionHospitalisationGnf: 0 });
+});
+
+// 2026-12-16 : le laboratoire autonome fait payer ce qu'il fait.
+describe('la caisse du laboratoire autonome', () => {
+  it('a la reception, une demande venue d ailleurs est facturee ici', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('TRANSMISE'));
+    await accuserReception(technicien, 'da-1');
+    expect(factures['facturerAuLaboratoire']).toHaveBeenCalledWith(prisma, expect.objectContaining({ id: 'da-1' }), 'tech-1');
+    expect(prisma.demandeAnalyse.update.mock.calls[0][0].data).toMatchObject({ statut: 'RECUE' });
+  });
+
+  it('pas de prelevement tant que le patient n a pas paye ; la facture existe deja pour la caisse', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('RECUE'));
+    factures['resteDuAuLaboratoire']!.mockResolvedValue(45000);
+    await expect(enregistrerPrelevement(technicien, 'da-1', {})).rejects.toThrow(/45.000 GNF a la caisse du laboratoire/);
+    expect(factures['facturerAuLaboratoire']).toHaveBeenCalled();
+    expect(prisma.echantillon.create).not.toHaveBeenCalled();
+  });
+
+  it('une urgence se preleve meme impayee', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('RECUE', { urgence: 'URGENT' }));
+    factures['resteDuAuLaboratoire']!.mockResolvedValue(45000);
+    await enregistrerPrelevement(technicien, 'da-1', {});
+    expect(prisma.echantillon.create).toHaveBeenCalled();
+  });
+
+  it('paiement apres, si le directeur l a choisi', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('RECUE'));
+    factures['resteDuAuLaboratoire']!.mockResolvedValue(45000);
+    lireReglesDeLaStructure.mockResolvedValue({ paiementAvantConsultation: false });
+    await enregistrerPrelevement(technicien, 'da-1', {});
+    expect(prisma.echantillon.create).toHaveBeenCalled();
+  });
+
+  it('au laboratoire d un hopital, la regle ne joue pas ici', async () => {
+    prisma.demandeAnalyse.findFirst.mockResolvedValue(demande('RECUE', { laboratoire: { id: 'labo-A', nom: 'Clinique', type: 'CLINIQUE', prefecture: 'Kindia' } }));
+    factures['resteDuAuLaboratoire']!.mockResolvedValue(45000);
+    await enregistrerPrelevement(technicien, 'da-1', {});
+    expect(lireReglesDeLaStructure).not.toHaveBeenCalled();
+    expect(prisma.echantillon.create).toHaveBeenCalled();
+  });
 });
 
 describe('interpreter — lecture d apres references et seuils critiques (EF-04-04, EF-04-07)', () => {
@@ -297,6 +349,8 @@ describe('validerResultats (EF-04-05, EF-04-07, EF-04-09)', () => {
     await validerResultats(laborantin, 'da-1', {});
 
     expect(prisma.alerteResultatCritique.create).toHaveBeenCalledWith({ data: { idDemande: 'da-1', idResultat: 'res-1', idDestinataire: 'med-1' } });
+    // 2026-12-16 : la visite ouverte au laboratoire autonome est close.
+    expect(factures['fermerVisitesDuLaboratoire']).toHaveBeenCalledWith(prisma, 'da-1', 'CLOS');
     expect(prisma.demandeAnalyse.update.mock.calls[0][0].data.diffuseePatientLe).toBeUndefined();
     expect(notifierSansBloquer).toHaveBeenCalledTimes(1);
     expect(notifierSansBloquer.mock.calls[0][0]).toMatchObject({ idUtilisateur: 'x', type: 'RESULTAT_CRITIQUE' });

@@ -21,7 +21,9 @@ import {
 
 const router = Router();
 router.use(authenticate);
-router.use(requireRole('CAISSIER', 'AGENT_ACCUEIL'));
+// 2026-12-16 : au laboratoire autonome, le laborantin et le directeur aussi.
+// Le service verifie le type de la structure : a l'hopital, rien ne change.
+router.use(requireRole('CAISSIER', 'AGENT_ACCUEIL', 'TECHNICIEN_LABO', 'ADMIN_STRUCTURE'));
 // Les metiers de l'etablissement (2026-12-04) : la remise et l'assurance se
 // retirent a part ; tout le reste, c'est encaisser.
 const ENCAISSER = exigerPermission('CAISSE_ENCAISSER');

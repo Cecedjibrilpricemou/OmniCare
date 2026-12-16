@@ -42,6 +42,16 @@ const CAISSIER_AUTORISE: Record<string, string> = {
   'ordonnance GET /:id/document': 'meme controle',
 };
 
+/**
+ * A1a (2026-12-16) : au laboratoire autonome, le laborantin recoit le patient
+ * et encaisse ses analyses (choix du produit). La caisse le refuse partout
+ * ailleurs : caisseDe n'ouvre la caisse au laborantin que si sa structure est
+ * un LABORATOIRE (teste dans caisse-clinique.test.ts).
+ */
+const SOIGNANT_AUTORISE: Record<string, string> = {
+  'TECHNICIEN_LABO caisse-clinique': 'la caisse du laboratoire autonome, et elle seule (caisseDe)',
+};
+
 const routes = inventaireDesRoutes();
 
 describe('la porte du dossier reste fermee aux roles sans soin', () => {
@@ -73,7 +83,15 @@ describe('un caissier n atteint aucune route medicale', () => {
 
 describe('un soignant n atteint aucune route d argent', () => {
   it.each(SOIGNANTS)('%s', (role) => {
-    const fautives = routes.filter((r) => ouverteA(r, role) && ARGENT.test(`${r.fichier} ${r.chemin}`)).map((r) => r.clef);
+    const fautives = routes
+      .filter((r) => ouverteA(r, role) && ARGENT.test(`${r.fichier} ${r.chemin}`))
+      .filter((r) => !SOIGNANT_AUTORISE[`${role} ${r.fichier}`])
+      .map((r) => r.clef);
     expect(fautives).toEqual([]);
+  });
+
+  it('chaque exception existe encore', () => {
+    const fichiers = new Set(routes.map((r) => r.fichier));
+    expect(Object.keys(SOIGNANT_AUTORISE).filter((c) => !fichiers.has(c.split(' ')[1]!))).toEqual([]);
   });
 });

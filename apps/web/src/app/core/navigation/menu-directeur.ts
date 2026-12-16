@@ -91,6 +91,11 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
     rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_RUBRIQUE_ARGENT', direct: true, items: [
       { labelKey: 'ADMIN_STRUCTURE.NAV_FINANCES', icon: 'pi-chart-line', route: `${R}/finances` },
     ] });
+  } else if (type === 'LABORATOIRE') {
+    // A1a (2026-12-16) : le laboratoire autonome encaisse ses analyses.
+    rubriques.push({ titreKey: 'HOPITAL.NAV_CAISSE', direct: true, items: [
+      { labelKey: 'HOPITAL.NAV_CAISSE', icon: 'pi-wallet', route: '/laboratoire/caisse' },
+    ] });
   }
 
   // L'accueil des patients, et leurs identites.

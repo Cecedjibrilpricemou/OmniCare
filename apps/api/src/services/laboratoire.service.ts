@@ -20,6 +20,8 @@ import {
   versDemandeViewPatient,
 } from './hopital.service';
 import { prochainNumero } from './numero.service';
+import { facturerAuLaboratoire, fermerVisitesDuLaboratoire, resteDuAuLaboratoire, retirerDuLaboratoire } from './facture-visite.service';
+import { lireReglesDeLaStructure } from './tarifs-clinique.service';
 import { notifierSansBloquer } from './notification.service';
 import { identiteDocument } from './document-emetteur.service';
 import { envoyerCourrielLaboratoire, type CourrielLaboratoire } from './email.service';
@@ -245,8 +247,27 @@ export async function getDemande(user: JwtPayload, idDemande: string): Promise<D
 export async function accuserReception(user: JwtPayload, idDemande: string): Promise<DemandeAnalyseView> {
   const d = await demandeDuLabo(user, idDemande);
   exigerStatut(d, ['TRANSMISE'], 'accuser reception de');
-  const maj = await prisma.demandeAnalyse.update({ where: { id: d.id }, data: { statut: 'RECUE', recueLe: new Date() }, include: DEMANDE_INCLUDE });
+  const maj = await prisma.$transaction(async (tx) => {
+    // 2026-12-16 : venue d'un autre etablissement, elle se paie ici.
+    await facturerAuLaboratoire(tx, d, user.userId);
+    return tx.demandeAnalyse.update({ where: { id: d.id }, data: { statut: 'RECUE', recueLe: new Date() }, include: DEMANDE_INCLUDE });
+  });
   return versDemandeView(maj);
+}
+
+/**
+ * Le patient paie avant le prelevement, si le laboratoire autonome le veut
+ * (ses regles de caisse, 2026-12-16). Jamais pour une urgence : l'argent ne
+ * retarde pas un prelevement urgent. A l'hopital, la regle ne joue pas ici.
+ */
+async function exigerPaiementAvantPrelevement(d: DemandeRow): Promise<void> {
+  if (d.laboratoire.type !== 'LABORATOIRE' || d.urgence !== 'ROUTINE') return;
+  const regles = await lireReglesDeLaStructure(d.idLaboratoire);
+  if (!regles.paiementAvantConsultation) return;
+  const reste = await resteDuAuLaboratoire(prisma, d.id, d.idLaboratoire);
+  if (reste !== null && reste > 0) {
+    throw new ConflictError(`Le patient doit d'abord regler ${reste.toLocaleString('fr-FR')} GNF a la caisse du laboratoire.`);
+  }
 }
 
 // ── Renvoyer une demande vers un autre laboratoire (2026-11-28) ─────────
@@ -297,6 +318,8 @@ export async function redirigerDemande(user: JwtPayload, idDemande: string, dto:
       data: { idLaboratoire: cible.id, statut: 'TRANSMISE', recueLe: null, lieuPrelevement: null, creneauPrelevement: null, idLaborantin: null, confieeLe: null },
     });
     if (deplacees.count === 0) throw new ConflictError(`La demande ${d.numero} ne peut plus etre redirigee`);
+    // 2026-12-16 : ce laboratoire ne la fera pas, il ne la fait pas payer.
+    await retirerDuLaboratoire(tx, d.id, d.idLaboratoire, motif, user.userId);
     await tx.redirectionDemandeAnalyse.create({
       data: { idDemande: d.id, idLaboratoireDepart: d.idLaboratoire, idLaboratoireArrivee: cible.id, idAuteur: user.userId, motif },
     });
@@ -354,10 +377,13 @@ export async function planifierPrelevement(user: JwtPayload, idDemande: string, 
   const creneau = dto.creneau ? new Date(dto.creneau) : null;
   if (creneau && creneau.getTime() < Date.now() - 60_000) throw new ValidationError('Le creneau est deja passe');
 
-  const maj = await prisma.demandeAnalyse.update({
-    where: { id: d.id },
-    data: { lieuPrelevement: dto.lieu, creneauPrelevement: creneau, ...(d.statut === 'TRANSMISE' ? { statut: 'RECUE', recueLe: new Date() } : {}) },
-    include: DEMANDE_INCLUDE,
+  const maj = await prisma.$transaction(async (tx) => {
+    await facturerAuLaboratoire(tx, d, user.userId);
+    return tx.demandeAnalyse.update({
+      where: { id: d.id },
+      data: { lieuPrelevement: dto.lieu, creneauPrelevement: creneau, ...(d.statut === 'TRANSMISE' ? { statut: 'RECUE', recueLe: new Date() } : {}) },
+      include: DEMANDE_INCLUDE,
+    });
   });
 
   const patientUser = await patientDeLaDemande(d.idPatient);
@@ -398,6 +424,11 @@ export async function enregistrerPrelevement(user: JwtPayload, idDemande: string
     ? dto.echantillons
     : [...new Set(d.lignes.map((l) => l.examen.specimen))].map((specimen) => ({ specimen }));
   if (specimens.length === 0) throw new ValidationError('Aucun specimen a prelever');
+
+  // 2026-12-16 : la facture du laboratoire existe avant tout refus, pour que
+  // la caisse la trouve ; puis le paiement, s'il est demande avant.
+  await prisma.$transaction((tx) => facturerAuLaboratoire(tx, d, user.userId));
+  await exigerPaiementAvantPrelevement(d);
 
   const maintenant = new Date();
   const maj = await prisma.$transaction(async (tx) => {
@@ -492,6 +523,8 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
     for (const l of critiques) {
       await tx.alerteResultatCritique.create({ data: { idDemande: d.id, idResultat: l.resultat!.id, idDestinataire: d.idPrescripteur } });
     }
+    // 2026-12-16 : la visite ouverte pour elle au laboratoire autonome est finie.
+    await fermerVisitesDuLaboratoire(tx, d.id, 'CLOS');
     return tx.demandeAnalyse.update({
       where: { id: d.id },
       data: {

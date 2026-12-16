@@ -4,6 +4,10 @@
 // Ces regles vivaient en haut de la page des tarifs. Elles ont leur page,
 // rangee dans les parametres : on les fixe une fois, on les retouche
 // rarement. Meme API, meme delegation (GESTION_TARIFS) qu'avant.
+//
+// A1a (2026-12-16) : le laboratoire autonome a aussi sa caisse. Pour lui, la
+// regle dit « avant ou apres le prelevement » ; il n'hospitalise pas, donc
+// pas de caution.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,6 +15,7 @@ import { ToastrService } from 'ngx-toastr';
 import type { ApiResponse, ModePaiement, ReglesCaisseView } from '@baobaoheath/shared-types';
 
 import { ApiService } from '../../../core/services/api.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
@@ -27,6 +32,10 @@ export class ReglesCaisseComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toastr = inject(ToastrService);
   private readonly i18n = inject(I18nService);
+  private readonly permissions = inject(PermissionsService);
+
+  /** Un laboratoire autonome : on parle du prelevement, et pas de caution. */
+  readonly estLabo = computed(() => this.permissions.typeStructure() === 'LABORATOIRE');
 
   readonly modes = MODES_PAIEMENT;
   readonly enCours = signal(false);
@@ -44,6 +53,7 @@ export class ReglesCaisseComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.permissions.charger();
     this.api.get<ApiResponse<ReglesCaisseView>>('/admin-structure/regles-caisse').subscribe({
       next: (r) => {
         if (!r.data) return;
