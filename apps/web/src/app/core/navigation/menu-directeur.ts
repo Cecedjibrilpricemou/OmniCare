@@ -135,6 +135,12 @@ export function rubriquesDirecteur(type: TypeStructure | null, hospitaliere: boo
       { labelKey: 'ADMIN_STRUCTURE.NAV_PHARMACIES', icon: 'pi-building', route: `${R}/pharmacies` },
       { labelKey: 'ADMIN_STRUCTURE.NAV_STOCK', icon: 'pi-box', route: `${R}/stock` },
     ] });
+  } else if (services) {
+    // 2026-12-16 : un centre de sante hospitalise, donc donne des medicaments
+    // au lit. Il a le stock des soins, en lien direct ; pas de pharmacie.
+    rubriques.push({ titreKey: 'ADMIN_STRUCTURE.NAV_STOCK', direct: true, items: [
+      { labelKey: 'ADMIN_STRUCTURE.NAV_STOCK', icon: 'pi-box', route: `${R}/stock` },
+    ] });
   }
 
   // Son personnel. Les metiers, les services et la relecture des acces

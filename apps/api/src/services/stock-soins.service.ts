@@ -12,7 +12,7 @@ import { prisma } from '../config/prisma';
 import type { ARegulariserView } from '@baobaoheath/shared-types';
 import type { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/app-error';
-import { estStructureHospitaliere } from '../utils/officine.util';
+import { aUnStockInterne } from '../utils/officine.util';
 import { consommerLots } from './approvisionnement.service';
 import { factureDe, recalculer } from './facture-visite.service';
 import { structureGeree } from './gestion-deleguee';
@@ -121,7 +121,7 @@ export async function retourAuStock(tx: Tx, idLigneFacture: string, idUtilisateu
 
 async function cliniqueDe(user: JwtPayload): Promise<string> {
   const { idStructure, type } = await structureGeree(user.userId, 'GESTION_STOCK');
-  if (!estStructureHospitaliere(type)) throw new ForbiddenError('Le stock interne est celui d un etablissement de soins');
+  if (!aUnStockInterne(type)) throw new ForbiddenError('Le stock interne est celui d un etablissement qui hospitalise');
   return idStructure;
 }
 

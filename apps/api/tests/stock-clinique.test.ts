@@ -53,6 +53,19 @@ describe('qui gere le stock', () => {
     await expect(lister(qui())).rejects.toBeInstanceOf(ForbiddenError);
     expect(structureGeree).toHaveBeenCalledWith('u-adm', 'GESTION_STOCK');
   });
+
+  it('un centre de sante a son stock : il hospitalise (2026-12-16)', async () => {
+    structureGeree.mockResolvedValueOnce({ idStructure: 'cs-1', type: 'CENTRE', delegue: false });
+    prisma.stock.findMany.mockResolvedValue([]);
+    await expect(lister(qui())).resolves.toBeDefined();
+  });
+
+  it('ni un poste de sante ni un laboratoire : ils ne gardent personne', async () => {
+    for (const type of ['POSTE', 'LABORATOIRE']) {
+      structureGeree.mockResolvedValueOnce({ idStructure: 'x-1', type, delegue: false });
+      await expect(lister(qui())).rejects.toBeInstanceOf(ForbiddenError);
+    }
+  });
 });
 
 describe('les alertes', () => {

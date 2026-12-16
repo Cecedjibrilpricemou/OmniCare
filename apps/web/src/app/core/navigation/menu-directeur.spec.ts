@@ -45,8 +45,10 @@ describe('le menu du directeur', () => {
 
   it('une clinique et un centre ont aussi accueil et laboratoire ; un centre sans pharmacies', () => {
     expect(titres('CLINIQUE', true)).toContain('LABO');
-    expect(titres('CENTRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'EQUIPE', 'PARAMETRES.NAV']);
+    expect(titres('CENTRE')).toEqual(['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'ACCUEIL', 'HOSPITALISATION', 'LABO', 'STOCK', 'EQUIPE', 'PARAMETRES.NAV']);
     expect(routes('CENTRE')).not.toContain('/hopital/pharmacies');
+    // 2026-12-16 : il hospitalise, donc il a le stock des soins.
+    expect(routes('CENTRE')).toContain('/hopital/stock');
   });
 
   it('un poste de sante : l accueil, pas de laboratoire ni de services', () => {
@@ -164,9 +166,9 @@ describe('les rubriques depliantes du directeur', () => {
   });
 
   it('les liens directs : tableau de bord, messagerie, boite, argent, equipe, parametres ; les autres rubriques ont leur icone', () => {
-    const DIRECTS = ['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'EQUIPE', 'PARAMETRES.NAV'];
+    const DIRECTS = ['PILOTAGE', 'MESSAGERIE.NAV', 'STRUCTURE.NAV', 'ARGENT', 'STOCK', 'EQUIPE', 'PARAMETRES.NAV'];
     for (const type of ['POSTE', 'CENTRE', 'CHU', 'CLINIQUE', 'LABORATOIRE'] as TypeStructure[]) {
-      const rubriques = rubriquesDirecteur(type, true);
+      const rubriques = rubriquesDirecteur(type, type !== 'CENTRE');
       const [pilotage, messagerie, boite] = rubriques;
       expect(boite!.items.map((i) => i.route)).toEqual([`${espaceDuDirecteur(type)}/boite`]);
       expect(pilotage!.items).toHaveLength(1);
