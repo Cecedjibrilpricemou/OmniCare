@@ -88,9 +88,18 @@ describe('mes horaires', () => {
     expect(vue.horaires).not.toBeNull();
   });
 
-  it('refuse une fermeture avant l ouverture', async () => {
+  it('accepte des urgences ouvertes 24 h/24', async () => {
+    // 2026-12-16 : 00:00 -> 00:00, toute la journee, chaque jour.
     prisma.utilisateur.findUnique.mockResolvedValue(ADMIN);
-    await expect(definirHorairesDeMaStructure('u-adm', { horaires: { '1': { ouvre: '18:00', ferme: '08:00' } } })).rejects.toBeInstanceOf(ValidationError);
+    const TOUJOURS = Object.fromEntries(['0', '1', '2', '3', '4', '5', '6'].map((j) => [j, { ouvre: '00:00', ferme: '00:00' }]));
+    prisma.structureSante.update.mockResolvedValue({ horaires: TOUJOURS });
+    const vue = await definirHorairesDeMaStructure('u-adm', { horaires: TOUJOURS });
+    expect(vue.etat).toEqual({ ouvert: true, fermeA: null, permanent: true, prochaine: null });
+  });
+
+  it('refuse une heure illisible', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(ADMIN);
+    await expect(definirHorairesDeMaStructure('u-adm', { horaires: { '1': { ouvre: '18h', ferme: '08:00' } } })).rejects.toBeInstanceOf(ValidationError);
     expect(prisma.structureSante.update).not.toHaveBeenCalled();
   });
 

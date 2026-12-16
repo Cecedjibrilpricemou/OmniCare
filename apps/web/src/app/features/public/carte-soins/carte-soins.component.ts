@@ -202,6 +202,7 @@ export class CarteSoinsComponent implements OnInit {
   etatDe(ouverture: EtatOuvertureView): { cle: string; heure?: string; ton: 'ouvert' | 'ferme' | 'inconnu' } {
     if (ouverture.ouvert === null) return { cle: 'PUBLIC.MAP.HOURS_UNKNOWN', ton: 'inconnu' };
     if (!ouverture.ouvert) return { cle: 'PUBLIC.MAP.CLOSED', ton: 'ferme' };
+    if (ouverture.permanent) return { cle: 'PUBLIC.MAP.OPEN_ALWAYS', ton: 'ouvert' };
     if (ouverture.fermeA) return { cle: 'PUBLIC.MAP.OPEN_UNTIL', heure: ouverture.fermeA, ton: 'ouvert' };
     return { cle: 'PUBLIC.MAP.OPEN', ton: 'ouvert' };
   }

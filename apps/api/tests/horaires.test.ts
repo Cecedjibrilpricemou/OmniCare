@@ -45,13 +45,13 @@ describe('joursInvalides', () => {
     expect(joursInvalides(SEMAINE)).toEqual([]);
   });
 
-  it('refuse une fermeture avant l ouverture', () => {
-    // Sinon l'officine parait fermee toute la journee sans qu'on comprenne.
-    expect(joursInvalides({ '1': { ouvre: '20:00', ferme: '08:00' } })).toEqual(['1']);
+  it('accepte une fermeture avant l ouverture : un creneau de nuit', () => {
+    // 2026-12-16 : la pharmacie de nuit, 20h -> 8h le lendemain.
+    expect(joursInvalides({ '1': { ouvre: '20:00', ferme: '08:00' } })).toEqual([]);
   });
 
-  it('refuse un creneau de duree nulle', () => {
-    expect(joursInvalides({ '1': { ouvre: '08:00', ferme: '08:00' } })).toEqual(['1']);
+  it('accepte une fermeture egale a l ouverture : 24 heures', () => {
+    expect(joursInvalides({ '1': { ouvre: '00:00', ferme: '00:00' } })).toEqual([]);
   });
 
   it('refuse une heure mal ecrite', () => {
@@ -130,20 +130,83 @@ describe('etatOuverture : les jours fermes', () => {
     expect(e.prochaine).toBeNull();
   });
 
-  it('un creneau fautif n est pas propose comme prochaine ouverture', () => {
-    // Mercredi est mal saisi. Le proposer enverrait quelqu'un devant une
-    // porte close : on passe au jour suivant qui tient debout.
+  it('un creneau illisible n est pas propose comme prochaine ouverture', () => {
+    // Mercredi est mal saisi (en base, avant toute verification). Le proposer
+    // enverrait quelqu'un devant une porte close : on passe au jour suivant.
     const bancale: Horaires = {
-      '3': { ouvre: '20:00', ferme: '08:00' },
+      '3': { ouvre: '8h', ferme: '20:00' },
       '4': { ouvre: '08:00', ferme: '20:00' },
     };
     const e = etatOuverture(bancale, le('2026-11-10T21:00:00')); // mardi soir
     expect(e.prochaine).toEqual({ dansJours: 2, heure: '08:00' });
   });
 
-  it('un creneau fautif est ignore plutot que de dire « ouvert »', () => {
-    const e = etatOuverture({ '2': { ouvre: '20:00', ferme: '08:00' } }, le('2026-11-10T10:00:00'));
+  it('un creneau illisible est ignore plutot que de dire « ouvert »', () => {
+    const e = etatOuverture({ '2': { ouvre: 'matin', ferme: '20:00' } }, le('2026-11-10T10:00:00'));
     expect(e.ouvert).toBe(false);
+  });
+});
+
+// 2026-12-16 : les creneaux qui passent minuit. Une pharmacie de nuit, les
+// urgences d'un hopital : avant, ils ne se saisissaient pas.
+describe('etatOuverture : la nuit et le 24 h/24', () => {
+  // Une pharmacie de nuit : mardi 20h -> mercredi 8h, rien d'autre.
+  const NUIT_DU_MARDI: Horaires = { '2': { ouvre: '20:00', ferme: '08:00' } };
+
+  it('ouvert le soir meme, fermeture annoncee le lendemain matin', () => {
+    const e = etatOuverture(NUIT_DU_MARDI, le('2026-11-10T23:00:00')); // mardi soir
+    expect(e).toEqual({ ouvert: true, fermeA: '08:00', permanent: false, prochaine: null });
+  });
+
+  it('toujours ouvert apres minuit, par le creneau de la veille', () => {
+    const e = etatOuverture(NUIT_DU_MARDI, le('2026-11-11T03:00:00')); // mercredi 3h
+    expect(e.ouvert).toBe(true);
+    expect(e.fermeA).toBe('08:00');
+  });
+
+  it('ferme a 8h le lendemain, et renvoie a la semaine suivante', () => {
+    const e = etatOuverture(NUIT_DU_MARDI, le('2026-11-11T08:00:00')); // mercredi 8h
+    expect(e.ouvert).toBe(false);
+    expect(e.prochaine).toEqual({ dansJours: 6, heure: '20:00' });
+  });
+
+  it('avant le creneau de nuit, renvoie a ce soir', () => {
+    const e = etatOuverture(NUIT_DU_MARDI, le('2026-11-10T15:00:00')); // mardi 15h
+    expect(e.prochaine).toEqual({ dansJours: 0, heure: '20:00' });
+  });
+
+  it('sept jours de 00:00 a 00:00 : ouvert 24 h/24, sans heure de fermeture', () => {
+    const toujours: Horaires = Object.fromEntries(['0', '1', '2', '3', '4', '5', '6'].map((j) => [j, { ouvre: '00:00', ferme: '00:00' }]));
+    for (const quand of ['2026-11-10T00:00:00', '2026-11-12T13:37:00', '2026-11-15T23:59:00']) {
+      expect(etatOuverture(toujours, le(quand))).toEqual({ ouvert: true, fermeA: null, permanent: true, prochaine: null });
+    }
+  });
+
+  it('24 h du lundi au samedi : ferme a minuit le samedi', () => {
+    const semaine: Horaires = Object.fromEntries(['1', '2', '3', '4', '5', '6'].map((j) => [j, { ouvre: '00:00', ferme: '00:00' }]));
+    const e = etatOuverture(semaine, le('2026-11-12T10:00:00')); // jeudi
+    expect(e).toEqual({ ouvert: true, fermeA: '00:00', permanent: false, prochaine: null });
+    expect(etatOuverture(semaine, le('2026-11-15T10:00:00')).prochaine).toEqual({ dansJours: 1, heure: '00:00' }); // dimanche
+  });
+
+  it('des creneaux qui se chevauchent ne ferment pas entre eux', () => {
+    // Lundi 8h -> mardi 8h (24 h), puis mardi 6h -> 22h : ouvert jusqu'a mardi 22h.
+    const relais: Horaires = { '1': { ouvre: '08:00', ferme: '08:00' }, '2': { ouvre: '06:00', ferme: '22:00' } };
+    const e = etatOuverture(relais, le('2026-11-10T07:00:00')); // mardi 7h
+    expect(e).toEqual({ ouvert: true, fermeA: '22:00', permanent: false, prochaine: null });
+  });
+
+  it('un creneau qui finit a minuit enchaine avec celui qui ouvre a minuit', () => {
+    // Lundi 8h -> minuit, puis mardi minuit -> 8h : ouvert jusqu'a mardi 8h.
+    const enchaine: Horaires = { '1': { ouvre: '08:00', ferme: '00:00' }, '2': { ouvre: '00:00', ferme: '08:00' } };
+    expect(etatOuverture(enchaine, le('2026-11-09T19:00:00')).fermeA).toBe('08:00'); // lundi soir
+  });
+
+  it('un trou entre deux creneaux ferme bien la porte', () => {
+    // Lundi 8h -> 20h, mardi minuit -> 8h : ferme a 20h le lundi.
+    const trou: Horaires = { '1': { ouvre: '08:00', ferme: '20:00' }, '2': { ouvre: '00:00', ferme: '08:00' } };
+    expect(etatOuverture(trou, le('2026-11-09T19:00:00')).fermeA).toBe('20:00');
+    expect(etatOuverture(trou, le('2026-11-09T21:00:00')).prochaine).toEqual({ dansJours: 1, heure: '00:00' });
   });
 });
 

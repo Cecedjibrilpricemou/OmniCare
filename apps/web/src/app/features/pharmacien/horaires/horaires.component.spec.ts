@@ -84,15 +84,39 @@ describe('horaires pharmacien', () => {
     expect(appels.ecriture[0].horaires['1']).toBeNull();
   });
 
-  it('signale un créneau invalide et bloque son enregistrement', () => {
+  it('signale une heure vide et bloque son enregistrement', () => {
     const { c, appels, messages } = monter({ '1': { ouvre: '09:00', ferme: '17:00' } });
 
-    c.majJour('1', 'ferme', '09:00');
+    c.majJour('1', 'ferme', '');
     expect(c.joursFautifs()).toEqual(['COMMON.DAYS.1']);
     c.enregistrer();
 
     expect(appels.ecriture).toHaveLength(0);
     expect(messages.erreur).toContain('PHARMACIEN.HORAIRES.ERREUR_CRENEAU');
+  });
+
+  it('accepte un créneau de nuit : la fermeture tombe le lendemain', () => {
+    // 2026-12-16 : la pharmacie de nuit, 20h -> 8h.
+    const { c, appels } = monter({ '2': { ouvre: '20:00', ferme: '08:00' } });
+    const mardi = c.lignes().find((l) => l.cle === '2')!;
+
+    expect(c.joursFautifs()).toEqual([]);
+    expect(c.finitLeLendemain(mardi)).toBe(true);
+    c.enregistrer();
+    expect(appels.ecriture[0].horaires['2']).toEqual({ ouvre: '20:00', ferme: '08:00' });
+  });
+
+  it('« 24 h/24 » note 00:00 -> 00:00, et le décocher rend le créneau par défaut', () => {
+    const { c, appels } = monter({ '1': { ouvre: '09:00', ferme: '17:00' } });
+
+    c.basculerJourEntier('1', true);
+    const lundi = () => c.lignes().find((l) => l.cle === '1')!;
+    expect(c.estJourEntier(lundi())).toBe(true);
+    c.enregistrer();
+    expect(appels.ecriture[0].horaires['1']).toEqual({ ouvre: '00:00', ferme: '00:00' });
+
+    c.basculerJourEntier('1', false);
+    expect(lundi()).toEqual(expect.objectContaining({ ouvre: '08:00', ferme: '20:00' }));
   });
 
   it('applique le premier créneau ouvert aux autres jours ouverts seulement', () => {

@@ -292,7 +292,7 @@ describe('A2 : la liste des pharmacies qui ont le produit', () => {
       etatStock: 'DISPONIBLE',
       declareLe: MAINTENANT,
       // Pas d'horaires saisis : on ne dit ni ouvert ni ferme (voir horaires.test.ts).
-      ouverture: { ouvert: null, fermeA: null, prochaine: null },
+      ouverture: { ouvert: null, fermeA: null, permanent: false, prochaine: null },
     });
   });
 
@@ -437,7 +437,7 @@ describe('chercherPharmacies', () => {
       ...OFFICINE_BASE,
       nombreProduits: 42,
       // Pas d'horaires saisis : on ne dit ni ouvert ni ferme (voir horaires.test.ts).
-      ouverture: { ouvert: null, fermeA: null, prochaine: null },
+      ouverture: { ouvert: null, fermeA: null, permanent: false, prochaine: null },
     }]);
   });
 
@@ -482,7 +482,7 @@ describe('chercherPharmacies', () => {
     prisma.stock.groupBy.mockResolvedValue([]);
 
     const trouvees = await chercherPharmacies('pricemou');
-    expect(trouvees[0]?.ouverture).toEqual({ ouvert: true, fermeA: '20:00', prochaine: null });
+    expect(trouvees[0]?.ouverture).toEqual({ ouvert: true, fermeA: '20:00', permanent: false, prochaine: null });
     jest.useRealTimers();
   });
 
@@ -626,7 +626,7 @@ describe('listerPartenaires', () => {
     expect(partenaires.pharmacies).toEqual([{
       ...OFFICINE_BASE,
       nombreProduits: 12,
-      ouverture: { ouvert: null, fermeA: null, prochaine: null },
+      ouverture: { ouvert: null, fermeA: null, permanent: false, prochaine: null },
     }]);
     expect(partenaires.assureurs).toEqual([{ id: 'as-1', nom: 'Assurance Pricemou', telephone: '621000000' }]);
   });

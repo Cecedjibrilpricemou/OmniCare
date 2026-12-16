@@ -2184,9 +2184,9 @@ export const cataloguePharmacieSchema = z.object({
   q: z.string().trim().max(60).optional(),
 });
 
-// Horaires d'une officine : un creneau par jour, ou rien. Les heures sont
-// validees ici dans leur forme ; la coherence (fermeture apres ouverture) est
-// verifiee par le service, qui sait nommer les jours fautifs.
+// Horaires d'une structure : un creneau par jour, ou rien. Les heures sont
+// validees ici dans leur forme. Une fermeture plus tot que l'ouverture finit le
+// lendemain, une fermeture egale dure 24 heures (2026-12-16, utils/horaires).
 const heureDuJour = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'heure attendue au format HH:MM');
 
 export const definirHorairesSchema = z.object({

@@ -412,6 +412,7 @@ export class PatientCommandesComponent implements OnInit {
   ouvertureAlternative(o: EtatOuvertureView): { cle: string; heure?: string } {
     if (o.ouvert === null) return { cle: 'PUBLIC.MAP.HOURS_UNKNOWN' };
     if (!o.ouvert) return { cle: 'PUBLIC.MAP.CLOSED' };
+    if (o.permanent) return { cle: 'PUBLIC.MAP.OPEN_ALWAYS' };
     return o.fermeA ? { cle: 'PUBLIC.MAP.OPEN_UNTIL', heure: o.fermeA } : { cle: 'PUBLIC.MAP.OPEN' };
   }
 

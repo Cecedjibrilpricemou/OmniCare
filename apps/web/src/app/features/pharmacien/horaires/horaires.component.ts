@@ -5,7 +5,10 @@
 // avant de se deplacer. Les annoncer engage l'officine, et quelqu'un qui
 // traverse la ville pour trouver porte close ne revient pas.
 //
-// Un creneau par jour, ou ferme. Les jours s'affichent du lundi au dimanche,
+// Un creneau par jour, ou ferme. Depuis le 2026-12-16, un creneau peut passer
+// minuit : une fermeture plus tot que l'ouverture finit le lendemain (la
+// pharmacie de nuit), et « 24 h/24 » se note 00:00 -> 00:00 (les urgences).
+// Les jours s'affichent du lundi au dimanche,
 // mais leurs cles suivent `Date.getDay()` — 0 pour dimanche — pour qu'aucune
 // conversion ne traine entre l'ecran, l'API et la base.
 import { Component, InjectionToken, OnInit, computed, inject, signal } from '@angular/core';
@@ -41,6 +44,18 @@ const JOURS: { cle: string; nom: string }[] = [
 ];
 
 const PAR_DEFAUT = { ouvre: '08:00', ferme: '20:00' };
+/** Toute la journee : une ouverture egale a la fermeture dure 24 heures. */
+const JOUR_ENTIER = { ouvre: '00:00', ferme: '00:00' };
+
+/** Un creneau de 24 heures : la fermeture egale l'ouverture. */
+export function estJourEntier(l: { ouvre: string; ferme: string }): boolean {
+  return !!l.ouvre && l.ouvre === l.ferme;
+}
+
+/** Un creneau de nuit : la fermeture tombe le lendemain. */
+export function finitLeLendemain(l: { ouvre: string; ferme: string }): boolean {
+  return !!l.ouvre && !!l.ferme && l.ferme < l.ouvre;
+}
 
 /**
  * D'ou viennent les horaires, et les textes propres a l'espace. Par defaut,
@@ -84,10 +99,13 @@ export class HorairesComponent implements OnInit {
     JOURS.map((j) => ({ ...j, ouvert: false, ...PAR_DEFAUT })),
   );
 
-  /** Les jours dont la fermeture ne suit pas l'ouverture. */
+  /** Les jours ouverts sans heure d'ouverture ou de fermeture. */
   readonly joursFautifs = computed(() =>
-    this.lignes().filter((l) => l.ouvert && l.ferme <= l.ouvre).map((l) => l.nom),
+    this.lignes().filter((l) => l.ouvert && (!l.ouvre || !l.ferme)).map((l) => l.nom),
   );
+
+  readonly estJourEntier = estJourEntier;
+  readonly finitLeLendemain = finitLeLendemain;
 
   readonly aucunJourOuvert = computed(() => this.lignes().every((l) => !l.ouvert));
 
@@ -123,6 +141,14 @@ export class HorairesComponent implements OnInit {
   majJour(cle: string, champ: 'ouvert' | 'ouvre' | 'ferme', valeur: boolean | string): void {
     this.lignes.update((lignes) =>
       lignes.map((l) => (l.cle === cle ? { ...l, [champ]: valeur } : l)),
+    );
+  }
+
+  /** Coche ou decoche « 24 h/24 » pour un jour. */
+  basculerJourEntier(cle: string, entier: boolean): void {
+    const heures = entier ? JOUR_ENTIER : PAR_DEFAUT;
+    this.lignes.update((lignes) =>
+      lignes.map((l) => (l.cle === cle ? { ...l, ...heures } : l)),
     );
   }
 

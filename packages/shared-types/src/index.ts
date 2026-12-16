@@ -5941,8 +5941,13 @@ export type HorairesView = Record<string, CreneauView | null>;
 export interface EtatOuvertureView {
   /** Nul quand l'officine n'a pas saisi ses horaires : on ne devine pas. */
   ouvert: boolean | null;
-  /** L'heure de fermeture du jour, quand c'est ouvert. */
+  /**
+   * L'heure de fermeture, quand c'est ouvert : celle du jour, ou celle du
+   * lendemain matin pour un creneau de nuit (2026-12-16). Nulle quand rien ne ferme.
+   */
   fermeA: string | null;
+  /** Ouvert sans interruption toute la semaine : « ouvert 24 h/24 » (2026-12-16). */
+  permanent?: boolean;
   /** Le prochain creneau quand c'est ferme ; `dansJours: 0` pour aujourd'hui. */
   prochaine: { dansJours: number; heure: string } | null;
 }
