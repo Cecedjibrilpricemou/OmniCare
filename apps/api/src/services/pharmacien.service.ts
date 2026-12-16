@@ -1353,10 +1353,10 @@ export async function definirHorairesOfficine(
 
   const fautifs = joursInvalides(dto.horaires);
   if (fautifs.length > 0) {
-    // Une fermeture avant l'ouverture afficherait l'officine close toute la
-    // journee, sans que personne comprenne pourquoi.
+    // Une heure illisible. Une fermeture plus tot que l'ouverture, elle, est
+    // un creneau de nuit (2026-12-16).
     throw new ValidationError(
-      "L'heure de fermeture doit suivre l'heure d'ouverture (jours : " + fautifs.join(', ') + ')',
+      "Heure d'ouverture ou de fermeture illisible (jours : " + fautifs.join(', ') + ')',
     );
   }
 

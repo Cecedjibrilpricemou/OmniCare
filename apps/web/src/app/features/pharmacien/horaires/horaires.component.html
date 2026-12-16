@@ -14,7 +14,10 @@
   } @else {
     @if (etat(); as e) {
       <p class="bb-hor__etat" [class.bb-hor__etat--ouvert]="e.ouvert === true">
-        @if (e.ouvert === true) {
+        @if (e.ouvert === true && e.permanent) {
+          <i class="pi pi-check-circle" aria-hidden="true"></i>
+          {{ 'PHARMACIEN.HORAIRES.ETAT_PERMANENT' | translate }}
+        } @else if (e.ouvert === true) {
           <i class="pi pi-check-circle" aria-hidden="true"></i>
           {{ 'PHARMACIEN.HORAIRES.ETAT_OUVERT' | translate: { heure: e.fermeA ?? '' } }}
         } @else if (e.ouvert === false) {
@@ -42,27 +45,47 @@
             </label>
 
             @if (ligne.ouvert) {
-              <div class="bb-hor__creneau">
-                <label [attr.for]="'ouvre-' + ligne.cle" class="bb-hor__etiquette">
-                  {{ 'PHARMACIEN.HORAIRES.DE' | translate }}
+              <div class="bb-hor__droite">
+                <label class="bb-hor__entier">
+                  <input
+                    type="checkbox"
+                    data-action="jour-entier"
+                    [ngModel]="estJourEntier(ligne)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="basculerJourEntier(ligne.cle, $event)"
+                  />
+                  {{ 'PHARMACIEN.HORAIRES.JOUR_ENTIER' | translate }}
                 </label>
-                <input
-                  [id]="'ouvre-' + ligne.cle"
-                  type="time"
-                  [ngModel]="ligne.ouvre"
-                  [ngModelOptions]="{ standalone: true }"
-                  (ngModelChange)="majJour(ligne.cle, 'ouvre', $event)"
-                />
-                <label [attr.for]="'ferme-' + ligne.cle" class="bb-hor__etiquette">
-                  {{ 'PHARMACIEN.HORAIRES.A' | translate }}
-                </label>
-                <input
-                  [id]="'ferme-' + ligne.cle"
-                  type="time"
-                  [ngModel]="ligne.ferme"
-                  [ngModelOptions]="{ standalone: true }"
-                  (ngModelChange)="majJour(ligne.cle, 'ferme', $event)"
-                />
+                @if (!estJourEntier(ligne)) {
+                  <div class="bb-hor__creneau">
+                    <label [attr.for]="'ouvre-' + ligne.cle" class="bb-hor__etiquette">
+                      {{ 'PHARMACIEN.HORAIRES.DE' | translate }}
+                    </label>
+                    <input
+                      [id]="'ouvre-' + ligne.cle"
+                      type="time"
+                      [ngModel]="ligne.ouvre"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="majJour(ligne.cle, 'ouvre', $event)"
+                    />
+                    <label [attr.for]="'ferme-' + ligne.cle" class="bb-hor__etiquette">
+                      {{ 'PHARMACIEN.HORAIRES.A' | translate }}
+                    </label>
+                    <input
+                      [id]="'ferme-' + ligne.cle"
+                      type="time"
+                      [ngModel]="ligne.ferme"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="majJour(ligne.cle, 'ferme', $event)"
+                    />
+                  </div>
+                  @if (finitLeLendemain(ligne)) {
+                    <span class="bb-hor__lendemain" data-info="lendemain">
+                      <i class="pi pi-moon" aria-hidden="true"></i>
+                      {{ 'PHARMACIEN.HORAIRES.LENDEMAIN' | translate: { heure: ligne.ferme } }}
+                    </span>
+                  }
+                }
               </div>
             } @else {
               <span class="bb-hor__clos">{{ 'PHARMACIEN.HORAIRES.FERME' | translate }}</span>

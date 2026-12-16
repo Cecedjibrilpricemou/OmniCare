@@ -138,6 +138,7 @@ export class CartePharmaciesComponent {
   private etatOuverture(ouverture: EtatOuvertureView): string {
     if (ouverture.ouvert === null) return this.i18n.t('PUBLIC.MAP.HOURS_UNKNOWN');
     if (!ouverture.ouvert) return this.i18n.t('PUBLIC.MAP.CLOSED');
+    if (ouverture.permanent) return this.i18n.t('PUBLIC.MAP.OPEN_ALWAYS');
     if (ouverture.fermeA) {
       return this.i18n.t('PUBLIC.MAP.OPEN_UNTIL', { heure: ouverture.fermeA });
     }

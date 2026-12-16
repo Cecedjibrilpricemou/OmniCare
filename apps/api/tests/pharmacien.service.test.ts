@@ -822,11 +822,22 @@ describe('horaires de l officine', () => {
     expect(prisma.structureSante.update).not.toHaveBeenCalled();
   });
 
-  it('refuse une fermeture qui precede l ouverture, sans rien ecrire', async () => {
+  it('accepte une garde de nuit : la fermeture tombe le lendemain matin', async () => {
+    // 2026-12-16 : une pharmacie de nuit ouvre a 20h et ferme a 8h.
+    titulaireValide();
+    const NUIT = { '2': { ouvre: '20:00', ferme: '08:00' } };
+    prisma.structureSante.update.mockResolvedValue({ horaires: NUIT });
+
+    const vue = await definirHorairesOfficine('ph-u', { horaires: NUIT });
+    expect(prisma.structureSante.update).toHaveBeenCalledWith(expect.objectContaining({ data: { horaires: NUIT } }));
+    expect(vue.horaires).toEqual(NUIT);
+  });
+
+  it('refuse une heure illisible, sans rien ecrire', async () => {
     titulaireValide();
 
     await expect(
-      definirHorairesOfficine('ph-u', { horaires: { '2': { ouvre: '20:00', ferme: '08:00' } } }),
+      definirHorairesOfficine('ph-u', { horaires: { '2': { ouvre: '8h', ferme: '20:00' } } }),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(prisma.structureSante.update).not.toHaveBeenCalled();
   });

@@ -121,6 +121,39 @@
     }
   }
 
+  // 2026-12-16 : « 24 h/24 » et la note du creneau de nuit, a droite du jour.
+  &__droite {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  &__entier {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--bb-text-secondary);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+
+    input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--hor-accent);
+    }
+  }
+
+  &__lendemain {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--bb-text-secondary);
+    font-size: 12.5px;
+  }
+
   &__etiquette {
     color: var(--bb-text-secondary);
     font-size: 12px;
@@ -185,6 +218,10 @@
 
     &__bascule {
       min-width: 0;
+    }
+
+    &__droite {
+      align-items: stretch;
     }
 
     &__creneau {

@@ -140,6 +140,9 @@ describe('page Nos partenaires : ce qui est affiche', () => {
     expect(composant.etatDe({ ouvert: false, fermeA: null, prochaine: null }).ton).toBe('ferme');
     const ouvert = composant.etatDe({ ouvert: true, fermeA: '20:00', prochaine: null });
     expect(ouvert).toEqual({ cle: 'PUBLIC.MAP.OPEN_UNTIL', heure: '20:00', ton: 'ouvert' });
+    // 2026-12-16 : les urgences ouvertes toute la semaine.
+    expect(composant.etatDe({ ouvert: true, fermeA: null, permanent: true, prochaine: null }))
+      .toEqual({ cle: 'PUBLIC.MAP.OPEN_ALWAYS', ton: 'ouvert' });
   });
 
   it('une panne de l API est dite, pas confondue avec une liste vide', () => {
