@@ -146,15 +146,28 @@ export async function lireReglesDeLaStructure(idStructure: string): Promise<Regl
   return regles ? { ...regles, modesAcceptes: regles.modesAcceptes as ModePaiement[] } : REGLES_PAR_DEFAUT;
 }
 
+/**
+ * Les regles de caisse : celles d'un etablissement qui facture des actes, ou
+ * d'un laboratoire autonome, qui a sa caisse depuis le 2026-12-16 (paiement
+ * avant le prelevement, modes acceptes, plafond de remise).
+ */
+async function caisseGeree(idUtilisateur: string): Promise<string> {
+  const { idStructure, type } = await structureGeree(idUtilisateur, 'GESTION_TARIFS');
+  if (!TYPES_AVEC_TARIFS.includes(type) && type !== TypeStructure.LABORATOIRE) {
+    throw new ForbiddenError('Ce type de structure n a pas de caisse');
+  }
+  return idStructure;
+}
+
 export async function lireReglesCaisse(idUtilisateur: string): Promise<ReglesCaisseView> {
-  return lireReglesDeLaStructure(await etablissementDe(idUtilisateur));
+  return lireReglesDeLaStructure(await caisseGeree(idUtilisateur));
 }
 
 export async function definirReglesCaisse(
   idUtilisateur: string,
   dto: Omit<ReglesCaisseView, 'cautionHospitalisationGnf'> & { cautionHospitalisationGnf?: number },
 ): Promise<ReglesCaisseView> {
-  const idStructure = await etablissementDe(idUtilisateur);
+  const idStructure = await caisseGeree(idUtilisateur);
   const modes = [...new Set(dto.modesAcceptes)];
   if (modes.length === 0) throw new ValidationError('Acceptez au moins un mode de paiement');
   if (!Number.isInteger(dto.plafondRemisePourcent) || dto.plafondRemisePourcent < 0 || dto.plafondRemisePourcent > 100) {

@@ -58,7 +58,8 @@ export const EXAMEN_SELECT = {
 } as const;
 
 export const DEMANDE_INCLUDE = {
-  episode: { select: { numero: true } },
+  // idStructure : le laboratoire autonome sait si la demande vient d'ailleurs (2026-12-16).
+  episode: { select: { numero: true, idStructure: true } },
   patient: { select: { id: true, utilisateur: { select: { prenom: true, nom: true } } } },
   prescripteur: { select: PERSONNE_SELECT },
   laboratoire: { select: STRUCTURE_SELECT },

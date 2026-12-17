@@ -14,11 +14,19 @@
       <legend>{{ 'ADMIN_STRUCTURE.TARIFS.QUAND' | translate }}</legend>
       <label class="bb-tarifs__option">
         <input type="radio" name="quand" [checked]="paiementAvant()" (change)="paiementAvant.set(true)" data-role="avant" />
-        <span><strong>{{ 'ADMIN_STRUCTURE.TARIFS.AVANT' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.AVANT_AIDE' | translate }}</span>
+        <span>@if (estLabo()) {
+          <strong>{{ 'ADMIN_STRUCTURE.TARIFS.AVANT_LABO' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.AVANT_LABO_AIDE' | translate }}
+        } @else {
+          <strong>{{ 'ADMIN_STRUCTURE.TARIFS.AVANT' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.AVANT_AIDE' | translate }}
+        }</span>
       </label>
       <label class="bb-tarifs__option">
         <input type="radio" name="quand" [checked]="!paiementAvant()" (change)="paiementAvant.set(false)" data-role="apres" />
-        <span><strong>{{ 'ADMIN_STRUCTURE.TARIFS.APRES' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.APRES_AIDE' | translate }}</span>
+        <span>@if (estLabo()) {
+          <strong>{{ 'ADMIN_STRUCTURE.TARIFS.APRES_LABO' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.APRES_LABO_AIDE' | translate }}
+        } @else {
+          <strong>{{ 'ADMIN_STRUCTURE.TARIFS.APRES' | translate }}</strong> — {{ 'ADMIN_STRUCTURE.TARIFS.APRES_AIDE' | translate }}
+        }</span>
       </label>
     </fieldset>
 
@@ -43,7 +51,8 @@
       <small>{{ 'ADMIN_STRUCTURE.TARIFS.PLAFOND_AIDE' | translate }}</small>
     </label>
 
-    <!-- Lot 7c : la caution a l'hospitalisation. -->
+    <!-- Lot 7c : la caution a l'hospitalisation. Un laboratoire n'hospitalise pas. -->
+    @if (!estLabo()) {
     <label class="bb-tarifs__plafond">
       <span>{{ 'ADMIN_STRUCTURE.TARIFS.CAUTION' | translate }}</span>
       <span class="bb-tarifs__plafond-champ">
@@ -51,6 +60,7 @@
       </span>
       <small>{{ 'ADMIN_STRUCTURE.TARIFS.CAUTION_AIDE' | translate }}</small>
     </label>
+    }
 
     <div class="bb-tarifs__actions">
       <button matButton="filled" type="button" data-action="enregistrer-regles" (click)="enregistrerRegles()" [disabled]="!reglesValides() || enCours()">

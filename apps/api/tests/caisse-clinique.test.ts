@@ -64,6 +64,24 @@ describe('qui tient la caisse', () => {
   it('une seule caisse ouverte par caissier', async () => {
     await expect(ouvrirCaisse(CAISSIER, { montantOuvertureGnf: 50000 })).rejects.toBeInstanceOf(ConflictError);
   });
+
+  it('a la clinique, ni le laborantin ni l administrateur n encaissent', async () => {
+    for (const role of ['TECHNICIEN_LABO', 'ADMIN_STRUCTURE']) {
+      await expect(encaisser({ userId: 'u-x', role } as never, 'fv-1', { montantGnf: 1000, modePaiement: 'ESPECES' })).rejects.toBeInstanceOf(ForbiddenError);
+    }
+  });
+
+  // 2026-12-16 : le laboratoire autonome a sa caisse.
+  it('au laboratoire autonome : son caissier, ses laborantins et son directeur ; pas un accueil', async () => {
+    prisma.utilisateur.findUnique.mockImplementation(async ({ where }: { where: { telephone?: string } }) =>
+      (where.telephone ? null : { idStructure: 'labo-1', structure: { type: 'LABORATOIRE' } }));
+    for (const role of ['CAISSIER', 'TECHNICIEN_LABO', 'ADMIN_STRUCTURE']) {
+      prisma.factureVisite.updateMany.mockClear();
+      await encaisser({ userId: 'u-x', role } as never, 'fv-1', { montantGnf: 100000, modePaiement: 'ESPECES' });
+      expect(prisma.factureVisite.updateMany).toHaveBeenCalled();
+    }
+    await expect(encaisser({ userId: 'u-x', role: 'AGENT_ACCUEIL' } as never, 'fv-1', { montantGnf: 1000, modePaiement: 'ESPECES' })).rejects.toBeInstanceOf(ForbiddenError);
+  });
 });
 
 describe('encaisser', () => {

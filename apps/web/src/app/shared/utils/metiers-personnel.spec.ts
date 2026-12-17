@@ -35,7 +35,7 @@ describe('les metiers du personnel', () => {
   it('un centre de sante : tout, agents communautaires compris ; un laboratoire : ses techniciens', () => {
     expect(metiersPour('CENTRE')).toContain('ASC');
     expect(metiersPour('CENTRE')).toContain('ASC_SUPERVISOR');
-    expect(metiersPour('LABORATOIRE')).toEqual(['TECHNICIEN_LABO']);
+    expect(metiersPour('LABORATOIRE')).toEqual(['CAISSIER', 'TECHNICIEN_LABO']);
     expect(metiersPour(null)).toEqual([]);
   });
 

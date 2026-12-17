@@ -79,8 +79,9 @@ describe('rolesCreablesPour — les metiers selon la structure', () => {
     expect(rolesCreablesPour('CENTRE')).toContain('TECHNICIEN_LABO');
     expect(rolesCreablesPour('POSTE')).not.toContain('TECHNICIEN_LABO');
   });
-  it('un laboratoire : ses techniciens ; pharmacie et assurance : personne', () => {
-    expect(rolesCreablesPour('LABORATOIRE')).toEqual(['TECHNICIEN_LABO']);
+  it('un laboratoire : ses techniciens et son caissier ; pharmacie et assurance : personne', () => {
+    // 2026-12-16 : le laboratoire autonome a sa caisse.
+    expect(rolesCreablesPour('LABORATOIRE')).toEqual(['TECHNICIEN_LABO', 'CAISSIER']);
     expect(rolesCreablesPour('PHARMACIE')).toEqual([]);
     expect(rolesCreablesPour('ASSURANCE')).toEqual([]);
   });

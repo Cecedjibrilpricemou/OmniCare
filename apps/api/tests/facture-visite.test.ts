@@ -13,11 +13,11 @@ import { ConflictError, ForbiddenError, ValidationError } from '../src/utils/app
 jest.mock('../src/config/prisma', () => {
   const prisma = {
     utilisateur: { findUnique: jest.fn() },
-    episodeSoins: { findFirst: jest.fn() },
+    episodeSoins: { findFirst: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
     acteTarife: { findFirst: jest.fn(), findMany: jest.fn() },
     plateauTechnique: { findMany: jest.fn() },
-    factureVisite: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
-    ligneFactureVisite: { create: jest.fn(), createMany: jest.fn(), aggregate: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    factureVisite: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
+    ligneFactureVisite: { create: jest.fn(), createMany: jest.fn(), aggregate: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn(), count: jest.fn() },
     sejour: { findMany: jest.fn(async () => []) },
     $transaction: jest.fn(),
   };
@@ -29,7 +29,8 @@ type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $transaction: M } };
 
 import {
-  actesFacturables, ajouterActe, annulerLigne, annulerLignesDeDemande, facturerConsultation, facturerExamensInternes, lireFacture,
+  actesFacturables, ajouterActe, annulerLigne, annulerLignesDeDemande, facturerAuLaboratoire, facturerConsultation, facturerExamensInternes,
+  fermerVisitesDuLaboratoire, lireFacture, resteDuAuLaboratoire, retirerDuLaboratoire,
 } from '../src/services/facture-visite.service';
 
 const ACCUEIL = { userId: 'u-acc', role: 'AGENT_ACCUEIL' } as never;
@@ -115,6 +116,71 @@ describe('les analyses', () => {
       where: { id: { in: ['l-1'] } },
       data: expect.objectContaining({ motifAnnulation: 'Analyse annulee : erreur de prescription', idAnnulePar: 'u-med' }),
     });
+    // 2026-12-16 : la visite ouverte pour elle au laboratoire autonome tombe aussi.
+    expect(prisma.episodeSoins.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ statut: 'ANNULE' }) }));
+  });
+});
+
+// 2026-12-16 : une demande venue d'un autre etablissement se paie au
+// laboratoire autonome qui la fait.
+describe('le laboratoire autonome fait payer ses analyses', () => {
+  const VENUE_D_AILLEURS = {
+    id: 'da-1', numero: 'DA-2026-000009', idPatient: 'p-1', idLaboratoire: 'labo-1', episode: { idStructure: 'cl-1' },
+    lignes: [{ id: 'ld-1', idExamen: 'nfs', examen: { libelle: 'NFS' } }],
+  };
+
+  beforeEach(() => {
+    prisma.ligneFactureVisite.count.mockResolvedValue(0);
+    prisma.episodeSoins.create.mockResolvedValue({ id: 'ep-labo' });
+    prisma.plateauTechnique.findMany.mockResolvedValue([{ idExamen: 'nfs', prixGnf: 40000 }]);
+  });
+
+  it('ouvre sa propre visite, et y facture les examens au prix de son plateau', async () => {
+    await facturerAuLaboratoire(tx, VENUE_D_AILLEURS, 'u-lab');
+    expect(prisma.episodeSoins.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ idStructure: 'labo-1', idPatient: 'p-1', statut: 'EN_COURS', motif: 'Analyses DA-2026-000009', idOuvertPar: 'u-lab' }),
+    }));
+    expect(prisma.factureVisite.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ idEpisode: 'ep-labo', idStructure: 'labo-1' }) }));
+    expect(prisma.ligneFactureVisite.createMany).toHaveBeenCalledWith({ data: [
+      expect.objectContaining({ idFacture: 'fv-1', idLigneDemande: 'ld-1', prixUnitaireGnf: 40000 }),
+    ] });
+  });
+
+  it('rien pour une demande faite sur place : l etablissement l a deja facturee', async () => {
+    await facturerAuLaboratoire(tx, { ...VENUE_D_AILLEURS, episode: { idStructure: 'labo-1' } }, 'u-lab');
+    expect(prisma.episodeSoins.create).not.toHaveBeenCalled();
+  });
+
+  it('rien deux fois : une demande deja facturee ne l est pas de nouveau', async () => {
+    prisma.ligneFactureVisite.count.mockResolvedValue(1);
+    await facturerAuLaboratoire(tx, VENUE_D_AILLEURS, 'u-lab');
+    expect(prisma.episodeSoins.create).not.toHaveBeenCalled();
+    expect(prisma.ligneFactureVisite.createMany).not.toHaveBeenCalled();
+  });
+
+  it('le reste a payer : nul sans facture, sinon la somme des restes', async () => {
+    prisma.factureVisite.findMany.mockResolvedValueOnce([]);
+    expect(await resteDuAuLaboratoire(tx, 'da-1', 'labo-1')).toBeNull();
+    prisma.factureVisite.findMany.mockResolvedValueOnce([{ totalGnf: 40000, remiseGnf: 0, payeGnf: 10000, partAssureurGnf: 0 }]);
+    expect(await resteDuAuLaboratoire(tx, 'da-1', 'labo-1')).toBe(30000);
+  });
+
+  it('validee, la visite du laboratoire est close ; seul un laboratoire autonome est touche', async () => {
+    await fermerVisitesDuLaboratoire(tx, 'da-1', 'CLOS');
+    expect(prisma.episodeSoins.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ structure: { type: 'LABORATOIRE' }, factureVisite: { lignes: { some: { ligneDemande: { idDemande: 'da-1' } } } } }),
+      data: expect.objectContaining({ statut: 'CLOS' }),
+    });
+  });
+
+  it('renvoyee ailleurs : ses lignes sont annulees et detachees, pour que le suivant la facture', async () => {
+    prisma.ligneFactureVisite.findMany.mockResolvedValue([{ id: 'l-1', idFacture: 'fv-9', annuleeLe: null }]);
+    await retirerDuLaboratoire(tx, 'da-1', 'labo-1', 'automate en panne', 'u-lab');
+    expect(prisma.ligneFactureVisite.update).toHaveBeenCalledWith({
+      where: { id: 'l-1' },
+      data: expect.objectContaining({ idLigneDemande: null, motifAnnulation: 'Demande renvoyee : automate en panne', idAnnulePar: 'u-lab' }),
+    });
+    expect(prisma.episodeSoins.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ statut: 'ANNULE' }) }));
   });
 });
 

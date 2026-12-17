@@ -87,6 +87,10 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
       { labelKey: 'PARAMETRES.CARTE_REGLES_CAISSE', icon: 'pi-money-bill', route: `${R}/regles-caisse`, descKey: 'PARAMETRES.DESC_REGLES_CAISSE' },
     );
   }
+  // A1a (2026-12-16) : le laboratoire autonome regle sa caisse ; ses prix sont ceux du plateau.
+  if (type === 'LABORATOIRE') {
+    argent.push({ labelKey: 'PARAMETRES.CARTE_REGLES_CAISSE', icon: 'pi-money-bill', route: `${R}/regles-caisse`, descKey: 'PARAMETRES.DESC_REGLES_CAISSE' });
+  }
   if (hospitaliere) argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' });
 
   const enLigne: CarteParametre[] = accueil

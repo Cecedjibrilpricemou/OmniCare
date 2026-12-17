@@ -7,6 +7,10 @@
 //     pas facture ici, c'est ce laboratoire qui le fait payer ;
 //   - les actes que l'accueil ajoute (soins, pansements...).
 //
+// **Le laboratoire autonome (2026-12-16).** Une demande venue d'un autre
+// etablissement se paie au laboratoire qui la fait : il ouvre pour elle sa
+// propre visite, et sa facture, des que la demande est reçue chez lui.
+//
 // **Chaque ligne fige le nom et le prix du moment** : un tarif change demain
 // ne touche pas a cette facture. Une ligne ne se supprime pas, elle s'annule
 // avec un motif ; une analyse annulee annule sa ligne.
@@ -21,7 +25,7 @@ import type {
   FactureVisiteView,
   LigneFactureVisiteView,
 } from '@baobaoheath/shared-types';
-import { Prisma, Role } from '../config/generated/client/client';
+import { Prisma, Role, TypeStructure } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import type { JwtPayload } from '../types/auth.types';
@@ -142,8 +146,101 @@ export async function facturerExamensInternes(
   await recalculer(tx, idFacture);
 }
 
+/** Ce qu'il faut d'une demande pour la facturer au laboratoire. */
+type DemandeAFacturer = {
+  id: string;
+  numero: string;
+  idPatient: string;
+  idLaboratoire: string;
+  episode: { idStructure: string };
+  lignes: { id: string; idExamen: string; examen: { libelle: string } }[];
+};
+
+/**
+ * Une demande venue d'un autre etablissement, facturee par le laboratoire
+ * qui la fait (2026-12-16). Il ouvre sa propre visite - le patient vient
+ * chez lui - et y met les examens, au prix de son plateau technique.
+ *
+ * Rien a faire pour une demande faite sur place (l'etablissement la facture
+ * lui-meme, a sa creation), ni pour une demande deja facturee ici : l'appel
+ * peut se repeter sans rien doubler.
+ */
+export async function facturerAuLaboratoire(tx: Tx, demande: DemandeAFacturer, idAuteur: string): Promise<void> {
+  if (demande.idLaboratoire === demande.episode.idStructure || demande.lignes.length === 0) return;
+  const dejaFacturees = await tx.ligneFactureVisite.count({ where: { idLigneDemande: { in: demande.lignes.map((l) => l.id) } } });
+  if (dejaFacturees > 0) return;
+  const visite = await tx.episodeSoins.create({
+    data: {
+      numero: await prochainNumero('EP', tx),
+      motif: `Analyses ${demande.numero}`.slice(0, 200),
+      statut: 'EN_COURS',
+      idPatient: demande.idPatient,
+      idStructure: demande.idLaboratoire,
+      idOuvertPar: idAuteur,
+    },
+    select: { id: true },
+  });
+  await facturerExamensInternes(tx, { id: visite.id, idStructure: demande.idLaboratoire, idPatient: demande.idPatient }, demande, idAuteur);
+}
+
+/**
+ * Le reste a payer, au laboratoire autonome, pour cette demande ; null si
+ * aucune facture du laboratoire ne la porte (2026-12-16).
+ */
+export async function resteDuAuLaboratoire(client: Pick<Tx, 'factureVisite'>, idDemande: string, idLaboratoire: string): Promise<number | null> {
+  const factures = await client.factureVisite.findMany({
+    where: { idStructure: idLaboratoire, statut: 'OUVERTE', lignes: { some: { annuleeLe: null, ligneDemande: { idDemande } } } },
+    select: { totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true },
+  });
+  if (factures.length === 0) return null;
+  return factures.reduce((s, f) => s + resteAPayer(f), 0);
+}
+
+/**
+ * La visite ouverte au laboratoire autonome pour cette demande se ferme avec
+ * elle : validee, elle est close ; renvoyee ailleurs ou annulee, annulee.
+ * Seul un laboratoire autonome est concerne : a l'hopital, la visite est
+ * celle du patient, et l'accueil la ferme.
+ */
+export async function fermerVisitesDuLaboratoire(tx: Tx, idDemande: string, statut: 'CLOS' | 'ANNULE'): Promise<void> {
+  await tx.episodeSoins.updateMany({
+    where: {
+      statut: { in: ['OUVERT', 'EN_COURS'] },
+      structure: { type: TypeStructure.LABORATOIRE },
+      factureVisite: { lignes: { some: { ligneDemande: { idDemande } } } },
+    },
+    data: { statut, closLe: new Date() },
+  });
+}
+
+/**
+ * La demande part vers un autre laboratoire (2026-12-16) : ses examens
+ * sortent de la facture de celui-ci, et se detachent de la demande pour que
+ * le suivant puisse la facturer a son tour.
+ */
+export async function retirerDuLaboratoire(tx: Tx, idDemande: string, idLaboratoire: string, motif: string, idAuteur: string): Promise<void> {
+  const lignes = await tx.ligneFactureVisite.findMany({
+    where: { ligneDemande: { idDemande }, facture: { idStructure: idLaboratoire } },
+    select: { id: true, idFacture: true, annuleeLe: true },
+  });
+  if (lignes.length === 0) return;
+  await fermerVisitesDuLaboratoire(tx, idDemande, 'ANNULE');
+  for (const l of lignes) {
+    await tx.ligneFactureVisite.update({
+      where: { id: l.id },
+      data: {
+        idLigneDemande: null,
+        ...(l.annuleeLe ? {} : { annuleeLe: new Date(), motifAnnulation: `Demande renvoyee : ${motif}`.slice(0, 300), idAnnulePar: idAuteur }),
+      },
+    });
+  }
+  for (const idFacture of new Set(lignes.map((l) => l.idFacture))) await recalculer(tx, idFacture);
+}
+
 /** Une analyse annulee : ses examens sortent de la facture, avec le meme motif. */
 export async function annulerLignesDeDemande(tx: Tx, idDemande: string, motif: string, idAuteur: string): Promise<void> {
+  // 2026-12-16 : la visite ouverte pour elle au laboratoire autonome tombe aussi.
+  await fermerVisitesDuLaboratoire(tx, idDemande, 'ANNULE');
   const lignes = await tx.ligneFactureVisite.findMany({
     where: { annuleeLe: null, ligneDemande: { idDemande } },
     select: { id: true, idFacture: true, facture: { select: { statut: true } } },

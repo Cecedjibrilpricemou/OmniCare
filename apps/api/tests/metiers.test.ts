@@ -59,7 +59,8 @@ describe('les permissions cochees', () => {
 
   it('les metiers de base suivent le type d etablissement', () => {
     expect(rolesBasePour('CLINIQUE')).toEqual(['AGENT_ACCUEIL', 'CAISSIER', 'INFIRMIER', 'SAGE_FEMME', 'MEDECIN']);
-    expect(rolesBasePour('LABORATOIRE')).toEqual([]);
+    // A1a (2026-12-16) : le laboratoire autonome peut avoir un caissier.
+    expect(rolesBasePour('LABORATOIRE')).toEqual(['CAISSIER']);
   });
 });
 

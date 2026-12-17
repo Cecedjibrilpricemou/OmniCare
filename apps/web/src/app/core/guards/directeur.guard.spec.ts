@@ -4,11 +4,12 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { Router, UrlTree, provideRouter, type ActivatedRouteSnapshot, type RouterStateSnapshot } from '@angular/router';
 import { firstValueFrom, isObservable, of, type Observable } from 'rxjs';
 
-import { ancienneAdresseDirecteurGuard, espaceDirecteurGuard } from './directeur.guard';
+import { ancienneAdresseDirecteurGuard, espaceCaissierGuard, espaceDirecteurGuard } from './directeur.guard';
+import { PermissionsService } from '../services/permissions.service';
 import { AuthService } from '../services/auth.service';
 import { DirecteurService, type StructureDuDirecteur } from '../services/directeur.service';
 
-function monter(role: string, structure: StructureDuDirecteur) {
+function monter(role: string, structure: StructureDuDirecteur, typeCaissier: string | null | 'echec' = null) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -16,6 +17,7 @@ function monter(role: string, structure: StructureDuDirecteur) {
       provideRouter([]),
       { provide: AuthService, useValue: { currentUser: signal({ id: 'u', role }) } },
       { provide: DirecteurService, useValue: { structure: () => of(structure) } },
+      { provide: PermissionsService, useValue: { lire: () => of(typeCaissier === 'echec' ? null : { typeStructure: typeCaissier }) } },
     ],
   });
 }
@@ -58,5 +60,26 @@ describe('le directeur dans le bon espace', () => {
     expect(await resultat(lancer(ancienneAdresseDirecteurGuard, '/admin-structure/accueil/episodes'))).toBe('/hopital/episodes');
     monter('ADMIN_STRUCTURE', LABO);
     expect(await resultat(lancer(ancienneAdresseDirecteurGuard, '/admin-structure/dashboard'))).toBe('/laboratoire/pilotage');
+  });
+});
+
+describe('le caissier dans le bon espace (A1a)', () => {
+  it('le caissier d un laboratoire est ramene a /laboratoire/caisse', async () => {
+    monter('CAISSIER', LABO, 'LABORATOIRE');
+    expect(await resultat(lancer(espaceCaissierGuard('/hopital')))).toBe('/laboratoire/caisse');
+    expect(await resultat(lancer(espaceCaissierGuard('/laboratoire')))).toBe(true);
+  });
+
+  it('le caissier d une clinique est ramene a /hopital/caisse', async () => {
+    monter('CAISSIER', CHU, 'CLINIQUE');
+    expect(await resultat(lancer(espaceCaissierGuard('/laboratoire')))).toBe('/hopital/caisse');
+    expect(await resultat(lancer(espaceCaissierGuard('/hopital')))).toBe(true);
+  });
+
+  it('les autres metiers ne sont pas concernes ; une lecture en echec laisse entrer', async () => {
+    monter('TECHNICIEN_LABO', LABO, 'CLINIQUE');
+    expect(await resultat(lancer(espaceCaissierGuard('/laboratoire')))).toBe(true);
+    monter('CAISSIER', LABO, 'echec');
+    expect(await resultat(lancer(espaceCaissierGuard('/hopital')))).toBe(true);
   });
 });

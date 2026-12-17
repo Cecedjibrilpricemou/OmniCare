@@ -11,6 +11,10 @@
 //
 // **La caisse ne lit rien du dossier medical** : le nom du patient, les actes
 // factures, des montants.
+//
+// **Le laboratoire autonome a la meme caisse (2026-12-16).** Il n'a souvent
+// ni accueil ni caissier : le laborantin et le directeur y encaissent, et le
+// directeur peut creer un compte « caissier » pour son laboratoire.
 import type {
   AnnulerEncaissementDto,
   AppliquerAssuranceFactureDto,
@@ -28,7 +32,7 @@ import type {
   RenduVisiteView,
   SessionCaisseCliniqueView,
 } from '@baobaoheath/shared-types';
-import { Prisma, Role, StatutSessionCaisse } from '../config/generated/client/client';
+import { Prisma, Role, StatutSessionCaisse, TypeStructure } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
 import { prevenirEcartCaisse } from './notifications-structure.service';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
@@ -50,16 +54,22 @@ import { TYPES_AVEC_TARIFS, lireReglesDeLaStructure } from './tarifs-clinique.se
 
 const PLAFOND_GNF = 2_000_000_000;
 const ROLES_CAISSE: string[] = [Role.CAISSIER, Role.AGENT_ACCUEIL];
+/** Au laboratoire autonome : son caissier, ses laborantins, son directeur. */
+export const ROLES_CAISSE_LABO: string[] = [Role.CAISSIER, Role.TECHNICIEN_LABO, Role.ADMIN_STRUCTURE];
 const MODES: ModePaiement[] = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'];
 /** Une facture plus vieille ne s'affiche plus dans la liste a encaisser ; elle se cherche. */
 const JOURS_LISTE = 30;
 
 async function caisseDe(user: JwtPayload): Promise<string> {
-  if (!ROLES_CAISSE.includes(user.role)) throw new ForbiddenError('Reserve a la caisse de l etablissement');
   const u = await prisma.utilisateur.findUnique({
     where: { id: user.userId },
     select: { idStructure: true, structure: { select: { type: true } } },
   });
+  if (u?.idStructure && u.structure?.type === TypeStructure.LABORATOIRE) {
+    if (!ROLES_CAISSE_LABO.includes(user.role)) throw new ForbiddenError('Reserve a la caisse du laboratoire');
+    return u.idStructure;
+  }
+  if (!ROLES_CAISSE.includes(user.role)) throw new ForbiddenError('Reserve a la caisse de l etablissement');
   if (!u?.idStructure || !u.structure || !TYPES_AVEC_TARIFS.includes(u.structure.type)) {
     throw new ForbiddenError('Aucun etablissement de soins rattache a votre compte');
   }
