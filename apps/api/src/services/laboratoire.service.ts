@@ -21,7 +21,7 @@ import {
 } from './hopital.service';
 import { prochainNumero } from './numero.service';
 import { notifierSansBloquer } from './notification.service';
-import { getIdentitePlateforme } from './parametres.service';
+import { identiteDocument } from './document-emetteur.service';
 import { envoyerCourrielLaboratoire, type CourrielLaboratoire } from './email.service';
 import { TYPES_RECEVEURS, laboratoiresPour } from './plateau-technique.service';
 import { mentionUrgence, notifierArriveeDemande } from './arrivee-labo.service';
@@ -939,9 +939,15 @@ export async function compteRenduPatient(userId: string, idDemande: string): Pro
   return rendreCompteRendu(vue);
 }
 
-/** Exportee pour les tests (S4) : chaque texte saisi y est echappe. */
+/**
+ * Exportee pour les tests (S4) : chaque texte saisi y est echappe.
+ *
+ * 2026-12-16 : le compte rendu porte l'en-tete du laboratoire qui a fait les
+ * analyses (son nom, son logo, ses coordonnees, ses deux mentions) et non
+ * plus celui de la plateforme : c'est lui qui engage sa signature.
+ */
 export async function rendreCompteRendu(d: DemandeAnalyseView): Promise<string> {
-  const identite = await getIdentitePlateforme();
+  const identite = await identiteDocument(d.laboratoire.id);
   const patient = await prisma.patientProfile.findUnique({ where: { id: d.patient.id }, select: { sexe: true, dateNaissance: true, qrCode: true } });
   const date = (v: string | Date | null) => (v ? new Date(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
   const valide = d.statut === 'VALIDEE';
@@ -976,7 +982,7 @@ export async function rendreCompteRendu(d: DemandeAnalyseView): Promise<string> 
 </style></head><body>
 ${valide ? '' : '<div class="filigrane">NON VALIDE</div>'}
 <header>
-  <div>${identite.logoUrl ? `<img src="${echapper(identite.logoUrl)}" alt="" style="height:40px;margin-bottom:6px"><br>` : ''}<h1>${echapper(identite.nom)}</h1><div class="meta">${echapper(d.laboratoire.nom)} — Compte rendu d'analyses</div></div>
+  <div>${identite.logoUrl ? `<img src="${echapper(identite.logoUrl)}" alt="" style="height:40px;margin-bottom:6px"><br>` : ''}<h1>${echapper(identite.nom)}</h1>${identite.ligneEntete ? `<div class="meta">${echapper(identite.ligneEntete)}</div>` : ''}<div class="meta">Compte rendu d'analyses</div></div>
   <div style="text-align:right"><div class="meta">N° <strong>${echapper(d.numero)}</strong></div><div class="meta">Episode ${echapper(d.numeroEpisode)}</div><div class="meta">Valide le ${date(d.valideeLe)}</div><span class="badge${valide ? '' : ' badge--brouillon'}">${valide ? 'VALIDE' : 'BROUILLON'}</span></div>
 </header>
 <h2>Patient</h2>

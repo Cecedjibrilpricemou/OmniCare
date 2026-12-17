@@ -77,8 +77,13 @@ describe('S4 documents : aucun texte saisi ne sort tel quel', () => {
     expect(html).toContain('</h1><div class="meta">&lt;a href=&quot;https://piege.example&quot;&gt;');
   });
 
-  it('le compte rendu du laboratoire', async () => {
-    sansInjection(await rendreCompteRendu(demande));
+  it('le compte rendu du laboratoire, sous son propre en-tete', async () => {
+    // 2026-12-16 : l'identite du laboratoire qui a fait les analyses, plus
+    // celle de la plateforme ; sa ligne sous le nom, echappee.
+    const html = await rendreCompteRendu(demande);
+    sansInjection(html);
+    expect(identiteDocument).toHaveBeenCalledWith('l1');
+    expect(html).toContain('</h1><div class="meta">&lt;a href=&quot;https://piege.example&quot;&gt;');
   });
 
   it('le compte rendu du laboratoire, encore en brouillon', async () => {
