@@ -125,6 +125,115 @@ const EXCEPTIONS = [
       "d'utilisateur n'atteint ce code. A reexaminer quand Prisma 8 sera " +
       "stable, ou des que @prisma/config desepingle effect.",
   },
+  {
+    ghsa: 'GHSA-42h4-gpjh-8xhf',
+    paquet: 'domutils',
+    reexamen: '2027-01-31',
+    motif:
+      "Avis du 2026-12 sur domutils (documents tres imbriques : temps " +
+      "quadratique ou debordement de pile). domutils 3.2.2 arrive par " +
+      "beasties 0.4.1, via css-select et htmlparser2. beasties est epingle " +
+      "en version exacte par @angular/build 21.2.31 ; la version corrigee " +
+      "(domutils 4.1, via beasties 0.5.7) n'arrive qu'avec Angular 22. Un " +
+      "override beasties 0.5.7 a ete essaye le 2026-12-25 : npm ne " +
+      "l'applique pas. beasties ne sert qu'au build du web, pour inliner " +
+      "le CSS critique de notre propre index.html : rien de tout cela " +
+      "n'est dans l'image de production, et aucune page recue d'un " +
+      "utilisateur n'atteint ce code. A reexaminer au passage a Angular 22.",
+  },
+  {
+    ghsa: 'GHSA-qx47-vpjg-465w',
+    paquet: 'domutils',
+    reexamen: '2027-01-31',
+    motif:
+      "Avis du 2026-12 sur domutils (documents tres imbriques : temps " +
+      "quadratique ou debordement de pile). domutils 3.2.2 arrive par " +
+      "beasties 0.4.1, via css-select et htmlparser2. beasties est epingle " +
+      "en version exacte par @angular/build 21.2.31 ; la version corrigee " +
+      "(domutils 4.1, via beasties 0.5.7) n'arrive qu'avec Angular 22. Un " +
+      "override beasties 0.5.7 a ete essaye le 2026-12-25 : npm ne " +
+      "l'applique pas. beasties ne sert qu'au build du web, pour inliner " +
+      "le CSS critique de notre propre index.html : rien de tout cela " +
+      "n'est dans l'image de production, et aucune page recue d'un " +
+      "utilisateur n'atteint ce code. A reexaminer au passage a Angular 22.",
+  },
+  {
+    ghsa: 'GHSA-f3vc-4w2g-4762',
+    paquet: 'domutils',
+    reexamen: '2027-01-31',
+    motif:
+      "Avis du 2026-12 sur domutils (documents tres imbriques : temps " +
+      "quadratique ou debordement de pile). domutils 3.2.2 arrive par " +
+      "beasties 0.4.1, via css-select et htmlparser2. beasties est epingle " +
+      "en version exacte par @angular/build 21.2.31 ; la version corrigee " +
+      "(domutils 4.1, via beasties 0.5.7) n'arrive qu'avec Angular 22. Un " +
+      "override beasties 0.5.7 a ete essaye le 2026-12-25 : npm ne " +
+      "l'applique pas. beasties ne sert qu'au build du web, pour inliner " +
+      "le CSS critique de notre propre index.html : rien de tout cela " +
+      "n'est dans l'image de production, et aucune page recue d'un " +
+      "utilisateur n'atteint ce code. A reexaminer au passage a Angular 22.",
+  },
+  {
+    ghsa: 'GHSA-5pwf-qwq7-cwxj',
+    paquet: 'domutils',
+    reexamen: '2027-01-31',
+    motif:
+      "Avis du 2026-12 sur domutils (documents tres imbriques : temps " +
+      "quadratique ou debordement de pile). domutils 3.2.2 arrive par " +
+      "beasties 0.4.1, via css-select et htmlparser2. beasties est epingle " +
+      "en version exacte par @angular/build 21.2.31 ; la version corrigee " +
+      "(domutils 4.1, via beasties 0.5.7) n'arrive qu'avec Angular 22. Un " +
+      "override beasties 0.5.7 a ete essaye le 2026-12-25 : npm ne " +
+      "l'applique pas. beasties ne sert qu'au build du web, pour inliner " +
+      "le CSS critique de notre propre index.html : rien de tout cela " +
+      "n'est dans l'image de production, et aucune page recue d'un " +
+      "utilisateur n'atteint ce code. A reexaminer au passage a Angular 22.",
+  },
+  {
+    ghsa: 'GHSA-pvqx-4ghw-x6gp',
+    paquet: 'domutils',
+    reexamen: '2027-01-31',
+    motif:
+      "Avis du 2026-12 sur domutils (documents tres imbriques : temps " +
+      "quadratique ou debordement de pile). domutils 3.2.2 arrive par " +
+      "beasties 0.4.1, via css-select et htmlparser2. beasties est epingle " +
+      "en version exacte par @angular/build 21.2.31 ; la version corrigee " +
+      "(domutils 4.1, via beasties 0.5.7) n'arrive qu'avec Angular 22. Un " +
+      "override beasties 0.5.7 a ete essaye le 2026-12-25 : npm ne " +
+      "l'applique pas. beasties ne sert qu'au build du web, pour inliner " +
+      "le CSS critique de notre propre index.html : rien de tout cela " +
+      "n'est dans l'image de production, et aucune page recue d'un " +
+      "utilisateur n'atteint ce code. A reexaminer au passage a Angular 22.",
+  },
+  {
+    ghsa: 'GHSA-67qx-9g9r-35qr',
+    paquet: 'domutils',
+    reexamen: '2027-01-31',
+    motif:
+      "Avis du 2026-12 sur domutils (documents tres imbriques : temps " +
+      "quadratique ou debordement de pile). domutils 3.2.2 arrive par " +
+      "beasties 0.4.1, via css-select et htmlparser2. beasties est epingle " +
+      "en version exacte par @angular/build 21.2.31 ; la version corrigee " +
+      "(domutils 4.1, via beasties 0.5.7) n'arrive qu'avec Angular 22. Un " +
+      "override beasties 0.5.7 a ete essaye le 2026-12-25 : npm ne " +
+      "l'applique pas. beasties ne sert qu'au build du web, pour inliner " +
+      "le CSS critique de notre propre index.html : rien de tout cela " +
+      "n'est dans l'image de production, et aucune page recue d'un " +
+      "utilisateur n'atteint ce code. A reexaminer au passage a Angular 22.",
+  },
+  {
+    ghsa: 'GHSA-f763-mv98-7rv9',
+    paquet: 'mysql2',
+    reexamen: '2027-01-31',
+    motif:
+      "Injection SQL quand le serveur MySQL tourne en mode " +
+      "NO_BACKSLASH_ESCAPES. Corrige par mysql2 3.25.0, mais prisma 7.10.1 " +
+      "(derniere 7.x) epingle mysql2 3.24.4 en version exacte ; un override " +
+      "essaye le 2026-12-25 n'est pas applique par npm, et Prisma 8 est " +
+      "exclu. mysql2 n'est tire que par la CLI prisma, retiree de l'image " +
+      "de production par le Dockerfile, et notre base est PostgreSQL : " +
+      "mysql2 n'est jamais charge. A reexaminer avec la prochaine prisma.",
+  },
 
   // Historique.
   //
