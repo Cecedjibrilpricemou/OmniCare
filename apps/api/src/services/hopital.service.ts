@@ -18,7 +18,7 @@ import { logger } from '../config/logger';
 import { hashPassword } from '../utils/password.utils';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { notifierSansBloquer } from './notification.service';
-import { envoyerCourrielLaboratoire } from './email.service';
+import { envoyerCourrielLaboratoire, envoyerIdentifiantsPatient } from './email.service';
 import { identiteDocument, structureDeDemandeAnalyse } from './document-emetteur.service';
 import { normaliserSpecialite } from '../utils/specialite.util';
 import { servicesOuverts } from './services-hospitaliers.service';
@@ -60,8 +60,10 @@ export const EXAMEN_SELECT = {
 export const DEMANDE_INCLUDE = {
   // idStructure : le laboratoire autonome sait si la demande vient d'ailleurs (2026-12-16).
   episode: { select: { numero: true, idStructure: true } },
-  patient: { select: { id: true, utilisateur: { select: { prenom: true, nom: true } } } },
+  patient: { select: { id: true, utilisateur: { select: { prenom: true, nom: true, telephone: true } } } },
   prescripteur: { select: PERSONNE_SELECT },
+  // A1 (suite, 2026-12-25) : la personne du laboratoire qui a saisi l'ordonnance papier.
+  saisiPar: { select: PERSONNE_SELECT },
   laboratoire: { select: STRUCTURE_SELECT },
   valideur: { select: PERSONNE_SELECT },
   liberePar: { select: PERSONNE_SELECT },
@@ -131,6 +133,24 @@ type EpisodeRow = Prisma.EpisodeSoinsGetPayload<{ include: typeof EPISODE_INCLUD
 const TYPES_LABO = TYPES_RECEVEURS;
 
 // ── Mappeurs ─────────────────────────────────────────────────────────
+
+/**
+ * Le nom de qui a prescrit : le medecin de la plateforme, ou celui de
+ * l'ordonnance papier (A1 suite, 2026-12-25).
+ */
+export function nomPrescripteur(d: { prescripteur: { prenom: string; nom: string } | null; medecinExterne?: string | null }): string {
+  return d.prescripteur ? `${d.prescripteur.prenom} ${d.prescripteur.nom}` : (d.medecinExterne ?? '');
+}
+
+/**
+ * Le prescripteur tel que les ecrans l'affichent. Pour une ordonnance papier,
+ * le medecin n'a pas de compte : identifiant vide, et son nom tel que le
+ * laboratoire l'a saisi. Les ecrans qui ecrivent « prenom nom » restent justes.
+ */
+function prescripteurAffiche(d: DemandeRow): DemandeAnalyseView['prescripteur'] {
+  return d.prescripteur ?? { id: '', prenom: '', nom: d.medecinExterne ?? '', role: 'MEDECIN' };
+}
+
 export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
   return {
     id: d.id,
@@ -146,7 +166,7 @@ export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
     idEpisode: d.idEpisode,
     numeroEpisode: d.episode.numero,
     patient: { id: d.patient.id, prenom: d.patient.utilisateur.prenom, nom: d.patient.utilisateur.nom },
-    prescripteur: d.prescripteur,
+    prescripteur: prescripteurAffiche(d),
     laboratoire: d.laboratoire,
     lignes: d.lignes.map((l) => ({
       id: l.id,
@@ -191,6 +211,16 @@ export function versDemandeView(d: DemandeRow): DemandeAnalyseView {
       par: a.auteur,
       motif: a.motif,
     })),
+    ordonnancePapier: d.origine === 'ORDONNANCE_PAPIER'
+      ? {
+          medecin: d.medecinExterne ?? '',
+          lieuExercice: d.lieuExerciceExterne,
+          dateOrdonnance: d.dateOrdonnance ?? d.creeLe,
+          aPhoto: !!d.photoOrdonnance,
+          saisiePar: d.saisiPar ?? null,
+          telephonePatient: d.patient.utilisateur.telephone,
+        }
+      : null,
   };
 }
 
@@ -208,6 +238,11 @@ export function versDemandeViewPatient(d: DemandeRow): DemandeAnalyseView {
     ...complete,
     redirections: complete.redirections?.map((r) => ({ ...r, motif: null, par: null })),
     laborantin: null, confieeLe: null, attributions: [],
+    // A1 (suite) : le patient voit le medecin et la date de son ordonnance ;
+    // la photo, son numero et qui a saisi restent au laboratoire.
+    ordonnancePapier: complete.ordonnancePapier
+      ? { ...complete.ordonnancePapier, aPhoto: false, saisiePar: null, telephonePatient: null }
+      : null,
   };
   if (vue.diffuseePatientLe) return vue;
   return {
@@ -931,7 +966,7 @@ export async function listerServicesDeLaStructure(user: JwtPayload) {
 
 // ── EF-03-03 / EF-03-04 : demande d'analyse structuree ───────────────
 /** Consignes generees depuis les examens choisis (a jeun, specimen...), completees par le prescripteur. */
-function composerConsignes(examens: { aJeun: boolean; consignes: string | null; specimen: string }[], libre?: string): string {
+export function composerConsignes(examens: { aJeun: boolean; consignes: string | null; specimen: string }[], libre?: string): string {
   const lignes = new Set<string>();
   if (examens.some((e) => e.aJeun)) lignes.add('Se presenter a jeun : ne rien manger ni boire (sauf de l\'eau) pendant les 8 heures precedentes.');
   const specimens = new Set(examens.map((e) => e.specimen));
@@ -1064,7 +1099,7 @@ async function creerDemandes(
     await notifierArriveeDemande(prepares[i]!.labo.id, {
       id: d.id, numero: d.numero, urgence: d.urgence, idEpisode,
       patient: `${d.patient.utilisateur.prenom} ${d.patient.utilisateur.nom}`,
-      prescripteur: `${d.prescripteur.prenom} ${d.prescripteur.nom}`,
+      prescripteur: nomPrescripteur(d),
     });
   }
 
@@ -1140,7 +1175,7 @@ export async function rendreBonExamen(d: DemandeAnalyseView): Promise<string> {
   <div>Identifiant : ${echapper(patient?.qrCode)}</div>
 </div>
 <h2>Prescripteur</h2>
-<div class="grid"><div>${echapper(d.prescripteur.prenom)} ${echapper(d.prescripteur.nom)}</div><div>${echapper(d.indicationClinique ? 'Indication : ' + d.indicationClinique : '')}</div></div>
+<div class="grid"><div>${echapper(nomPrescripteur(d))}</div><div>${echapper(d.indicationClinique ? 'Indication : ' + d.indicationClinique : '')}</div></div>
 <h2>Examens demandes</h2>
 <table><thead><tr><th>Code LOINC</th><th>Examen</th><th>Prelevement</th><th>Commentaire</th></tr></thead><tbody>${lignes}</tbody></table>
 <h2>Laboratoire</h2>
@@ -1338,6 +1373,12 @@ export async function pointerPresence(user: JwtPayload, idRendezVous: string): P
  * Les antecedents (allergies, maladies chroniques, groupe sanguin) ne sont pas
  * demandes ici : au comptoir, on enregistre une identite. Le reste se recueille
  * en consultation, par quelqu'un dont c'est le metier.
+ *
+ * 2026-12-25 (A1 suite) : avec une adresse e-mail, les acces partent aussi par
+ * courriel. `emailEnvoye` dit s'il est vraiment parti, pas s'il aurait du :
+ * sinon l'agent croirait le patient servi et le mot de passe serait perdu. Le
+ * laboratoire autonome cree aussi des dossiers, sans devenir la structure de
+ * suivi du patient (`rattacher: false`) : on n'y est pas soigne.
  */
 export async function creerPatientAuComptoir(
   user: JwtPayload,
@@ -1346,7 +1387,8 @@ export async function creerPatientAuComptoir(
     dateNaissance: string; sexe: string; prefecture: string;
     sousPrefecture?: string; email?: string;
   },
-): Promise<{ patient: { id: string; prenom: string; nom: string }; motDePasseTemporaire: string }> {
+  options: { rattacher?: boolean } = {},
+): Promise<{ patient: { id: string; prenom: string; nom: string }; motDePasseTemporaire: string; emailEnvoye: boolean }> {
   const existant = await prisma.utilisateur.findUnique({
     where: { telephone: dto.telephone },
     select: { id: true, prenom: true, nom: true, role: true },
@@ -1361,6 +1403,8 @@ export async function creerPatientAuComptoir(
 
   const motDePasseTemporaire = genererMotDePasseTemp();
   const motDePasseHash = await hashPassword(motDePasseTemporaire);
+  const idStructure = await structureDe(user);
+  const rattacher = options.rattacher ?? true;
 
   const patient = await prisma.$transaction(async (tx) => {
     const u = await tx.utilisateur.create({
@@ -1385,7 +1429,7 @@ export async function creerPatientAuComptoir(
         sousPrefecture: dto.sousPrefecture?.trim() || null,
         // Le patient est rattache a la structure qui l'enregistre : c'est la
         // qu'il sera suivi, et c'est ce qui ouvre l'episode de soins.
-        idStructurePreferee: await structureDe(user),
+        idStructurePreferee: rattacher ? idStructure : null,
       },
       select: { id: true },
     });
@@ -1398,7 +1442,26 @@ export async function creerPatientAuComptoir(
     idPatient: patient.id, parQui: user.userId,
   });
 
-  return { patient, motDePasseTemporaire };
+  let emailEnvoye = false;
+  const email = dto.email?.trim();
+  if (email) {
+    try {
+      const structure = await prisma.structureSante.findUnique({ where: { id: idStructure }, select: { nom: true } });
+      await envoyerIdentifiantsPatient({
+        destinataire: email,
+        prenomNom: `${patient.prenom} ${patient.nom}`,
+        telephone: dto.telephone,
+        motDePasseTemporaire,
+        nomStructure: structure?.nom ?? '',
+      });
+      emailEnvoye = true;
+    } catch (e) {
+      // Le dossier est cree quand meme : l'ecran montre le mot de passe a remettre.
+      logger.error('[ADMISSION] courriel des acces non envoye', { idPatient: patient.id, erreur: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  return { patient, motDePasseTemporaire, emailEnvoye };
 }
 
 /**

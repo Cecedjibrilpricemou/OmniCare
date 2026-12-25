@@ -139,6 +139,36 @@ export function recevoirFacture(req: Request, res: Response, next: NextFunction)
   });
 }
 
+// ── A1 (suite) : la photo d'une ordonnance papier, au laboratoire ─────
+//
+// Premier tri sur le type annonce ; le service lit les octets
+// (`reconnaitreFichier`) et chiffre le fichier hors de `uploads/`.
+const uploadPhotoOrdonnance = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: TAILLE_MAX_FACTURE, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (!TYPES_FACTURE.includes(file.mimetype)) {
+      cb(new Error("Envoyez une photo (JPEG, PNG, WebP) ou un PDF de l'ordonnance."));
+      return;
+    }
+    cb(null, true);
+  },
+}).single('photo');
+
+export function recevoirPhotoOrdonnance(req: Request, res: Response, next: NextFunction) {
+  uploadPhotoOrdonnance(req, res, (err: unknown) => {
+    if (err) {
+      next(new ValidationError(
+        err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+          ? 'Photo trop volumineuse (10 Mo maximum).'
+          : err instanceof Error ? err.message : 'Échec du téléversement.',
+      ));
+      return;
+    }
+    next();
+  });
+}
+
 // ── Les pieces d'agrement des structures privees ─────────────────────
 //
 // **Le filtre de multer ne suffit pas pour un PDF.** `file.mimetype` vient de

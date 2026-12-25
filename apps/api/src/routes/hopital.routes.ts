@@ -163,7 +163,9 @@ router.post('/patients', ADMISSION, validateBody(creerPatientComptoirSchema), as
     success: true,
     data,
     message: `Dossier de ${data.patient.prenom} ${data.patient.nom} cree. `
-      + `Remettez-lui son mot de passe : il devra le changer a sa premiere connexion.`,
+      + (data.emailEnvoye
+        ? `Ses acces lui ont ete envoyes par e-mail : il devra changer son mot de passe a sa premiere connexion.`
+        : `Remettez-lui son mot de passe : il devra le changer a sa premiere connexion.`),
   });
 });
 

@@ -9,6 +9,9 @@ import { validateBody, validateQuery } from '../middlewares/validate.middleware'
 import { exigerPermission } from '../services/metiers.service';
 import * as plateau from '../services/plateau-technique.service';
 import * as labo from '../services/laboratoire.service';
+import * as papier from '../services/ordonnance-papier.service';
+import { creerPatientAuComptoir, rechercherPatients } from '../services/hopital.service';
+import { recevoirPhotoOrdonnance } from '../middlewares/upload.middleware';
 import {
   declarerPlateauSchema,
   enregistrerPrelevementSchema,
@@ -19,8 +22,12 @@ import {
   redirigerDemandeSchema,
   choixRedirectionQuerySchema,
   confierDemandeSchema,
+  creerOrdonnancePapierSchema,
+  annulerOrdonnancePapierSchema,
+  recherchePatientLaboQuerySchema,
+  creerPatientComptoirSchema,
 } from '../validators/api.schemas';
-import type { ChoixLaboratoiresView, DemandeAnalyseView, FiltreConfiee, LaborantinView, PlateauTechniqueView, ScanLaboratoireView, TableauDeBordLaboView } from '@baobaoheath/shared-types';
+import type { ChoixLaboratoiresView, DemandeAnalyseView, FiltreConfiee, LaborantinView, PatientCreeComptoirView, PatientRechercheView, PlateauTechniqueView, ScanLaboratoireView, TableauDeBordLaboView } from '@baobaoheath/shared-types';
 
 const router = Router();
 
@@ -154,6 +161,55 @@ router.post('/demandes/:id/valider', requireRole('TECHNICIEN_LABO'), validateBod
 router.get('/demandes/:id/compte-rendu', requireRole('TECHNICIEN_LABO'), async (req: AuthRequest, res: Response) => {
   const html = await labo.compteRenduLabo(req.user!, req.params['id'] as string);
   res.type('html').send(html);
+});
+
+// ── A1 (suite, 2026-12-25) : l'ordonnance papier au laboratoire autonome ─
+// Le laborantin ou le directeur saisit l'ordonnance que le patient apporte.
+// Le patient se cherche ou se cree au comptoir, comme a l'accueil d'un hopital.
+router.get('/patients', PERSONNEL_LABO, validateQuery(recherchePatientLaboQuerySchema), async (req: AuthRequest, res: Response) => {
+  await papier.laboratoireAutonome(req.user!);
+  const data: PatientRechercheView[] = await rechercherPatients(req.user!, req.query['q'] as string);
+  res.json({ success: true, data });
+});
+
+/**
+ * Le dossier d'un patient sans compte. Avec une adresse e-mail, ses acces lui
+ * sont envoyes ; sinon le mot de passe temporaire est rendu une seule fois,
+ * pour etre remis. Le laboratoire ne devient pas sa structure de suivi.
+ */
+router.post('/patients', PERSONNEL_LABO, validateBody(creerPatientComptoirSchema), async (req: AuthRequest, res: Response) => {
+  await papier.laboratoireAutonome(req.user!);
+  const data: PatientCreeComptoirView = await creerPatientAuComptoir(req.user!, req.body, { rattacher: false });
+  res.status(201).json({ success: true, data });
+});
+
+router.post('/ordonnances-papier', PERSONNEL_LABO, validateBody(creerOrdonnancePapierSchema), async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView = await papier.creerOrdonnancePapier(req.user!, req.body);
+  res.status(201).json({ success: true, data, message: 'Ordonnance papier enregistree' });
+});
+
+router.post('/demandes/:id/photo-ordonnance', PERSONNEL_LABO, recevoirPhotoOrdonnance, async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView = await papier.joindrePhotoOrdonnance(req.user!, req.params['id'] as string, req.file);
+  res.json({ success: true, data, message: 'Photo jointe' });
+});
+
+// La photo reste au laboratoire : ni le patient, ni l'administration ne la voient ailleurs.
+router.get('/demandes/:id/photo-ordonnance', PERSONNEL_LABO, async (req: AuthRequest, res: Response) => {
+  const { contenu, type } = await papier.lirePhotoOrdonnance(req.user!, req.params['id'] as string);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.type(type).send(contenu);
+});
+
+router.post('/demandes/:id/annuler', PERSONNEL_LABO, validateBody(annulerOrdonnancePapierSchema), async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView = await papier.annulerOrdonnancePapier(req.user!, req.params['id'] as string, req.body.motif);
+  res.json({ success: true, data, message: 'Saisie annulee' });
+});
+
+// Valeur critique d'une ordonnance papier : le directeur a appele le patient.
+router.post('/demandes/:id/appel-patient', PERSONNEL_LABO, async (req: AuthRequest, res: Response) => {
+  const data: DemandeAnalyseView = await labo.confirmerAppelPatient(req.user!, req.params['id'] as string);
+  res.json({ success: true, data, message: 'Appel confirme' });
 });
 
 export default router;

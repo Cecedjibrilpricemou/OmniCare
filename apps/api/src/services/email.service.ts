@@ -789,6 +789,69 @@ export async function envoyerIdentifiantsLivreur(dto: {
     });
 }
 
+/**
+ * Les acces d'un patient dont le dossier vient d'etre cree au comptoir
+ * (hopital, clinique, laboratoire autonome). Aucune information medicale :
+ * seulement de quoi se connecter, et l'obligation de changer le mot de passe.
+ */
+export async function envoyerIdentifiantsPatient(dto: {
+    destinataire: string;
+    prenomNom: string;
+    telephone: string;
+    motDePasseTemporaire: string;
+    nomStructure: string;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre: `Votre espace ${nom}`,
+        salutation: `Bienvenue, ${echapperHtml(dto.prenomNom)} !`,
+        corps: `
+              <p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 24px;">
+                ${echapperHtml(dto.nomStructure || 'Une structure de santé')} vient de créer votre espace patient.
+                Vous y retrouverez vos résultats et vos documents. Voici vos identifiants de connexion.
+              </p>
+
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin:0 0 24px;">
+                <tr>
+                  <td style="padding:14px 20px;border-bottom:1px solid #e2e8f0;">
+                    <span style="color:#64748b;font-size:12px;font-weight:600;">Téléphone</span><br>
+                    <strong style="color:#1e293b;font-size:16px;">${echapperHtml(dto.telephone)}</strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 20px;">
+                    <span style="color:#64748b;font-size:12px;font-weight:600;">Mot de passe temporaire</span><br>
+                    <strong style="color:#1B5E35;font-size:20px;font-family:monospace;letter-spacing:2px;">${echapperHtml(dto.motDePasseTemporaire)}</strong>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #f59e0b;border-radius:8px;padding:14px 18px;margin:0 0 24px;">
+                <p style="margin:0;color:#92400e;font-size:13px;line-height:1.6;">
+                  <strong>Important :</strong> à votre première connexion, vous devrez choisir un nouveau mot de passe.
+                </p>
+              </div>
+
+              <div style="text-align:center;margin:0;">
+                <a href="${lienConnexion()}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  Se connecter à ${nom}
+                </a>
+              </div>`,
+    });
+
+    await envoyerCourriel({
+        destinataire: dto.destinataire,
+        nomDestinataire: dto.prenomNom,
+        sujet: `Votre espace patient ${nom}`,
+        html,
+        sensible: true,
+    });
+}
+
 /** Le refus d'une candidature, avec son motif. */
 export async function envoyerRefusCandidatureLivreur(dto: {
     destinataire: string;

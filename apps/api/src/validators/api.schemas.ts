@@ -897,6 +897,25 @@ export const confierDemandeSchema = z.object({
   motif: z.string().trim().max(500).optional(),
 }).strict();
 
+// A1 (suite, 2026-12-25) : l'ordonnance papier saisie au laboratoire autonome.
+export const creerOrdonnancePapierSchema = z.object({
+  idPatient: id,
+  medecin: z.string().trim().min(2, 'Indiquez le nom du medecin qui a prescrit').max(120),
+  lieuExercice: z.string().trim().max(120).optional(),
+  dateOrdonnance: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Date de l'ordonnance invalide"),
+  examens: z.array(id).min(1, 'Cochez au moins un examen').max(40),
+  urgence: z.enum(['ROUTINE', 'URGENT', 'URGENCE_VITALE']).optional(),
+  consignesPatient: z.string().trim().max(1000).optional(),
+}).strict();
+
+export const annulerOrdonnancePapierSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(500),
+}).strict();
+
+export const recherchePatientLaboQuerySchema = z.object({
+  q: z.string().trim().min(3, 'Saisissez au moins 3 caracteres').max(80),
+}).strict();
+
 export const choixRedirectionQuerySchema = z.object({
   toutLePays: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
 }).strict();

@@ -3836,6 +3836,58 @@ export interface DemandeAnalyseView {
   confieeLe?: HorodatageApi | null;
   /** Le chemin de la demande entre laborantins, du plus ancien au plus recent. */
   attributions?: AttributionDemandeView[];
+  /**
+   * A1 (suite, 2026-12-25) : la demande vient d'une ordonnance papier saisie
+   * au laboratoire. `prescripteur` porte alors le nom du medecin externe
+   * (identifiant vide). Null pour une demande de la plateforme.
+   */
+  ordonnancePapier?: OrdonnancePapierView | null;
+}
+
+/** A1 (suite, 2026-12-25) : l'ordonnance papier d'un patient, saisie au laboratoire. */
+export interface OrdonnancePapierView {
+  medecin: string;
+  lieuExercice: string | null;
+  dateOrdonnance: HorodatageApi;
+  /** Une photo est jointe ; seul le personnel du laboratoire l'ouvre. */
+  aPhoto: boolean;
+  saisiePar: PersonneRefView | null;
+  /** Pour appeler le patient si une valeur est critique. Jamais dans la vue du patient. */
+  telephonePatient: string | null;
+}
+
+/** POST /laboratoire/ordonnances-papier. */
+export interface CreerOrdonnancePapierDto {
+  idPatient: string;
+  medecin: string;
+  lieuExercice?: string;
+  /** AAAA-MM-JJ. */
+  dateOrdonnance: string;
+  /** Les examens coches, parmi ceux que le laboratoire realise. */
+  examens: string[];
+  urgence?: Urgence;
+  consignesPatient?: string;
+}
+
+/** POST /laboratoire/patients : le dossier d'un patient cree au comptoir du laboratoire. */
+export interface CreerPatientComptoirDto {
+  telephone: string;
+  prenom: string;
+  nom: string;
+  dateNaissance: string;
+  sexe: string;
+  prefecture: string;
+  sousPrefecture?: string;
+  email?: string;
+}
+
+/** Le patient cree au comptoir, et ses acces. */
+export interface PatientCreeComptoirView {
+  patient: { id: string; prenom: string; nom: string };
+  /** A remettre au patient si le courriel n'est pas parti. */
+  motDePasseTemporaire: string;
+  /** Vrai seulement si le courriel des acces est vraiment parti. */
+  emailEnvoye: boolean;
 }
 
 /** Lot O1 : une demande confiee, prise, ou passee a un autre laborantin. */

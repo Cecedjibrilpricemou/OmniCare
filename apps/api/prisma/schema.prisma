@@ -101,6 +101,12 @@ enum StatutDemandeAnalyse {
   ANNULEE
 }
 
+// A1 (suite, 2026-12-25) : d'ou vient une demande d'analyses.
+enum OrigineDemandeAnalyse {
+  PLATEFORME
+  ORDONNANCE_PAPIER
+}
+
 // Prelevement sur place ou a domicile (EF-04-02)
 enum LieuPrelevement {
   SUR_PLACE
@@ -489,6 +495,8 @@ model Utilisateur {
   demandesPrescrites        DemandeAnalyse[]         @relation("Prescripteur")
   redirectionsAnalyse       RedirectionDemandeAnalyse[] @relation("RedirectionAuteur")
   demandesValidees          DemandeAnalyse[]         @relation("Valideur")
+  /// A1 (suite, 2026-12-25) : les ordonnances papier saisies au laboratoire.
+  ordonnancesPapierSaisies  DemandeAnalyse[]         @relation("SaisieOrdonnancePapier")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
   demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
@@ -3385,8 +3393,25 @@ model DemandeAnalyse {
   idPatient String
   patient   PatientProfile @relation(fields: [idPatient], references: [id], onDelete: Restrict)
 
-  idPrescripteur String
-  prescripteur   Utilisateur @relation("Prescripteur", fields: [idPrescripteur], references: [id], onDelete: Restrict)
+  /// Le medecin de la plateforme qui a prescrit. Vide pour une ordonnance
+  /// papier (A1 suite, 2026-12-25) : le medecin n'est pas sur la plateforme,
+  /// son nom est dans `medecinExterne`.
+  idPrescripteur String?
+  prescripteur   Utilisateur? @relation("Prescripteur", fields: [idPrescripteur], references: [id], onDelete: Restrict)
+
+  /// A1 (suite, 2026-12-25) : le patient arrive au laboratoire autonome avec
+  /// une ordonnance papier. Le laboratoire la saisit ; les resultats sont
+  /// visibles du patient des la validation (aucun medecin pour les liberer) et
+  /// une valeur critique alerte le directeur du laboratoire.
+  origine             OrigineDemandeAnalyse @default(PLATEFORME)
+  medecinExterne      String?
+  lieuExerciceExterne String?
+  dateOrdonnance      DateTime?
+  /// Identifiant du fichier chiffre dans stockage-prive/ordonnances-labo.
+  photoOrdonnance     String?
+  photoOrdonnanceType String?
+  idSaisiPar          String?
+  saisiPar            Utilisateur? @relation("SaisieOrdonnancePapier", fields: [idSaisiPar], references: [id], onDelete: Restrict)
 
   idLaboratoire String
   laboratoire   StructureSante @relation("Laboratoire", fields: [idLaboratoire], references: [id])
