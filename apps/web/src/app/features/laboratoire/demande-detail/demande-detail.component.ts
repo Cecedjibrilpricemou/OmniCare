@@ -26,7 +26,7 @@ import { OfflineQueueService } from '../../../core/services/offline-queue.servic
 import { RedirectionDialogComponent, RedirectionDialogData, RedirectionFaite } from './redirection-dialog.component';
 import { ConfierDialogComponent, ConfierDialogData } from './confier-dialog.component';
 
-type Panneau = 'aucun' | 'planifier' | 'prelever' | 'valider';
+type Panneau = 'aucun' | 'planifier' | 'prelever' | 'valider' | 'annuler';
 type Saisie = { valeur: string; commentaire: string; idEchantillon: string };
 
 @Component({
@@ -290,9 +290,14 @@ export class LaboDemandeDetailComponent implements OnInit {
   valider() {
     const d = this.demande(); if (!d || this.isSaving() || !this.peutValider()) return;
     const critiques = d.lignes.filter((l) => l.resultat?.interpretation === 'CRITIQUE').length;
+    // A1 (suite) : une ordonnance papier n'a pas de medecin pour liberer ; le
+    // patient voit ses resultats des la validation, et on le dit avant.
+    const cleTexte = d.ordonnancePapier
+      ? (critiques ? 'LABO.PAPIER.VALIDER_CONFIRM_CRITIQUE' : 'LABO.PAPIER.VALIDER_CONFIRM')
+      : (critiques ? 'LABO.DETAIL.VALIDER_CONFIRM_CRITIQUE' : 'LABO.DETAIL.VALIDER_CONFIRM_TEXT');
     const data: ConfirmDialogData = {
       titre: this.i18n.t('LABO.DETAIL.VALIDER_CONFIRM_TITLE'),
-      texte: this.i18n.t(critiques ? 'LABO.DETAIL.VALIDER_CONFIRM_CRITIQUE' : 'LABO.DETAIL.VALIDER_CONFIRM_TEXT', { n: critiques }),
+      texte: this.i18n.t(cleTexte, { n: critiques }),
       confirmer: this.i18n.t('LABO.DETAIL.ACTION_VALIDER'),
       annuler: this.i18n.t('COMMON.CANCEL'),
       icone: 'pi-verified',
@@ -308,6 +313,45 @@ export class LaboDemandeDetailComponent implements OnInit {
   }
 
   compteRendu() { const d = this.demande(); if (d) this.labo.ouvrirCompteRendu(d.id, 'labo'); }
+
+  // ── A1 (suite, 2026-12-25) : l'ordonnance papier ─────────────────────
+  motifAnnulation = '';
+
+  /** Annuler la saisie, avant le prelevement : erreur, ou patient reparti. */
+  annulerSaisie() {
+    const d = this.demande(); if (!d || this.isSaving() || this.motifAnnulation.trim().length < 5) return;
+    this.isSaving.set(true);
+    this.labo.annulerOrdonnancePapier(d.id, this.motifAnnulation.trim()).subscribe({
+      next: (r) => { this.isSaving.set(false); this.appliquer(r.data ?? d); this.panneau.set('aucun'); this.succes('LABO.PAPIER.ANNULEE_OK'); },
+      error: (err) => { this.isSaving.set(false); this.erreur(err); },
+    });
+  }
+
+  /** Valeur critique : le patient a ete appele, l'alerte est levee. */
+  confirmerAppel() {
+    const d = this.demande(); if (!d || this.isSaving()) return;
+    this.isSaving.set(true);
+    this.labo.confirmerAppelPatient(d.id).subscribe({
+      next: (r) => { this.isSaving.set(false); this.appliquer(r.data ?? d); this.succes('LABO.PAPIER.APPEL_OK'); },
+      error: (err) => { this.isSaving.set(false); this.erreur(err); },
+    });
+  }
+
+  ouvrirPhoto() { const d = this.demande(); if (d) this.labo.ouvrirPhotoOrdonnance(d.id); }
+
+  joindrePhoto(ev: Event) {
+    const champ = ev.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    const d = this.demande();
+    champ.value = '';
+    if (!d || !fichier || this.isSaving()) return;
+    if (fichier.size > 10 * 1024 * 1024) { this.toastr.error(this.i18n.t('LABO.PAPIER.PHOTO_TROP_GRANDE')); return; }
+    this.isSaving.set(true);
+    this.labo.joindrePhotoOrdonnance(d.id, fichier).subscribe({
+      next: (r) => { this.isSaving.set(false); this.appliquer(r.data ?? d); this.succes('LABO.PAPIER.PHOTO_OK'); },
+      error: (err) => { this.isSaving.set(false); this.erreur(err); },
+    });
+  }
 
   initiales(d: DemandeAnalyseView): string {
     return `${d.patient.prenom.charAt(0)}${d.patient.nom.charAt(0)}`.toUpperCase();

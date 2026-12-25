@@ -14,6 +14,7 @@ import {
   DEMANDE_INCLUDE,
   DemandeRow,
   PERSONNE_SELECT,
+  nomPrescripteur,
   STRUCTURE_SELECT,
   echapper,
   versDemandeView,
@@ -299,6 +300,11 @@ export async function laboratoiresPourRedirection(
 export async function redirigerDemande(user: JwtPayload, idDemande: string, dto: RedirigerDemandeDto): Promise<DemandeAnalyseView> {
   const d = await demandeDuLabo(user, idDemande);
   exigerStatut(d, ['TRANSMISE', 'RECUE'], 'rediriger');
+  // A1 (suite) : le patient est la, son ordonnance papier en main. Si le
+  // laboratoire ne peut pas la faire, il annule la saisie et lui rend son papier.
+  if (d.origine === 'ORDONNANCE_PAPIER') {
+    throw new ConflictError("Une ordonnance papier ne se renvoie pas : annulez la saisie et rendez l'ordonnance au patient.");
+  }
   if (dto.idLaboratoire === d.idLaboratoire) throw new ValidationError('La demande est deja dans ce laboratoire');
 
   const cible = await prisma.structureSante.findFirst({
@@ -341,15 +347,17 @@ export async function redirigerDemande(user: JwtPayload, idDemande: string, dto:
   }
   await notifierArriveeDemande(cible.id, {
     id: d.id, numero: d.numero, urgence: d.urgence, patient, idEpisode: d.idEpisode,
-    prescripteur: `${d.prescripteur.prenom} ${d.prescripteur.nom}`,
+    prescripteur: nomPrescripteur(d),
   }, d.laboratoire.nom);
-  await notifierSansBloquer({
-    idUtilisateur: d.idPrescripteur,
-    type: 'DEMANDE_ANALYSE',
-    titre: "Demande d'analyses redirigee",
-    contenu: `La demande ${d.numero} (${patient}) a ete renvoyee par ${d.laboratoire.nom} vers ${cible.nom}. Motif : ${motif}`,
-    metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
-  });
+  if (d.idPrescripteur) {
+    await notifierSansBloquer({
+      idUtilisateur: d.idPrescripteur,
+      type: 'DEMANDE_ANALYSE',
+      titre: "Demande d'analyses redirigee",
+      contenu: `La demande ${d.numero} (${patient}) a ete renvoyee par ${d.laboratoire.nom} vers ${cible.nom}. Motif : ${motif}`,
+      metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
+    });
+  }
 
   // Le patient sait ou se rendre ; le courriel ne dit pas qu'il s'agit
   // d'analyses (EF-11-02), le detail se lit dans son espace.
@@ -519,9 +527,11 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
   const critiques = d.lignes.filter((l) => l.resultat?.interpretation === 'CRITIQUE');
   const maintenant = new Date();
 
+  if (d.origine === 'ORDONNANCE_PAPIER' || !d.idPrescripteur) return validerOrdonnancePapier(user, d, dto, critiques, maintenant);
+
   const maj = await prisma.$transaction(async (tx) => {
     for (const l of critiques) {
-      await tx.alerteResultatCritique.create({ data: { idDemande: d.id, idResultat: l.resultat!.id, idDestinataire: d.idPrescripteur } });
+      await tx.alerteResultatCritique.create({ data: { idDemande: d.id, idResultat: l.resultat!.id, idDestinataire: d.idPrescripteur! } });
     }
     // 2026-12-16 : la visite ouverte pour elle au laboratoire autonome est finie.
     await fermerVisitesDuLaboratoire(tx, d.id, 'CLOS');
@@ -566,6 +576,84 @@ export async function validerResultats(user: JwtPayload, idDemande: string, dto:
   }
   // Le patient n'est plus informe ici : c'est la liberation par le medecin qui
   // le previendra, avec l'explication qui va avec.
+  return versDemandeView(maj);
+}
+
+/**
+ * A1 (suite, 2026-12-16 / 2026-12-25) : valider une ordonnance papier.
+ *
+ * Aucun medecin de la plateforme ne suit cette demande : personne ne
+ * liberera les resultats. Le patient les voit donc des la validation (decision
+ * du 2026-12-16), avec le compte rendu imprime que le laboratoire lui remet
+ * pour son medecin.
+ *
+ * Une valeur critique alerte le directeur du laboratoire, qui appelle le
+ * patient. Le directeur ne lit pas la valeur (secret medical, addendum du
+ * 2026-09-28) : l'alerte dit qu'il faut appeler, et le numero. Sans directeur
+ * actif, c'est le laborantin qui valide qui la recoit : une alerte ne doit
+ * jamais rester sans destinataire.
+ */
+async function validerOrdonnancePapier(
+  user: JwtPayload,
+  d: DemandeRow,
+  dto: ValiderResultatsDto,
+  critiques: DemandeRow['lignes'],
+  maintenant: Date,
+): Promise<DemandeAnalyseView> {
+  const directeur = critiques.length
+    ? await prisma.utilisateur.findFirst({
+        where: { idStructure: d.idLaboratoire, role: 'ADMIN_STRUCTURE', estActif: true, supprimeLe: null },
+        select: DESTINATAIRE_SELECT,
+      })
+    : null;
+  const idAlerte = directeur?.id ?? user.userId;
+
+  const maj = await prisma.$transaction(async (tx) => {
+    for (const l of critiques) {
+      await tx.alerteResultatCritique.create({ data: { idDemande: d.id, idResultat: l.resultat!.id, idDestinataire: idAlerte } });
+    }
+    await fermerVisitesDuLaboratoire(tx, d.id, 'CLOS');
+    return tx.demandeAnalyse.update({
+      where: { id: d.id },
+      data: {
+        statut: 'VALIDEE', valideeLe: maintenant, idValideur: user.userId, commentaireLaboratoire: dto.commentaire ?? null,
+        diffuseePatientLe: maintenant,
+      },
+      include: DEMANDE_INCLUDE,
+    });
+  });
+
+  if (critiques.length) {
+    const patient = `${d.patient.utilisateur.prenom} ${d.patient.utilisateur.nom}`;
+    const telephone = d.patient.utilisateur.telephone;
+    await notifierSansBloquer({
+      idUtilisateur: idAlerte,
+      type: 'RESULTAT_CRITIQUE',
+      titre: 'Resultat critique : appelez le patient',
+      contenu: `Ordonnance papier ${d.numero} : ${critiques.length} resultat(s) critique(s) pour ${patient}${telephone ? ` (tel. ${telephone})` : ''}. Appelez le patient et conseillez-lui de voir un medecin sans attendre, puis confirmez l'appel.`,
+      lienAction: `/laboratoire/demandes/${d.id}`,
+      metadonnees: { idDemande: d.id, idEpisode: d.idEpisode, critique: true },
+    });
+    const destinataire = directeur ?? (await prisma.utilisateur.findUnique({ where: { id: user.userId }, select: DESTINATAIRE_SELECT }));
+    if (destinataire) await courrielLabo(destinataire, 'URGENT', { numero: d.numero });
+  }
+
+  await informerPatient(d.idPatient, d.id, d.numero, d.idEpisode);
+  return versDemandeView(maj);
+}
+
+/**
+ * A1 (suite) : le directeur (ou le laborantin) a appele le patient. Ses
+ * alertes sur cette demande sont levees ; l'escalade s'arrete.
+ */
+export async function confirmerAppelPatient(user: JwtPayload, idDemande: string): Promise<DemandeAnalyseView> {
+  const d = await demandeDuLabo(user, idDemande);
+  const levees = await prisma.alerteResultatCritique.updateMany({
+    where: { idDemande: d.id, accuseeLe: null, OR: [{ idDestinataire: user.userId }, { idEscaladeVers: user.userId }] },
+    data: { accuseeLe: new Date() },
+  });
+  if (levees.count === 0) throw new ConflictError("Aucune alerte en attente ne vous est adressee pour cette demande");
+  const maj = await prisma.demandeAnalyse.findUniqueOrThrow({ where: { id: d.id }, include: DEMANDE_INCLUDE });
   return versDemandeView(maj);
 }
 
@@ -692,7 +780,7 @@ export async function traiterAlertesCritiques(maintenant = new Date()): Promise<
   const limiteEscalade = new Date(maintenant.getTime() - ESCALADE_APRES_MIN * 60_000);
   const aEscalader = await prisma.alerteResultatCritique.findMany({
     where: { accuseeLe: null, escaladeeLe: null, creeLe: { lt: limiteEscalade } },
-    include: { demande: { select: { numero: true } }, destinataire: { select: { id: true, prenom: true, nom: true, idStructure: true, medecinProfile: { select: { idStructure: true } } } } },
+    include: { demande: { select: { numero: true, origine: true } }, destinataire: { select: { id: true, prenom: true, nom: true, idStructure: true, medecinProfile: { select: { idStructure: true } } } } },
   });
 
   let escaladees = 0;
@@ -710,7 +798,8 @@ export async function traiterAlertesCritiques(maintenant = new Date()): Promise<
       type: 'ESCALADE_CRITIQUE',
       titre: 'Resultat critique sans accuse de lecture',
       contenu: `${a.destinataire.prenom} ${a.destinataire.nom} n'a pas accuse lecture d'un resultat critique (demande ${a.demande.numero}) depuis ${ESCALADE_APRES_MIN} min.`,
-      lienAction: '/hopital/alertes',
+      // A1 (suite) : au laboratoire autonome, l'alerte se leve sur la demande.
+      lienAction: a.demande.origine === 'ORDONNANCE_PAPIER' ? `/laboratoire/demandes/${a.idDemande}` : '/hopital/alertes',
       metadonnees: { idAlerte: a.id, idDemande: a.idDemande, critique: true },
     });
     await courrielLabo(admin, 'INTERVENTION', { numero: a.demande.numero });
@@ -739,6 +828,7 @@ async function relancerLiberations(maintenant: Date): Promise<number> {
     // Le responsable de l'episode d'abord : c'est lui qui suit le patient
     // aujourd'hui, le prescripteur a pu passer la main.
     const idMedecin = d.episode.idResponsable ?? d.idPrescripteur;
+    if (!idMedecin) continue;
     await notifierSansBloquer({
       idUtilisateur: idMedecin,
       type: 'RESULTATS_DISPONIBLES',
@@ -775,7 +865,7 @@ async function escaladerLiberations(maintenant: Date): Promise<number> {
       idUtilisateur: admin.id,
       type: 'ESCALADE_CRITIQUE',
       titre: 'Resultats non liberes au patient',
-      contenu: `Les resultats de la demande ${d.numero} (prescrits par ${d.prescripteur.prenom} ${d.prescripteur.nom}) sont valides depuis plus de ${Math.round(ESCALADE_LIBERATION_APRES_MIN / 60)} h et n'ont pas ete liberes. Le patient attend.`,
+      contenu: `Les resultats de la demande ${d.numero} (prescrits par ${nomPrescripteur(d)}) sont valides depuis plus de ${Math.round(ESCALADE_LIBERATION_APRES_MIN / 60)} h et n'ont pas ete liberes. Le patient attend.`,
       lienAction: '/hopital/alertes',
       metadonnees: { idDemande: d.id, idEpisode: d.idEpisode },
     });
@@ -972,6 +1062,14 @@ export async function compteRenduPatient(userId: string, idDemande: string): Pro
   return rendreCompteRendu(vue);
 }
 
+/** La ligne « Prescripteur » ; pour une ordonnance papier, le medecin, son lieu et la date. */
+function prescriptionCompteRendu(d: DemandeAnalyseView): string {
+  const o = d.ordonnancePapier;
+  if (!o) return `Prescripteur : ${echapper(d.prescripteur.prenom)} ${echapper(d.prescripteur.nom)}`;
+  const lieu = o.lieuExercice ? `, ${echapper(o.lieuExercice)}` : '';
+  return `Prescrit par ${echapper(o.medecin)}${lieu} (ordonnance papier du ${new Date(o.dateOrdonnance).toLocaleDateString('fr-FR')})`;
+}
+
 /**
  * Exportee pour les tests (S4) : chaque texte saisi y est echappe.
  *
@@ -1023,7 +1121,7 @@ ${valide ? '' : '<div class="filigrane">NON VALIDE</div>'}
   <div><strong>${echapper(d.patient.prenom)} ${echapper(d.patient.nom)}</strong></div>
   <div>Ne(e) le ${patient ? new Date(patient.dateNaissance).toLocaleDateString('fr-FR') : '—'} · ${echapper(patient?.sexe)}</div>
   <div>Identifiant : ${echapper(patient?.qrCode)}</div>
-  <div>Prescripteur : ${echapper(d.prescripteur.prenom)} ${echapper(d.prescripteur.nom)}</div>
+  <div>${prescriptionCompteRendu(d)}</div>
 </div>
 <h2>Echantillons</h2>
 <ul>${echantillons || '<li>—</li>'}</ul>

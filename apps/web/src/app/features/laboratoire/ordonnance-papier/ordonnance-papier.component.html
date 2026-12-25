@@ -1,0 +1,264 @@
+<header class="bb-page-head">
+  <div class="bb-page-head__text">
+    <span class="bb-page-head__tag"><i class="pi pi-file-edit" aria-hidden="true"></i> {{ 'LABO.ROLE' | translate }}</span>
+    <h1 class="bb-page-head__title">{{ 'LABO.PAPIER.TITRE' | translate }}</h1>
+    <p class="bb-page-head__sub">{{ 'LABO.PAPIER.SOUS_TITRE' | translate }}</p>
+  </div>
+  <div class="bb-page-head__actions">
+    <a matButton [routerLink]="[racine + '/demandes']"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ 'LABO.PAPIER.RETOUR' | translate }}</a>
+  </div>
+</header>
+
+<!-- Trois etapes, dans l'ordre : la numerotation dit une vraie suite. -->
+<ol class="bb-papier-etapes" [attr.aria-label]="'LABO.PAPIER.ETAPES' | translate">
+  <li [class.bb-papier-etapes__on]="etape() === 1" [class.bb-papier-etapes__fait]="etape() > 1"><span>1</span> {{ 'LABO.PAPIER.ETAPE_PATIENT' | translate }}</li>
+  <li [class.bb-papier-etapes__on]="etape() === 2" [class.bb-papier-etapes__fait]="etape() > 2"><span>2</span> {{ 'LABO.PAPIER.ETAPE_ORDONNANCE' | translate }}</li>
+  <li [class.bb-papier-etapes__on]="etape() === 3"><span>3</span> {{ 'LABO.PAPIER.ETAPE_EXAMENS' | translate }}</li>
+</ol>
+
+@if (patient(); as p) {
+  @if (etape() > 1) {
+    <p class="bb-papier-patient" data-test="papier-patient">
+      <span class="bb-hop-item__avatar" aria-hidden="true">{{ initiales(p) }}</span>
+      <strong>{{ p.prenom }} {{ p.nom }}</strong>
+      <button matButton type="button" (click)="etape.set(1)">{{ 'LABO.PAPIER.CHANGER' | translate }}</button>
+    </p>
+  }
+}
+
+<!-- ── 1. Le patient ────────────────────────────────────────────────── -->
+@if (etape() === 1) {
+  <section class="bb-hop-card">
+    <label class="bb-papier-label" for="papier-recherche">{{ 'LABO.PAPIER.CHERCHER' | translate }}</label>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+      <i matPrefix class="pi pi-search" style="padding:0 6px 0 14px;color:var(--bb-primary)"></i>
+      <input matInput id="papier-recherche" type="search" autocomplete="off" [placeholder]="'HOPITAL.ADMISSION.SEARCH_PH' | translate"
+             [ngModel]="recherche" (ngModelChange)="onRecherche($event)" />
+    </mat-form-field>
+    <small class="bb-papier-aide">{{ 'HOPITAL.ADMISSION.SEARCH_HINT' | translate }}</small>
+  </section>
+
+  <div style="height:1rem"></div>
+
+  @if (isSearching()) {
+    <div class="bb-hop-list">@for (i of [1,2]; track i) { <div class="bb-skeleton" style="height:76px;border-radius:18px"></div> }</div>
+  } @else if (aCherche() && resultats().length === 0) {
+    <div class="bb-hop-empty">
+      <i class="pi pi-user"></i>
+      <p>{{ 'HOPITAL.ADMISSION.NO_RESULT' | translate }}</p>
+      <span>{{ 'LABO.PAPIER.AUCUN_PATIENT' | translate }}</span>
+      <div class="bb-adm-cta">
+        <button matButton="filled" type="button" (click)="ouvrirCreation()" data-test="papier-creer-patient">
+          <i class="pi pi-user-plus" aria-hidden="true"></i> {{ 'HOPITAL.ADMISSION.NEW_OPEN' | translate }}
+        </button>
+      </div>
+    </div>
+  } @else if (resultats().length > 0) {
+    <div class="bb-hop-list">
+      @for (r of resultats(); track r.id) {
+        <div class="bb-hop-item" style="cursor:default">
+          <span class="bb-hop-item__avatar" aria-hidden="true">{{ initiales(r) }}</span>
+          <div class="bb-hop-item__body">
+            <p class="bb-hop-item__title">{{ r.prenom }} {{ r.nom }}</p>
+            <p class="bb-hop-item__meta">
+              <span><i class="pi pi-calendar"></i>{{ 'HOPITAL.ADMISSION.NE_LE' | translate }} {{ r.dateNaissance | date:'dd/MM/yyyy' }}</span>
+              <span><i class="pi pi-map-marker"></i>{{ r.prefecture }}</span>
+              <span><i class="pi pi-phone"></i>{{ r.telephoneMasque }}</span>
+            </p>
+          </div>
+          <div class="bb-hop-item__actions">
+            <button matButton="filled" type="button" (click)="choisirPatient(r)">{{ 'LABO.PAPIER.CHOISIR' | translate }}</button>
+          </div>
+        </div>
+      }
+    </div>
+    <p class="bb-papier-aide" style="margin-top:12px">
+      {{ 'LABO.PAPIER.PAS_DANS_LA_LISTE' | translate }}
+      <button matButton type="button" (click)="ouvrirCreation()">{{ 'HOPITAL.ADMISSION.NEW_OPEN' | translate }}</button>
+    </p>
+  }
+}
+
+<!-- ── 2. L'ordonnance ──────────────────────────────────────────────── -->
+@if (etape() === 2) {
+  <section class="bb-hop-panel" style="margin-top:0">
+    <h2 class="bb-hop-card__title"><i class="pi pi-file-edit" aria-hidden="true"></i> {{ 'LABO.PAPIER.ORDONNANCE_TITRE' | translate }}</h2>
+    <div class="bb-hop-panel__grid">
+      <div class="form-field-wrap">
+        <label class="form-label" for="papier-medecin">{{ 'LABO.PAPIER.MEDECIN' | translate }} *</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <input matInput id="papier-medecin" required maxlength="120" autocomplete="off" [placeholder]="'LABO.PAPIER.MEDECIN_PH' | translate" [(ngModel)]="ordonnance.medecin" />
+        </mat-form-field>
+      </div>
+      <div class="form-field-wrap">
+        <label class="form-label" for="papier-lieu">{{ 'LABO.PAPIER.LIEU' | translate }}</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <input matInput id="papier-lieu" maxlength="120" autocomplete="off" [placeholder]="'LABO.PAPIER.LIEU_PH' | translate" [(ngModel)]="ordonnance.lieuExercice" />
+        </mat-form-field>
+      </div>
+      <div class="form-field-wrap">
+        <label class="form-label" for="papier-date">{{ 'LABO.PAPIER.DATE' | translate }} *</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <input matInput id="papier-date" type="date" required [max]="aujourdhui" [ngModel]="ordonnance.dateOrdonnance" (ngModelChange)="changerDate($event)" />
+        </mat-form-field>
+        @if (ancienne()) {
+          <p class="bb-papier-alerte" role="status" data-test="papier-ancienne"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ 'LABO.PAPIER.ANCIENNE' | translate }}</p>
+        }
+      </div>
+      <div class="form-field-wrap">
+        <label class="form-label" for="papier-photo">{{ 'LABO.PAPIER.PHOTO' | translate }}</label>
+        <input id="papier-photo" class="bb-papier-fichier" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" (change)="choisirPhoto($event)" />
+        <p class="bb-hop-hint">{{ 'LABO.PAPIER.PHOTO_AIDE' | translate }}</p>
+      </div>
+    </div>
+    <div class="bb-hop-panel__footer">
+      <button matButton type="button" (click)="etape.set(1)">{{ 'COMMON.BACK' | translate }}</button>
+      <button matButton="filled" type="button" [disabled]="!ordonnanceComplete()" (click)="etape.set(3)" data-test="papier-suite">
+        {{ 'LABO.PAPIER.SUITE' | translate }}
+      </button>
+    </div>
+  </section>
+}
+
+<!-- ── 3. Les examens ───────────────────────────────────────────────── -->
+@if (etape() === 3) {
+  <section class="bb-hop-panel" style="margin-top:0">
+    <h2 class="bb-hop-card__title"><i class="pi pi-list-check" aria-hidden="true"></i> {{ 'LABO.PAPIER.EXAMENS_TITRE' | translate }}</h2>
+    @if (plateauNonDeclare()) {
+      <p class="bb-hop-hint">{{ 'LABO.PAPIER.PLATEAU_NON_DECLARE' | translate }}</p>
+    }
+    <input class="bb-papier-filtre" type="search" [placeholder]="'LABO.PLATEAU.CHERCHER' | translate"
+           [ngModel]="filtreExamens()" (ngModelChange)="filtreExamens.set($event)" [attr.aria-label]="'LABO.PLATEAU.CHERCHER' | translate" />
+    <div class="bb-papier-examens">
+      @for (e of examensVisibles(); track e.idExamen) {
+        <label class="bb-papier-examen" [class.bb-papier-examen--on]="coches().has(e.idExamen)">
+          <input type="checkbox" [checked]="coches().has(e.idExamen)" (change)="basculer(e.idExamen)" />
+          <span class="bb-papier-examen__lib">{{ e.libelle }}</span>
+          <span class="bb-papier-examen__prix">
+            @if (e.prixGnf !== null) { {{ e.prixGnf | number:'1.0-0':'fr' }} GNF } @else { {{ 'LABO.PAPIER.SANS_PRIX' | translate }} }
+          </span>
+        </label>
+      } @empty {
+        <p class="bb-papier-aide">{{ 'LABO.PLATEAU.AUCUN' | translate }}</p>
+      }
+    </div>
+
+    <div class="bb-hop-panel__grid" style="margin-top:16px">
+      <div class="form-field-wrap">
+        <label class="form-label" for="papier-urgence">{{ 'LABO.PAPIER.URGENCE' | translate }}</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <mat-select id="papier-urgence" [(ngModel)]="urgence">
+            <mat-option value="ROUTINE">{{ 'LABO.PAPIER.URGENCE_ROUTINE' | translate }}</mat-option>
+            <mat-option value="URGENT">{{ 'LABO.PAPIER.URGENCE_URGENT' | translate }}</mat-option>
+            <mat-option value="URGENCE_VITALE">{{ 'LABO.PAPIER.URGENCE_VITALE' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="form-field-wrap">
+        <label class="form-label" for="papier-consignes">{{ 'LABO.PAPIER.CONSIGNES' | translate }}</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <input matInput id="papier-consignes" maxlength="1000" [placeholder]="'LABO.PAPIER.CONSIGNES_PH' | translate" [(ngModel)]="consignes" />
+        </mat-form-field>
+      </div>
+    </div>
+
+    <p class="bb-papier-total" aria-live="polite">
+      {{ 'LABO.PAPIER.TOTAL' | translate: { nb: coches().size } }} <strong>{{ total() | number:'1.0-0':'fr' }} GNF</strong>
+    </p>
+    @if (sansPrix()) { <p class="bb-hop-hint">{{ 'LABO.PAPIER.SANS_PRIX_AIDE' | translate }}</p> }
+
+    <div class="bb-hop-panel__footer">
+      <button matButton type="button" (click)="etape.set(2)" [disabled]="isSaving()">{{ 'COMMON.BACK' | translate }}</button>
+      <button matButton="filled" type="button" [disabled]="isSaving() || coches().size === 0" (click)="enregistrer()" data-test="papier-enregistrer">
+        <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i> {{ 'LABO.PAPIER.ENREGISTRER' | translate }}
+      </button>
+    </div>
+  </section>
+}
+
+<!-- ── Creer le dossier au comptoir : le formulaire de l'accueil de l'hopital ── -->
+@if (creation()) {
+  <div class="bb-adm-voile" role="dialog" aria-modal="true" aria-labelledby="papier-neuf-titre">
+    <section class="bb-hop-card bb-adm-neuf">
+      <header class="bb-adm-neuf__tete">
+        <span class="bb-adm-neuf__icone" aria-hidden="true"><i class="pi pi-user-plus"></i></span>
+        <div>
+          <h2 class="bb-adm-neuf__titre" id="papier-neuf-titre">{{ 'HOPITAL.ADMISSION.NEW_TITLE' | translate }}</h2>
+          <p class="bb-adm-neuf__sub">{{ 'LABO.PAPIER.NEUF_SUB' | translate }}</p>
+        </div>
+        <button type="button" class="bb-adm-neuf__fermer" (click)="creation.set(false)" [attr.aria-label]="'HOPITAL.ADMISSION.NEW_CANCEL' | translate">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="bb-adm-neuf__corps">
+        <div class="bb-adm-neuf__grille">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'HOPITAL.ADMISSION.NEW_PRENOM' | translate }} <span class="bb-req" aria-hidden="true">*</span></mat-label>
+            <input matInput [(ngModel)]="nouveau.prenom" name="prenom" autocomplete="off" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'HOPITAL.ADMISSION.NEW_NOM' | translate }} <span class="bb-req" aria-hidden="true">*</span></mat-label>
+            <input matInput [(ngModel)]="nouveau.nom" name="nom" autocomplete="off" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'HOPITAL.ADMISSION.NEW_TEL' | translate }} <span class="bb-req" aria-hidden="true">*</span></mat-label>
+            <input matInput [(ngModel)]="nouveau.telephone" name="telephone" inputmode="tel" autocomplete="off" />
+            <mat-hint>{{ 'HOPITAL.ADMISSION.NEW_TEL_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'HOPITAL.ADMISSION.NEW_EMAIL' | translate }}</mat-label>
+            <input matInput [(ngModel)]="nouveau.email" name="email" type="email" autocomplete="off" />
+            <mat-hint>{{ 'LABO.PAPIER.EMAIL_AIDE' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'HOPITAL.ADMISSION.NEW_NAISSANCE' | translate }} <span class="bb-req" aria-hidden="true">*</span></mat-label>
+            <input matInput [(ngModel)]="nouveau.dateNaissance" name="dateNaissance" type="date" [max]="aujourdhui" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'HOPITAL.ADMISSION.NEW_SEXE' | translate }}</mat-label>
+            <mat-select [(ngModel)]="nouveau.sexe" name="sexe">
+              <mat-option value="M">{{ 'HOPITAL.ADMISSION.NEW_SEXE_M' | translate }}</mat-option>
+              <mat-option value="F">{{ 'HOPITAL.ADMISSION.NEW_SEXE_F' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ geo.libelle('elargissement') }} <span class="bb-req" aria-hidden="true">*</span></mat-label>
+            <input matInput [(ngModel)]="nouveau.prefecture" name="prefecture" autocomplete="off" list="papier-liste-zones" maxlength="80" />
+          </mat-form-field>
+          <app-suggestions-lieux idListe="papier-liste-zones" role="elargissement" />
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'HOPITAL.ADMISSION.NEW_SOUS_PREFECTURE' | translate }}</mat-label>
+            <input matInput [(ngModel)]="nouveau.sousPrefecture" name="sousPrefecture" autocomplete="off" />
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="bb-adm-neuf__actions">
+        <button matButton type="button" (click)="creation.set(false)" [disabled]="isCreating()">{{ 'HOPITAL.ADMISSION.NEW_CANCEL' | translate }}</button>
+        <button matButton="filled" type="button" (click)="creerPatient()" [disabled]="!peutCreer()" data-test="papier-creer-valider">
+          <i class="pi pi-check" aria-hidden="true"></i> {{ 'HOPITAL.ADMISSION.NEW_SUBMIT' | translate }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- Les acces : montres une seule fois. Partis par e-mail, on le dit ; sinon,
+     le mot de passe est a remettre au patient avant de fermer. -->
+@if (accesRemis(); as remis) {
+  <div class="bb-adm-voile" role="dialog" aria-modal="true" aria-labelledby="papier-acces-titre">
+    <section class="bb-hop-card bb-adm-mdp">
+      <span class="bb-adm-mdp__icone" aria-hidden="true"><i [class]="remis.email ? 'pi pi-envelope' : 'pi pi-key'"></i></span>
+      <h2 class="bb-adm-neuf__titre" id="papier-acces-titre">{{ (remis.email ? 'LABO.PAPIER.ACCES_EMAIL_TITRE' : 'HOPITAL.ADMISSION.NEW_MDP_TITRE') | translate }}</h2>
+      <p class="bb-adm-neuf__sub">{{ remis.nom }}</p>
+      @if (remis.email) {
+        <p class="bb-adm-mdp__dit" data-test="papier-acces-email"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'LABO.PAPIER.ACCES_EMAIL_TEXTE' | translate }}</p>
+      } @else {
+        <p class="bb-adm-mdp__code">{{ remis.motDePasse }}</p>
+        <p class="bb-adm-mdp__dit"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ 'HOPITAL.ADMISSION.NEW_MDP_DIT' | translate }}</p>
+      }
+      <div class="bb-adm-neuf__actions">
+        <button matButton="filled" type="button" (click)="fermerAcces()" data-test="papier-acces-ok">{{ 'HOPITAL.ADMISSION.NEW_MDP_COMPRIS' | translate }}</button>
+      </div>
+    </section>
+  </div>
+}

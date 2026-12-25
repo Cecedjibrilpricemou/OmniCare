@@ -231,6 +231,9 @@
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
         {{ 'HOPITAL.ADMISSION.NEW_MDP_DIT' | translate }}
       </p>
+      @if (remis.email) {
+        <p class="bb-adm-mdp__dit" data-test="acces-email"><i class="pi pi-envelope" aria-hidden="true"></i> {{ 'HOPITAL.ADMISSION.NEW_MDP_EMAIL' | translate }}</p>
+      }
 
       <div class="bb-adm-neuf__actions">
         <button matButton="filled" type="button" (click)="fermerMotDePasse()">

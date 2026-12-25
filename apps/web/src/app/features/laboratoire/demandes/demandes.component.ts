@@ -19,6 +19,7 @@ import { nbResultatsSaisis } from '../../../shared/utils/laboratoire.utils';
 import { QrScannerComponent } from '../../../shared/components/qr-scanner/qr-scanner.component';
 import { RACINE_LABO } from '../../../core/navigation/racines';
 import { AuthService } from '../../../core/services/auth.service';
+import { PermissionsService } from '../../../core/services/permissions.service';
 
 type Filtre = 'TOUS' | StatutDemandeAnalyse;
 
@@ -37,6 +38,16 @@ export class LaboDemandesComponent implements OnInit {
   private toastr = inject(ToastrService);
   private i18n   = inject(I18nService);
   private auth   = inject(AuthService);
+  private permissions = inject(PermissionsService);
+
+  /**
+   * A1 (suite) : seulement au laboratoire autonome, pour le laborantin et le
+   * directeur. A l'hopital, ce sont ses medecins qui prescrivent.
+   */
+  readonly ordonnancePapierPossible = computed(() =>
+    this.racine === '/laboratoire'
+    && this.permissions.typeStructure() === 'LABORATOIRE'
+    && ['TECHNICIEN_LABO', 'ADMIN_STRUCTURE'].includes(this.auth.currentUser()?.role ?? ''));
 
   readonly filtres: Filtre[] = ['TOUS', 'TRANSMISE', 'RECUE', 'PRELEVEE', 'EN_ANALYSE', 'VALIDEE', 'ANNULEE'];
   readonly demandeClasse = statutDemandeClasse;
@@ -70,7 +81,7 @@ export class LaboDemandesComponent implements OnInit {
     { titre: 'EXPORT.COL.URGENCE', valeur: (d) => d.urgence },
     { titre: 'EXPORT.COL.STATUT', valeur: (d) => d.statut },
     { titre: 'EXPORT.COL.EXAMENS', valeur: (d) => d.lignes.length, nombre: true },
-    { titre: 'EXPORT.COL.PRESCRIPTEUR', valeur: (d) => d.prescripteur.prenom + ' ' + d.prescripteur.nom },
+    { titre: 'EXPORT.COL.PRESCRIPTEUR', valeur: (d) => `${d.prescripteur.prenom} ${d.prescripteur.nom}`.trim() },
     { titre: 'EXPORT.COL.EPISODE', valeur: (d) => d.numeroEpisode },
     { titre: 'EXPORT.COL.PRELEVEMENT', valeur: (d) => d.lieuPrelevement },
     { titre: 'EXPORT.COL.CRENEAU', valeur: (d) => (d.creneauPrelevement ? new Date(d.creneauPrelevement) : null) },
@@ -110,6 +121,7 @@ export class LaboDemandesComponent implements OnInit {
   private terme$ = new Subject<string>();
 
   ngOnInit() {
+    this.permissions.charger();
     const statut = this.route.snapshot.queryParamMap.get('statut') as Filtre | null;
     // Arrive de la page d'un QR code (2026-12-04) : on lit le patient tout de suite.
     const qr = this.route.snapshot.queryParamMap.get('qr');

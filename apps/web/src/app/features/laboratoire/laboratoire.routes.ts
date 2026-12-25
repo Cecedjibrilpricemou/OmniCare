@@ -16,6 +16,8 @@ export const LABORATOIRE_ROUTES: Routes = [
       { path: 'tableau-de-bord', ...LABO, loadComponent: () => import('./tableau-de-bord/tableau-de-bord.component').then(m => m.LaboTableauDeBordComponent) },
       { path: 'plateau-technique', ...LABO, loadComponent: () => import('./plateau/plateau.component').then(m => m.LaboPlateauComponent) },
       { path: 'demandes', ...LABO, loadComponent: () => import('./demandes/demandes.component').then(m => m.LaboDemandesComponent) },
+      // A1 (suite, 2026-12-25) : saisir l'ordonnance papier d'un patient.
+      { path: 'ordonnance-papier', ...LABO, loadComponent: () => import('./ordonnance-papier/ordonnance-papier.component').then(m => m.LaboOrdonnancePapierComponent) },
       { path: 'demandes/:id', ...LABO, loadComponent: () => import('./demande-detail/demande-detail.component').then(m => m.LaboDemandeDetailComponent) },
       // A1a (2026-12-16) : la caisse du laboratoire autonome. Le laborantin et
       // le directeur encaissent aussi ; un compte caissier peut etre cree.
