@@ -55,6 +55,11 @@
               <div class="bb-hop-sub">
                 <div class="bb-hop-sub__head"><span class="bb-hop-sub__num">{{ d.numero }}</span><span style="display:flex;gap:6px"><span [class]="urgenceClasse(d.urgence)">{{ 'HOPITAL.URGENCE.' + d.urgence | translate }}</span><span [class]="demandeClasse(d.statut)">{{ 'HOPITAL.DEMANDE_STATUT.' + d.statut | translate }}</span></span></div>
                 <p class="bb-hop-sub__line"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ 'PATIENT.PARCOURS.LABO' | translate }} : <strong>{{ d.laboratoire.nom }}</strong> · {{ d.laboratoire.prefecture }}</p>
+                <!-- A1 (suite) : une ordonnance papier, apportee au laboratoire. Pas de
+                     medecin de la plateforme : le patient remet le compte rendu au sien. -->
+                @if (d.ordonnancePapier; as o) {
+                  <p class="bb-hop-sub__line" data-role="ordonnance-papier"><i class="pi pi-file-edit" aria-hidden="true"></i> {{ 'PATIENT.PARCOURS.ORDONNANCE_PAPIER' | translate: { medecin: o.medecin, date: (o.dateOrdonnance | date:'dd/MM/yyyy') ?? '' } }}</p>
+                }
                 <!-- Un laboratoire a renvoye la demande (2026-11-28) : le patient
                      voit le changement, sans les raisons internes. -->
                 @for (r of d.redirections ?? []; track $index) {

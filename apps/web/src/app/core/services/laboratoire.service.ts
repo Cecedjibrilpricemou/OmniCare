@@ -9,6 +9,10 @@ import { environment } from '../../../environments/environment';
 import type {
   ChoixLaboratoiresView,
   ConfierDemandeDto,
+  CreerOrdonnancePapierDto,
+  CreerPatientComptoirDto,
+  PatientCreeComptoirView,
+  PatientRechercheView,
   FiltreConfiee,
   LaborantinView,
   RedirigerDemandeDto,
@@ -128,6 +132,44 @@ export class LaboratoireService {
       ? `/patients/me/demandes-analyse/${idDemande}/compte-rendu`
       : cote === 'prescripteur' ? `/resultats/demandes/${idDemande}/compte-rendu` : `/laboratoire/demandes/${idDemande}/compte-rendu`;
     window.open(`${environment.apiUrl}${chemin}`, '_blank', 'noopener');
+  }
+
+  // ── A1 (suite, 2026-12-25) : l'ordonnance papier au laboratoire autonome ─
+  /** Chercher le patient par QR code, telephone ou nom (3 caracteres au moins). */
+  rechercherPatients(q: string): Observable<ApiResponse<PatientRechercheView[]>> {
+    return this.api.get<ApiResponse<PatientRechercheView[]>>('/laboratoire/patients', { q });
+  }
+
+  /** Creer son dossier au comptoir ; ses acces partent par e-mail s'il en a un. */
+  creerPatient(dto: CreerPatientComptoirDto): Observable<ApiResponse<PatientCreeComptoirView>> {
+    return this.api.post<ApiResponse<PatientCreeComptoirView>>('/laboratoire/patients', dto);
+  }
+
+  creerOrdonnancePapier(dto: CreerOrdonnancePapierDto): Observable<ApiResponse<DemandeAnalyseView>> {
+    return this.api.post<ApiResponse<DemandeAnalyseView>>('/laboratoire/ordonnances-papier', dto);
+  }
+
+  /** La photo (ou le PDF) de l'ordonnance ; une nouvelle remplace l'ancienne. */
+  joindrePhotoOrdonnance(id: string, fichier: File): Observable<ApiResponse<DemandeAnalyseView>> {
+    // FormData : le navigateur fixe lui-meme l'en-tete et sa frontiere.
+    const corps = new FormData();
+    corps.append('photo', fichier, fichier.name);
+    return this.api.post<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}/photo-ordonnance`, corps);
+  }
+
+  /** La photo s'ouvre dans un onglet, servie par l'API au seul personnel du laboratoire. */
+  ouvrirPhotoOrdonnance(id: string): void {
+    window.open(`${environment.apiUrl}/laboratoire/demandes/${id}/photo-ordonnance`, '_blank', 'noopener');
+  }
+
+  /** Annuler une saisie d'ordonnance papier, avant le prelevement. */
+  annulerOrdonnancePapier(id: string, motif: string): Observable<ApiResponse<DemandeAnalyseView>> {
+    return this.api.post<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}/annuler`, { motif });
+  }
+
+  /** Valeur critique : le directeur (ou le laborantin) a appele le patient. */
+  confirmerAppelPatient(id: string): Observable<ApiResponse<DemandeAnalyseView>> {
+    return this.api.post<ApiResponse<DemandeAnalyseView>>(`/laboratoire/demandes/${id}/appel-patient`, {});
   }
 
   // ── Prescripteur ────────────────────────────────────────────────────

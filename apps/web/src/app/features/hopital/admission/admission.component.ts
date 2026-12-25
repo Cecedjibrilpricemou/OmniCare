@@ -86,7 +86,7 @@ export class AdmissionComponent implements OnInit {
   creation = signal(false);
   isCreating = signal(false);
   /** Rendu une seule fois, pour etre remis au patient. */
-  motDePasseRemis = signal<{ nom: string; motDePasse: string } | null>(null);
+  motDePasseRemis = signal<{ nom: string; motDePasse: string; email: boolean } | null>(null);
 
   nouveau = {
     prenom: '', nom: '', telephone: '', email: '',
@@ -143,6 +143,8 @@ export class AdmissionComponent implements OnInit {
         this.motDePasseRemis.set({
           nom: `${d.patient.prenom} ${d.patient.nom}`,
           motDePasse: d.motDePasseTemporaire,
+          // 2026-12-25 : les acces sont aussi partis par e-mail.
+          email: d.emailEnvoye,
         });
         this.toastr.success(this.i18n.t('HOPITAL.ADMISSION.NEW_FAIT', {
           nom: `${d.patient.prenom} ${d.patient.nom}`,

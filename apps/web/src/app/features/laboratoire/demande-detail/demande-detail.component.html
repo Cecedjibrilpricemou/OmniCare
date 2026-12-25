@@ -15,6 +15,7 @@
           {{ d.patient.prenom }} {{ d.patient.nom }}
           <span [class]="urgenceClasse(d.urgence)" style="vertical-align:middle;margin-left:6px">{{ 'HOPITAL.URGENCE.' + d.urgence | translate }}</span>
           <span [class]="demandeClasse(d.statut)" style="vertical-align:middle">{{ 'HOPITAL.DEMANDE_STATUT.' + d.statut | translate }}</span>
+          @if (d.ordonnancePapier) { <span class="bb-badge bb-badge--info" style="vertical-align:middle" data-role="ordonnance-papier"><i class="pi pi-file-edit" aria-hidden="true"></i> {{ 'LABO.PAPIER.ETIQUETTE' | translate }}</span> }
         </h1>
         <p class="bb-page-head__sub">{{ 'LABO.DETAIL.PRESCRIT_PAR' | translate }} {{ d.prescripteur.prenom }} {{ d.prescripteur.nom }} · {{ 'LABO.DETAIL.EPISODE' | translate }} {{ d.numeroEpisode }}@if (d.indicationClinique) { · {{ d.indicationClinique }} }</p>
       </div>
@@ -26,14 +27,18 @@
           @if (!estAccueil()) {
           <button matButton="outlined" type="button" (click)="ouvrir('planifier')"><i class="pi pi-calendar-plus" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PLANIFIER' | translate }}</button>
           <button matButton type="button" (click)="ouvrir('prelever')"><i class="pi pi-filter" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PRELEVER' | translate }}</button>
-          <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button>
+          @if (!d.ordonnancePapier) { <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button> }
           }
         }
         @case ('RECUE') {
           @if (!estAccueil()) {
           <button matButton="filled" type="button" (click)="ouvrir('prelever')"><i class="pi pi-filter" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PRELEVER' | translate }}</button>
           <button matButton="outlined" type="button" (click)="ouvrir('planifier')"><i class="pi pi-calendar-plus" aria-hidden="true"></i> {{ 'LABO.DETAIL.ACTION_PLANIFIER' | translate }}</button>
-          <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button>
+          @if (d.ordonnancePapier) {
+            <button matButton type="button" (click)="ouvrir('annuler')" [disabled]="isSaving()" data-action="annuler-saisie"><i class="pi pi-times" aria-hidden="true"></i> {{ 'LABO.PAPIER.ANNULER' | translate }}</button>
+          } @else {
+            <button matButton type="button" (click)="ouvrirRedirection()" [disabled]="isSaving()"><i class="pi pi-directions" aria-hidden="true"></i> {{ 'LABO.REDIRECTION.BOUTON' | translate }}</button>
+          }
           }
         }
         @case ('PRELEVEE') {
@@ -54,7 +59,7 @@
 
   <!-- ── Frise des etapes ────────────────────────────────────────────── -->
   @if (d.statut === 'ANNULEE') {
-    <div class="bb-banner bb-banner--offline" role="status"><i class="pi pi-times-circle" aria-hidden="true"></i><div class="bb-banner__text"><span class="bb-banner__title">{{ 'LABO.DETAIL.ANNULEE' | translate }}</span>@if (d.motifAnnulation) { <span class="bb-banner__sub">{{ d.motifAnnulation }}</span> }</div></div>
+    <div class="bb-banner bb-banner--offline" role="status"><i class="pi pi-times-circle" aria-hidden="true"></i><div class="bb-banner__text"><span class="bb-banner__title">{{ (d.ordonnancePapier ? 'LABO.PAPIER.ANNULEE' : 'LABO.DETAIL.ANNULEE') | translate }}</span>@if (d.motifAnnulation) { <span class="bb-banner__sub">{{ d.motifAnnulation }}</span> }</div></div>
   } @else {
     <ol class="labo-etapes" aria-label="Etapes">
       @for (e of etapes; track e; let i = $index) {
@@ -97,7 +102,33 @@
     }
   }
 
-  @if (d.statut === 'VALIDEE' && d.alerteCritiqueEnAttente) {
+  <!-- A1 (suite) : la saisie d'une ordonnance papier s'annule avant le prelevement. -->
+  @if (panneau() === 'annuler' && d.ordonnancePapier && d.statut === 'RECUE') {
+    <section class="bb-hop-panel" data-role="panneau-annuler">
+      <h2 class="bb-hop-card__title"><i class="pi pi-times" aria-hidden="true"></i> {{ 'LABO.PAPIER.ANNULER_TITRE' | translate }}</h2>
+      <p class="bb-hop-hint">{{ 'LABO.PAPIER.ANNULER_AIDE' | translate }}</p>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+        <mat-label>{{ 'LABO.PAPIER.ANNULER_MOTIF' | translate }}</mat-label>
+        <textarea matInput rows="2" maxlength="500" [(ngModel)]="motifAnnulation"></textarea>
+      </mat-form-field>
+      <div class="bb-hop-panel__footer">
+        <button matButton type="button" (click)="panneau.set('aucun')" [disabled]="isSaving()">{{ 'COMMON.CANCEL' | translate }}</button>
+        <button matButton="filled" type="button" (click)="annulerSaisie()" [disabled]="isSaving() || motifAnnulation.trim().length < 5" data-action="confirmer-annulation">{{ 'LABO.PAPIER.ANNULER' | translate }}</button>
+      </div>
+    </section>
+  }
+
+  <!-- Valeur critique d'une ordonnance papier : pas de medecin a prevenir, on appelle le patient. -->
+  @if (d.statut === 'VALIDEE' && d.alerteCritiqueEnAttente && d.ordonnancePapier; as o) {
+    <div class="bb-banner bb-banner--offline" role="alert" data-role="appel-patient">
+      <i class="pi pi-phone" aria-hidden="true"></i>
+      <div class="bb-banner__text">
+        <span class="bb-banner__title">{{ 'LABO.PAPIER.CRITIQUE_TITRE' | translate }}</span>
+        <span class="bb-banner__sub">{{ 'LABO.PAPIER.CRITIQUE_TEXTE' | translate: { nom: d.patient.prenom + ' ' + d.patient.nom } }}@if (o.telephonePatient) { <a [href]="'tel:' + o.telephonePatient"><strong>{{ o.telephonePatient }}</strong></a> }</span>
+      </div>
+      <button matButton="filled" type="button" (click)="confirmerAppel()" [disabled]="isSaving()" data-action="appel-fait">{{ 'LABO.PAPIER.APPEL_FAIT' | translate }}</button>
+    </div>
+  } @else if (d.statut === 'VALIDEE' && d.alerteCritiqueEnAttente) {
     <div class="bb-banner bb-banner--offline" role="alert"><i class="pi pi-bell" aria-hidden="true"></i><div class="bb-banner__text"><span class="bb-banner__title">{{ 'LABO.DETAIL.CRITIQUE_BANNER' | translate }}</span><span class="bb-banner__sub">{{ 'LABO.DETAIL.CRITIQUE_BANNER_SUB' | translate }}</span></div></div>
   }
   @if (d.statut === 'EN_ANALYSE' && peutSigner() && toutSaisi()) {
@@ -109,6 +140,19 @@
     <div class="bb-hop-info">
       <div><div class="bb-hop-info__label">{{ 'LABO.DETAIL.PATIENT' | translate }}</div><div class="bb-hop-info__value">{{ d.patient.prenom }} {{ d.patient.nom }}</div></div>
       <div><div class="bb-hop-info__label">{{ 'LABO.DETAIL.PRESCRIPTEUR' | translate }}</div><div class="bb-hop-info__value">{{ d.prescripteur.prenom }} {{ d.prescripteur.nom }}</div></div>
+      @if (d.ordonnancePapier; as o) {
+        <div><div class="bb-hop-info__label">{{ 'LABO.PAPIER.DATE' | translate }}</div><div class="bb-hop-info__value">{{ o.dateOrdonnance | date:'dd/MM/yyyy' }}@if (o.lieuExercice) { · {{ o.lieuExercice }} }</div></div>
+        @if (o.saisiePar) { <div><div class="bb-hop-info__label">{{ 'LABO.PAPIER.SAISIE_PAR' | translate }}</div><div class="bb-hop-info__value">{{ o.saisiePar.prenom }} {{ o.saisiePar.nom }}</div></div> }
+        <div data-role="photo-ordonnance"><div class="bb-hop-info__label">{{ 'LABO.PAPIER.PHOTO' | translate }}</div><div class="bb-hop-info__value">
+          @if (o.aPhoto) { <button matButton type="button" (click)="ouvrirPhoto()"><i class="pi pi-image" aria-hidden="true"></i> {{ 'LABO.PAPIER.VOIR_PHOTO' | translate }}</button> }
+          @if (!estAccueil()) {
+            <label class="bb-papier-joindre">
+              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" (change)="joindrePhoto($event)" [disabled]="isSaving()" />
+              <span><i class="pi pi-camera" aria-hidden="true"></i> {{ (o.aPhoto ? 'LABO.PAPIER.REMPLACER_PHOTO' : 'LABO.PAPIER.JOINDRE_PHOTO') | translate }}</span>
+            </label>
+          } @else if (!o.aPhoto) { — }
+        </div></div>
+      }
       <div><div class="bb-hop-info__label">{{ 'LABO.DETAIL.TRANSMISE_LE' | translate }}</div><div class="bb-hop-info__value">{{ d.transmiseLe | date:'dd/MM/yyyy HH:mm' }}</div></div>
       <div><div class="bb-hop-info__label">{{ 'LABO.DETAIL.PRELEVEMENT' | translate }}</div><div class="bb-hop-info__value">@if (d.preleveeLe) { {{ d.preleveeLe | date:'dd/MM/yyyy HH:mm' }} } @else if (d.creneauPrelevement) { {{ d.creneauPrelevement | date:'dd/MM/yyyy HH:mm' }} } @else { — }@if (d.lieuPrelevement) { · {{ 'LABO.LIEU.' + d.lieuPrelevement | translate }} }</div></div>
       <div><div class="bb-hop-info__label">{{ 'LABO.DETAIL.VALIDATION' | translate }}</div><div class="bb-hop-info__value">@if (d.valideeLe) { {{ d.valideeLe | date:'dd/MM/yyyy HH:mm' }} · {{ d.valideur?.prenom }} {{ d.valideur?.nom }} } @else { — }</div></div>

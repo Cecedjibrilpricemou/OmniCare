@@ -163,3 +163,26 @@
   margin: -0.5rem 0 1rem; padding: 10px 12px; border-radius: 12px;
   background: var(--bb-surface-1); color: var(--bb-text-secondary); font-size: 13px;
 }
+
+// A1 (suite) : joindre la photo de l'ordonnance papier, depuis le telephone ou l'ordinateur.
+.bb-papier-joindre {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font: 600 0.85rem var(--bb-font-body);
+  color: var(--bb-primary);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:focus-within { outline: var(--bb-focus-ring); outline-offset: 1px; }
+}

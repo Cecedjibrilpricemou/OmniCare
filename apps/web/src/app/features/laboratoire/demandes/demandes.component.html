@@ -5,6 +5,12 @@
     <p class="bb-page-head__sub">{{ 'LABO.FILE.SUBTITLE' | translate: { count: total() } }}</p>
   </div>
   <div class="bb-page-head__actions">
+    <!-- A1 (suite) : au laboratoire autonome, le patient arrive aussi avec une ordonnance papier. -->
+    @if (ordonnancePapierPossible()) {
+      <a matButton="outlined" [routerLink]="[racine + '/ordonnance-papier']" data-test="ordonnance-papier">
+        <i class="pi pi-file-edit" aria-hidden="true"></i> {{ 'LABO.PAPIER.BOUTON' | translate }}
+      </a>
+    }
     <button matButton="filled" type="button" (click)="ouvrirScanner()">
       <i class="pi pi-qrcode" aria-hidden="true"></i> {{ 'LABO.SCAN' | translate }}
     </button>
@@ -85,6 +91,7 @@
             <span [class]="urgenceClasse(d.urgence)">{{ 'HOPITAL.URGENCE.' + d.urgence | translate }}</span>
             <span [class]="demandeClasse(d.statut)">{{ 'HOPITAL.DEMANDE_STATUT.' + d.statut | translate }}</span>
             @if (d.alerteCritiqueEnAttente) { <span class="bb-badge bb-badge--danger"><i class="pi pi-bell" aria-hidden="true"></i> {{ 'LABO.FILE.CRITIQUE_EN_ATTENTE' | translate }}</span> }
+            @if (d.ordonnancePapier) { <span class="bb-badge bb-badge--info" data-role="ordonnance-papier"><i class="pi pi-file-edit" aria-hidden="true"></i> {{ 'LABO.PAPIER.ETIQUETTE' | translate }}</span> }
           </p>
           <p class="bb-hop-item__sub">{{ d.lignes.length }} {{ 'LABO.FILE.EXAMENS' | translate }}@if (d.statut === 'EN_ANALYSE' || d.statut === 'PRELEVEE') { · {{ 'LABO.FILE.SAISIS' | translate: { n: nbSaisis(d), total: d.lignes.length } }} }@if (d.indicationClinique) { · {{ d.indicationClinique }} }</p>
           <p class="bb-hop-item__meta">

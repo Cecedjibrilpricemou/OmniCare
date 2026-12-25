@@ -3,7 +3,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import type { ActeFacturableView, AjouterActeFactureDto, AnnulerOrientationDto, ChangerMedecinDto, FactureVisiteView, SoinInfirmierView } from '@baobaoheath/shared-types';
+import type { ActeFacturableView, AjouterActeFactureDto, AnnulerOrientationDto, ChangerMedecinDto, FactureVisiteView, PatientCreeComptoirView, SoinInfirmierView } from '@baobaoheath/shared-types';
 import { ApiResponse } from '../models/api.model';
 import { environment } from '../../../environments/environment';
 import type {
@@ -259,14 +259,9 @@ export class HopitalService {
     telephone: string; prenom: string; nom: string;
     dateNaissance: string; sexe: 'M' | 'F';
     prefecture: string; sousPrefecture?: string; email?: string;
-  }): Observable<ApiResponse<{
-    patient: { id: string; prenom: string; nom: string };
-    motDePasseTemporaire: string;
-  }>> {
-    return this.api.post<ApiResponse<{
-      patient: { id: string; prenom: string; nom: string };
-      motDePasseTemporaire: string;
-    }>>('/hopital/patients', dto);
+  }): Observable<ApiResponse<PatientCreeComptoirView>> {
+    // 2026-12-25 : avec une adresse e-mail, les acces partent aussi par courriel.
+    return this.api.post<ApiResponse<PatientCreeComptoirView>>('/hopital/patients', dto);
   }
 
   // --- Identito-vigilance (EF-01-04/10) ---------------------------------
