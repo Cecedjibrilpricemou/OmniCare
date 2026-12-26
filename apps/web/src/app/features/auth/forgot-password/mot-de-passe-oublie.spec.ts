@@ -66,7 +66,8 @@ describe("l'ecran « mot de passe oublie »", () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(forgotPassword).toHaveBeenCalledWith('awa@exemple.gn');
+    // Sans cle reCAPTCHA, aucun jeton ne part (null).
+    expect(forgotPassword).toHaveBeenCalledWith('awa@exemple.gn', null);
     expect(el.querySelectorAll('.saisie-code__case')).toHaveLength(6);
     expect(el.textContent).toContain('awa@exemple.gn');
   });

@@ -178,6 +178,9 @@
       </div>
     </div>
 
+    <!-- La case « Je ne suis pas un robot » : absente tant que les cles ne sont pas posees. -->
+    <app-recaptcha (jeton)="jetonRecaptcha = $event" />
+
     <!-- Bouton submit -->
     <button
       matButton="filled"

@@ -31,6 +31,11 @@ interface BackendLoginResponse {
   data: Partial<OtpLoginChallenge> & { authenticated?: boolean };
 }
 
+/** Le jeton de la case « Je ne suis pas un robot », s'il y en a un, en en-tete. */
+function enteteRecaptcha(jeton?: string | null): Record<string, string> | undefined {
+  return jeton ? { 'X-Recaptcha': jeton } : undefined;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private api    = inject(ApiService);
@@ -53,8 +58,8 @@ export class AuthService {
     return !!u && exigeCodeApplication(u.role) && u.codeApplicationActif !== true;
   });
 
-  login(payload: LoginPayload): Observable<BackendLoginResponse['data']> {
-    return this.api.post<BackendLoginResponse>('/auth/login', payload).pipe(
+  login(payload: LoginPayload, jetonRecaptcha?: string | null): Observable<BackendLoginResponse['data']> {
+    return this.api.post<BackendLoginResponse>('/auth/login', payload, enteteRecaptcha(jetonRecaptcha)).pipe(
       switchMap(response => {
         if (response.success && response.data.authenticated) {
           return this.fetchCurrentUser().pipe(map(() => response.data));
@@ -70,8 +75,8 @@ export class AuthService {
     );
   }
 
-  register(payload: RegisterPayload): Observable<User> {
-    return this.api.post<BackendAckResponse>('/auth/register', payload).pipe(
+  register(payload: RegisterPayload, jetonRecaptcha?: string | null): Observable<User> {
+    return this.api.post<BackendAckResponse>('/auth/register', payload, enteteRecaptcha(jetonRecaptcha)).pipe(
       switchMap(() => this.fetchCurrentUser())
     );
   }
@@ -118,8 +123,8 @@ export class AuthService {
   }
 
   /** Mot de passe oublie, etape 1 : un code a 6 chiffres part par courriel. */
-  forgotPassword(email: string): Observable<DemandeResetReponse> {
-    return this.api.post<ApiResponse<DemandeResetReponse>>('/auth/forgot-password', { email }).pipe(
+  forgotPassword(email: string, jetonRecaptcha?: string | null): Observable<DemandeResetReponse> {
+    return this.api.post<ApiResponse<DemandeResetReponse>>('/auth/forgot-password', { email }, enteteRecaptcha(jetonRecaptcha)).pipe(
       map((r) => r.data as DemandeResetReponse),
     );
   }

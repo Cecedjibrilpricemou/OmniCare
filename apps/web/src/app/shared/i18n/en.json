@@ -368,7 +368,10 @@
       "ERR_PREFECTURE": "Tell us where you live.",
       "PASSWORD_HINT": "Avoid 123456, your name or your phone number: they are refused."
     },
-    "PLATEFORME_SECURISEE": "Secure platform"
+    "PLATEFORME_SECURISEE": "Secure platform",
+    "RECAPTCHA_COCHER": "Tick the \"I'm not a robot\" box, then try again.",
+    "RECAPTCHA_ECHEC": "The \"I'm not a robot\" box did not load (slow connection?).",
+    "RECAPTCHA_RECHARGER": "Reload the page"
   },
   "LANDING": {
     "NAV_HOME": "Home",
