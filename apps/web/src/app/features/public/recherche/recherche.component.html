@@ -19,11 +19,22 @@
             type="search"
             name="q"
             autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="rech-suggestions"
+            [attr.aria-expanded]="sugg.ouvert()"
+            [attr.aria-activedescendant]="sugg.actifId()"
             aria-describedby="rech-q-aide"
             [ngModel]="q()"
             (ngModelChange)="q.set($event)"
+            (focus)="sugg.surFocus()"
+            (blur)="sugg.surBlur()"
+            (keydown)="sugg.clavier($event)"
             [placeholder]="'PUBLIC.SEARCH.PLACEHOLDER' | translate"
           />
+          <!-- 2026-12-26 : les produits qui correspondent pendant la frappe,
+               ou les plus proches apres une faute de frappe. -->
+          <app-suggestions-recherche #sugg idListe="rech-suggestions" portee="produits" [texte]="q()" (choisi)="choisirSuggestion($event)" />
         </div>
         <small id="rech-q-aide">{{ 'PUBLIC.SEARCH.FIELD_PRODUCT_HINT' | translate }}</small>
       </div>

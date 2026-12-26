@@ -2290,6 +2290,13 @@ export const definirCommunesDesserviesSchema = z.object({ communes: z.array(z.st
 // **La zone est facultative** : exiger de la choisir avant de pouvoir taper
 // arretait net quelqu'un qui voulait juste savoir ou trouver du paracetamol.
 // Sans elle, on cherche dans tout le pays et chaque pharmacie dit ou elle est.
+// 2026-12-26 : les propositions pendant la frappe. 40 caracteres suffisent
+// pour un nom ; au-dela, ce n'est plus une saisie au clavier.
+export const suggestionsRechercheSchema = z.object({
+  q: z.string().trim().min(2).max(40),
+  portee: z.enum(['tout', 'produits', 'structures']).default('tout'),
+});
+
 export const rechercheProduitsSchema = z.object({
   q: z.string().trim().min(2).max(60),
   prefecture: z.string().trim().max(80).optional(),

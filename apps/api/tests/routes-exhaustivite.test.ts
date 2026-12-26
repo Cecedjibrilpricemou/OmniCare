@@ -46,7 +46,7 @@ const FICHIERS = [
   'documents-medicaux', 'fhir', 'gardes-pharmacies', 'geographie', 'hopital', 'hospitalisation', 'maternite',
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
   'messagerie', 'notifications-structure', 'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'profil-structure', 'qr', 'stock-clinique',
-  'rapprochement', 'recherche', 'referentiel', 'remboursement-seance', 'resultats', 'rgpd', 'sante', 'stats', 'sync', 'triage', 'upload',
+  'rapprochement', 'recherche', 'referentiel', 'remboursement-seance', 'resultats', 'rgpd', 'sante', 'stats', 'suggestions-recherche', 'sync', 'triage', 'upload',
   'ussd', 'vaccination', 'visites', 'webhook-chapchap',
 ] as const;
 
@@ -84,6 +84,7 @@ const PUBLIQUES: Record<string, string> = {
   'candidature-livreur POST /': "depot d'une candidature de livreur par un motard sans compte ; dix par heure et par adresse, six pieces verifiees octet par octet, majeur, et aucun compte cree avant validation",
   // Le visiteur qui ecrit depuis la page d'accueil n'a, par definition, pas
   // de compte.
+  'suggestions-recherche GET /': "propositions pendant la frappe (2026-12-26) : noms des produits publics en stock et des structures qui recoivent du public, jamais un produit reglemente ni une quantite ; pas journalisee ; 90 par minute et par adresse",
   'visites POST /': "compteur de pages vues (2026-12-07) ; ne lit rien, ne rend rien, ne garde aucune adresse ; 60 par minute et par adresse",
   // S7b : la sonde de disponibilite, exterieure, n'a pas de compte.
   'sante GET /': "sante publique pour la surveillance de disponibilite (2026-12-13) ; ne rend que « ok » ou « indisponible », aucun detail ; trente par minute et par adresse",

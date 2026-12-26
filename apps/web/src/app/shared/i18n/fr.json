@@ -410,7 +410,7 @@
     "HOW_STEP2_TITLE": "Recevez votre QR Code",
     "STRUCT_TITLE": "Trouvez une structure de santé près de chez vous",
     "STRUCT_SUB": "Postes et centres de santé, hôpitaux, CHU et cliniques présents sur {{nom}}. Les pharmacies et les assurances sont dans « Nos partenaires ».",
-    "STRUCT_SEARCH_PH": "Nom, préfecture ou adresse…",
+    "STRUCT_SEARCH_PH": "Un produit, une structure, une préfecture…",
     "STRUCT_EMPTY": "Aucune structure ne correspond à votre recherche.",
     "STRUCT_CARD_BTN": "Rejoindre cette structure",
     "STRUCT_TYPE_POSTE": "Poste de santé",
@@ -6811,6 +6811,13 @@
       "CONFIRM_TITLE": "Votre demande est enregistrée",
       "CONFIRM_TEXT": "Le dossier {{numero}} va être examiné. Vous recevrez la décision par courriel.",
       "CONFIRM_NEXT": "Conservez ce numéro : c'est la référence de votre dossier, à rappeler dans tout échange à son sujet."
+    },
+    "SUGG": {
+      "LISTE": "Propositions",
+      "NB": "{{n}} proposition(s)",
+      "INTROUVABLE": "« {{q}} » n’existe pas sur {{nom}}. Vérifiez l’orthographe.",
+      "VOULIEZ": "Vouliez-vous dire :",
+      "PRODUIT": "Produit"
     }
   },
   "AGREMENT": {

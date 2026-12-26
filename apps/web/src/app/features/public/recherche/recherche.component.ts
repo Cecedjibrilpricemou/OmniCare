@@ -7,8 +7,9 @@
 // paracetamol.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import type { PharmacieProduitView, ProduitTrouveView, RechercheProduitsView } from '@baobaoheath/shared-types';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { PharmacieProduitView, ProduitTrouveView, RechercheProduitsView, SuggestionRechercheView } from '@baobaoheath/shared-types';
+import { SuggestionsRechercheComponent } from '../../../shared/components/suggestions-recherche/suggestions-recherche.component';
 import type { PharmacieCarteView } from '../../../shared/components/carte-pharmacies/carte-pharmacies.component';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { PublicShellComponent } from '../../../shared/components/public-shell/public-shell.component';
@@ -24,13 +25,14 @@ const ZONE_RETENUE = 'keneya.recherche.zone';
 @Component({
   selector: 'app-recherche',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, PublicShellComponent, CartePharmaciesComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, PublicShellComponent, CartePharmaciesComponent, SuggestionsRechercheComponent],
   templateUrl: './recherche.component.html',
   styleUrl: './recherche.component.scss',
 })
 export class RechercheComponent implements OnInit {
   private readonly recherche = inject(RechercheService);
   private readonly i18n = inject(I18nService);
+  private readonly route = inject(ActivatedRoute);
   readonly geo = inject(GeographieService);
   /**
    * La devise est un reglage de la plateforme (R12), pas un mot de la
@@ -81,6 +83,13 @@ export class RechercheComponent implements OnInit {
   private readonly deplies = signal<ReadonlySet<string>>(new Set());
 
   ngOnInit(): void {
+    // 2026-12-26 : un produit choisi depuis l'accueil arrive ici avec `?q=` :
+    // la recherche part tout de suite, sans retaper le nom.
+    const demande = (this.route.snapshot.queryParamMap.get('q') ?? '').trim();
+    if (demande) {
+      this.q.set(demande.slice(0, 60));
+      this.chercher();
+    }
     this.geo.chargerConfiguration().subscribe(() => {
       this.geo.nomsSuggeres('elargissement').subscribe((noms) => {
         this.prefectures.set(noms);
@@ -153,6 +162,12 @@ export class RechercheComponent implements OnInit {
     this.aCherche.set(false);
     if (!nom) return;
     this.geo.nomsSuggeres('base', nom).subscribe((noms) => this.communes.set(noms));
+  }
+
+  /** Un produit propose pendant la frappe : on le cherche aussitot. */
+  choisirSuggestion(s: SuggestionRechercheView): void {
+    this.q.set(s.libelle);
+    this.chercher();
   }
 
   chercher(): void {

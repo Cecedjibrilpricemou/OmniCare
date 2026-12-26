@@ -95,20 +95,34 @@
 
   <!-- ── STRUCTURES DE SANTÉ ─────────────────────────────────────── -->
   <section class="structures" id="structures">
-    <div class="structures__band">
+    <div class="structures__band" [class.structures__band--liste]="sugg.ouvert()">
       <h2 class="structures__title">{{ 'LANDING.STRUCT_TITLE' | translate }}</h2>
       <app-texte-riche class="structures__sub" cle="LANDING.STRUCT_SUB" [params]="{ nom: plateforme.nom() }" />
-      <label class="structures__search">
-        <i class="pi pi-search" aria-hidden="true"></i>
-        <input
-          type="search"
-          [placeholder]="'LANDING.STRUCT_SEARCH_PH' | translate"
-          [attr.aria-label]="'LANDING.STRUCT_SEARCH_PH' | translate"
-          [ngModel]="recherche()"
-          (ngModelChange)="recherche.set($event)"
-        />
-        <span class="structures__search-btn">{{ 'COMMON.SEARCH' | translate }}</span>
-      </label>
+      <!-- 2026-12-26 : des la deuxieme lettre, les produits et structures qui
+           correspondent ; apres une faute de frappe, les noms les plus proches. -->
+      <div class="structures__search-zone">
+        <label class="structures__search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            autocomplete="off"
+            aria-controls="accueil-suggestions"
+            [attr.aria-expanded]="sugg.ouvert()"
+            [attr.aria-activedescendant]="sugg.actifId()"
+            [placeholder]="'LANDING.STRUCT_SEARCH_PH' | translate"
+            [attr.aria-label]="'LANDING.STRUCT_SEARCH_PH' | translate"
+            [ngModel]="recherche()"
+            (ngModelChange)="recherche.set($event)"
+            (focus)="sugg.surFocus()"
+            (blur)="sugg.surBlur()"
+            (keydown)="sugg.clavier($event)"
+          />
+          <span class="structures__search-btn">{{ 'COMMON.SEARCH' | translate }}</span>
+        </label>
+        <app-suggestions-recherche #sugg idListe="accueil-suggestions" [texte]="recherche()" (choisi)="choisirSuggestion($event)" />
+      </div>
     </div>
 
     <div class="structures__carousel" [class.structures__carousel--auto]="defileAuto()">

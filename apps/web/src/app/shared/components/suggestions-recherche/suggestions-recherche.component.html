@@ -1,0 +1,42 @@
+<!-- Annonce pour les lecteurs d'ecran : combien de propositions, ou que le nom n'existe pas. -->
+<p class="sr-only" aria-live="polite">
+  @if (ouvert()) {
+    @if (resultat()!.trouve) {
+      {{ 'PUBLIC.SUGG.NB' | translate: { n: resultat()!.suggestions.length } }}
+    } @else {
+      {{ 'PUBLIC.SUGG.INTROUVABLE' | translate: { q: saisie(), nom: plateforme.nom() } }}
+    }
+  }
+</p>
+
+@if (ouvert()) {
+  <div class="bb-sugg" data-role="suggestions">
+    @if (!resultat()!.trouve) {
+      <p class="bb-sugg__alerte" data-role="introuvable" aria-hidden="true">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <span>
+          {{ 'PUBLIC.SUGG.INTROUVABLE' | translate: { q: saisie(), nom: plateforme.nom() } }}
+          @if (resultat()!.suggestions.length) {
+            <strong>{{ 'PUBLIC.SUGG.VOULIEZ' | translate }}</strong>
+          }
+        </span>
+      </p>
+    }
+    @if (resultat()!.suggestions.length) {
+      <ul class="bb-sugg__liste" role="listbox" [id]="idListe()" [attr.aria-label]="'PUBLIC.SUGG.LISTE' | translate">
+        @for (s of resultat()!.suggestions; track $index; let i = $index) {
+          <!-- mousedown sans suite : le champ garde le focus, le clic arrive. -->
+          <li role="option" class="bb-sugg__option" [id]="idListe() + '-' + i"
+              [attr.aria-selected]="i === actif()" [class.bb-sugg__option--actif]="i === actif()"
+              (mousedown)="$event.preventDefault()" (click)="choisir(s)" (mouseenter)="actif.set(i)">
+            <span class="bb-sugg__icone" aria-hidden="true"><i [class]="'pi ' + icone(s)"></i></span>
+            <span class="bb-sugg__texte">
+              <span class="bb-sugg__libelle">{{ s.libelle }}</span>
+              <span class="bb-sugg__detail">{{ detail(s) }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}
