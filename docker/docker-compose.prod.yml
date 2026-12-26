@@ -172,6 +172,10 @@ services:
       GMAIL_USER: ${GMAIL_USER:-}
       GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # La case « Je ne suis pas un robot » (Google reCAPTCHA v2,
+      # docs/RECAPTCHA.md). Les deux vides : pas de case.
+      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
+      RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       USSD_HMAC_KEY: ${USSD_HMAC_KEY:-}
       USSD_ALLOWED_IPS: ${USSD_ALLOWED_IPS:-}

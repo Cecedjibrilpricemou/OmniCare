@@ -154,3 +154,15 @@ describe('les adresses protegees', () => {
     expect(ligne).toMatch(new RegExp(`^router\\.post\\('${chemin.replace(/\//g, '\\/')}', exigerRecaptcha,`));
   });
 });
+
+describe('la mise en production', () => {
+  // Les variables de l'api sont listees une a une dans le compose : une cle
+  // posee dans Dokploy mais absente de cette liste n'arrive pas a l'API.
+  const { readFileSync } = jest.requireActual<typeof import('fs')>('fs');
+  const { join } = jest.requireActual<typeof import('path')>('path');
+  const compose = readFileSync(join(__dirname, '../../../docker/docker-compose.prod.yml'), 'utf8');
+
+  it.each(['RECAPTCHA_SITE_KEY', 'RECAPTCHA_SECRET_KEY'])('le compose transmet %s a l api', (nom) => {
+    expect(compose).toMatch(new RegExp(`^\\s+${nom}: \\$\\{${nom}:-\\}\\r?$`, 'm'));
+  });
+});
