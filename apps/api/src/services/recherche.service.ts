@@ -32,6 +32,7 @@ import { empreinteCatalogue, etatDuStock, prixDeVenteGnf } from '../utils/catalo
 import type { EtatStock } from '../utils/catalogue';
 import { etatOuverture, horairesDepuisLaBase } from '../utils/horaires';
 import type { EtatOuverture, Horaires } from '../utils/horaires';
+import { avecGarde, gardesEnCours } from './gardes-pharmacie.service';
 import { filtrePrefecture, filtreZones } from '../utils/zone';
 import type { Lieu } from '../utils/zone';
 import { voisinsDe } from './geographie.service';
@@ -258,6 +259,8 @@ interface Contexte {
   prefecture: string;
   commune: string;
   voisines: string[];
+  /** A2 : les officines de garde en ce moment, et la fin de leur garde. */
+  gardes?: Map<string, Date>;
 }
 
 const cle = (v: string | null | undefined): string => (v ?? '').trim().toLowerCase();
@@ -326,7 +329,7 @@ function resumer(
       prixGnf: prixDeVenteGnf(produit.prixUnitaireGnf, s.margeGnf),
       etatStock: etatDuStock(s.quantite, s.seuilAlerte),
       declareLe: s.modifieLe,
-      ouverture: etatOuverture(horairesDepuisLaBase(structure.horaires)),
+      ouverture: avecGarde(etatOuverture(horairesDepuisLaBase(structure.horaires)), contexte.gardes?.get(structure.id)),
     };
   });
   pharmacies.sort((a, b) => comparerPharmacies(a, b, contexte));
@@ -410,7 +413,8 @@ export async function chercherProduits(critere: CritereRecherche): Promise<Resul
       take: PRODUITS_MAX,
     });
 
-    const contexte: Contexte = { prefecture, commune, voisines: etape.voisines };
+    const gardes = await gardesEnCours(produits.flatMap((p) => p.stocks.map((s) => s.structure?.id).filter((id): id is string => !!id)));
+    const contexte: Contexte = { prefecture, commune, voisines: etape.voisines, gardes };
     const vues = produits
       .map((p) => resumer(p, contexte))
       .filter((v): v is ProduitTrouve => v !== null);
@@ -504,6 +508,7 @@ async function officinesOuvertes(
     _count: { _all: true },
   });
   const parOfficine = new Map(comptes.map((c) => [c.idStructure, c._count._all]));
+  const gardes = await gardesEnCours(officines.map((o) => o.id));
 
   return officines.map((o) => ({
     id: o.id,
@@ -515,7 +520,7 @@ async function officinesOuvertes(
     latitude: o.latitude,
     longitude: o.longitude,
     nombreProduits: parOfficine.get(o.id) ?? 0,
-    ouverture: etatOuverture(horairesDepuisLaBase(o.horaires)),
+    ouverture: avecGarde(etatOuverture(horairesDepuisLaBase(o.horaires)), gardes.get(o.id)),
   }));
 }
 
@@ -626,10 +631,11 @@ export async function catalogueDe(idPharmacie: string, q?: string | null): Promi
   ]);
 
   const horaires = horairesDepuisLaBase(officine.horaires);
+  const gardes = await gardesEnCours([officine.id]);
   return {
     ...officine,
     horaires,
-    ouverture: etatOuverture(horaires),
+    ouverture: avecGarde(etatOuverture(horaires), gardes.get(officine.id)),
     nombreProduits,
     produits: stocks.map((s) => ({
       id: s.medicament.id,

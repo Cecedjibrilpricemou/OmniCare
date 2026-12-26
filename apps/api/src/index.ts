@@ -61,6 +61,7 @@ import contactRoutes from './routes/contact.routes';
 import visitesRoutes from './routes/visites.routes';
 import qrRoutes from './routes/qr.routes';
 import stockCliniqueRoutes from './routes/stock-clinique.routes';
+import gardesPharmaciesRoutes from './routes/gardes-pharmacies.routes';
 import demandeProduitRoutes from './routes/demande-produit.routes';
 import assistantRoutes from './routes/assistant.routes';
 import rechercheRoutes from './routes/recherche.routes';
@@ -500,6 +501,8 @@ app.post('/api/v1/assistant/questions', assistantLimiter);
 app.use('/api/v1/contact', contactRoutes);
 app.use('/api/v1/qr', qrLimiter, qrRoutes);
 app.use('/api/v1/stock-clinique', stockCliniqueRoutes);
+// A2 (2026-12-26) : les gardes des pharmacies, vues par l'administration nationale.
+app.use('/api/v1/gardes-pharmacies', gardesPharmaciesRoutes);
 app.use('/api/v1/demandes-produits', demandeProduitRoutes);
 app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/comptes', compteRoutes);

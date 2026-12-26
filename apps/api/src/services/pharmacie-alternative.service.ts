@@ -19,6 +19,7 @@ import { prisma } from '../config/prisma';
 import type { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError } from '../utils/app-error';
 import { etatOuverture, horairesDepuisLaBase } from '../utils/horaires';
+import { avecGarde, gardesEnCours } from './gardes-pharmacie.service';
 import { filtreStructuresOfficinales } from '../utils/officine.util';
 import type {
   PharmacieAlternativeView,
@@ -114,6 +115,9 @@ export async function pharmaciesAlternatives(user: JwtPayload, idCommande: strin
     parOfficine.set(s.structure.id, e);
   }
 
+  // A2 : une officine de garde passe devant, la nuit et le week-end. Elle seule
+  // est sure d'ouvrir sa porte quand les autres sont fermees.
+  const gardes = await gardesEnCours([...parOfficine.keys()]);
   const vue = (e: { officine: Officine; produits: Set<string> }): PharmacieAlternativeView => ({
     id: e.officine.id,
     nom: e.officine.nom,
@@ -121,12 +125,13 @@ export async function pharmaciesAlternatives(user: JwtPayload, idCommande: strin
     commune: e.officine.commune,
     quartier: e.officine.quartier,
     telephone: e.officine.telephone,
-    ouverture: etatOuverture(horairesDepuisLaBase(e.officine.horaires)),
+    ouverture: avecGarde(etatOuverture(horairesDepuisLaBase(e.officine.horaires)), gardes.get(e.officine.id)),
     proximite: proximite(e.officine, lieu),
     produits: produits.filter((p) => e.produits.has(p.id)).map((p) => p.libelle),
   });
+  const deGarde = (v: PharmacieAlternativeView) => (v.ouverture.garde ? 0 : 1);
   const parProximite = (a: PharmacieAlternativeView, b: PharmacieAlternativeView) =>
-    RANG[a.proximite] - RANG[b.proximite] || a.nom.localeCompare(b.nom, 'fr');
+    deGarde(a) - deGarde(b) || RANG[a.proximite] - RANG[b.proximite] || a.nom.localeCompare(b.nom, 'fr');
 
   const toutes = [...parOfficine.values()];
   const completes = toutes

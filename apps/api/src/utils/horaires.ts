@@ -44,6 +44,12 @@ export interface EtatOuverture {
   permanent: boolean;
   /** Le prochain creneau, quand c'est ferme : « 0 » pour aujourd'hui. */
   prochaine: { dansJours: number; heure: string } | null;
+  /**
+   * A2 (2026-12-26) : la pharmacie est de garde. Elle est alors ouverte
+   * jusqu'a `fin`, quoi que disent ses horaires ; `dansJours` : 0 si la garde
+   * finit aujourd'hui, 1 demain.
+   */
+  garde?: { fin: string; dansJours: number } | null;
 }
 
 const HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/;

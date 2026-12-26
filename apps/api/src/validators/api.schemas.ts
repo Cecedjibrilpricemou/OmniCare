@@ -2208,6 +2208,13 @@ export const cataloguePharmacieSchema = z.object({
 // lendemain, une fermeture egale dure 24 heures (2026-12-16, utils/horaires).
 const heureDuJour = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'heure attendue au format HH:MM');
 
+// A2 (2026-12-26) : une garde de pharmacie, heure de Conakry.
+const dateHeureGarde = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Date et heure attendues : AAAA-MM-JJTHH:MM');
+export const declarerGardeSchema = z.object({ debut: dateHeureGarde, fin: dateHeureGarde }).strict();
+export const finirGardeSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(500),
+}).strict();
+
 export const definirHorairesSchema = z.object({
   horaires: z.record(
     z.enum(['0', '1', '2', '3', '4', '5', '6']),

@@ -14,6 +14,7 @@ import { marquerAbsents, rembourserSansChoix } from './annulations-teleconsultat
 import { verifierSurveillance } from './alertes-surveillance.service';
 import { expirerVentesEnAttente } from './vente.service';
 import { envoyerResumesStock } from './notifications-structure.service';
+import { envoyerRappelsGarde } from './gardes-pharmacie.service';
 import { logger } from '../config/logger';
 
 let started = false;
@@ -174,6 +175,16 @@ export function startBackgroundJobs() {
     }).catch((error: unknown) => logger.error('[JOB] resumes du stock failed', { error }));
   };
   setInterval(runResumesStock, 60 * 60 * 1000).unref();
+
+  // A2 (2026-12-26) : la veille d'une garde, un rappel au titulaire de la
+  // pharmacie. Chaque heure ; une garde n'a qu'un rappel (la ligne est prise avant).
+  const runRappelsGarde = () => {
+    void withOptionalRedisLock('rappels-garde', async () => {
+      const r = await envoyerRappelsGarde();
+      if (r.envoyes > 0 || isVerboseJobsEnabled()) logger.info('[JOB] rappels de garde', r);
+    }).catch((error: unknown) => logger.error('[JOB] rappels de garde failed', { error }));
+  };
+  setInterval(runRappelsGarde, 60 * 60 * 1000).unref();
 
   // A1 (2026-12-13) : une vente mobile non payee en 30 minutes rend ses
   // boites au stock, apres une derniere relecture chez l'operateur.

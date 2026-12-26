@@ -2020,6 +2020,8 @@ export async function envoyerAvisStructure(dto: {
     lignes: string[];
     lien: string;
     libelleLien: string;
+    /** A2 : la raison de l'envoi, quand ce n'est pas un reglage de la structure. */
+    mention?: string;
 }): Promise<void> {
     const identite = await getIdentitePlateforme();
     const html = gabaritAgrement({
@@ -2038,7 +2040,7 @@ export async function envoyerAvisStructure(dto: {
                 <a href="${dto.lien}" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;">${echapperHtml(dto.libelleLien)}</a>
               </p>
               <p style="color:#777;font-size:13px;line-height:1.5;margin:0;">
-                Vous recevez cet avis parce que le responsable de la structure l'a demandé, dans Paramètres, Notifications.
+                ${echapperHtml(dto.mention ?? "Vous recevez cet avis parce que le responsable de la structure l'a demandé, dans Paramètres, Notifications.")}
               </p>`,
     });
 

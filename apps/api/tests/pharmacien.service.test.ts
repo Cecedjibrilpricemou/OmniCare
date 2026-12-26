@@ -33,6 +33,7 @@ jest.mock('../src/config/prisma', () => ({
     utilisateur: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
     pharmacienProfile: { update: jest.fn(), create: jest.fn() },
     patientProfile: { findUnique: jest.fn() },
+    gardePharmacie: { findMany: jest.fn() },
     ordonnance: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     ligneOrdonnance: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     medicament: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), findMany: jest.fn(), create: jest.fn(), updateMany: jest.fn(), findFirst: jest.fn() },
@@ -122,6 +123,10 @@ function titulaireValide() {
 }
 
 afterEach(() => jest.resetAllMocks());
+// A2 : aucune officine de garde dans ces tests.
+beforeEach(() => {
+  (jest.requireMock('../src/config/prisma') as { prisma: { gardePharmacie: { findMany: jest.Mock } } }).prisma.gardePharmacie.findMany.mockResolvedValue([]);
+});
 
 // Le stock se detaille en lots depuis le 2026-09-30 : entrees comme sorties
 // passent par une transaction. Le defaut ci-dessous la rend transparente ;

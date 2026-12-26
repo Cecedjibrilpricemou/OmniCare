@@ -9,7 +9,7 @@
 //   - a defaut, la paire la plus proche qui a tout a elle deux ;
 //   - seulement ce qui reste a servir, et seulement des officines actives.
 jest.mock('../src/config/prisma', () => ({
-  prisma: { commande: { findUnique: jest.fn() }, stock: { findMany: jest.fn() } },
+  prisma: { commande: { findUnique: jest.fn() }, stock: { findMany: jest.fn() }, gardePharmacie: { findMany: jest.fn(async () => []) } },
 }));
 
 import { MAX_COMPLETES, pharmaciesAlternatives, proximite } from '../src/services/pharmacie-alternative.service';
@@ -18,7 +18,7 @@ import type { JwtPayload } from '../src/types/auth.types';
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
-  prisma: { commande: { findUnique: M }; stock: { findMany: M } };
+  prisma: { commande: { findUnique: M }; stock: { findMany: M }; gardePharmacie: { findMany: M } };
 };
 
 const patient = { userId: 'u-pat', role: 'PATIENT', sessionId: 's' } as JwtPayload;
@@ -104,6 +104,19 @@ describe('les officines qui ont tout', () => {
     expect(r.completes.map((c) => [c.id, c.proximite])).toEqual([['kipe', 'QUARTIER'], ['kaloum', 'PREFECTURE'], ['kindia', 'PAYS']]);
     expect(r.completes[0]!.produits).toEqual(['Doliprane 500 mg', 'Amoxicilline 500 mg']);
     expect(r.paires).toEqual([]);
+  });
+
+  it('A2 : une officine de garde passe devant, meme plus loin, et se dit ouverte', async () => {
+    prisma.stock.findMany.mockResolvedValue([
+      stock('doli', KALOUM), stock('amox', KALOUM),
+      stock('doli', KIPE), stock('amox', KIPE),
+    ]);
+    const fin = new Date(Date.now() + 6 * 3_600_000);
+    prisma.gardePharmacie.findMany.mockResolvedValueOnce([{ idStructure: 'kaloum', fin }]);
+    const r = await pharmaciesAlternatives(patient, 'cm-1');
+    expect(r.completes.map((c) => c.id)).toEqual(['kaloum', 'kipe']);
+    expect(r.completes[0]!.ouverture).toMatchObject({ ouvert: true, garde: { fin: fin.toISOString() } });
+    expect(r.completes[1]!.ouverture.garde).toBeUndefined();
   });
 
   it(`${MAX_COMPLETES} au plus`, async () => {
