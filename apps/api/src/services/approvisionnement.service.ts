@@ -252,7 +252,10 @@ export async function lotsDuMedicament(user: JwtPayload, idMedicament: string): 
     where: { idStructure, idMedicament },
     include: {
       medicament: { select: { id: true, libelle: true, categorie: true, dci: true, nomCommercial: true, dosage: true, forme: true } },
-      lots: { orderBy: [{ datePeremption: { sort: 'asc', nulls: 'last' } }, { creeLe: 'asc' }] },
+      lots: {
+        orderBy: [{ datePeremption: { sort: 'asc', nulls: 'last' } }, { creeLe: 'asc' }],
+        include: { rappel: { select: { creeLe: true } } },
+      },
     },
   });
   if (!stock) throw new NotFoundError('Ce produit n est pas en stock dans votre officine');
@@ -264,6 +267,8 @@ export async function lotsDuMedicament(user: JwtPayload, idMedicament: string): 
     quantiteRecue: l.quantiteRecue,
     datePeremption: l.datePeremption?.toISOString() ?? null,
     prixAchatGnf: l.prixAchatGnf,
+    quarantaine: l.quarantaineDepuis ? { depuis: l.quarantaineDepuis.toISOString(), motif: l.motifQuarantaine ?? '' } : null,
+    rappeleLe: l.rappel?.creeLe.toISOString() ?? null,
     medicament: {
       id: stock.medicament.id,
       libelle: stock.medicament.libelle,
@@ -319,6 +324,8 @@ export async function consommerLots(
     where: {
       idStock,
       quantite: { gt: 0 },
+      // PH1 : un lot en quarantaine reste compte, mais ne sort plus.
+      quarantaineDepuis: null,
       // Ni perime, ni bientot : la date du jour suffit.
       OR: [{ datePeremption: null }, { datePeremption: { gt: maintenant } }],
     },

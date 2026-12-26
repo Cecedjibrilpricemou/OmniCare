@@ -340,6 +340,7 @@ enum TypeNotification {
   SECURITE_COMPTE // S1b : compte bloque apres des essais rates (S1c : nouvelle connexion)
   RAPPEL_GARDE // A2 : la garde de la pharmacie commence demain
   SUIVI_GROSSESSE // A4 : une visite prenatale notee, ou l'accouchement
+  RAPPEL_LOT // PH1 : un medicament vendu au patient est rappele
 }
 
 enum UssdSessionStatus {
@@ -508,6 +509,8 @@ model Utilisateur {
   grossessesOuvertes        Grossesse[]              @relation("GrossesseOuvertePar")
   grossessesCloses          Grossesse[]              @relation("GrossesseClosePar")
   visitesPrenatales         VisitePrenatale[]        @relation("VisitePrenatalePar")
+  lotsMisEnQuarantaine      LotStock[]               @relation("LotQuarantainePar")
+  rappelsLot                RappelLot[]              @relation("RappelLotPar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
   demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
@@ -1117,6 +1120,7 @@ model StructureSante {
   /// A3 (2026-12-26) : les documents medicaux emis par l etablissement.
   documentsMedicaux DocumentMedical[]
   grossesses        Grossesse[]
+  rappelsLot        RappelLot[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -2705,6 +2709,12 @@ model LotStock {
   idApprovisionnement String?
   approvisionnement   Approvisionnement? @relation(fields: [idApprovisionnement], references: [id])
   mouvementsStock     MouvementStock[]
+  /// PH1 (2026-12-26) : un lot douteux reste compte mais ne se vend plus.
+  quarantaineDepuis   DateTime?
+  motifQuarantaine    String?
+  idQuarantainePar    String?
+  quarantainePar      Utilisateur?       @relation("LotQuarantainePar", fields: [idQuarantainePar], references: [id], onDelete: Restrict)
+  rappel              RappelLot?
 
   /// Sortie au plus proche de la peremption : cet index sert la regle.
   @@index([idStock, datePeremption])
@@ -4656,6 +4666,8 @@ model MouvementStock {
   lot           LotStock?      @relation(fields: [idLot], references: [id], onDelete: SetNull)
   idUtilisateur String
   utilisateur   Utilisateur    @relation(fields: [idUtilisateur], references: [id], onDelete: Restrict)
+  /// PH1 (2026-12-26) : une sortie sans vente, declaree avec sa raison.
+  categorieSortie CategorieSortieStock?
 
   @@index([idStructure, creeLe(sort: Desc)])
   @@index([idStructure, idMedicament, creeLe(sort: Desc)])
@@ -5956,4 +5968,32 @@ model Naissance {
 
   @@unique([idGrossesse, rang])
   @@map("naissances")
+}
+
+/// PH1 (2026-12-26) : la raison d'une sortie de stock sans vente.
+enum CategorieSortieStock {
+  PERTE
+  CASSE
+  PERIME
+  USAGE_INTERNE
+  DON
+}
+
+/// PH1 (2026-12-26) : le rappel d'un lot. Les patients servis sont prevenus
+/// une seule fois ; le lot passe en quarantaine.
+model RappelLot {
+  id              String         @id @default(cuid())
+  idLot           String         @unique
+  lot             LotStock       @relation(fields: [idLot], references: [id], onDelete: Restrict)
+  idStructure     String
+  structure       StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  message         String
+  nombreVentes    Int
+  nombrePatients  Int
+  idPar           String
+  par             Utilisateur    @relation("RappelLotPar", fields: [idPar], references: [id], onDelete: Restrict)
+  creeLe          DateTime       @default(now())
+
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("rappels_lot")
 }

@@ -2544,3 +2544,16 @@ export const enregistrerAccouchementSchema = z.object({
 export const interrompreGrossesseSchema = z.object({
   motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(1000),
 }).strict();
+
+// ── PH1 (2026-12-26) : un stock juste ─────────────────────────────────
+export const declarerSortieStockSchema = z.object({
+  categorie: z.enum(['PERTE', 'CASSE', 'PERIME', 'USAGE_INTERNE', 'DON']),
+  quantite: z.number().int().min(1).max(100000),
+  motif: z.string().trim().min(5, 'Expliquez la sortie en quelques mots').max(300),
+}).strict();
+export const quarantaineLotSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le doute en quelques mots').max(300),
+}).strict();
+export const lancerRappelLotSchema = z.object({
+  message: z.string().trim().min(10, 'Le message aux patients est trop court').max(1000),
+}).strict();

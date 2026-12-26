@@ -46,6 +46,9 @@ import {
   cloturerSessionCaisseSchema,
   rapportCaisseQuerySchema,
   ajusterLotStockSchema,
+  declarerSortieStockSchema,
+  quarantaineLotSchema,
+  lancerRappelLotSchema,
   mouvementsStockQuerySchema,
   creerRayonSchema,
   renommerRayonSchema,
@@ -58,6 +61,7 @@ import {
 import * as equipes from '../services/equipes-officine.service';
 import * as seuils from '../services/seuils-stock.service';
 import * as gardesPharmacie from '../services/gardes-pharmacie.service';
+import * as stockJuste from '../services/stock-juste.service';
 import * as rayons from '../services/rayons-officine.service';
 import * as recuVente from '../services/recu-vente.service';
 import { palmaresVentes } from '../services/palmares-ventes.service';
@@ -287,6 +291,28 @@ router.post('/ventes/:id/annuler', validateBody(annulerVenteSchema), async (req:
 
 router.get('/stocks/mouvements', requireTitulaire, validateQuery(mouvementsStockQuerySchema), ctrl.getMouvementsStockController);
 router.post('/stocks/lots/:idLot/ajuster', requireTitulaire, validateBody(ajusterLotStockSchema), ctrl.ajusterLotStockController);
+// PH1 (2026-12-26) : un stock juste. Sortie sans vente (titulaire, adjoint),
+// quarantaine (tout le personnel qui sert ; la levee, le titulaire), rappel.
+const requireTitulaireOuAdjoint = requireOfficineRole('TITULAIRE', 'ADJOINT');
+router.post('/stocks/lots/:idLot/sortie', requireTitulaireOuAdjoint, validateBody(declarerSortieStockSchema), async (req: AuthRequest, res: Response) => {
+  const data = await stockJuste.declarerSortie(req.user!, String(req.params['idLot']), req.body);
+  res.status(201).json({ success: true, data, message: 'Sortie enregistree' });
+});
+router.post('/stocks/lots/:idLot/quarantaine', requirePersonnelClinique, validateBody(quarantaineLotSchema), async (req: AuthRequest, res: Response) => {
+  await stockJuste.mettreEnQuarantaine(req.user!, String(req.params['idLot']), req.body.motif);
+  res.json({ success: true, message: 'Lot en quarantaine' });
+});
+router.delete('/stocks/lots/:idLot/quarantaine', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  await stockJuste.leverQuarantaine(req.user!, String(req.params['idLot']));
+  res.json({ success: true, message: 'Quarantaine levee' });
+});
+router.get('/stocks/lots/:idLot/rappel', requirePersonnelClinique, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await stockJuste.rappelDuLot(req.user!, String(req.params['idLot'])) });
+});
+router.post('/stocks/lots/:idLot/rappel', requireTitulaire, validateBody(lancerRappelLotSchema), async (req: AuthRequest, res: Response) => {
+  const data = await stockJuste.lancerRappel(req.user!, String(req.params['idLot']), req.body.message);
+  res.json({ success: true, data, message: 'Rappel envoye' });
+});
 router.get('/stocks', ctrl.getStocksController);
 // Le palmares des ventes (2026-11-28) : ce qui se vend, ce qui rapporte, ce
 // qui dort. Il dit ce que gagne l'officine : le titulaire et l'adjoint.

@@ -861,6 +861,17 @@ export const swaggerDocument = {
     '/api/v1/pharmacien/stocks/mouvements': {
       get: { tags: ['Pharmacien'], summary: 'Historique des entrées et sorties', description: 'Titulaire seul. Registre immuable : chaque mouvement est signé par son auteur.', security: [{ bearerAuth: [] }], parameters: [{ name: 'limite', in: 'query', schema: { type: 'integer', default: 100, maximum: 200 } }], responses: { 200: { description: 'Mouvements, le plus récent en tête' } } },
     },
+    '/api/v1/pharmacien/stocks/lots/{idLot}/sortie': {
+      post: { tags: ['Pharmacien'], summary: 'Déclarer une sortie sans vente (PH1)', description: 'Perte, casse, périmé, usage interne ou don, avec quantité et motif. Le lot, le total et la valeur du stock restent vrais. Titulaire ou adjoint.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 201: { description: 'Sortie enregistrée, valeur au prix d’achat' }, 400: { description: 'Quantité au-delà du lot' }, 409: { description: 'Le lot vient de changer' } } },
+    },
+    '/api/v1/pharmacien/stocks/lots/{idLot}/quarantaine': {
+      post: { tags: ['Pharmacien'], summary: 'Mettre un lot en quarantaine (PH1)', description: 'Le lot reste compté mais ne se vend plus. Personnel qui sert.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Lot en quarantaine' }, 409: { description: 'Déjà en quarantaine' } } },
+      delete: { tags: ['Pharmacien'], summary: 'Lever la quarantaine (PH1)', description: 'Titulaire. Un lot rappelé ne revient pas à la vente.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Quarantaine levée' }, 409: { description: 'Pas en quarantaine, ou lot rappelé' } } },
+    },
+    '/api/v1/pharmacien/stocks/lots/{idLot}/rappel': {
+      get: { tags: ['Pharmacien'], summary: 'Les ventes et patients servis avec ce lot (PH1)', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Ventes, patients joignables, rappel déjà fait' } } },
+      post: { tags: ['Pharmacien'], summary: 'Lancer le rappel du lot (PH1)', description: 'Titulaire. Le lot passe en quarantaine ; chaque patient servi reçoit le message par notification et e-mail (jamais de SMS). Une seule fois par lot.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Rappel envoyé' }, 409: { description: 'Déjà rappelé' } } },
+    },
     '/api/v1/pharmacien/stocks/lots/{idLot}/ajuster': {
       post: { tags: ['Pharmacien'], summary: 'Ajuster un lot après inventaire', description: 'Titulaire seul. La quantité comptée remplace l’ancienne ; l’écart devient un mouvement d’ajustement, avec son motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['quantiteComptee', 'motif'], properties: { quantiteComptee: { type: 'integer', minimum: 0 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Lot ajusté, avec la variation' }, 404: { description: 'Lot d’une autre officine' } } },
     },
