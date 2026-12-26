@@ -2509,3 +2509,38 @@ export const definirPositionSchema = z.object({
   .refine((d) => !(d.latitude === 0 && d.longitude === 0), {
     message: 'Le point (0, 0) est en pleine mer : la position n\'a pas ete relevee.',
   });
+
+// ── A4 (2026-12-26) : la maternite ─────────────────────────────────────
+const jourMaternite = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date attendue au format AAAA-MM-JJ');
+export const ouvrirGrossesseSchema = z.object({
+  idPatient: z.string().trim().min(1).max(64),
+  ddr: jourMaternite,
+  gestite: z.number().int().min(1).max(30),
+  parite: z.number().int().min(0).max(29),
+  facteursRisque: z.string().trim().max(2000).optional(),
+  aRisque: z.boolean().optional(),
+}).strict();
+export const ajouterVisitePrenataleSchema = z.object({
+  poidsKg: z.number().min(25).max(250).optional(),
+  tensionSystolique: z.number().int().min(50).max(260).optional(),
+  tensionDiastolique: z.number().int().min(30).max(180).optional(),
+  hauteurUterineCm: z.number().int().min(5).max(50).optional(),
+  bcf: z.number().int().min(60).max(220).optional(),
+  observations: z.string().trim().max(4000).optional(),
+  prochaineVisite: jourMaternite.optional(),
+}).strict();
+export const enregistrerAccouchementSchema = z.object({
+  le: z.string().trim().datetime({ offset: true }),
+  mode: z.enum(['VOIE_BASSE', 'VOIE_BASSE_INSTRUMENTALE', 'CESARIENNE']),
+  complications: z.string().trim().max(4000).optional(),
+  naissances: z.array(z.object({
+    sexe: z.enum(['F', 'M', 'I']),
+    poidsGrammes: z.number().int().min(200).max(7000).nullable().optional(),
+    apgar1: z.number().int().min(0).max(10).nullable().optional(),
+    apgar5: z.number().int().min(0).max(10).nullable().optional(),
+    issue: z.enum(['VIVANT', 'MORT_NE']),
+  }).strict()).min(1, 'Au moins un enfant').max(6),
+}).strict();
+export const interrompreGrossesseSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(1000),
+}).strict();

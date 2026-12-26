@@ -13,13 +13,13 @@ import { ENCRYPTED_FIELDS } from '../config/prisma-encryption.extension';
  * chiffree. La liste vient de celle du chiffrement : un champ qu'on y ajoute
  * est masque ici sans y penser.
  */
-const MODELES_APRES_NETTOYAGE = new Set(['DocumentMedical']);
+const MODELES_APRES_NETTOYAGE = new Set(['DocumentMedical', 'Grossesse', 'VisitePrenatale']);
 const CHAMPS_CHIFFRES = Object.entries(ENCRYPTED_FIELDS)
   .filter(([modele]) => !MODELES_APRES_NETTOYAGE.has(modele))
   .flatMap(([, f]) => [...f.scalar, ...f.array]);
 /**
  * Les champs chiffres des tables creees apres le nettoyage du 2026-12-07
- * (A3 : les documents medicaux) : masques a l'ecriture comme les autres, mais
+ * (A3 : les documents medicaux ; A4 : la maternite) : masques a l'ecriture comme les autres, mais
  * la migration de nettoyage n'a pas a les connaitre.
  */
 const CHAMPS_CHIFFRES_RECENTS = Object.entries(ENCRYPTED_FIELDS)
@@ -65,7 +65,7 @@ export const SENSITIVE_KEYS = new Set([
 export const CLES_MASQUEES_RECENTES = new Set([
   'preparation',
   'aucunSigneUrgence',
-  ...CHAMPS_CHIFFRES_RECENTS,
+  ...CHAMPS_CHIFFRES_RECENTS.filter((cle) => !SENSITIVE_KEYS.has(cle)),
 ]);
 
 /**

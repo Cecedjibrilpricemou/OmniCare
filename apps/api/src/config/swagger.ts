@@ -759,6 +759,25 @@ export const swaggerDocument = {
     '/api/v1/gardes-pharmacies': {
       get: { tags: ['Administration'], summary: 'Les gardes des pharmacies, ce soir et les 7 jours suivants (A2)', description: 'Administration nationale, lecture seule. Pour chaque jour : les gardes en cours à 22 h, et les préfectures qui ont des pharmacies mais aucune garde ce soir-là.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Gardes par jour' }, 403: { description: 'Réservé à l’administration nationale' } } },
     },
+    '/api/v1/maternite/mes-grossesses': {
+      get: { tags: ['Maternité'], summary: 'Mes grossesses (A4)', description: 'La patiente : ses dossiers, visites et accouchement.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Dossiers' } } },
+    },
+    '/api/v1/maternite/grossesses': {
+      get: { tags: ['Maternité'], summary: 'Les grossesses suivies dans l’établissement (A4)', description: 'Sage-femme ou médecin. Dossiers en cours, ceux qui ont une alerte d’abord (tension, cœur fœtal, terme, visite en retard, à risque).', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Dossiers en cours' } } },
+      post: { tags: ['Maternité'], summary: 'Ouvrir un dossier de grossesse (A4)', description: 'Patiente déjà venue dans l’établissement. Terme prévu = dernières règles + 280 jours. Un seul dossier en cours par patiente et par établissement.', security: [{ bearerAuth: [] }], responses: { 201: { description: 'Dossier ouvert' }, 403: { description: 'Patiente jamais venue ici' }, 409: { description: 'Dossier déjà en cours' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}': {
+      get: { tags: ['Maternité'], summary: 'Un dossier de grossesse (A4)', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Dossier' }, 404: { description: 'Introuvable' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}/visites': {
+      post: { tags: ['Maternité'], summary: 'Noter une visite prénatale (A4)', description: 'Mesures du jour, observations, prochaine visite (entre demain et deux mois). La patiente est prévenue.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 201: { description: 'Visite notée' }, 409: { description: 'Dossier clos' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}/accouchement': {
+      post: { tags: ['Maternité'], summary: 'Enregistrer l’accouchement (A4)', description: 'À partir de 22 semaines. Mode, complications, enfants nés (sexe, poids, Apgar, issue). Clôt le dossier.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Accouchement enregistré' }, 409: { description: 'Dossier clos' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}/interrompre': {
+      post: { tags: ['Maternité'], summary: 'Clore sur une interruption (A4)', description: 'Avec un motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Dossier clos' }, 409: { description: 'Dossier clos' } } },
+    },
     '/api/v1/documents-medicaux': {
       get: { tags: ['Documents médicaux'], summary: 'Les documents d’une hospitalisation, d’une visite ou d’une consultation (A3)', description: 'Médecin ou sage-femme de l’établissement. Un seul paramètre : idSejour, idEpisode ou idConsultation.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Documents, du plus récent au plus ancien' } } },
       post: { tags: ['Documents médicaux'], summary: 'Signer un document médical (A3)', description: 'Compte rendu de sortie (après une sortie décidée, un seul actif par hospitalisation), certificat médical, arrêt de travail (90 jours au plus). Signé à l’enregistrement, jamais réécrit. Le patient est prévenu sans le contenu.', security: [{ bearerAuth: [] }], responses: { 201: { description: 'Document signé' }, 400: { description: 'Texte ou dates invalides' }, 403: { description: 'Réservé aux médecins et sages-femmes' }, 409: { description: 'Sortie non décidée, ou compte rendu déjà signé' } } },

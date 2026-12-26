@@ -169,7 +169,8 @@ export type TypeNotification =
   | 'DEMANDE_PRODUIT_TRAITEE'
   | 'ECART_PAIEMENT'
   | 'SECURITE_COMPTE'
-  | 'RAPPEL_GARDE';
+  | 'RAPPEL_GARDE'
+  | 'SUIVI_GROSSESSE';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -8397,4 +8398,105 @@ export interface CreerDocumentMedicalDto {
   /** Arret de travail seulement : AAAA-MM-JJ. */
   dateDebut?: string;
   dateFin?: string;
+}
+
+// ── A4 (2026-12-26) : la maternite ────────────────────────────────────
+export type StatutGrossesse = 'EN_COURS' | 'ACCOUCHEE' | 'INTERROMPUE';
+export type ModeAccouchement = 'VOIE_BASSE' | 'VOIE_BASSE_INSTRUMENTALE' | 'CESARIENNE';
+export type IssueNaissance = 'VIVANT' | 'MORT_NE';
+export type SexeNaissance = 'F' | 'M' | 'I';
+/** Ce qui demande l'attention dans une visite ou un dossier. */
+export type AlerteGrossesse = 'TENSION_ELEVEE' | 'BCF_ANORMAL' | 'TERME_DEPASSE' | 'VISITE_EN_RETARD' | 'A_RISQUE';
+
+export interface VisitePrenataleView {
+  id: string;
+  rang: number;
+  faiteLe: string;
+  semaines: number;
+  poidsKg: number | null;
+  tensionSystolique: number | null;
+  tensionDiastolique: number | null;
+  hauteurUterineCm: number | null;
+  bcf: number | null;
+  observations: string | null;
+  /** AAAA-MM-JJ. */
+  prochaineVisite: string | null;
+  par: string;
+  alertes: AlerteGrossesse[];
+}
+
+export interface NaissanceView {
+  rang: number;
+  sexe: SexeNaissance;
+  poidsGrammes: number | null;
+  apgar1: number | null;
+  apgar5: number | null;
+  issue: IssueNaissance;
+}
+
+export interface GrossesseResumeView {
+  id: string;
+  numero: string;
+  patiente: { id: string; prenom: string; nom: string };
+  structure: string;
+  /** AAAA-MM-JJ. */
+  ddr: string;
+  termePrevu: string;
+  /** Semaines d'amenorrhee aujourd'hui (ou a la cloture). */
+  semaines: number;
+  gestite: number;
+  parite: number;
+  aRisque: boolean;
+  statut: StatutGrossesse;
+  nombreVisites: number;
+  derniereVisite: string | null;
+  prochaineVisite: string | null;
+  alertes: AlerteGrossesse[];
+}
+
+export interface GrossesseView extends GrossesseResumeView {
+  facteursRisque: string | null;
+  ouvertePar: string;
+  closeLe: string | null;
+  closePar: string | null;
+  modeAccouchement: ModeAccouchement | null;
+  detailFin: string | null;
+  visites: VisitePrenataleView[];
+  naissances: NaissanceView[];
+  /** Un praticien de l'etablissement, tant que le dossier est en cours. */
+  peutModifier: boolean;
+}
+
+export interface OuvrirGrossesseDto {
+  idPatient: string;
+  /** AAAA-MM-JJ. */
+  ddr: string;
+  gestite: number;
+  parite: number;
+  facteursRisque?: string;
+  aRisque?: boolean;
+}
+
+export interface AjouterVisitePrenataleDto {
+  poidsKg?: number;
+  tensionSystolique?: number;
+  tensionDiastolique?: number;
+  hauteurUterineCm?: number;
+  bcf?: number;
+  observations?: string;
+  /** AAAA-MM-JJ. */
+  prochaineVisite?: string;
+}
+
+export interface EnregistrerAccouchementDto {
+  /** ISO, l'heure de la naissance. */
+  le: string;
+  mode: ModeAccouchement;
+  complications?: string;
+  /** Dans l'ordre de naissance ; le rang en decoule. */
+  naissances: Array<{ sexe: SexeNaissance; poidsGrammes?: number | null; apgar1?: number | null; apgar5?: number | null; issue: IssueNaissance }>;
+}
+
+export interface InterrompreGrossesseDto {
+  motif: string;
 }

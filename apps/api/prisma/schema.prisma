@@ -339,6 +339,7 @@ enum TypeNotification {
   ECART_PAIEMENT // le rapprochement quotidien a trouve un ecart avec la passerelle
   SECURITE_COMPTE // S1b : compte bloque apres des essais rates (S1c : nouvelle connexion)
   RAPPEL_GARDE // A2 : la garde de la pharmacie commence demain
+  SUIVI_GROSSESSE // A4 : une visite prenatale notee, ou l'accouchement
 }
 
 enum UssdSessionStatus {
@@ -504,6 +505,9 @@ model Utilisateur {
   /// A3 (2026-12-26) : les documents medicaux signes, et ceux annules.
   documentsMedicauxSignes   DocumentMedical[]        @relation("DocumentAuteur")
   documentsMedicauxAnnules  DocumentMedical[]        @relation("DocumentAnnulePar")
+  grossessesOuvertes        Grossesse[]              @relation("GrossesseOuvertePar")
+  grossessesCloses          Grossesse[]              @relation("GrossesseClosePar")
+  visitesPrenatales         VisitePrenatale[]        @relation("VisitePrenatalePar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
   demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
@@ -1112,6 +1116,7 @@ model StructureSante {
   gardesPharmacie GardePharmacie[]
   /// A3 (2026-12-26) : les documents medicaux emis par l etablissement.
   documentsMedicaux DocumentMedical[]
+  grossesses        Grossesse[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -1595,6 +1600,7 @@ model PatientProfile {
   @@index([nomMereEmpreinte])
   /// A3 (2026-12-26) : ses documents medicaux.
   documentsMedicaux DocumentMedical[]
+  grossesses        Grossesse[]
   @@map("patients")
 }
 
@@ -5849,4 +5855,105 @@ model DocumentMedical {
   @@index([idEpisode])
   @@index([idConsultation])
   @@map("documents_medicaux")
+}
+
+/// A4 (2026-12-26) : le suivi d'une grossesse dans un etablissement.
+enum StatutGrossesse {
+  EN_COURS
+  ACCOUCHEE
+  INTERROMPUE
+}
+
+enum ModeAccouchement {
+  VOIE_BASSE
+  VOIE_BASSE_INSTRUMENTALE
+  CESARIENNE
+}
+
+enum IssueNaissance {
+  VIVANT
+  MORT_NE
+}
+
+/// **Le dossier de grossesse** : ouvert par une sage-femme ou un medecin de
+/// l'etablissement, suivi par les visites prenatales, clos par
+/// l'accouchement ou une interruption (avec un motif).
+model Grossesse {
+  id                String             @id @default(cuid())
+  /// GR-2026-000001.
+  numero            String             @unique
+  idPatient         String
+  patient           PatientProfile     @relation(fields: [idPatient], references: [id], onDelete: Restrict)
+  idStructure       String
+  structure         StructureSante     @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  idOuvertePar      String
+  ouvertePar        Utilisateur        @relation("GrossesseOuvertePar", fields: [idOuvertePar], references: [id], onDelete: Restrict)
+  /// Date des dernieres regles ; le terme prevu en decoule (+ 280 jours).
+  ddr               DateTime           @db.Date
+  termePrevu        DateTime           @db.Date
+  /// Grossesses, y compris celle-ci ; accouchements passes.
+  gestite           Int
+  parite            Int
+  /// Antecedents et facteurs de risque (chiffre).
+  facteursRisque    String?
+  aRisque           Boolean            @default(false)
+  statut            StatutGrossesse    @default(EN_COURS)
+  /// Accouchement, ou interruption : la date, qui, et le detail.
+  closeLe           DateTime?
+  idClosePar        String?
+  closePar          Utilisateur?       @relation("GrossesseClosePar", fields: [idClosePar], references: [id], onDelete: Restrict)
+  modeAccouchement  ModeAccouchement?
+  /// Complications de l'accouchement, ou motif de l'interruption (chiffre).
+  detailFin         String?
+  creeLe            DateTime           @default(now())
+  modifieLe         DateTime           @updatedAt
+  visites           VisitePrenatale[]
+  naissances        Naissance[]
+
+  @@index([idStructure, statut])
+  @@index([idPatient])
+  @@map("grossesses")
+}
+
+/// Une visite prenatale : les mesures du jour et la prochaine date.
+model VisitePrenatale {
+  id                  String      @id @default(cuid())
+  idGrossesse         String
+  grossesse           Grossesse   @relation(fields: [idGrossesse], references: [id], onDelete: Restrict)
+  /// 1re, 2e... visite de cette grossesse.
+  rang                Int
+  faiteLe             DateTime    @default(now())
+  /// Semaines d'amenorrhee le jour de la visite.
+  semaines            Int
+  poidsKg             Float?
+  tensionSystolique   Int?
+  tensionDiastolique  Int?
+  hauteurUterineCm    Int?
+  /// Bruits du coeur foetal, battements par minute.
+  bcf                 Int?
+  /// Observations (chiffre).
+  observations        String?
+  prochaineVisite     DateTime?   @db.Date
+  idPar               String
+  par                 Utilisateur @relation("VisitePrenatalePar", fields: [idPar], references: [id], onDelete: Restrict)
+
+  @@unique([idGrossesse, rang])
+  @@map("visites_prenatales")
+}
+
+/// Un enfant ne de cette grossesse.
+model Naissance {
+  id            String         @id @default(cuid())
+  idGrossesse   String
+  grossesse     Grossesse      @relation(fields: [idGrossesse], references: [id], onDelete: Restrict)
+  rang          Int
+  /// F, M, ou I (indetermine).
+  sexe          String
+  poidsGrammes  Int?
+  apgar1        Int?
+  apgar5        Int?
+  issue         IssueNaissance
+
+  @@unique([idGrossesse, rang])
+  @@map("naissances")
 }
