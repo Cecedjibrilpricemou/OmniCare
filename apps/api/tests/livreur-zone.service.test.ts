@@ -12,11 +12,11 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app
 import type { JwtPayload } from '../src/types/auth.types';
 
 jest.mock('../src/config/prisma', () => ({
-  prisma: { livreurProfile: { findUnique: jest.fn(), update: jest.fn() } },
+  prisma: { livreurProfile: { findUnique: jest.fn(), update: jest.fn() }, course: { count: jest.fn() } },
 }));
 
 const { prisma } = jest.requireMock('../src/config/prisma') as {
-  prisma: { livreurProfile: { findUnique: jest.Mock; update: jest.Mock } };
+  prisma: { livreurProfile: { findUnique: jest.Mock; update: jest.Mock }; course: { count: jest.Mock } };
 };
 
 const LIVREUR = { userId: 'u-livreur', role: 'LIVREUR' } as JwtPayload;
@@ -30,11 +30,20 @@ const PROFIL = {
 beforeEach(() => {
   jest.resetAllMocks();
   prisma.livreurProfile.findUnique.mockResolvedValue(PROFIL);
+  prisma.course.count.mockResolvedValue(0);
   // L'update renvoie le profil tel qu'il serait apres ecriture.
   prisma.livreurProfile.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ ...PROFIL, ...data }));
 });
 
 describe('profil et disponibilite du motard', () => {
+  it('il est en service des qu il a une livraison en cours, meme sans le bouton', async () => {
+    prisma.course.count.mockResolvedValue(1);
+    const v = await monProfilLivreur(LIVREUR);
+    expect(v.livraisonsEnCours).toBe(1);
+    expect(v.enService).toBe(false);
+    expect(prisma.course.count).toHaveBeenCalledWith({ where: { idLivreur: 'profil-1', statut: { in: ['ATTRIBUEE', 'EN_COURS', 'ECHEC_LIVRAISON'] } } });
+  });
+
   it('refuse tout autre role que LIVREUR', async () => {
     await expect(monProfilLivreur(PATIENT)).rejects.toBeInstanceOf(ForbiddenError);
     await expect(definirEnService(PATIENT, true)).rejects.toBeInstanceOf(ForbiddenError);

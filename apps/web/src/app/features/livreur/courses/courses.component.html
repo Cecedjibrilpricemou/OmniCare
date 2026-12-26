@@ -17,12 +17,20 @@
   <!-- Disponibilite (M4) : seul un motard en service est prevenu des courses
        et peut proposer une offre. -->
   @if (zone(); as z) {
-    <section class="bb-service" [class.bb-service--actif]="z.enService" aria-labelledby="bb-service-titre">
+    <!-- 2026-12-26 : « en service » vient d'une livraison en cours, pas du
+         bouton ; le bouton dit seulement s'il est disponible. -->
+    <section class="bb-service" [class.bb-service--actif]="z.enService || z.livraisonsEnCours > 0" aria-labelledby="bb-service-titre">
       <div class="bb-service__etat">
         <span class="bb-service__pastille" aria-hidden="true"></span>
         <div>
-          <h2 id="bb-service-titre">{{ (z.enService ? 'LIVREUR.SERVICE.EN_SERVICE' : 'LIVREUR.SERVICE.HORS_SERVICE') | translate }}</h2>
-          <p>{{ (z.enService ? 'LIVREUR.SERVICE.EN_SERVICE_AIDE' : 'LIVREUR.SERVICE.HORS_SERVICE_AIDE') | translate }}</p>
+          @if (z.livraisonsEnCours > 0) {
+            <h2 id="bb-service-titre">{{ 'LIVREUR.SERVICE.EN_SERVICE' | translate }}</h2>
+            <p>{{ 'LIVREUR.SERVICE.EN_SERVICE_AIDE' | translate:{ n: z.livraisonsEnCours } }}
+              {{ (z.enService ? 'LIVREUR.SERVICE.ET_DISPONIBLE' : 'LIVREUR.SERVICE.ET_INDISPONIBLE') | translate }}</p>
+          } @else {
+            <h2 id="bb-service-titre">{{ (z.enService ? 'LIVREUR.SERVICE.DISPONIBLE' : 'LIVREUR.SERVICE.INDISPONIBLE') | translate }}</h2>
+            <p>{{ (z.enService ? 'LIVREUR.SERVICE.DISPONIBLE_AIDE' : 'LIVREUR.SERVICE.INDISPONIBLE_AIDE') | translate }}</p>
+          }
         </div>
       </div>
       <button class="bb-course__button bb-service__bouton" type="button"

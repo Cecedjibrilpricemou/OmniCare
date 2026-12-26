@@ -2879,15 +2879,19 @@
     "NAV_MES_COURSES": "Mes courses",
     "ACTUALISER": "Actualiser",
     "SERVICE": {
-      "EN_SERVICE": "Vous êtes en service",
-      "HORS_SERVICE": "Vous êtes hors service",
-      "EN_SERVICE_AIDE": "Vous recevez les nouvelles courses de votre zone et pouvez proposer vos offres.",
-      "HORS_SERVICE_AIDE": "Vous ne recevez aucune course. Passez en service quand vous êtes prêt à livrer.",
-      "COMMENCER": "Passer en service",
-      "TERMINER": "Terminer mon service",
-      "EN_SERVICE_OK": "Vous êtes en service : les nouvelles courses vous seront envoyées.",
-      "HORS_SERVICE_OK": "Vous êtes hors service : vous ne recevrez plus de courses.",
-      "SUSPENDU": "Votre compte est suspendu par l’administration : vous ne pouvez pas passer en service."
+      "EN_SERVICE": "En service",
+      "EN_SERVICE_AIDE": "{{n}} livraison(s) en cours.",
+      "COMMENCER": "Je suis disponible",
+      "TERMINER": "Je ne suis plus disponible",
+      "EN_SERVICE_OK": "Vous êtes disponible : les nouvelles courses vous seront envoyées.",
+      "HORS_SERVICE_OK": "Vous n'êtes plus disponible : vous ne recevrez plus de courses.",
+      "SUSPENDU": "Votre compte est suspendu par l'administration : vous ne pouvez pas vous rendre disponible.",
+      "ET_DISPONIBLE": "Vous restez disponible pour d'autres courses.",
+      "ET_INDISPONIBLE": "Vous ne recevez pas d'autres courses.",
+      "DISPONIBLE": "Disponible",
+      "INDISPONIBLE": "Indisponible",
+      "DISPONIBLE_AIDE": "Vous recevez les nouvelles courses de votre zone. Vous serez en service dès qu'une course vous sera attribuée.",
+      "INDISPONIBLE_AIDE": "Vous ne recevez aucune course. Indiquez que vous êtes disponible quand vous êtes prêt à livrer."
     },
     "ZONE": {
       "TITRE": "Ma zone",

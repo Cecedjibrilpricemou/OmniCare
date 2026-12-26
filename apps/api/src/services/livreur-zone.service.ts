@@ -25,7 +25,15 @@ type ProfilZone = {
   communesDesservies: string[]; enService: boolean; enServiceDepuis: Date | null; estActif: boolean;
 };
 
-function versVue(p: ProfilZone): LivreurZoneView {
+/**
+ * 2026-12-26 : « en service » se dit du motard qui a une livraison en cours ;
+ * le bouton dit seulement s'il est disponible pour en recevoir. Une course
+ * attribuee, en route ou ratee (il a encore le colis) le met en service.
+ */
+const STATUTS_EN_LIVRAISON = ['ATTRIBUEE', 'EN_COURS', 'ECHEC_LIVRAISON'] as const;
+
+async function versVue(p: ProfilZone): Promise<LivreurZoneView> {
+  const livraisonsEnCours = await prisma.course.count({ where: { idLivreur: p.id, statut: { in: [...STATUTS_EN_LIVRAISON] } } });
   return {
     prefecture: p.prefecture,
     commune: p.commune,
@@ -34,6 +42,7 @@ function versVue(p: ProfilZone): LivreurZoneView {
     enService: p.enService,
     enServiceDepuis: p.enServiceDepuis ? p.enServiceDepuis.toISOString() : null,
     estActif: p.estActif,
+    livraisonsEnCours,
   };
 }
 
@@ -49,7 +58,7 @@ async function monProfil(user: JwtPayload): Promise<ProfilZone> {
 
 /** Ce que le motard voit de sa disponibilite et de sa zone. */
 export async function monProfilLivreur(user: JwtPayload): Promise<LivreurZoneView> {
-  return versVue(await monProfil(user));
+  return await versVue(await monProfil(user));
 }
 
 /**
@@ -66,7 +75,7 @@ export async function definirEnService(user: JwtPayload, enService: boolean): Pr
     data: { enService, enServiceDepuis: enService ? new Date() : null },
     select: PROFIL_ZONE_SELECT,
   });
-  return versVue(misAJour);
+  return await versVue(misAJour);
 }
 
 /**
@@ -93,5 +102,5 @@ export async function definirCommunesDesservies(user: JwtPayload, communes: stri
     data: { communesDesservies: nettoyees },
     select: PROFIL_ZONE_SELECT,
   });
-  return versVue(misAJour);
+  return await versVue(misAJour);
 }
