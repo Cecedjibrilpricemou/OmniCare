@@ -65,7 +65,7 @@ export const SENSITIVE_KEYS = new Set([
 export const CLES_MASQUEES_RECENTES = new Set([
   'preparation',
   'aucunSigneUrgence',
-  ...CHAMPS_CHIFFRES_RECENTS,
+  ...CHAMPS_CHIFFRES_RECENTS.filter((cle) => !SENSITIVE_KEYS.has(cle)),
 ]);
 
 /**
