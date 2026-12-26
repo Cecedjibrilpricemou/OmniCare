@@ -341,6 +341,7 @@ enum TypeNotification {
   RAPPEL_GARDE // A2 : la garde de la pharmacie commence demain
   SUIVI_GROSSESSE // A4 : une visite prenatale notee, ou l'accouchement
   RAPPEL_LOT // PH1 : un medicament vendu au patient est rappele
+  SORTIE_CAISSE // PH3 : une sortie d especes attend l accord du titulaire
 }
 
 enum UssdSessionStatus {
@@ -512,6 +513,8 @@ model Utilisateur {
   lotsMisEnQuarantaine      LotStock[]               @relation("LotQuarantainePar")
   rappelsLot                RappelLot[]              @relation("RappelLotPar")
   inventairesOuverts        Inventaire[]             @relation("InventaireOuvertPar")
+  mouvementsCaisseFaits     MouvementCaisse[]        @relation("MouvementCaisseAuteur")
+  mouvementsCaisseDecides   MouvementCaisse[]        @relation("MouvementCaisseDecideur")
   inventairesClos           Inventaire[]             @relation("InventaireClosPar")
   lignesInventaireComptees  LigneInventaire[]        @relation("LigneInventaireComptePar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
@@ -1125,6 +1128,7 @@ model StructureSante {
   grossesses        Grossesse[]
   rappelsLot        RappelLot[]
   inventaires       Inventaire[]
+  mouvementsCaisse  MouvementCaisse[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -4233,6 +4237,8 @@ model SessionCaisse {
   encaissementsVisite EncaissementVisite[]
   /// Lot 7c : les especes rendues aux patients, sorties de cette caisse.
   rendusVisite RenduVisite[]
+  /// PH3 : l argent entre ou sorti de la caisse hors des ventes.
+  mouvements MouvementCaisse[]
 
   @@index([idStructure, ouverteLe(sort: Desc)])
   @@index([idUtilisateur, ouverteLe(sort: Desc)])
@@ -6055,4 +6061,53 @@ model LigneInventaire {
 
   @@unique([idInventaire, idLot])
   @@map("lignes_inventaire")
+}
+
+/// PH3 (2026-12-26) : de l argent qui entre ou sort de la caisse hors des
+/// ventes. Une sortie faite par un autre que le titulaire attend son accord ;
+/// seuls les mouvements valides comptent dans ce que la caisse doit contenir.
+enum SensMouvementCaisse {
+  ENTREE
+  SORTIE
+}
+
+enum NatureMouvementCaisse {
+  APPORT_MONNAIE
+  VERSEMENT_BANQUE
+  PETITE_DEPENSE
+  AUTRE
+}
+
+enum StatutMouvementCaisse {
+  VALIDE
+  EN_ATTENTE
+  REFUSE
+}
+
+model MouvementCaisse {
+  id         String                @id @default(cuid())
+  sens       SensMouvementCaisse
+  nature     NatureMouvementCaisse
+  montantGnf Int
+  motif      String
+  statut     StatutMouvementCaisse @default(VALIDE)
+  motifRefus String?
+  creeLe     DateTime              @default(now())
+  decideLe   DateTime?
+
+  idSession String
+  session   SessionCaisse @relation(fields: [idSession], references: [id], onDelete: Restrict)
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idAuteur String
+  auteur   Utilisateur @relation("MouvementCaisseAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  idDecidePar String?
+  decidePar   Utilisateur? @relation("MouvementCaisseDecideur", fields: [idDecidePar], references: [id], onDelete: SetNull)
+
+  @@index([idSession])
+  @@index([idStructure, statut])
+  @@map("mouvements_caisse")
 }

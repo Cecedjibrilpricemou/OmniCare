@@ -280,6 +280,21 @@ export const cloturerSessionCaisseSchema = z.object({
   motifEcart: z.string().trim().min(5).max(500).optional(),
 }).strict();
 
+// PH3 (2026-12-26) : les especes entrees ou sorties hors des ventes.
+export const creerMouvementCaisseSchema = z.object({
+  sens: z.enum(['ENTREE', 'SORTIE']),
+  nature: z.enum(['APPORT_MONNAIE', 'VERSEMENT_BANQUE', 'PETITE_DEPENSE', 'AUTRE']),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  motif: z.string().trim().min(5).max(300),
+}).strict();
+export const deciderMouvementCaisseSchema = z.object({
+  accepter: z.boolean(),
+  motifRefus: z.string().trim().min(5).max(300).optional(),
+}).strict();
+export const controleCaisseQuerySchema = z.object({
+  date: z.string().date().optional(),
+}).strict();
+
 export const rapportCaisseQuerySchema = z.object({
   // 2026-12-15 : la semaine et le semestre aussi.
   periode: z.enum(['JOUR', 'SEMAINE', 'MOIS', 'SEMESTRE', 'ANNEE']).default('JOUR'),

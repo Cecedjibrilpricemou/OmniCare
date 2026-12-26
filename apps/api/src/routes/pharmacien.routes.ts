@@ -6,6 +6,7 @@ import { ValidationError } from '../utils/app-error';
 import * as pharmacien from '../services/pharmacien.service';
 import * as vente from '../services/vente.service';
 import * as caisse from '../services/caisse.service';
+import * as caisseMouvements from '../services/caisse-mouvements.service';
 import type {
   LectureFactureView,
   HorairesOfficineView,
@@ -45,6 +46,9 @@ import {
   ouvrirSessionCaisseSchema,
   cloturerSessionCaisseSchema,
   rapportCaisseQuerySchema,
+  creerMouvementCaisseSchema,
+  deciderMouvementCaisseSchema,
+  controleCaisseQuerySchema,
   ajusterLotStockSchema,
   declarerSortieStockSchema,
   quarantaineLotSchema,
@@ -236,6 +240,26 @@ router.post('/caisse/sessions/:id/cloturer', requirePersonnelCaisse, validateBod
   res.json({ success: true, data, message: 'Session de caisse cloturee' });
 });
 
+// PH3 (2026-12-26) : les especes hors des ventes, le rapport Z d'une caisse
+// cloturee et le controle du soir du titulaire.
+router.get('/caisse/sessions/:id/mouvements', requirePersonnelCaisse, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await caisseMouvements.mouvementsSession(req.user!, String(req.params['id'])) });
+});
+router.post('/caisse/sessions/:id/mouvements', requirePersonnelCaisse, validateBody(creerMouvementCaisseSchema), async (req: AuthRequest, res: Response) => {
+  const data = await caisseMouvements.ajouterMouvement(req.user!, String(req.params['id']), req.body);
+  res.status(201).json({ success: true, data, message: data.statut === 'EN_ATTENTE' ? "Sortie envoyee au titulaire pour accord" : 'Mouvement enregistre' });
+});
+router.post('/caisse/mouvements/:id/decision', requireTitulaire, validateBody(deciderMouvementCaisseSchema), async (req: AuthRequest, res: Response) => {
+  const data = await caisseMouvements.deciderMouvement(req.user!, String(req.params['id']), req.body);
+  res.json({ success: true, data, message: data.statut === 'VALIDE' ? 'Sortie acceptee' : 'Sortie refusee' });
+});
+router.get('/caisse/sessions/:id/rapport-z', requirePersonnelCaisse, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await caisseMouvements.rapportZ(req.user!, String(req.params['id'])) });
+});
+router.get('/caisse/controle', requireTitulaire, validateQuery(controleCaisseQuerySchema), async (req: AuthRequest, res: Response) => {
+  const date = typeof req.query['date'] === 'string' ? req.query['date'] : undefined;
+  res.json({ success: true, data: await caisseMouvements.controleSoir(req.user!, date) });
+});
 router.get('/caisse/rapport', requirePersonnelCaisse, validateQuery(rapportCaisseQuerySchema), async (req: AuthRequest, res: Response) => {
   const { periode, date } = req.query as { periode: PeriodeFinances; date?: string };
   const data: RapportCaisseView = await caisse.rapportCaisse(req.user!, periode, date);

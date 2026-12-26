@@ -171,7 +171,8 @@ export type TypeNotification =
   | 'SECURITE_COMPTE'
   | 'RAPPEL_GARDE'
   | 'SUIVI_GROSSESSE'
-  | 'RAPPEL_LOT';
+  | 'RAPPEL_LOT'
+  | 'SORTIE_CAISSE';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -4432,10 +4433,19 @@ export interface SessionCaisseView {
   id: string;
   statut: StatutSessionCaisse;
   montantOuvertureGnf: number;
-  montantEspecesEncaisseGnf: number;
+  /** PH3 : null tant que la caisse d'un caissier est ouverte (comptage a l'aveugle). */
+  montantEspecesEncaisseGnf: number | null;
   montantOrangeMoneyGnf: number;
   montantMtnMomoGnf: number;
-  montantTheoriqueGnf: number;
+  /** PH3 : null tant que la caisse d'un caissier est ouverte (comptage a l'aveugle). */
+  montantTheoriqueGnf: number | null;
+  /** PH3 : le caissier compte sans voir ce que la caisse doit contenir. */
+  comptageAveugle?: boolean;
+  /** PH3 : especes entrees et sorties hors des ventes, validees. */
+  montantEntreesGnf?: number;
+  montantSortiesGnf?: number;
+  /** PH3 : sorties qui attendent l'accord du titulaire. */
+  sortiesEnAttente?: number;
   montantCompteGnf: number | null;
   ecartGnf: number | null;
   motifEcart: string | null;
@@ -8596,4 +8606,70 @@ export interface InventaireView extends InventaireResumeView {
 
 export interface CompterInventaireDto {
   lignes: Array<{ idLigne: string; quantiteComptee: number | null; motifEcart?: string }>;
+}
+
+// ── PH3 : la caisse de la pharmacie (2026-12-26) ───────────────────────────
+
+export type SensMouvementCaisse = 'ENTREE' | 'SORTIE';
+export type NatureMouvementCaisse = 'APPORT_MONNAIE' | 'VERSEMENT_BANQUE' | 'PETITE_DEPENSE' | 'AUTRE';
+export type StatutMouvementCaisse = 'VALIDE' | 'EN_ATTENTE' | 'REFUSE';
+
+export interface MouvementCaisseView {
+  id: string;
+  idSession: string;
+  sens: SensMouvementCaisse;
+  nature: NatureMouvementCaisse;
+  montantGnf: number;
+  motif: string;
+  statut: StatutMouvementCaisse;
+  motifRefus: string | null;
+  creeLe: HorodatageApi;
+  decideLe: HorodatageApi | null;
+  auteur: { id: string; prenom: string; nom: string };
+  decidePar: { id: string; prenom: string; nom: string } | null;
+}
+
+export interface CreerMouvementCaisseDto {
+  sens: SensMouvementCaisse;
+  nature: NatureMouvementCaisse;
+  montantGnf: number;
+  motif: string;
+}
+
+export interface DeciderMouvementCaisseDto {
+  accepter: boolean;
+  motifRefus?: string;
+}
+
+export interface VenteAnnuleeView {
+  id: string;
+  numero: string;
+  montantNetGnf: number;
+  motifAnnulation: string | null;
+  annuleeLe: HorodatageApi | null;
+  annuleePar: { prenom: string; nom: string } | null;
+}
+
+/** Le rapport Z : ce qu'une caisse a vendu, encaisse, devait contenir et contenait. */
+export interface RapportZView {
+  nomStructure: string;
+  session: SessionCaisseView;
+  chiffreAffairesGnf: number;
+  partAssureurGnf: number;
+  encaissementsParMode: { modePaiement: string; montantGnf: number; nombre: number }[];
+  montantRembourseGnf: number;
+  mouvements: MouvementCaisseView[];
+  ventesAnnulees: VenteAnnuleeView[];
+  edite: HorodatageApi;
+}
+
+/** Le controle du soir du titulaire. */
+export interface ControleSoirView {
+  date: string;
+  caissesOuvertes: SessionCaisseView[];
+  caissesAvecEcart: SessionCaisseView[];
+  ventesAnnulees: VenteAnnuleeView[];
+  sortiesEnAttente: MouvementCaisseView[];
+  ventesEnAttente: number;
+  remboursements: { nombre: number; montantGnf: number };
 }
