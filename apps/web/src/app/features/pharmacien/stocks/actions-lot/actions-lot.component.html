@@ -1,0 +1,69 @@
+<!-- PH1 : sortie sans vente, quarantaine, rappel d'un lot. -->
+<div class="bb-lot">
+  @if (lot().quarantaine; as q) {
+    <p class="bb-lot__badge" data-role="quarantaine"><i class="pi pi-lock" aria-hidden="true"></i> {{ 'PHARMACIEN.LOT.EN_QUARANTAINE' | translate }} : {{ q.motif }}</p>
+  }
+  @if (lot().rappeleLe) {
+    <p class="bb-lot__badge" data-role="rappele">{{ 'PHARMACIEN.LOT.RAPPELE_LE' | translate: { date: (lot().rappeleLe | date: 'dd/MM/yyyy') ?? '' } }}</p>
+  }
+  <div class="bb-lot__boutons">
+    <button type="button" class="bb-lot__bouton" data-action="sortie" [disabled]="lot().quantite === 0" (click)="ouvrir('SORTIE')">{{ 'PHARMACIEN.LOT.SORTIE' | translate }}</button>
+    @if (lot().quarantaine) {
+      @if (!lot().rappeleLe) {
+        <button type="button" class="bb-lot__bouton" data-action="lever" [disabled]="enCours()" (click)="leverQuarantaine()">{{ 'PHARMACIEN.LOT.LEVER' | translate }}</button>
+      }
+    } @else {
+      <button type="button" class="bb-lot__bouton" data-action="quarantaine" (click)="ouvrir('QUARANTAINE')">{{ 'PHARMACIEN.LOT.QUARANTAINE' | translate }}</button>
+    }
+    <button type="button" class="bb-lot__bouton" data-action="rappel" (click)="ouvrir('RAPPEL')">{{ 'PHARMACIEN.LOT.RAPPEL' | translate }}</button>
+  </div>
+
+  @if (panneau() === 'SORTIE') {
+    <div class="bb-lot__panneau" data-role="form-sortie">
+      <label><span>{{ 'PHARMACIEN.LOT.RAISON' | translate }}</span>
+        <select [ngModel]="categorie()" (ngModelChange)="categorie.set($event)">
+          @for (c of categories; track c) { <option [value]="c">{{ ('PHARMACIEN.LOT.CAT_' + c) | translate }}</option> }
+        </select></label>
+      <label><span>{{ 'PHARMACIEN.LOT.QUANTITE' | translate }} ({{ unite() }}, max {{ lot().quantite }})</span>
+        <input type="number" min="1" [max]="lot().quantite" step="1" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" data-role="quantite" /></label>
+      <label><span>{{ 'PHARMACIEN.LOT.MOTIF' | translate }}</span>
+        <input type="text" maxlength="300" [ngModel]="motif()" (ngModelChange)="motif.set($event)" data-role="motif" /></label>
+      <button type="button" class="bb-lot__valider" data-action="valider-sortie" [disabled]="!sortieValide() || enCours()" (click)="declarerSortie()">{{ 'PHARMACIEN.LOT.VALIDER_SORTIE' | translate }}</button>
+    </div>
+  }
+
+  @if (panneau() === 'QUARANTAINE') {
+    <div class="bb-lot__panneau" data-role="form-quarantaine">
+      <p class="bb-lot__aide">{{ 'PHARMACIEN.LOT.QUARANTAINE_AIDE' | translate }}</p>
+      <label><span>{{ 'PHARMACIEN.LOT.MOTIF' | translate }}</span>
+        <input type="text" maxlength="300" [ngModel]="motif()" (ngModelChange)="motif.set($event)" data-role="motif" /></label>
+      <button type="button" class="bb-lot__valider" data-action="valider-quarantaine" [disabled]="motif().trim().length < 5 || enCours()" (click)="mettreEnQuarantaine()">{{ 'PHARMACIEN.LOT.QUARANTAINE' | translate }}</button>
+    </div>
+  }
+
+  @if (panneau() === 'RAPPEL') {
+    <div class="bb-lot__panneau" data-role="form-rappel">
+      @if (rappel(); as r) {
+        <p><strong>{{ 'PHARMACIEN.LOT.VENTES' | translate: { n: r.ventes.length } }}</strong> · {{ 'PHARMACIEN.LOT.PATIENTS' | translate: { n: r.nombrePatients } }}@if (r.ventesSansPatient > 0) { · {{ 'PHARMACIEN.LOT.SANS_PATIENT' | translate: { n: r.ventesSansPatient } }} }</p>
+        @if (r.ventes.length > 0) {
+          <ul class="bb-lot__ventes">
+            @for (v of r.ventes; track v.idVente) {
+              <li data-role="vente">{{ v.numero }} · {{ v.le | date: 'dd/MM/yyyy' }} · {{ v.quantite }} {{ unite() }} · @if (v.patient) { {{ v.patient.prenom }} {{ v.patient.nom }} } @else { {{ 'PHARMACIEN.LOT.CLIENT_INCONNU' | translate }} }</li>
+            }
+          </ul>
+        }
+        @if (r.dejaRappele; as d) {
+          <p class="bb-lot__aide" data-role="deja-rappele">{{ 'PHARMACIEN.LOT.DEJA_RAPPELE' | translate: { date: (d.le | date: 'dd/MM/yyyy HH:mm') ?? '', n: d.nombrePatients } }}</p>
+          <p class="bb-lot__aide">« {{ d.message }} »</p>
+        } @else {
+          <p class="bb-lot__aide">{{ 'PHARMACIEN.LOT.RAPPEL_AIDE' | translate }}</p>
+          <label><span>{{ 'PHARMACIEN.LOT.MESSAGE' | translate }}</span>
+            <textarea rows="3" maxlength="1000" [ngModel]="message()" (ngModelChange)="message.set($event)" data-role="message"></textarea></label>
+          <button type="button" class="bb-lot__valider bb-lot__valider--danger" data-action="lancer-rappel" [disabled]="message().trim().length < 10 || enCours()" (click)="lancerRappel()">{{ 'PHARMACIEN.LOT.LANCER_RAPPEL' | translate }}</button>
+        }
+      } @else {
+        <p class="bb-lot__aide">{{ 'COMMON.LOADING' | translate }}</p>
+      }
+    </div>
+  }
+</div>

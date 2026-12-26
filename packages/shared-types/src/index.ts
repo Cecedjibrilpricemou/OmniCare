@@ -170,7 +170,8 @@ export type TypeNotification =
   | 'ECART_PAIEMENT'
   | 'SECURITE_COMPTE'
   | 'RAPPEL_GARDE'
-  | 'SUIVI_GROSSESSE';
+  | 'SUIVI_GROSSESSE'
+  | 'RAPPEL_LOT';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -3165,6 +3166,10 @@ export interface LotStockView {
   datePeremption?: HorodatageApi | null;
   prixAchatGnf: number;
   medicament: ProduitResumeView;
+  /** PH1 : en quarantaine, le lot reste compte mais ne se vend plus. */
+  quarantaine?: { depuis: string; motif: string } | null;
+  /** PH1 : le lot a ete rappele (les patients ont ete prevenus). */
+  rappeleLe?: string | null;
 }
 
 /** POST /pharmacien/approvisionnements — une ligne de la facture. */
@@ -8499,4 +8504,47 @@ export interface EnregistrerAccouchementDto {
 
 export interface InterrompreGrossesseDto {
   motif: string;
+}
+
+// ── PH1 (2026-12-26) : un stock juste ────────────────────────────────
+export type CategorieSortieStock = 'PERTE' | 'CASSE' | 'PERIME' | 'USAGE_INTERNE' | 'DON';
+
+export interface DeclarerSortieStockDto {
+  categorie: CategorieSortieStock;
+  quantite: number;
+  motif: string;
+}
+
+export interface SortieStockView {
+  idLot: string;
+  quantiteSortie: number;
+  quantiteRestante: number;
+  /** Au prix d'achat du lot. */
+  valeurGnf: number;
+}
+
+export interface QuarantaineLotDto {
+  motif: string;
+}
+
+export interface VenteDuLotView {
+  idVente: string;
+  numero: string;
+  le: string;
+  quantite: number;
+  /** Le patient de la vente, quand il est connu. */
+  patient: { prenom: string; nom: string; joignable: boolean } | null;
+}
+
+export interface RappelLotView {
+  lot: { id: string; numeroLot: string | null; medicament: string; quantite: number; enQuarantaine: boolean };
+  ventes: VenteDuLotView[];
+  nombrePatients: number;
+  /** Ventes sans patient connu : a prevenir autrement (affichage, appel). */
+  ventesSansPatient: number;
+  dejaRappele: { le: string; message: string; nombrePatients: number } | null;
+}
+
+export interface LancerRappelLotDto {
+  message: string;
 }

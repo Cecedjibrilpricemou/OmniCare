@@ -62,10 +62,12 @@ const ORDRE_CATEGORIES: CategorieProduit[] = [
   'MEDICAMENT', 'LAIT_INFANTILE', 'COMPLEMENT_ALIMENTAIRE', 'COSMETIQUE', 'HYGIENE', 'PARAPHARMACIE', 'DISPOSITIF_MEDICAL', 'AUTRE',
 ];
 
+import { ActionsLotComponent } from './actions-lot/actions-lot.component';
+
 @Component({
   selector: 'app-pharmacien-stocks',
   standalone: true,
-  imports: [ListeRechercheComponent, QuantiteUnitePipe, 
+  imports: [ActionsLotComponent, ListeRechercheComponent, QuantiteUnitePipe, 
     CategorieProduitPipe, SeveriteVariantePipe,
     MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, RouterLink, TranslatePipe, ExportListeComponent, QrScannerComponent, ImportStockComponent, ErreurChargementComponent],
   templateUrl: './stocks.component.html',
@@ -203,6 +205,14 @@ export class PharmacienStocksComponent implements OnInit {
         this.errorMsg.set(this.i18n.t('PHARMACIEN.STOCKS.ERR_LOTS'));
       },
     });
+  }
+
+  /** PH1 : une sortie, une quarantaine ou un rappel a change le lot. */
+  apresActionLot(): void {
+    this.loadStocks();
+    this.loadMouvementsStock();
+    const stock = this.stocks().find((item) => item.id === this.inventaireStockId());
+    if (stock) this.ouvrirInventaire(stock);
   }
 
   fermerInventaire(): void {
