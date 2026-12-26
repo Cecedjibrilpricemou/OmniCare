@@ -517,6 +517,10 @@ model Utilisateur {
   mouvementsCaisseDecides   MouvementCaisse[]        @relation("MouvementCaisseDecideur")
   commandesFournisseurCreees CommandeFournisseur[]   @relation("CommandeFournisseurCreePar")
   retoursFournisseurCrees   RetourFournisseur[]      @relation("RetourFournisseurCreePar")
+  historiqueCommission      HistoriqueCommission[]   @relation("HistoriqueCommissionAuteur")
+  comptesReversementModifies CompteReversement[]     @relation("CompteReversementModifiePar")
+  relevesArretes            ReleveMensuel[]          @relation("ReleveArretePar")
+  regularisationsReleve     RegularisationReleve[]   @relation("RegularisationAuteur")
   inventairesClos           Inventaire[]             @relation("InventaireClosPar")
   lignesInventaireComptees  LigneInventaire[]        @relation("LigneInventaireComptePar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
@@ -1129,6 +1133,10 @@ model StructureSante {
   documentsMedicaux DocumentMedical[]
   grossesses        Grossesse[]
   rappelsLot        RappelLot[]
+  historiqueCommission HistoriqueCommission[]
+  compteReversement CompteReversement?
+  relevesMensuels   ReleveMensuel[]
+  regularisationsReleve RegularisationReleve[]
   inventaires       Inventaire[]
   mouvementsCaisse  MouvementCaisse[]
   fournisseurs      Fournisseur[]
@@ -6222,4 +6230,114 @@ model RetourFournisseur {
 
   @@index([idStructure, creeLe(sort: Desc)])
   @@map("retours_fournisseur")
+}
+
+/// R1 (2026-12-26) : la commission de la plateforme, en points de base
+/// (100 = 1 %). Un taux par type de structure, une exception possible pour
+/// une structure. **Ajout seul** : la ligne la plus recente fait le taux, et
+/// le taux d'un paiement est celui en vigueur au moment ou il a ete recu.
+model HistoriqueCommission {
+  id            String         @id @default(cuid())
+  typeStructure TypeStructure?
+  idStructure   String?
+  structure     StructureSante? @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  /// Vide : l'exception de la structure est retiree, le taux du type revient.
+  tauxBp        Int?
+  motif         String?
+  creeLe        DateTime       @default(now())
+
+  idAuteur String
+  auteur   Utilisateur @relation("HistoriqueCommissionAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  @@index([typeStructure, creeLe(sort: Desc)])
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("historique_commission")
+}
+
+/// R1 : le numero Mobile Money qui recoit les reversements. Un changement
+/// demande le mot de passe, ne sert qu'apres 48 h, et previent par e-mail.
+model CompteReversement {
+  id                 String        @id @default(cuid())
+  idStructure        String        @unique
+  structure          StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  operateur          ModePaiement?
+  numeroMobileMoney  String?
+  operateurEnAttente ModePaiement?
+  numeroEnAttente    String?
+  applicableLe       DateTime?
+  modifieLe          DateTime      @updatedAt
+
+  idModifiePar String?
+  modifiePar   Utilisateur? @relation("CompteReversementModifiePar", fields: [idModifiePar], references: [id], onDelete: SetNull)
+
+  @@map("comptes_reversement")
+}
+
+enum SourcePaiementEnLigne {
+  VENTE
+  VISITE
+  COMMANDE
+}
+
+/// R2 : le releve d'un mois, arrete. Il ne change plus ; une erreur se
+/// corrige par une regularisation, comptee au releve suivant.
+model ReleveMensuel {
+  id                String   @id @default(cuid())
+  mois              String
+  encaisseGnf       Int
+  rembourseGnf      Int
+  commissionGnf     Int
+  regularisationGnf Int      @default(0)
+  aReverserGnf      Int
+  arreteLe          DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idArretePar String
+  arretePar   Utilisateur @relation("ReleveArretePar", fields: [idArretePar], references: [id], onDelete: Restrict)
+
+  lignes          LigneReleve[]
+  regularisations RegularisationReleve[]
+
+  @@unique([idStructure, mois])
+  @@map("releves_mensuels")
+}
+
+model LigneReleve {
+  id            String                @id @default(cuid())
+  source        SourcePaiementEnLigne
+  idSource      String
+  jour          DateTime
+  montantGnf    Int
+  rembourseGnf  Int                   @default(0)
+  tauxBp        Int
+  commissionGnf Int
+
+  idReleve String
+  releve   ReleveMensuel @relation(fields: [idReleve], references: [id], onDelete: Cascade)
+
+  @@unique([source, idSource])
+  @@index([idReleve])
+  @@map("lignes_releve")
+}
+
+model RegularisationReleve {
+  id         String   @id @default(cuid())
+  montantGnf Int
+  motif      String
+  creeLe     DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idAuteur String
+  auteur   Utilisateur @relation("RegularisationAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  /// Le releve qui l'a comptee ; vide tant qu'aucun releve ne l'a arretee.
+  idReleve String?
+  releve   ReleveMensuel? @relation(fields: [idReleve], references: [id], onDelete: Restrict)
+
+  @@index([idStructure, idReleve])
+  @@map("regularisations_releve")
 }

@@ -281,6 +281,28 @@ export const cloturerSessionCaisseSchema = z.object({
   motifEcart: z.string().trim().min(5).max(500).optional(),
 }).strict();
 
+// R1 / R2 (2026-12-26) : la commission, le compte de reversement, le releve.
+const TYPES_STRUCTURE_COMMISSION = ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'PHARMACIE', 'LABORATOIRE'] as const;
+export const fixerCommissionSchema = z.object({
+  typeStructure: z.enum(TYPES_STRUCTURE_COMMISSION).optional(),
+  idStructure: z.string().trim().min(1).max(64).optional(),
+  tauxBp: z.number().int().min(0).max(5000).nullable(),
+  motif: z.string().trim().max(300).optional(),
+}).strict();
+export const changerCompteReversementSchema = z.object({
+  operateur: z.enum(['ORANGE_MONEY', 'MTN_MOMO']),
+  numero: z.string().trim().min(9).max(20),
+  motDePasse: z.string().min(1).max(200),
+}).strict();
+export const moisQuerySchema = z.object({
+  mois: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+}).strict();
+export const ajouterRegularisationSchema = z.object({
+  idStructure: z.string().trim().min(1).max(64),
+  montantGnf: z.number().int().min(-2_000_000_000).max(2_000_000_000).refine((v) => v !== 0),
+  motif: z.string().trim().min(5).max(300),
+}).strict();
+
 // PH4 (2026-12-26) : les achats de la pharmacie.
 export const enregistrerFournisseurSchema = z.object({
   nom: z.string().trim().min(2).max(120),

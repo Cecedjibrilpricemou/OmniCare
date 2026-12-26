@@ -8781,3 +8781,120 @@ export interface PrixFournisseurView {
   prixMoyenGnf: number;
   livraisons: number;
 }
+
+// ── R1 / R2 : la commission et le releve mensuel (2026-12-26) ─────────────
+
+/** Un taux, en points de base : 100 = 1 %. */
+export interface TauxCommissionView {
+  typeStructure: TypeStructure;
+  tauxBp: number;
+}
+
+export interface ExceptionCommissionView {
+  idStructure: string;
+  nomStructure: string;
+  typeStructure: TypeStructure;
+  tauxBp: number;
+  motif: string | null;
+  depuis: HorodatageApi;
+}
+
+export interface HistoriqueCommissionView {
+  id: string;
+  cible: string;
+  typeStructure: TypeStructure | null;
+  idStructure: string | null;
+  ancienBp: number | null;
+  nouveauBp: number | null;
+  motif: string | null;
+  le: HorodatageApi;
+  auteur: string;
+}
+
+export interface CommissionsView {
+  taux: TauxCommissionView[];
+  exceptions: ExceptionCommissionView[];
+  historique: HistoriqueCommissionView[];
+}
+
+export interface FixerCommissionDto {
+  typeStructure?: TypeStructure;
+  idStructure?: string;
+  /** null retire l'exception d'une structure. */
+  tauxBp: number | null;
+  motif?: string;
+}
+
+export interface CompteReversementView {
+  operateur: 'ORANGE_MONEY' | 'MTN_MOMO' | null;
+  /** Masque : seuls les deux premiers et deux derniers chiffres. */
+  numero: string | null;
+  enAttente: { operateur: 'ORANGE_MONEY' | 'MTN_MOMO'; numero: string; applicableLe: HorodatageApi } | null;
+}
+
+export interface ChangerCompteReversementDto {
+  operateur: 'ORANGE_MONEY' | 'MTN_MOMO';
+  numero: string;
+  motDePasse: string;
+}
+
+export type SourcePaiementEnLigne = 'VENTE' | 'VISITE' | 'COMMANDE';
+
+export interface LigneReleveView {
+  source: SourcePaiementEnLigne;
+  idSource: string;
+  jour: HorodatageApi;
+  montantGnf: number;
+  rembourseGnf: number;
+  tauxBp: number;
+  commissionGnf: number;
+}
+
+export interface JourReleveView {
+  jour: string;
+  encaisseGnf: number;
+  rembourseGnf: number;
+  commissionGnf: number;
+  paiements: number;
+}
+
+export interface ReleveMensuelView {
+  mois: string;
+  /** false : le mois est en cours ou pas encore arrete, les chiffres peuvent bouger. */
+  arrete: boolean;
+  arreteLe: HorodatageApi | null;
+  nomStructure: string;
+  encaisseGnf: number;
+  rembourseGnf: number;
+  commissionGnf: number;
+  regularisationGnf: number;
+  aReverserGnf: number;
+  regularisations: { montantGnf: number; motif: string; le: HorodatageApi }[];
+  jours: JourReleveView[];
+}
+
+export interface ResumeReleveView {
+  mois: string;
+  aReverserGnf: number;
+  arreteLe: HorodatageApi;
+}
+
+export interface MesRelevesView {
+  courant: ReleveMensuelView;
+  arretes: ResumeReleveView[];
+}
+
+export interface ReleveAdminView {
+  idStructure: string;
+  nomStructure: string;
+  typeStructure: TypeStructure;
+  aReverserGnf: number;
+  compteRenseigne: boolean;
+  arrete: boolean;
+}
+
+export interface AjouterRegularisationDto {
+  idStructure: string;
+  montantGnf: number;
+  motif: string;
+}
