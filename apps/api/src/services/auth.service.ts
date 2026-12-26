@@ -492,6 +492,18 @@ export async function verifyLoginOtp(
     throw compteBloque(utilisateur.bloqueJusquA);
   }
 
+  // L'essai est compte avant de verifier le code, en une seule ecriture
+  // conditionnelle (2026-12-26). Lire le compteur, verifier, puis l'ecrire
+  // laissait des essais envoyes en meme temps lire tous le meme compteur :
+  // vingt codes tentes au lieu de cinq. La base tranche, pas la lecture.
+  const reserve = await prisma.authOtp.updateMany({
+    where: { id: otp.id, utiliseLe: null, tentatives: { lt: otp.maxTentatives } },
+    data: { tentatives: { increment: 1 } },
+  });
+  if (reserve.count === 0) {
+    throw new ValidationError('Nombre maximum de tentatives atteint. Veuillez relancer la connexion');
+  }
+
   const isValid = otp.methode === 'APPLICATION'
     ? await verifierSecondFacteur(utilisateur, dto.code)
     : await verifyPassword(dto.code, otp.codeHash);
@@ -502,13 +514,12 @@ export async function verifyLoginOtp(
       utilisateur,
       email,
     );
+    // L'essai est deja compte. Le code se ferme des que la base atteint le
+    // plafond, quel que soit l'essai qui l'y a porte.
     const nextAttempts = otp.tentatives + 1;
-    await prisma.authOtp.update({
-      where: { id: otp.id },
-      data: {
-        tentatives: nextAttempts,
-        ...(nextAttempts >= otp.maxTentatives ? { utiliseLe: new Date() } : {}),
-      },
+    await prisma.authOtp.updateMany({
+      where: { id: otp.id, utiliseLe: null, tentatives: { gte: otp.maxTentatives } },
+      data: { utiliseLe: new Date() },
     });
 
     // S1d : un code d'application faux compte comme un mot de passe faux.

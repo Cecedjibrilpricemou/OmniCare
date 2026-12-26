@@ -15,7 +15,7 @@ jest.mock('../src/config/prisma', () => ({
     utilisateur: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     session: { create: jest.fn() },
     evenementConnexion: { create: jest.fn() },
-    authOtp: { findFirst: jest.fn(), create: jest.fn(), deleteMany: jest.fn(), update: jest.fn() },
+    authOtp: { findFirst: jest.fn(), create: jest.fn(), deleteMany: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
@@ -41,7 +41,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
     utilisateur: { findUnique: M; update: M; updateMany: M };
     session: { create: M };
     evenementConnexion: { create: M };
-    authOtp: { findFirst: M; create: M; deleteMany: M; update: M };
+    authOtp: { findFirst: M; create: M; deleteMany: M; update: M; updateMany: M };
     $transaction: M;
   };
 };
@@ -62,6 +62,7 @@ beforeEach(() => {
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
   prisma.utilisateur.update.mockResolvedValue({ echecsConnexion: 4, niveauBlocage: 1 });
   prisma.authOtp.create.mockResolvedValue({ id: 'otp-1' });
+  prisma.authOtp.updateMany.mockResolvedValue({ count: 1 });
   verifyPassword.mockResolvedValue(true);
 });
 
