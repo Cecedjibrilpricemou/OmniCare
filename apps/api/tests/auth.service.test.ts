@@ -14,6 +14,7 @@ jest.mock('../src/config/prisma', () => ({
       create: jest.fn(),
       deleteMany: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     $transaction: jest.fn(),
   },
@@ -53,6 +54,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
       create: jest.Mock;
       deleteMany: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
     };
     $transaction: jest.Mock;
   };
@@ -74,6 +76,8 @@ beforeEach(() => {
   // S1b : un echec de mot de passe incremente le compteur du compte.
   prisma.utilisateur.update.mockResolvedValue({ echecsConnexion: 1, niveauBlocage: 0 });
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+  // L'essai de code est reserve en base : par defaut, il reste des essais.
+  prisma.authOtp.updateMany.mockResolvedValue({ count: 1 });
 });
 
 afterEach(() => jest.resetAllMocks());
@@ -478,9 +482,41 @@ describe('verifyLoginOtp', () => {
       verifyLoginOtp({ email: 'doc@baobaoheath.gn', code: 'wrong1' })
     ).rejects.toBeInstanceOf(ValidationError);
 
-    expect(prisma.authOtp.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ tentatives: 3 }) })
-    );
+    // L'essai est compte par la base, sous condition, avant la verification.
+    expect(prisma.authOtp.updateMany).toHaveBeenCalledWith({
+      where: { id: validOtp.id, utiliseLe: null, tentatives: { lt: 5 } },
+      data: { tentatives: { increment: 1 } },
+    });
+    expect(verifyPassword.mock.invocationCallOrder[0]).toBeGreaterThan(prisma.authOtp.updateMany.mock.invocationCallOrder[0]);
+  });
+
+  // 2026-12-26 : des essais envoyes en meme temps lisaient tous le meme
+  // compteur. Celui que la base refuse ne verifie meme pas le code.
+  it('un essai refuse par la base ne verifie pas le code, meme si la lecture disait le contraire', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(baseUser);
+    prisma.authOtp.findFirst.mockResolvedValue({ ...validOtp, tentatives: 0 });
+    prisma.authOtp.updateMany.mockResolvedValue({ count: 0 });
+    verifyPassword.mockResolvedValue(true);
+
+    const erreur = await verifyLoginOtp({ email: 'doc@baobaoheath.gn', code: '123456' }).catch((e: unknown) => e);
+
+    expect(erreur).toBeInstanceOf(ValidationError);
+    expect((erreur as Error).message).toBe('Nombre maximum de tentatives atteint. Veuillez relancer la connexion');
+    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(prisma.session.create).not.toHaveBeenCalled();
+  });
+
+  it('un code faux ferme le code quand la base atteint le plafond', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue(baseUser);
+    prisma.authOtp.findFirst.mockResolvedValue({ ...validOtp, tentatives: 4 });
+    verifyPassword.mockResolvedValue(false);
+
+    await expect(verifyLoginOtp({ email: 'doc@baobaoheath.gn', code: 'wrong1' })).rejects.toBeInstanceOf(ValidationError);
+
+    expect(prisma.authOtp.updateMany).toHaveBeenLastCalledWith({
+      where: { id: validOtp.id, utiliseLe: null, tentatives: { gte: 5 } },
+      data: { utiliseLe: expect.any(Date) },
+    });
   });
 
   it('throws ValidationError when PATIENT attempts OTP verification', async () => {
