@@ -1,0 +1,44 @@
+<div class="bb-gardes-admin">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <h1 class="bb-page-head__title">{{ 'ADMIN.GARDES.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'ADMIN.GARDES.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  @if (chargement()) {
+    <p class="bb-gardes-admin__message" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreur()) {
+    <p class="bb-gardes-admin__message" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}</p>
+  } @else if (vue(); as v) {
+    @for (j of v.jours; track j.date; let i = $index) {
+      <section class="bb-gardes-admin__jour" [attr.aria-label]="jour(j.date, i)">
+        <h2 class="bb-gardes-admin__h2">{{ jour(j.date, i) }}</h2>
+
+        @if (j.gardes.length === 0) {
+          <p class="bb-gardes-admin__vide">{{ 'ADMIN.GARDES.AUCUNE' | translate }}</p>
+        } @else {
+          <ul class="bb-gardes-admin__liste">
+            @for (g of j.gardes; track g.id) {
+              <li class="bb-gardes-admin__garde">
+                <strong>{{ g.pharmacie }}</strong>
+                <span>{{ g.prefecture }}@if (g.commune) { · {{ g.commune }} }</span>
+                <span>{{ 'ADMIN.GARDES.JUSQU_A' | translate: { heure: heure(g.fin) } }}</span>
+                @if (g.telephone) {
+                  <a [href]="'tel:' + g.telephone"><i class="pi pi-phone" aria-hidden="true"></i> {{ g.telephone }}</a>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (j.prefecturesSansGarde.length > 0) {
+          <p class="bb-gardes-admin__manque">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            {{ 'ADMIN.GARDES.SANS_GARDE' | translate: { liste: j.prefecturesSansGarde.join(', ') } }}
+          </p>
+        }
+      </section>
+    }
+  }
+</div>

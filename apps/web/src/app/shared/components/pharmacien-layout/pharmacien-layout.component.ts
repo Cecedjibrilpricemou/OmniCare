@@ -111,6 +111,9 @@ export class PharmacienLayoutComponent {
     { labelKey: 'PHARMACIEN.NAV_APPROVISIONNEMENTS', icon: 'pi-truck', route: '/pharmacien/approvisionnements', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_PEREMPTIONS', icon: 'pi-clock', route: '/pharmacien/peremptions', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_AGENTS', icon: 'pi-users', route: '/pharmacien/agents', roles: ['TITULAIRE'] },
+    // A2 (2026-12-26) : les gardes. Le titulaire les declare ; l'equipe les lit
+    // pour renseigner au telephone.
+    { labelKey: 'PHARMACIEN.NAV_GARDES', icon: 'pi-moon', route: '/pharmacien/gardes', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     // La messagerie interne (2026-12-05) : toute l'equipe de l'officine.
     { labelKey: 'MESSAGERIE.NAV', icon: 'pi-comments', route: '/pharmacien/messagerie', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
     // La boite de l'officine (messagerie, lot 3) : ce que le public lui ecrit ; le titulaire.

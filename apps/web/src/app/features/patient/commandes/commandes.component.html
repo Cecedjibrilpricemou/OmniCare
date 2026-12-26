@@ -440,7 +440,7 @@
                   </div>
                   <p class="bb-alt__ligne"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ lieuAlternative(p) }}</p>
                   @let etat = ouvertureAlternative(p.ouverture);
-                  <p class="bb-alt__ligne"><i class="pi pi-clock" aria-hidden="true"></i> {{ etat.cle | translate: { heure: etat.heure ?? '' } }}</p>
+                  <p class="bb-alt__ligne"><i class="pi pi-clock" aria-hidden="true"></i> {{ etat.cle | translate: { heure: etat.heure ?? '', jour: etat.jour ?? '' } }}</p>
                   @if (false) {
                     <p class="bb-alt__ligne"><i class="pi pi-box" aria-hidden="true"></i> {{ p.produits.join(', ') }}</p>
                   }
@@ -465,7 +465,7 @@
                   </div>
                   <p class="bb-alt__ligne"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ lieuAlternative(p) }}</p>
                   @let etat = ouvertureAlternative(p.ouverture);
-                  <p class="bb-alt__ligne"><i class="pi pi-clock" aria-hidden="true"></i> {{ etat.cle | translate: { heure: etat.heure ?? '' } }}</p>
+                  <p class="bb-alt__ligne"><i class="pi pi-clock" aria-hidden="true"></i> {{ etat.cle | translate: { heure: etat.heure ?? '', jour: etat.jour ?? '' } }}</p>
                   @if (true) {
                     <p class="bb-alt__ligne"><i class="pi pi-box" aria-hidden="true"></i> {{ p.produits.join(', ') }}</p>
                   }

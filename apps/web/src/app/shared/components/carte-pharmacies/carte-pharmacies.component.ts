@@ -9,6 +9,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { texteGarde } from '../../utils/etat-garde';
 import type { EtatOuvertureView } from '@baobaoheath/shared-types';
 import * as L from 'leaflet';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -136,6 +137,9 @@ export class CartePharmaciesComponent {
    * des clients sans qu'elle sache pourquoi.
    */
   private etatOuverture(ouverture: EtatOuvertureView): string {
+    // A2 : de garde, elle est ouverte jusqu'a la fin de sa garde.
+    const garde = texteGarde(ouverture);
+    if (garde) return this.i18n.t(garde.cle, { heure: garde.heure, jour: garde.jour ?? '' });
     if (ouverture.ouvert === null) return this.i18n.t('PUBLIC.MAP.HOURS_UNKNOWN');
     if (!ouverture.ouvert) return this.i18n.t('PUBLIC.MAP.CLOSED');
     if (ouverture.permanent) return this.i18n.t('PUBLIC.MAP.OPEN_ALWAYS');

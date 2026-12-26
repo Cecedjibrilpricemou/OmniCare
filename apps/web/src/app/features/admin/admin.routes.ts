@@ -32,6 +32,14 @@ export const ADMIN_ROUTES: Routes = [
             .then(m => m.DemandesAgrementComponent)
       },
       {
+        // A2 (2026-12-26) : les gardes des pharmacies, ce soir et les 7 jours suivants.
+        path: 'gardes-pharmacies',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./gardes-pharmacies/gardes-pharmacies.component').then(m => m.GardesPharmaciesComponent)
+      },
+      {
         path: 'export',
         canActivate: [roleGuard],
         data: { roles: ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },

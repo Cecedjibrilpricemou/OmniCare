@@ -42,6 +42,8 @@ export const PLAN_PHARMACIE: readonly PlanRubrique[] = [
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_VENTES', icon: 'pi-shopping-cart', routes: ['/pharmacien/commandes', '/pharmacien/ordonnances', '/pharmacien/palmares'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_STOCK', icon: 'pi-box', routes: ['/pharmacien/stocks', '/pharmacien/approvisionnements', '/pharmacien/peremptions', '/pharmacien/demandes-produits'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', routes: ['/pharmacien/agents'] },
+  // A2 (2026-12-26) : les gardes de l'officine, en lien direct.
+  { titreKey: 'PHARMACIEN.NAV_GARDES', routes: ['/pharmacien/gardes'] },
   { titreKey: 'MESSAGERIE.NAV', routes: ['/pharmacien/messagerie'] },
   { titreKey: 'BOITE_STRUCTURE.NAV', routes: ['/pharmacien/boite'] },
   // Lot A (2026-12-15) : les reglages de l'officine, une seule page, en bas du menu.
@@ -69,7 +71,7 @@ export const PLAN_PATIENT: readonly PlanRubrique[] = [
 /** L'administration de la plateforme. */
 export const PLAN_ADMIN: readonly PlanRubrique[] = [
   { titreKey: 'ADMIN.NAV_ANALYTICS', routes: ['/admin/analytics'] },
-  { titreKey: 'ADMIN.NAV_RUBRIQUE_STRUCTURES', icon: 'pi-building', routes: ['/admin/structures', '/admin/demandes-agrement', '/admin/assurance'] },
+  { titreKey: 'ADMIN.NAV_RUBRIQUE_STRUCTURES', icon: 'pi-building', routes: ['/admin/structures', '/admin/demandes-agrement', '/admin/assurance', '/admin/gardes-pharmacies'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_COMPTES', icon: 'pi-users', routes: ['/admin/comptes', '/admin/administrateurs', '/admin/livreurs', '/admin/candidatures-livreurs'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_CATALOGUE', icon: 'pi-book', routes: ['/admin/catalogue', '/admin/demandes-produits', '/admin/prescription-distance'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_ECHANGES', icon: 'pi-envelope', routes: ['/admin/messages', '/admin/envois'] },

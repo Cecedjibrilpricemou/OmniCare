@@ -46,6 +46,23 @@
         </button>
       </div>
 
+      @if (onglet() === 'pharmacies') {
+        <button
+          type="button"
+          class="part-garde"
+          data-action="de-garde"
+          [class.part-garde--actif]="deGardeSeulement()"
+          [attr.aria-pressed]="deGardeSeulement()"
+          (click)="basculerGarde()"
+        >
+          <i class="pi pi-moon" aria-hidden="true"></i>
+          {{ 'PUBLIC.PARTNERS.ON_DUTY_NOW' | translate }}
+          @if (!chargement() && !erreur()) {
+            <span class="part-onglet__compte">{{ nombreDeGarde() }}</span>
+          }
+        </button>
+      }
+
       <label class="part-filtre">
         <i class="pi pi-search" aria-hidden="true"></i>
         <input
@@ -83,7 +100,7 @@
 
         @if (pharmaciesFiltrees().length === 0) {
           <p class="part-message">
-            {{ (pharmacies().length === 0 ? 'PUBLIC.PARTNERS.NO_PHARMACY' : 'PUBLIC.PARTNERS.NO_MATCH') | translate }}
+            {{ (pharmacies().length === 0 ? 'PUBLIC.PARTNERS.NO_PHARMACY' : deGardeSeulement() && nombreDeGarde() === 0 ? 'PUBLIC.PARTNERS.NO_ON_DUTY' : 'PUBLIC.PARTNERS.NO_MATCH') | translate }}
           </p>
         } @else {
           <ul class="part-liste">
@@ -93,7 +110,8 @@
                   <span class="part-carte__icone" aria-hidden="true"><i class="pi pi-shopping-bag"></i></span>
                   @let etat = etatDe(p.ouverture);
                   <span class="part-etat" [class]="'part-etat--' + etat.ton">
-                    {{ etat.cle | translate: { heure: etat.heure ?? '' } }}
+                    @if (etat.ton === 'garde') { <i class="pi pi-moon" aria-hidden="true"></i> }
+                    {{ etat.cle | translate: { heure: etat.heure ?? '', jour: etat.jour ?? '' } }}
                   </span>
                 </div>
                 <h2 class="part-carte__nom">{{ p.nom }}</h2>
@@ -102,7 +120,9 @@
                 </p>
                 @if (p.telephone) {
                   <a class="part-carte__ligne part-carte__tel" [href]="'tel:' + p.telephone">
-                    <i class="pi pi-phone" aria-hidden="true"></i> {{ p.telephone }}
+                    <i class="pi pi-phone" aria-hidden="true"></i>
+                    @if (p.ouverture.garde) { {{ 'PUBLIC.PARTNERS.CALL' | translate }} }
+                    {{ p.telephone }}
                   </a>
                 }
                 <p class="part-carte__ligne part-carte__discret">

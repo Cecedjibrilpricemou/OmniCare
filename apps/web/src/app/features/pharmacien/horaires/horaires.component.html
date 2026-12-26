@@ -14,7 +14,10 @@
   } @else {
     @if (etat(); as e) {
       <p class="bb-hor__etat" [class.bb-hor__etat--ouvert]="e.ouvert === true">
-        @if (e.ouvert === true && e.permanent) {
+        @if (e.garde) {
+          <i class="pi pi-moon" aria-hidden="true"></i>
+          {{ 'PHARMACIEN.HORAIRES.ETAT_GARDE' | translate: { heure: e.garde.fin.slice(11, 16) } }}
+        } @else if (e.ouvert === true && e.permanent) {
           <i class="pi pi-check-circle" aria-hidden="true"></i>
           {{ 'PHARMACIEN.HORAIRES.ETAT_PERMANENT' | translate }}
         } @else if (e.ouvert === true) {
