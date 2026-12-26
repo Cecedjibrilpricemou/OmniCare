@@ -1,0 +1,66 @@
+<section class="bb-pc">
+  <h1>{{ 'ASSUREUR.PRODUITS_COUVERTS.TITRE' | translate }}</h1>
+  <p class="bb-pc__aide">{{ 'ASSUREUR.PRODUITS_COUVERTS.AIDE' | translate }}</p>
+
+  <form class="bb-pc__recherche" (ngSubmit)="chercher()">
+    <label>{{ 'ASSUREUR.PRODUITS_COUVERTS.CHERCHER' | translate }}
+      <input name="q" maxlength="80" [placeholder]="'ASSUREUR.PRODUITS_COUVERTS.PLACEHOLDER' | translate"
+             [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+    </label>
+    <button type="submit" [disabled]="recherche().trim().length < 2">{{ 'ASSUREUR.PRODUITS_COUVERTS.CHERCHER' | translate }}</button>
+  </form>
+
+  @if (resultats(); as liste) {
+    <ul class="bb-pc__liste">
+      @for (p of liste; track p.idMedicament) {
+        <li class="bb-pc__produit">
+          <div class="bb-pc__nom">
+            <strong>{{ p.libelle }}</strong>
+            <span>{{ p.categorie | categorieProduit }}@if (p.dci) { · {{ p.dci }} }@if (p.dosage) { · {{ p.dosage }} }</span>
+            @if (p.regle) {
+              <span class="bb-pc__etat" [class.exclu]="p.regle.exclu">
+                {{ (p.regle.exclu ? 'ASSUREUR.PRODUITS_COUVERTS.DEJA_EXCLU' : 'ASSUREUR.PRODUITS_COUVERTS.DEJA_PRIS') | translate }}
+              </span>
+            }
+          </div>
+          <div class="bb-pc__actions">
+            <label>{{ 'ASSUREUR.PRODUITS_COUVERTS.TAUX' | translate }}
+              <input type="number" min="1" max="100" [title]="'ASSUREUR.PRODUITS_COUVERTS.TAUX_AIDE' | translate"
+                     [ngModel]="taux()[p.idMedicament] ?? ''" (ngModelChange)="saisirTaux(p.idMedicament, $event)" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <label class="large">{{ 'ASSUREUR.PRODUITS_COUVERTS.MOTIF' | translate }}
+              <input maxlength="300" [ngModel]="motif()[p.idMedicament] ?? ''" (ngModelChange)="saisirMotif(p.idMedicament, $event)" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <button type="button" class="bb-pc__exclure" [disabled]="envoi()" (click)="fixer(p.idMedicament, true)">{{ 'ASSUREUR.PRODUITS_COUVERTS.EXCLURE' | translate }}</button>
+            <button type="button" class="bb-pc__prendre" [disabled]="envoi()" (click)="fixer(p.idMedicament, false)">{{ 'ASSUREUR.PRODUITS_COUVERTS.PRENDRE' | translate }}</button>
+          </div>
+        </li>
+      } @empty {
+        <li class="bb-pc__vide">{{ 'ASSUREUR.PRODUITS_COUVERTS.AUCUN_RESULTAT' | translate }}</li>
+      }
+    </ul>
+  }
+
+  <h2>{{ 'ASSUREUR.PRODUITS_COUVERTS.MES_REGLES' | translate }}</h2>
+  <table class="bb-pc__table">
+    <tbody>
+      @for (r of regles(); track r.idMedicament) {
+        <tr>
+          <td><strong>{{ r.libelle }}</strong><br /><small>{{ r.categorie | categorieProduit }}</small></td>
+          <td>
+            <span class="bb-pc__etat" [class.exclu]="r.exclu">
+              @if (r.exclu) { {{ 'ASSUREUR.PRODUITS_COUVERTS.EXCLU' | translate }} }
+              @else if (r.tauxPourcent !== null) { {{ 'ASSUREUR.PRODUITS_COUVERTS.PRIS_A' | translate:{ taux: r.tauxPourcent } }} }
+              @else { {{ 'ASSUREUR.PRODUITS_COUVERTS.PRIS' | translate }} }
+            </span>
+            @if (r.motif) { <br /><small>{{ r.motif }}</small> }
+          </td>
+          <td><small>{{ r.modifieLe | date:'dd/MM/yyyy' }}</small></td>
+          <td><button type="button" class="bb-pc__lien" (click)="retirer(r.idMedicament)">{{ 'ASSUREUR.PRODUITS_COUVERTS.RETIRER' | translate }}</button></td>
+        </tr>
+      } @empty {
+        <tr><td class="bb-pc__vide">{{ 'ASSUREUR.PRODUITS_COUVERTS.AUCUNE_REGLE' | translate }}</td></tr>
+      }
+    </tbody>
+  </table>
+</section>

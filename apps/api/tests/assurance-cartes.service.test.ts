@@ -46,6 +46,8 @@ jest.mock('../src/config/prisma', () => {
     entrepriseAssuree: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), upsert: jest.fn() },
     regleCouverturePolice: { create: jest.fn() },
     regleCouverture: { create: jest.fn() },
+    // 2026-12-26 : la couverture produit par produit ; aucune par defaut.
+    produitCouvertureAssureur: { findMany: jest.fn(async () => []) },
     personneAssuree: { findUnique: jest.fn(), findMany: jest.fn() },
     controleEligibilite: { create: jest.fn() },
     venteComptoir: { aggregate: jest.fn() },
@@ -112,6 +114,7 @@ const LAIT: LigneAChiffrer = { idMedicament: 'm-lait', libelle: 'Lait 1er age', 
 
 beforeEach(() => {
   jest.resetAllMocks();
+  (prisma as unknown as { produitCouvertureAssureur: { findMany: jest.Mock } }).produitCouvertureAssureur.findMany.mockResolvedValue([]);
   prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) => cb(prisma));
   prisma.contratAssurance.findUnique.mockResolvedValue(null);
   prisma.adhesionAssurance.findUnique.mockResolvedValue(null);

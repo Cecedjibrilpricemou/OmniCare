@@ -2,8 +2,9 @@ import { NextFunction, Request, Router, Response } from 'express';
 import multer from 'multer';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
-import { validateBody } from '../middlewares/validate.middleware';
+import { validateBody, validateQuery } from '../middlewares/validate.middleware';
 import * as assurance from '../services/assurance.service';
+import * as couvertureProduits from '../services/couverture-produits.service';
 import { exigerPermission } from '../services/metiers.service';
 import * as personnes from '../services/personne-assuree.service';
 import { corpsJsonMultipart, recevoirPiecesAgrement, uploadPhotoAssure } from '../middlewares/upload.middleware';
@@ -17,6 +18,8 @@ import {
   verifierEligibiliteSchema,
   verifierCarteAssuranceSchema,
   exclusionsActesSchema,
+  fixerProduitCouvertureSchema,
+  rechercheProduitsAssureurSchema,
   creerContratCollectifSchema,
   creerContratIndividuelSchema,
   creerAdhesionAssuranceSchema,
@@ -379,6 +382,25 @@ router.post(
  * Lot 5 (2026-12-03) : les actes que la compagnie retire de ses contrats, dans
  * les cliniques et les hopitaux. Tout le reste est pris au taux de la carte.
  */
+/**
+ * 2026-12-26 : la couverture produit par produit. Un produit precis passe
+ * avant la regle de sa categorie : exclu, ou pris malgre elle.
+ */
+router.get('/moi/produits', requireRole('ASSUREUR'), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await couvertureProduits.mesProduitsCouverture(req.user!) });
+});
+router.get('/moi/produits/recherche', requireRole('ASSUREUR'), validateQuery(rechercheProduitsAssureurSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await couvertureProduits.rechercherProduits(req.user!, String(req.query['q'])) });
+});
+router.put('/moi/produits/:idMedicament', requireRole('ASSUREUR'), validateBody(fixerProduitCouvertureSchema), async (req: AuthRequest, res: Response) => {
+  const data = await couvertureProduits.fixerProduitCouverture(req.user!, String(req.params['idMedicament']), req.body);
+  res.json({ success: true, data, message: 'Couverture du produit enregistree' });
+});
+router.delete('/moi/produits/:idMedicament', requireRole('ASSUREUR'), async (req: AuthRequest, res: Response) => {
+  const data = await couvertureProduits.retirerProduitCouverture(req.user!, String(req.params['idMedicament']));
+  res.json({ success: true, data, message: 'Le produit suit de nouveau sa categorie' });
+});
+
 router.get('/moi/exclusions-actes', requireRole('ASSUREUR'), async (req: AuthRequest, res: Response) => {
   const data = await assurance.mesExclusionsActes(req.user!);
   res.json({ success: true, data });

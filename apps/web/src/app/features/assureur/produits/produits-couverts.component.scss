@@ -1,0 +1,25 @@
+.bb-pc { display: grid; gap: 1rem; padding: 1rem; max-width: 60rem; }
+.bb-pc h1 { margin: 0; font-size: 1.35rem; }
+.bb-pc h2 { margin: .5rem 0 0; font-size: 1rem; }
+.bb-pc__aide { margin: 0; font-size: .875rem; color: #555; max-width: 70ch; }
+.bb-pc input { padding: .35rem .5rem; border: 1px solid #c8c8c8; border-radius: 6px; font: inherit; }
+.bb-pc button { padding: .4rem .85rem; border-radius: 6px; border: 1px solid #c8c8c8; background: #fff; cursor: pointer; font: inherit; }
+.bb-pc button:disabled { opacity: .5; cursor: default; }
+.bb-pc__recherche { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.bb-pc__recherche label { display: grid; gap: .25rem; font-size: .8125rem; flex: 1 1 18rem; }
+.bb-pc__liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.bb-pc__produit { border: 1px solid #e3e3e3; border-radius: 8px; padding: .65rem .75rem; display: grid; gap: .5rem; }
+.bb-pc__nom { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; }
+.bb-pc__nom span { font-size: .8125rem; color: #555; }
+.bb-pc__actions { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: flex-end; }
+.bb-pc__actions label { display: grid; gap: .2rem; font-size: .75rem; }
+.bb-pc__actions input[type='number'] { width: 5.5rem; }
+.bb-pc__actions .large { flex: 1 1 12rem; }
+.bb-pc__exclure { border-color: #9b2c1f !important; color: #9b2c1f; }
+.bb-pc__prendre { background: #1f4d3a !important; border-color: #1f4d3a !important; color: #fff; }
+.bb-pc__etat { font-size: .8125rem; padding: .1rem .5rem; border-radius: 999px; background: #e1f2e7; color: #1f4d3a !important; }
+.bb-pc__etat.exclu { background: #fbe4df; color: #9b2c1f !important; }
+.bb-pc__table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.bb-pc__table td { padding: .45rem .35rem; border-bottom: 1px solid #eee; vertical-align: top; }
+.bb-pc__lien { border: 0 !important; background: none !important; color: #1f4d3a; text-decoration: underline; padding: 0 !important; }
+.bb-pc__vide { color: #666; font-size: .875rem; }

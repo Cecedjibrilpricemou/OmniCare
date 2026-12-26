@@ -9026,3 +9026,35 @@ export interface ResultatMoisView {
   derniereReouverture: { le: HorodatageApi; motif: string } | null;
   peutCloturer: boolean;
 }
+
+// ── Couverture produit par produit (2026-12-26) ─────────────────────────────
+
+/** Un produit que la compagnie exclut, ou prend malgre sa categorie. */
+export interface ProduitCouvertureView {
+  idMedicament: string;
+  libelle: string;
+  dci: string | null;
+  categorie: CategorieProduit;
+  exclu: boolean;
+  tauxPourcent: number | null;
+  motif: string | null;
+  modifieLe: HorodatageApi;
+}
+
+/** Un produit du catalogue national, trouve par la compagnie. */
+export interface ProduitCatalogueAssureurView {
+  idMedicament: string;
+  libelle: string;
+  dci: string | null;
+  forme: string | null;
+  dosage: string | null;
+  categorie: CategorieProduit;
+  /** La regle deja fixee pour ce produit, s'il en a une. */
+  regle: { exclu: boolean; tauxPourcent: number | null } | null;
+}
+
+export interface FixerProduitCouvertureDto {
+  exclu: boolean;
+  tauxPourcent?: number | null;
+  motif?: string;
+}

@@ -28,6 +28,7 @@ import type {
   ReglementView,
   SituationPharmacieView,
 } from '@baobaoheath/shared-types';
+import type { FixerProduitCouvertureDto, ProduitCatalogueAssureurView, ProduitCouvertureView } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api.model';
 
@@ -43,6 +44,20 @@ export class AssureurService {
   /** Ses assurés et ce qui a été pris en charge cette année. */
   mesAssures(): Observable<ApiResponse<AssureView[]>> {
     return this.api.get<ApiResponse<AssureView[]>>('/assurance/moi/assures');
+  }
+
+  // 2026-12-26 : la couverture produit par produit.
+  mesProduitsCouverture(): Observable<ApiResponse<ProduitCouvertureView[]>> {
+    return this.api.get<ApiResponse<ProduitCouvertureView[]>>('/assurance/moi/produits');
+  }
+  rechercherProduits(q: string): Observable<ApiResponse<ProduitCatalogueAssureurView[]>> {
+    return this.api.get<ApiResponse<ProduitCatalogueAssureurView[]>>('/assurance/moi/produits/recherche', { q });
+  }
+  fixerProduitCouverture(idMedicament: string, dto: FixerProduitCouvertureDto): Observable<ApiResponse<ProduitCouvertureView[]>> {
+    return this.api.put<ApiResponse<ProduitCouvertureView[]>>(`/assurance/moi/produits/${idMedicament}`, dto);
+  }
+  retirerProduitCouverture(idMedicament: string): Observable<ApiResponse<ProduitCouvertureView[]>> {
+    return this.api.delete<ApiResponse<ProduitCouvertureView[]>>(`/assurance/moi/produits/${idMedicament}`);
   }
 
   /** Par officine : délivré, facturé, payé, reste dû. */
