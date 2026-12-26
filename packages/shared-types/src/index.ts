@@ -665,10 +665,15 @@ export interface LivreurZoneView {
   quartier: string;
   /** Communes desservies en plus de la sienne, dans la meme prefecture (5 au plus). */
   communesDesservies: string[];
-  /** Seul un motard en service est prevenu des courses et peut proposer une offre. */
+  /**
+   * Disponible : seul un motard disponible est prevenu des courses et peut
+   * proposer une offre. (Le champ garde son ancien nom.)
+   */
   enService: boolean;
   enServiceDepuis: HorodatageApi | null;
   estActif: boolean;
+  /** 2026-12-26 : ses livraisons en cours ; au moins une, il est « en service ». */
+  livraisonsEnCours: number;
 }
 export interface DefinirEnServiceDto { enService: boolean; }
 export interface DefinirCommunesDesserviesDto { communes: string[]; }

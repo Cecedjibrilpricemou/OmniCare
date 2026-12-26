@@ -14,7 +14,7 @@ import { CourseService } from '../../../core/services/course.service';
 
 const ZONE: LivreurZoneView = {
   prefecture: 'Conakry', commune: 'Ratoma', quartier: 'Kipé',
-  communesDesservies: ['Dixinn'], enService: false, enServiceDepuis: null, estActif: true,
+  communesDesservies: ['Dixinn'], enService: false, enServiceDepuis: null, estActif: true, livraisonsEnCours: 0,
 };
 
 const COURSE = {
@@ -68,6 +68,15 @@ describe('livreur : disponibilite et zone', () => {
     expect(appels.service).toEqual([true]);
     expect(el.querySelector('.bb-service')!.classList).toContain('bb-service--actif');
     expect(appels.chargements).toBe(avant + 1);
+  });
+
+  it('sans course : disponible ou indisponible ; avec une livraison en cours : en service', () => {
+    const { el } = monter();
+    expect(el.querySelector('#bb-service-titre')!.textContent).toContain('Indisponible');
+    TestBed.resetTestingModule();
+    const enCourse = monter({ ...ZONE, livraisonsEnCours: 1 });
+    expect(enCourse.el.querySelector('#bb-service-titre')!.textContent).toContain('En service');
+    expect(enCourse.el.querySelector('.bb-service')!.classList).toContain('bb-service--actif');
   });
 
   it('un compte suspendu hors service ne peut pas passer en service', () => {

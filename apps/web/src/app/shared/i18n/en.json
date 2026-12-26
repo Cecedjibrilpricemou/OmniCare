@@ -4127,15 +4127,19 @@
     "NAV_MES_COURSES": "My deliveries",
     "ACTUALISER": "Refresh",
     "SERVICE": {
-      "EN_SERVICE": "You are on duty",
-      "HORS_SERVICE": "You are off duty",
-      "EN_SERVICE_AIDE": "You receive new deliveries in your area and can make offers.",
-      "HORS_SERVICE_AIDE": "You receive no deliveries. Go on duty when you are ready to deliver.",
-      "COMMENCER": "Go on duty",
-      "TERMINER": "End my shift",
-      "EN_SERVICE_OK": "You are on duty: new deliveries will be sent to you.",
-      "HORS_SERVICE_OK": "You are off duty: you will no longer receive deliveries.",
-      "SUSPENDU": "Your account is suspended by the administration: you cannot go on duty."
+      "EN_SERVICE": "On duty",
+      "EN_SERVICE_AIDE": "{{n}} delivery(ies) in progress.",
+      "COMMENCER": "I am available",
+      "TERMINER": "I am no longer available",
+      "EN_SERVICE_OK": "You are available: new rides will be sent to you.",
+      "HORS_SERVICE_OK": "You are no longer available: you will not receive rides.",
+      "SUSPENDU": "Your account is suspended by the administration: you cannot become available.",
+      "ET_DISPONIBLE": "You stay available for other rides.",
+      "ET_INDISPONIBLE": "You receive no other rides.",
+      "DISPONIBLE": "Available",
+      "INDISPONIBLE": "Unavailable",
+      "DISPONIBLE_AIDE": "You receive new rides in your area. You will be on duty as soon as a ride is assigned to you.",
+      "INDISPONIBLE_AIDE": "You receive no rides. Say you are available when you are ready to deliver."
     },
     "ZONE": {
       "TITRE": "My area",
