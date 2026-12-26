@@ -69,12 +69,14 @@ const MAX_MONTANT_GNF = 10_000_000;
  */
 export const MIN_MONTANT_PASSERELLE_GNF = 3_000;
 
-// Le super-admin peut desactiver un mode de paiement depuis la page
+// Le super-admin peut couper une passerelle en ligne depuis la page
 // Parametres (onglet Facturation) : on le refuse ici, pas seulement dans l'UI.
+// Les especes ne passent par aucune passerelle : la structure en decide
+// (2026-12-26), la plateforme ne les coupe plus.
 async function assertModePaiementActif(modePaiement: InitierPaiementDto['modePaiement']) {
+  if (modePaiement === 'ESPECES') return;
   const { facturation } = await getValeursParametres();
   const actif = {
-    ESPECES: facturation.paiementEspeces,
     ORANGE_MONEY: facturation.paiementOrangeMoney,
     MTN_MOMO: facturation.paiementMomo,
   }[modePaiement];

@@ -2855,12 +2855,14 @@ export type NotificationTempsReel = NotificationView;
 
 // ─── Parametres systeme (super-admin) ────────────────────────────────────────
 
+/**
+ * Les passerelles de paiement en ligne, que la plateforme peut couper (panne).
+ * 2026-12-26 : les especes et la marge par defaut n'y sont plus ; chaque
+ * structure decide des siennes.
+ */
 export interface ParametresFacturationView {
-  paiementEspeces: boolean;
   paiementOrangeMoney: boolean;
   paiementMomo: boolean;
-  /** Marge par defaut appliquee sur les medicaments, en pourcentage. */
-  margePct: number;
 }
 
 export interface ParametresSecuriteView {
@@ -7720,6 +7722,8 @@ export interface SeuilsStockView {
   seuilAlerteDefaut: number;
   /** Un lot est signale a moins de ce nombre de jours de sa peremption. */
   delaiPeremptionJours: number;
+  /** La marge appliquee au prix national quand un produit entre au stock sans marge saisie, en %. */
+  margeDefautPct: number;
   /** Les produits de l'officine, pour dire ce que « appliquer a tous » touchera. */
   nbProduits: number;
   modifiable: boolean;
@@ -7780,6 +7784,8 @@ export interface RubriquesExportView {
 export interface SeuilsStockDto {
   seuilAlerteDefaut: number;
   delaiPeremptionJours: number;
+  /** 2026-12-26 : la marge par defaut de l'officine, en %. Absente : inchangee. */
+  margeDefautPct?: number;
   /** Vrai : le seuil s'applique aussi aux produits deja au stock. */
   appliquerAuxProduits?: boolean;
 }

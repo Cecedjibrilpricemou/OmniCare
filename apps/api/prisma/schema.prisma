@@ -5696,6 +5696,8 @@ model SeuilsStock {
   seuilAlerteDefaut    Int            @default(10)
   /// Un lot est signale quand sa peremption est a moins de ce nombre de jours (7 a 365).
   delaiPeremptionJours Int            @default(90)
+  /// 2026-12-26 : la marge donnee a un produit qui entre sans marge saisie, en % du prix national (0 a 200).
+  margeDefautPct       Int            @default(15)
   modifieLe            DateTime       @updatedAt
   idModifiePar         String?
 

@@ -3169,14 +3169,11 @@
       "TAB_ALERTS": "Alertes & triage",
       "TAB_SYNC": "Hors-ligne & USSD",
       "BILLING_TITLE": "Facturation & Finances",
-      "BILLING_DESC": "Moyens de paiements acceptés et paramètres financiers.",
-      "PAY_CASH_TITLE": "Paiement par Espèces",
-      "PAY_CASH_SUB": "Accepter les paiements physiques au guichet.",
+      "BILLING_DESC": "Les paiements en ligne : coupez une passerelle si elle est en panne.",
       "PAY_OM_TITLE": "Paiement par Orange Money",
       "PAY_OM_SUB": "Intégration directe de l'API Orange Money Guinée.",
       "PAY_MOMO_TITLE": "Paiement par MTN MoMo",
       "PAY_MOMO_SUB": "Intégration directe de l'API MTN Mobile Money.",
-      "MARGE_LABEL": "Marge pharmacie par défaut (%) : {{value}}%",
       "SECURITY_TITLE": "Sécurité & Accès",
       "SECURITY_DESC": "Gouvernance des accès et protection des données.",
       "2FA_TITLE": "Code de connexion par email (OTP)",
@@ -3221,7 +3218,6 @@
       "ERR_SAVE": "Impossible d'enregistrer les paramètres",
       "LAST_SAVED": "Dernier enregistrement : {{date}}",
       "ALWAYS_ON": "Toujours actif",
-      "MARGE_HINT": "Appliquée au prix national de référence quand un pharmacien ajoute un médicament à son stock sans saisir de marge.",
       "TAB_IDENTITY": "Identité",
       "IDENTITY_TITLE": "Identité de la plateforme",
       "IDENTITY_DESC": "Nom, logo et coordonnées affichés partout : site public, pages de connexion, e-mails, SMS et documents. Modifiez-les ici, jamais dans le code.",
@@ -3343,10 +3339,10 @@
       "PAYS_DECOUPAGE_FIGE": "Des adresses sont déjà enregistrées selon ce découpage : les codes, l'ordre des niveaux, le niveau de base et le niveau d'élargissement ne se modifient plus. Le nom du pays, l'indicatif et les noms affichés des niveaux restent modifiables.",
       "IDENTITY_PAYS_HINT": "Le pays de l'installation. Il se change dans l'onglet « Pays ».",
       "IDENTITY_DEVISE_FIGEE": "Des prix et des montants sont déjà enregistrés dans cette devise. La changer les réétiquetterait sans les convertir : elle ne se modifie plus.",
-      "PAY_DERNIER": "Au moins un moyen de paiement doit rester actif : sans aucun, plus aucune consultation ne pourrait être payée.",
       "PRESCRIPTION_REG_INCOHERENT": "La validité d'une ordonnance à produit réglementé doit être au plus égale à la validité ordinaire : sinon le produit le plus contrôlé resterait délivrable le plus longtemps.",
       "PAYS_LONGUEUR_NUMERO": "Chiffres du numéro de téléphone",
-      "PAYS_LONGUEUR_NUMERO_HINT": "Sans l'indicatif : 9 en Guinée (627 08 26 02), 10 au Nigeria. Sert à reconnaître deux fois le même numéro."
+      "PAYS_LONGUEUR_NUMERO_HINT": "Sans l'indicatif : 9 en Guinée (627 08 26 02), 10 au Nigeria. Sert à reconnaître deux fois le même numéro.",
+      "PAY_STRUCTURES": "Les espèces et la marge par défaut ne se règlent plus ici : chaque structure décide des moyens qu'elle accepte, et chaque pharmacie fixe sa marge dans ses paramètres de stock."
     },
     "ANALYTICS": {
       "SUBTITLE": "Tableau de bord épidémiologique — {{nom}} · {{pays}}",
@@ -7173,7 +7169,7 @@
     },
     "GROUPE_STOCK": "Stock",
     "CARTE_SEUILS": "Seuils du stock",
-    "DESC_SEUILS": "Le seuil d'alerte d'un produit nouveau et le délai avant péremption.",
+    "DESC_SEUILS": "Le seuil d'alerte d'un produit nouveau, le délai avant péremption et la marge par défaut.",
     "SEUILS": {
       "SEUIL": "Seuil d'alerte d'un produit nouveau",
       "SEUIL_AIDE": "Un produit est signalé « stock bas » quand il en reste autant ou moins. Vous pouvez toujours le changer produit par produit.",
@@ -7182,7 +7178,9 @@
       "DELAI_AIDE": "Un lot est signalé quand sa date de péremption est à moins de ce nombre de jours (de 7 à 365).",
       "ENREGISTRER": "Enregistrer",
       "ENREGISTRES": "Seuils enregistrés.",
-      "LECTURE_SEULE": "Seul le titulaire change ces seuils."
+      "LECTURE_SEULE": "Seul le titulaire change ces seuils.",
+      "MARGE": "Marge par défaut (%)",
+      "MARGE_AIDE": "Ajoutée au prix national de référence quand un médicament entre au stock sans marge saisie. Les produits déjà au stock gardent leur marge."
     },
     "CARTE_CONNEXIONS": "Connexions du personnel",
     "DESC_CONNEXIONS_ETABLISSEMENT": "Qui s'est connecté, quand, d'où, et les tentatives échouées.",

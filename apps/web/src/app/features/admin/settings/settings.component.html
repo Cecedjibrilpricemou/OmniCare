@@ -207,21 +207,10 @@
 
           <div class="setting-row">
             <div class="setting-info">
-              <span class="setting-title" id="setting-especes-label">{{ 'ADMIN.SETTINGS.PAY_CASH_TITLE' | translate }}</span>
-              <span class="setting-sub">{{ 'ADMIN.SETTINGS.PAY_CASH_SUB' | translate }}</span>
-            </div>
-            <!-- R11 : le dernier moyen actif ne se coupe pas. -->
-            <mat-slide-toggle aria-labelledby="setting-especes-label" [ngModel]="facturation.paiementEspeces" (ngModelChange)="basculerPaiement('paiementEspeces', $event)"
-                              [disabled]="dernierMoyenPaiement('paiementEspeces')"></mat-slide-toggle>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
               <span class="setting-title" id="setting-om-label">{{ 'ADMIN.SETTINGS.PAY_OM_TITLE' | translate }}</span>
               <span class="setting-sub">{{ 'ADMIN.SETTINGS.PAY_OM_SUB' | translate }}</span>
             </div>
-            <mat-slide-toggle aria-labelledby="setting-om-label" [ngModel]="facturation.paiementOrangeMoney" (ngModelChange)="basculerPaiement('paiementOrangeMoney', $event)"
-                              [disabled]="dernierMoyenPaiement('paiementOrangeMoney')"></mat-slide-toggle>
+            <mat-slide-toggle aria-labelledby="setting-om-label" [ngModel]="facturation.paiementOrangeMoney" (ngModelChange)="basculerPaiement('paiementOrangeMoney', $event)"></mat-slide-toggle>
           </div>
 
           <div class="setting-row">
@@ -229,21 +218,14 @@
               <span class="setting-title" id="setting-momo-label">{{ 'ADMIN.SETTINGS.PAY_MOMO_TITLE' | translate }}</span>
               <span class="setting-sub">{{ 'ADMIN.SETTINGS.PAY_MOMO_SUB' | translate }}</span>
             </div>
-            <mat-slide-toggle aria-labelledby="setting-momo-label" [ngModel]="facturation.paiementMomo" (ngModelChange)="basculerPaiement('paiementMomo', $event)"
-                              [disabled]="dernierMoyenPaiement('paiementMomo')"></mat-slide-toggle>
+            <mat-slide-toggle aria-labelledby="setting-momo-label" [ngModel]="facturation.paiementMomo" (ngModelChange)="basculerPaiement('paiementMomo', $event)"></mat-slide-toggle>
           </div>
 
-          <p class="settings-fige" id="paiement-dernier" role="note">
-            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'ADMIN.SETTINGS.PAY_DERNIER' | translate }}
+          <!-- 2026-12-26 : les especes et la marge par defaut sont decidees par
+               chaque structure, plus par la plateforme. -->
+          <p class="settings-fige" id="paiement-structures" role="note">
+            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'ADMIN.SETTINGS.PAY_STRUCTURES' | translate }}
           </p>
-
-          <div class="field mt-4">
-            <label id="structure-marge-label">{{ 'ADMIN.SETTINGS.MARGE_LABEL' | translate: { value: facturation.margePct } }}</label>
-            <mat-slider class="bb-field-full" [min]="0" [max]="50" discrete>
-              <input matSliderThumb aria-labelledby="structure-marge-label" [(ngModel)]="facturation.margePct" />
-            </mat-slider>
-            <small class="text-secondary mt-1 block">{{ 'ADMIN.SETTINGS.MARGE_HINT' | translate }}</small>
-          </div>
 
           <p class="text-secondary mt-4">
             <i class="pi pi-info-circle" aria-hidden="true"></i>

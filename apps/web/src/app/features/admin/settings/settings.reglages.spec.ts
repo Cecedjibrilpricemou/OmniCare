@@ -16,7 +16,7 @@ import { PlateformeService } from '../../../shared/services/plateforme.service';
 
 const PARAMS = {
   identite: { nom: 'KÈNÈYA', pays: 'Guinée', devise: 'GNF', slogan: '' },
-  facturation: { paiementEspeces: true, paiementOrangeMoney: true, paiementMomo: false, margePct: 15 },
+  facturation: { paiementOrangeMoney: true, paiementMomo: false },
   securite: {}, alertes: {}, sync: {},
   prescription: { dureeValiditeJours: 90, dureeValiditeReglementeJours: 28, longueurCodeVerification: 6, renouvellementsMax: 6, signatureObligatoire: false },
   pharmacie: { categoriesExigeantOrdonnance: [] },
@@ -64,50 +64,25 @@ function monter(deviseFigee = false) {
 describe('parametres : reglages coherents (R10-R14)', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
-  // R11 : sans moyen de paiement, plus rien ne peut etre paye.
-  it('le dernier moyen de paiement actif est verrouille', () => {
-    const { c } = monter();
-    // Deux actifs au depart : aucun n'est le dernier.
-    expect(c.dernierMoyenPaiement('paiementEspeces')).toBe(false);
-    expect(c.dernierMoyenPaiement('paiementOrangeMoney')).toBe(false);
-
-    c.facturation.paiementOrangeMoney = false;
-
-    expect(c.dernierMoyenPaiement('paiementEspeces')).toBe(true);
-    // Un moyen deja inactif n'est jamais « le dernier ».
-    expect(c.dernierMoyenPaiement('paiementMomo')).toBe(false);
-  });
-
-  it('couper le dernier moyen actif est refuse, et explique', () => {
+  // 2026-12-26 : les especes ne se reglent plus ici (chaque structure decide) ;
+  // l'admin coupe seulement une passerelle en ligne en panne.
+  it('les deux passerelles en ligne se coupent librement', () => {
     const { c, erreurs } = monter();
     c.basculerPaiement('paiementOrangeMoney', false);
-    expect(c.facturation.paiementOrangeMoney).toBe(false);
-    expect(erreurs).toHaveLength(0);
-
-    // Les especes sont desormais le seul moyen actif.
-    c.basculerPaiement('paiementEspeces', false);
-
-    expect(c.facturation.paiementEspeces).toBe(true);
-    expect(erreurs).toHaveLength(1);
-  });
-
-  it('rallumer un moyen reste toujours possible', () => {
-    const { c, erreurs } = monter();
-    c.basculerPaiement('paiementOrangeMoney', false);
-    c.basculerPaiement('paiementMomo', true);
-    expect(c.facturation.paiementMomo).toBe(true);
-    expect(c.dernierMoyenPaiement('paiementEspeces')).toBe(false);
+    c.basculerPaiement('paiementMomo', false);
+    expect(c.facturation).toEqual({ paiementOrangeMoney: false, paiementMomo: false });
     expect(erreurs).toHaveLength(0);
   });
 
-  it('l ecran explique la regle, et la section part avec deux moyens actifs', () => {
+  it('l ecran renvoie les especes et la marge aux structures, et n envoie que les passerelles', () => {
     const { c, el, rendre, envois } = monter();
     c.setTab('facturation');
     rendre();
 
-    expect(el.querySelector('#paiement-dernier')).not.toBeNull();
+    expect(el.querySelector('#paiement-structures')).not.toBeNull();
+    expect(el.querySelector('#paiement-dernier')).toBeNull();
     c.enregistrer('facturation');
-    expect(envois[0]!.facturation).toMatchObject({ paiementEspeces: true, paiementOrangeMoney: true });
+    expect(envois[0]!.facturation).toEqual({ paiementOrangeMoney: true, paiementMomo: false });
   });
 
   // R10 : le produit le plus controle ne doit pas rester valable le plus longtemps.

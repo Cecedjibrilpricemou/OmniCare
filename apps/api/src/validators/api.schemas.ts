@@ -1413,10 +1413,8 @@ export const updateParametresSystemeSchema = z.object({
     devise: z.string().trim().length(3).toUpperCase(),
   }).partial().strict().optional(),
   facturation: z.object({
-    paiementEspeces: z.boolean(),
     paiementOrangeMoney: z.boolean(),
     paiementMomo: z.boolean(),
-    margePct: z.coerce.number().int().min(0).max(50),
   }).partial().strict().optional(),
   securite: z.object({
     consentementDefaut: z.boolean(),
@@ -2494,6 +2492,7 @@ export const notificationsStructureSchema = z.object({
 export const seuilsStockSchema = z.object({
   seuilAlerteDefaut: z.number().int().min(0).max(100_000),
   delaiPeremptionJours: z.number().int().min(7).max(365),
+  margeDefautPct: z.number().int().min(0).max(200).optional(),
   appliquerAuxProduits: z.boolean().optional(),
 }).strict();
 

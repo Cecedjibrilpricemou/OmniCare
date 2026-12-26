@@ -18,7 +18,7 @@ function monter(delai: number | 'echec') {
   const pharma = {
     seuilsStock: vi.fn(() => delai === 'echec'
       ? throwError(() => ({ status: 500 }))
-      : of({ success: true, data: { seuilAlerteDefaut: 10, delaiPeremptionJours: delai, nbProduits: 3, modifiable: false } })),
+      : of({ success: true, data: { seuilAlerteDefaut: 10, delaiPeremptionJours: delai, margeDefautPct: 15, nbProduits: 3, modifiable: false } })),
     getPeremptions: vi.fn(() => of({ success: true, data: [] })),
   };
   TestBed.resetTestingModule();

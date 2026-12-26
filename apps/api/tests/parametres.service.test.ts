@@ -87,10 +87,18 @@ describe('fusionnerParametres', () => {
 
   it('conserve false et 0 comme valeurs explicites', () => {
     const fusion = fusionnerParametres(PARAMETRES_PAR_DEFAUT, {
-      facturation: { paiementEspeces: false, margePct: 0 },
+      facturation: { paiementOrangeMoney: false },
+      zones: { delaiElargissementCommandeMinutes: 0 },
     });
-    expect(fusion.facturation.paiementEspeces).toBe(false);
-    expect(fusion.facturation.margePct).toBe(0);
+    expect(fusion.facturation.paiementOrangeMoney).toBe(false);
+    expect(fusion.zones.delaiElargissementCommandeMinutes).toBe(0);
+  });
+
+  // 2026-12-26 : les especes et la marge ne sont plus des reglages de la
+  // plateforme ; une ancienne valeur gardee en base est ignoree.
+  it('oublie les anciens reglages especes et marge', () => {
+    const fusion = fusionnerParametres(PARAMETRES_PAR_DEFAUT, { facturation: { paiementEspeces: false, margePct: 0 } });
+    expect(fusion.facturation).toEqual({ paiementOrangeMoney: true, paiementMomo: false });
   });
 });
 
@@ -307,18 +315,11 @@ describe('modifierParametres', () => {
       expect(prisma.parametresSysteme.upsert).toHaveBeenCalledTimes(2);
     });
 
-    // R11 : sans moyen de paiement, plus rien ne peut etre paye.
-    it('refuse de desactiver le dernier moyen de paiement', async () => {
-      // Par defaut : especes et Orange Money actifs, MoMo non.
-      await modifierParametres('admin-1', { facturation: { paiementEspeces: false } });
-      await expect(modifierParametres('admin-1', { facturation: { paiementEspeces: false, paiementOrangeMoney: false } }))
-        .rejects.toThrow('au moins un moyen de paiement');
+    // 2026-12-26 : les especes restent toujours possibles au guichet ; couper
+    // les deux passerelles en ligne (panne) est donc permis.
+    it('permet de couper les deux passerelles en ligne', async () => {
+      await modifierParametres('admin-1', { facturation: { paiementOrangeMoney: false, paiementMomo: false } });
       expect(prisma.parametresSysteme.upsert).toHaveBeenCalledTimes(1);
-    });
-
-    it('la marge seule ne declenche pas de refus', async () => {
-      await modifierParametres('admin-1', { facturation: { margePct: 10 } });
-      expect(prisma.parametresSysteme.upsert).toHaveBeenCalled();
     });
 
     // R12 : les montants n'ont pas de devise propre ; la changer les
@@ -488,7 +489,7 @@ describe('getValeursParametres', () => {
     const valeurs = await getValeursParametres();
 
     expect(valeurs.facturation.paiementOrangeMoney).toBe(false);
-    expect(valeurs.facturation.paiementEspeces).toBe(true);
+    expect(valeurs.facturation.paiementMomo).toBe(PARAMETRES_PAR_DEFAUT.facturation.paiementMomo);
     expect(valeurs.alertes.seuilEbola).toBe(PARAMETRES_PAR_DEFAUT.alertes.seuilEbola);
   });
 });

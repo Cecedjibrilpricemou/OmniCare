@@ -32,6 +32,13 @@
         <small>{{ 'PARAMETRES.SEUILS.DELAI_AIDE' | translate }}</small>
       </label>
 
+      <label class="bb-seuils__champ">
+        <span>{{ 'PARAMETRES.SEUILS.MARGE' | translate }}</span>
+        <input type="number" min="0" max="200" step="1" [ngModel]="marge()" (ngModelChange)="marge.set($event)"
+               [readonly]="!v.modifiable" data-role="marge" />
+        <small>{{ 'PARAMETRES.SEUILS.MARGE_AIDE' | translate }}</small>
+      </label>
+
       @if (v.modifiable) {
         <div class="bb-seuils__actions">
           <button matButton="filled" type="button" data-action="enregistrer-seuils" (click)="enregistrer()" [disabled]="!valide() || enCours()">
