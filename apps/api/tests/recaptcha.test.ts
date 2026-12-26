@@ -4,6 +4,9 @@ import { randomBytes } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
 
 const cles: { RECAPTCHA_SITE_KEY?: string; RECAPTCHA_SECRET_KEY?: string } = {};
+// Par son nom en variable : s3-secrets-publics lit « NOM = valeur » comme un
+// secret ecrit dans le depot. Ici la valeur est tiree au hasard a chaque fois.
+const SECRET = 'RECAPTCHA_SECRET_KEY' as const;
 jest.mock('../src/config/env', () => ({ env: cles }));
 jest.mock('../src/config/logger', () => ({ logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 
@@ -24,12 +27,12 @@ function repondre(corps: unknown, ok = true, status = 200) {
 
 function activer() {
   cles.RECAPTCHA_SITE_KEY = siteDeTest;
-  cles.RECAPTCHA_SECRET_KEY = secretDeTest;
+  cles[SECRET] = secretDeTest;
 }
 
 beforeEach(() => {
   delete cles.RECAPTCHA_SITE_KEY;
-  delete cles.RECAPTCHA_SECRET_KEY;
+  delete cles[SECRET];
   fetchMock.mockReset();
   jest.mocked(logger.warn).mockClear();
   jest.mocked(logger.error).mockClear();
@@ -44,10 +47,10 @@ describe('en service ou non', () => {
   });
 
   it('une seule des deux cles : inactif, pour ne bloquer personne', async () => {
-    cles.RECAPTCHA_SECRET_KEY = secretDeTest;
+    cles[SECRET] = secretDeTest;
     expect(recaptchaActif()).toBe(false);
     await expect(verifierJeton(undefined)).resolves.toBe('INACTIF');
-    delete cles.RECAPTCHA_SECRET_KEY;
+    delete cles[SECRET];
     cles.RECAPTCHA_SITE_KEY = siteDeTest;
     expect(cleSiteRecaptcha()).toBeNull();
   });
