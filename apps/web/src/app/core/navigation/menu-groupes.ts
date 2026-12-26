@@ -54,7 +54,7 @@ export const PLAN_PHARMACIE: readonly PlanRubrique[] = [
 export const PLAN_MEDECIN: readonly PlanRubrique[] = [
   { titreKey: 'MEDECIN.NAV_DASHBOARD', routes: ['/medecin/dashboard'] },
   { titreKey: 'MEDECIN.NAV_RUBRIQUE_CONSULTATIONS', icon: 'pi-check-circle', routes: ['/medecin/consultations', '/medecin/demandes', '/medecin/agenda'] },
-  { titreKey: 'MEDECIN.NAV_RUBRIQUE_HOSPITALISATION', icon: 'pi-building', routes: ['/medecin/lits', '/medecin/hospitalisations'] },
+  { titreKey: 'MEDECIN.NAV_RUBRIQUE_HOSPITALISATION', icon: 'pi-building', routes: ['/medecin/lits', '/medecin/hospitalisations', '/medecin/maternite'] },
   { titreKey: 'MEDECIN.NAV_RUBRIQUE_SUIVI', icon: 'pi-send', routes: ['/medecin/resultats', '/medecin/orientations', '/medecin/referencements', '/medecin/bris-de-glace'] },
   { titreKey: 'MEDECIN.NAV_MESSAGERIE', routes: ['/medecin/messagerie'] },
 ];
@@ -63,7 +63,7 @@ export const PLAN_MEDECIN: readonly PlanRubrique[] = [
 export const PLAN_PATIENT: readonly PlanRubrique[] = [
   { titreKey: 'PATIENT.NAV_DASHBOARD', routes: ['/patient/dashboard'] },
   { titreKey: 'PATIENT.NAV_PARCOURS', routes: ['/patient/parcours'] },
-  { titreKey: 'PATIENT.NAV_RUBRIQUE_SOINS', icon: 'pi-heart', routes: ['/patient/rendez-vous', '/patient/ordonnances', '/patient/resultats', '/patient/documents', '/patient/carnet-vaccinal'] },
+  { titreKey: 'PATIENT.NAV_RUBRIQUE_SOINS', icon: 'pi-heart', routes: ['/patient/rendez-vous', '/patient/ordonnances', '/patient/resultats', '/patient/documents', '/patient/grossesse', '/patient/carnet-vaccinal'] },
   { titreKey: 'PATIENT.NAV_RUBRIQUE_PHARMACIE', icon: 'pi-shopping-bag', routes: ['/patient/commandes', '/patient/paiements', '/patient/cartes-assurance'] },
   { titreKey: 'PATIENT.NAV_RUBRIQUE_COMPTE', icon: 'pi-user', routes: ['/patient/profil', '/patient/qr-code', '/patient/acces-dossier', '/patient/consentements'] },
 ];

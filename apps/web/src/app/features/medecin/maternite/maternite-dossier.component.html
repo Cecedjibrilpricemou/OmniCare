@@ -1,0 +1,134 @@
+<!-- Un dossier de grossesse (A4). -->
+<div class="bb-mat">
+  <a [routerLink]="['/medecin/maternite']"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ 'MATERNITE.RETOUR' | translate }}</a>
+
+  @if (chargement()) {
+    <p class="bb-mat__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (g(); as d) {
+    <header class="bb-mat__entete">
+      <div>
+        <h1 class="bb-mat__titre">{{ d.patiente.prenom }} {{ d.patiente.nom }}</h1>
+        <span class="bb-mat__meta">{{ d.numero }} · {{ ('MATERNITE.STATUT_' + d.statut) | translate }} · G{{ d.gestite }} P{{ d.parite }}</span>
+        <span class="bb-mat__meta">{{ 'MATERNITE.DDR' | translate }} {{ d.ddr | date: 'dd/MM/yyyy' }} · {{ 'MATERNITE.TERME_PREVU' | translate }} {{ d.termePrevu | date: 'dd/MM/yyyy' }} · {{ 'MATERNITE.SA' | translate: { n: d.semaines } }}</span>
+      </div>
+      <div class="bb-mat__alertes">
+        @for (a of d.alertes; track a) { <span class="bb-mat__alerte" data-role="alerte">{{ ('MATERNITE.ALERTE_' + a) | translate }}</span> }
+      </div>
+    </header>
+    @if (d.facteursRisque) { <p><strong>{{ 'MATERNITE.FACTEURS' | translate }} :</strong> {{ d.facteursRisque }}</p> }
+
+    @if (d.peutModifier) {
+      <div class="bb-mat__ligne" data-role="actions">
+        <button matButton="filled" type="button" data-action="visite" (click)="ouvrir('VISITE')"><i class="pi pi-plus" aria-hidden="true"></i> {{ 'MATERNITE.NOUVELLE_VISITE' | translate }}</button>
+        <button matButton type="button" data-action="accouchement" (click)="ouvrir('ACCOUCHEMENT')">{{ 'MATERNITE.ACCOUCHEMENT' | translate }}</button>
+        <button matButton type="button" data-action="interruption" (click)="ouvrir('INTERRUPTION')">{{ 'MATERNITE.INTERRUPTION' | translate }}</button>
+      </div>
+    }
+
+    @if (panneau() === 'VISITE') {
+      <section class="bb-mat__formulaire" data-role="form-visite">
+        <h2 class="bb-mat__sous-titre">{{ 'MATERNITE.NOUVELLE_VISITE' | translate }} · {{ 'MATERNITE.SA' | translate: { n: d.semaines } }}</h2>
+        <div class="bb-mat__grille">
+          <label><span>{{ 'MATERNITE.POIDS' | translate }}</span><input class="bb-mat__champ" type="number" step="0.1" min="25" max="250" [ngModel]="poidsKg()" (ngModelChange)="poidsKg.set($event)" /></label>
+          <label><span>{{ 'MATERNITE.TENSION_SYS' | translate }}</span><input class="bb-mat__champ" type="number" min="50" max="260" [ngModel]="ts()" (ngModelChange)="ts.set($event)" data-role="ts" /></label>
+          <label><span>{{ 'MATERNITE.TENSION_DIA' | translate }}</span><input class="bb-mat__champ" type="number" min="30" max="180" [ngModel]="td()" (ngModelChange)="td.set($event)" data-role="td" /></label>
+          <label><span>{{ 'MATERNITE.HU' | translate }}</span><input class="bb-mat__champ" type="number" min="5" max="50" [ngModel]="hu()" (ngModelChange)="hu.set($event)" /></label>
+          <label><span>{{ 'MATERNITE.BCF' | translate }}</span><input class="bb-mat__champ" type="number" min="60" max="220" [ngModel]="bcf()" (ngModelChange)="bcf.set($event)" /></label>
+          <label><span>{{ 'MATERNITE.PROCHAINE' | translate }}</span><input class="bb-mat__champ" type="date" [ngModel]="prochaine()" (ngModelChange)="prochaine.set($event)" /></label>
+        </div>
+        <label><span>{{ 'MATERNITE.OBSERVATIONS' | translate }}</span><textarea class="bb-mat__champ" rows="3" maxlength="4000" [ngModel]="observations()" (ngModelChange)="observations.set($event)"></textarea></label>
+        <div class="bb-mat__ligne">
+          <button matButton type="button" (click)="panneau.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" data-action="noter-visite" [disabled]="enCours()" (click)="noterVisite()">{{ 'MATERNITE.NOTER' | translate }}</button>
+        </div>
+      </section>
+    }
+
+    @if (panneau() === 'ACCOUCHEMENT') {
+      <section class="bb-mat__formulaire" data-role="form-accouchement">
+        <h2 class="bb-mat__sous-titre">{{ 'MATERNITE.ACCOUCHEMENT' | translate }}</h2>
+        <div class="bb-mat__grille">
+          <label><span>{{ 'MATERNITE.LE' | translate }}</span><input class="bb-mat__champ" type="datetime-local" [ngModel]="le()" (ngModelChange)="le.set($event)" /></label>
+          <label><span>{{ 'MATERNITE.MODE' | translate }}</span>
+            <select class="bb-mat__champ" [ngModel]="mode()" (ngModelChange)="mode.set($event)">
+              @for (m of modes; track m) { <option [value]="m">{{ ('MATERNITE.MODE_' + m) | translate }}</option> }
+            </select></label>
+        </div>
+        @for (e of enfants(); track $index; let i = $index) {
+          <fieldset class="bb-mat__grille" data-role="enfant">
+            <legend>{{ 'MATERNITE.ENFANT' | translate: { n: i + 1 } }}</legend>
+            <label><span>{{ 'MATERNITE.SEXE' | translate }}</span>
+              <select class="bb-mat__champ" [ngModel]="e.sexe" (ngModelChange)="majEnfant(i, 'sexe', $event)">
+                <option value="F">{{ 'MATERNITE.SEXE_F' | translate }}</option><option value="M">{{ 'MATERNITE.SEXE_M' | translate }}</option><option value="I">{{ 'MATERNITE.SEXE_I' | translate }}</option>
+              </select></label>
+            <label><span>{{ 'MATERNITE.ISSUE' | translate }}</span>
+              <select class="bb-mat__champ" [ngModel]="e.issue" (ngModelChange)="majEnfant(i, 'issue', $event)">
+                <option value="VIVANT">{{ 'MATERNITE.ISSUE_VIVANT' | translate }}</option><option value="MORT_NE">{{ 'MATERNITE.ISSUE_MORT_NE' | translate }}</option>
+              </select></label>
+            <label><span>{{ 'MATERNITE.POIDS_G' | translate }}</span><input class="bb-mat__champ" type="number" min="200" max="7000" [ngModel]="e.poidsGrammes" (ngModelChange)="majEnfant(i, 'poidsGrammes', $event)" /></label>
+            <label><span>Apgar 1 min</span><input class="bb-mat__champ" type="number" min="0" max="10" [ngModel]="e.apgar1" (ngModelChange)="majEnfant(i, 'apgar1', $event)" /></label>
+            <label><span>Apgar 5 min</span><input class="bb-mat__champ" type="number" min="0" max="10" [ngModel]="e.apgar5" (ngModelChange)="majEnfant(i, 'apgar5', $event)" /></label>
+            @if (enfants().length > 1) { <button matButton type="button" (click)="retirerEnfant(i)">{{ 'MATERNITE.RETIRER' | translate }}</button> }
+          </fieldset>
+        }
+        <div class="bb-mat__ligne"><button matButton type="button" data-action="ajouter-enfant" (click)="ajouterEnfant()" [disabled]="enfants().length >= 6">{{ 'MATERNITE.AJOUTER_ENFANT' | translate }}</button></div>
+        <label><span>{{ 'MATERNITE.COMPLICATIONS' | translate }}</span><textarea class="bb-mat__champ" rows="2" maxlength="4000" [ngModel]="complications()" (ngModelChange)="complications.set($event)"></textarea></label>
+        <p class="bb-mat__muet">{{ 'MATERNITE.DEFINITIF' | translate }}</p>
+        <div class="bb-mat__ligne">
+          <button matButton type="button" (click)="panneau.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" data-action="enregistrer-accouchement" [disabled]="enCours()" (click)="enregistrerAccouchement()">{{ 'MATERNITE.ENREGISTRER' | translate }}</button>
+        </div>
+      </section>
+    }
+
+    @if (panneau() === 'INTERRUPTION') {
+      <section class="bb-mat__formulaire" data-role="form-interruption">
+        <h2 class="bb-mat__sous-titre">{{ 'MATERNITE.INTERRUPTION' | translate }}</h2>
+        <label><span>{{ 'MATERNITE.MOTIF' | translate }}</span><textarea class="bb-mat__champ" rows="2" maxlength="1000" [ngModel]="motif()" (ngModelChange)="motif.set($event)" data-role="motif"></textarea></label>
+        <p class="bb-mat__muet">{{ 'MATERNITE.DEFINITIF' | translate }}</p>
+        <div class="bb-mat__ligne">
+          <button matButton type="button" (click)="panneau.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" data-action="confirmer-interruption" [disabled]="enCours() || motif().trim().length < 5" (click)="interrompre()">{{ 'MATERNITE.CLORE' | translate }}</button>
+        </div>
+      </section>
+    }
+
+    @if (d.statut !== 'EN_COURS') {
+      <section class="bb-mat__formulaire" data-role="cloture">
+        <h2 class="bb-mat__sous-titre">{{ ('MATERNITE.STATUT_' + d.statut) | translate }} · {{ d.closeLe | date: 'dd/MM/yyyy HH:mm' }} · {{ d.closePar }}</h2>
+        @if (d.modeAccouchement) { <p>{{ ('MATERNITE.MODE_' + d.modeAccouchement) | translate }}</p> }
+        @for (n of d.naissances; track n.rang) {
+          <p data-role="naissance">{{ 'MATERNITE.ENFANT' | translate: { n: n.rang } }} : {{ ('MATERNITE.SEXE_' + n.sexe) | translate }} · {{ ('MATERNITE.ISSUE_' + n.issue) | translate }}@if (n.poidsGrammes) { · {{ n.poidsGrammes }} g }@if (n.apgar1 !== null) { · Apgar {{ n.apgar1 }}/{{ n.apgar5 ?? '-' }} }</p>
+        }
+        @if (d.detailFin) { <p>{{ d.detailFin }}</p> }
+      </section>
+    }
+
+    <h2 class="bb-mat__sous-titre">{{ 'MATERNITE.VISITES_TITRE' | translate }}</h2>
+    @if (d.visites.length === 0) {
+      <p class="bb-mat__muet">{{ 'MATERNITE.AUCUNE_VISITE' | translate }}</p>
+    } @else {
+      <div class="bb-mat__table">
+        <table>
+          <thead><tr>
+            <th scope="col">#</th><th scope="col">{{ 'MATERNITE.DATE' | translate }}</th><th scope="col">SA</th><th scope="col">{{ 'MATERNITE.POIDS' | translate }}</th>
+            <th scope="col">{{ 'MATERNITE.TENSION' | translate }}</th><th scope="col">{{ 'MATERNITE.HU' | translate }}</th><th scope="col">{{ 'MATERNITE.BCF' | translate }}</th>
+            <th scope="col">{{ 'MATERNITE.PROCHAINE' | translate }}</th><th scope="col">{{ 'MATERNITE.OBSERVATIONS' | translate }}</th>
+          </tr></thead>
+          <tbody>
+            @for (v of d.visites; track v.id) {
+              <tr data-role="visite" [class.bb-mat__ligne-alerte]="v.alertes.length > 0">
+                <td>{{ v.rang }}</td><td>{{ v.faiteLe | date: 'dd/MM/yyyy' }}<br /><small>{{ v.par }}</small></td><td>{{ v.semaines }}</td>
+                <td>{{ v.poidsKg !== null ? (v.poidsKg | number: '1.0-1') : '-' }}</td>
+                <td>{{ v.tensionSystolique !== null ? v.tensionSystolique + '/' + v.tensionDiastolique : '-' }}</td>
+                <td>{{ v.hauteurUterineCm ?? '-' }}</td><td>{{ v.bcf ?? '-' }}</td>
+                <td>{{ v.prochaineVisite ? (v.prochaineVisite | date: 'dd/MM/yyyy') : '-' }}</td>
+                <td>{{ v.observations ?? '' }}@for (a of v.alertes; track a) { <span class="bb-mat__alerte">{{ ('MATERNITE.ALERTE_' + a) | translate }}</span> }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

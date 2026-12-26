@@ -1,0 +1,64 @@
+<!-- La maternite (A4) : les grossesses suivies dans l'etablissement. -->
+<div class="bb-mat">
+  <header class="bb-mat__entete">
+    <h1 class="bb-mat__titre">{{ 'MATERNITE.TITRE' | translate }}</h1>
+    <button matButton="filled" type="button" data-action="nouveau" (click)="formulaire.set(!formulaire())"><i class="pi pi-plus" aria-hidden="true"></i> {{ 'MATERNITE.OUVRIR' | translate }}</button>
+  </header>
+
+  @if (formulaire()) {
+    <section class="bb-mat__formulaire" data-role="formulaire" aria-labelledby="mat-ouvrir">
+      <h2 id="mat-ouvrir" class="bb-mat__sous-titre">{{ 'MATERNITE.OUVRIR' | translate }}</h2>
+      @if (patiente(); as p) {
+        <p data-role="patiente"><strong>{{ p.prenom }} {{ p.nom }}</strong> · {{ p.telephoneMasque }}
+          <button matButton type="button" (click)="patiente.set(null)">{{ 'MATERNITE.CHANGER' | translate }}</button></p>
+      } @else {
+        <div class="bb-mat__ligne">
+          <input class="bb-mat__champ" type="search" [placeholder]="'MATERNITE.CHERCHER' | translate" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" (keyup.enter)="chercher()" data-role="recherche" />
+          <button matButton type="button" data-action="chercher" (click)="chercher()">{{ 'COMMON.SEARCH' | translate }}</button>
+        </div>
+        @for (r of resultats(); track r.id) {
+          <button type="button" class="bb-mat__resultat" data-role="resultat" (click)="choisir(r)">{{ r.prenom }} {{ r.nom }} · {{ r.prefecture }} · {{ r.telephoneMasque }}</button>
+        }
+      }
+      <div class="bb-mat__grille">
+        <label><span>{{ 'MATERNITE.DDR' | translate }}</span>
+          <input class="bb-mat__champ" type="date" [ngModel]="ddr()" (ngModelChange)="ddr.set($event)" data-role="ddr" /></label>
+        <label><span>{{ 'MATERNITE.GESTITE' | translate }}</span>
+          <input class="bb-mat__champ" type="number" min="1" max="30" [ngModel]="gestite()" (ngModelChange)="gestite.set($event)" /></label>
+        <label><span>{{ 'MATERNITE.PARITE' | translate }}</span>
+          <input class="bb-mat__champ" type="number" min="0" max="29" [ngModel]="parite()" (ngModelChange)="parite.set($event)" /></label>
+      </div>
+      @if (terme(ddr()); as t) { <p class="bb-mat__muet" data-role="terme">{{ 'MATERNITE.TERME_PREVU' | translate }} : {{ t | date: 'dd/MM/yyyy' }}</p> }
+      <label><span>{{ 'MATERNITE.FACTEURS' | translate }}</span>
+        <textarea class="bb-mat__champ" rows="2" maxlength="2000" [ngModel]="facteursRisque()" (ngModelChange)="facteursRisque.set($event)"></textarea></label>
+      <label class="bb-mat__case"><input type="checkbox" [ngModel]="aRisque()" (ngModelChange)="aRisque.set($event)" /> {{ 'MATERNITE.A_RISQUE' | translate }}</label>
+      <div class="bb-mat__ligne">
+        <button matButton type="button" (click)="formulaire.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+        <button matButton="filled" type="button" data-action="ouvrir" [disabled]="!peutOuvrir() || enCours()" (click)="ouvrir()">{{ 'MATERNITE.OUVRIR_CONFIRMER' | translate }}</button>
+      </div>
+    </section>
+  }
+
+  @if (chargement()) {
+    <p class="bb-mat__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (grossesses().length === 0) {
+    <p class="bb-mat__vide" data-role="vide">{{ 'MATERNITE.AUCUNE' | translate }}</p>
+  } @else {
+    <ul class="bb-mat__liste">
+      @for (g of grossesses(); track g.id) {
+        <li>
+          <a class="bb-mat__item" [class.bb-mat__item--alerte]="g.alertes.length > 0" [routerLink]="['/medecin/maternite', g.id]" data-role="grossesse">
+            <div>
+              <strong>{{ g.patiente.prenom }} {{ g.patiente.nom }}</strong>
+              <span class="bb-mat__meta">{{ g.numero }} · {{ 'MATERNITE.SA' | translate: { n: g.semaines } }} · {{ 'MATERNITE.TERME_PREVU' | translate }} {{ g.termePrevu | date: 'dd/MM/yyyy' }}</span>
+              <span class="bb-mat__meta">{{ 'MATERNITE.VISITES' | translate: { n: g.nombreVisites } }}@if (g.prochaineVisite) { · {{ 'MATERNITE.PROCHAINE' | translate }} {{ g.prochaineVisite | date: 'dd/MM/yyyy' }} }</span>
+            </div>
+            <div class="bb-mat__alertes">
+              @for (a of g.alertes; track a) { <span class="bb-mat__alerte">{{ ('MATERNITE.ALERTE_' + a) | translate }}</span> }
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</div>

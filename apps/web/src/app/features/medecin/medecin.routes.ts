@@ -71,6 +71,8 @@ export const MEDECIN_ROUTES: Routes = [
       // Lot 8a (2026-12-06) : le plan de soins d'un patient hospitalise.
       { path: 'hospitalisations/:id/plan', loadComponent: () => import('../../shared/components/plan-soins/plan-soins.component').then(m => m.PlanSoinsComponent) },
       // Lot 6b (2026-12-04) : le plan des lits de son etablissement, sans prix.
+      { path: 'maternite', loadComponent: () => import('./maternite/maternite.component').then(m => m.MaterniteComponent) },
+      { path: 'maternite/:id', loadComponent: () => import('./maternite/maternite-dossier.component').then(m => m.MaterniteDossierComponent) },
       { path: 'lits', loadComponent: () => import('../../shared/components/plan-lits/plan-lits.component').then(m => m.PlanLitsComponent) }
     ]
   }
