@@ -733,4 +733,9 @@
     </div>
   }
 
+  <!-- A3 : certificat medical, arret de travail (le medecin). -->
+  @if (estMedecin() && consultation(); as c) {
+    <app-documents-medicaux [idConsultation]="c.id" />
+  }
+
 </div>

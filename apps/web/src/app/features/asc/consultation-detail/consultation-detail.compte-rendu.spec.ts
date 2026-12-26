@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { ConsultationDetailComponent } from './consultation-detail.component';
+import { ToastrService } from 'ngx-toastr';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MedecinService } from '../../../core/services/medecin.service';
@@ -39,6 +40,7 @@ function monter(role = 'ASC') {
       { provide: AuthService, useValue: { userRole: signal(role) } },
       { provide: MedecinService, useValue: {} },
       { provide: OrdonnanceService, useValue: { urlDocument: () => '' } },
+      { provide: ToastrService, useValue: { success: () => undefined, error: () => undefined } },
     ],
   });
   const fixture = TestBed.createComponent(ConsultationDetailComponent);

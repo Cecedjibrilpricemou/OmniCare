@@ -17,6 +17,7 @@ import { OrdonnanceService } from '../../../core/services/ordonnance.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { BarreSeanceComponent } from '../../medecin/barre-seance/barre-seance.component';
+import { DocumentsMedicauxComponent } from '../../../shared/components/documents-medicaux/documents-medicaux.component';
 import type {
   AlertePrescriptionView,
   ConsultationDetailView,
@@ -38,7 +39,7 @@ import type {
 @Component({
   selector: 'app-consultation-detail',
   standalone: true,
-  imports: [BarreSeanceComponent, OptionsDePipe, 
+  imports: [BarreSeanceComponent, DocumentsMedicauxComponent, OptionsDePipe, 
 ListeRechercheComponent,     CommonModule, FormsModule,
     MatFormFieldModule, MatInputModule, MatSelectModule,
     MatIconModule, MatButtonModule,

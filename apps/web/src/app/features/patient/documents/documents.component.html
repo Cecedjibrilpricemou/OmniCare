@@ -1,0 +1,28 @@
+<!-- Mes documents medicaux (A3). -->
+<div class="bb-mes-docs">
+  <h1 class="bb-mes-docs__titre">{{ 'DOCUMENTS.MES_DOCUMENTS' | translate }}</h1>
+  <p class="bb-mes-docs__muet">{{ 'DOCUMENTS.MES_DOCUMENTS_AIDE' | translate }}</p>
+
+  @if (chargement()) {
+    <p class="bb-mes-docs__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (erreur()) {
+    <p class="bb-mes-docs__muet" data-role="erreur">{{ 'COMMON.ERROR' | translate }}</p>
+  } @else if (documents().length === 0) {
+    <p class="bb-mes-docs__vide" data-role="vide">{{ 'DOCUMENTS.AUCUN_PATIENT' | translate }}</p>
+  } @else {
+    <ul class="bb-mes-docs__liste">
+      @for (d of documents(); track d.id) {
+        <li class="bb-mes-docs__item" data-role="document">
+          <div>
+            <strong>{{ ('DOCUMENTS.TYPE_' + d.type) | translate }}</strong>
+            <span class="bb-mes-docs__meta">{{ d.structure }} · {{ d.auteur }} · {{ d.signeLe | date: 'dd/MM/yyyy' }}</span>
+            @if (d.type === 'ARRET_TRAVAIL' && d.dateDebut && d.dateFin) {
+              <span class="bb-mes-docs__meta">{{ 'DOCUMENTS.PERIODE' | translate: { du: (d.dateDebut | date: 'dd/MM/yyyy') ?? '', au: (d.dateFin | date: 'dd/MM/yyyy') ?? '' } }}</span>
+            }
+          </div>
+          <button matButton type="button" data-action="imprimer" (click)="imprimer(d)"><i class="pi pi-print" aria-hidden="true"></i> {{ 'DOCUMENTS.IMPRIMER' | translate }}</button>
+        </li>
+      }
+    </ul>
+  }
+</div>

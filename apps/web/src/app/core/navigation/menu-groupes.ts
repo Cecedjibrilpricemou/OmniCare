@@ -63,7 +63,7 @@ export const PLAN_MEDECIN: readonly PlanRubrique[] = [
 export const PLAN_PATIENT: readonly PlanRubrique[] = [
   { titreKey: 'PATIENT.NAV_DASHBOARD', routes: ['/patient/dashboard'] },
   { titreKey: 'PATIENT.NAV_PARCOURS', routes: ['/patient/parcours'] },
-  { titreKey: 'PATIENT.NAV_RUBRIQUE_SOINS', icon: 'pi-heart', routes: ['/patient/rendez-vous', '/patient/ordonnances', '/patient/resultats', '/patient/carnet-vaccinal'] },
+  { titreKey: 'PATIENT.NAV_RUBRIQUE_SOINS', icon: 'pi-heart', routes: ['/patient/rendez-vous', '/patient/ordonnances', '/patient/resultats', '/patient/documents', '/patient/carnet-vaccinal'] },
   { titreKey: 'PATIENT.NAV_RUBRIQUE_PHARMACIE', icon: 'pi-shopping-bag', routes: ['/patient/commandes', '/patient/paiements', '/patient/cartes-assurance'] },
   { titreKey: 'PATIENT.NAV_RUBRIQUE_COMPTE', icon: 'pi-user', routes: ['/patient/profil', '/patient/qr-code', '/patient/acces-dossier', '/patient/consentements'] },
 ];

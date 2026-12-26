@@ -77,6 +77,11 @@ export const PATIENT_ROUTES: Routes = [
           import('./resultats/resultats.component').then(m => m.ResultatsComponent)
       },
       {
+        path: 'documents',
+        loadComponent: () =>
+          import('./documents/documents.component').then(m => m.DocumentsComponent)
+      },
+      {
         path: 'consentements',
         loadComponent: () =>
           import('./consentements/consentements.component').then(m => m.ConsentementsComponent)
