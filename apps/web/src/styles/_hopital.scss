@@ -570,6 +570,8 @@
 // Une note sous un champ de l'accueil : « Aucun medecin rattache a ce
 // service : tous sont proposes. »
 .bb-hop-hint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--bb-text-muted); }
+// Une case a cocher et son libelle, sur une ligne (dispense de paiement, 2026-12-26).
+.bb-hop-case { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
 
 // Une liste deroulante simple, a la hauteur des champs Material (2026-12-02).
 .bb-hop-select {

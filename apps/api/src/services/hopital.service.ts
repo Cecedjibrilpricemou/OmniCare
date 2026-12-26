@@ -11,7 +11,7 @@ import { prisma } from '../config/prisma';
 import { TYPES_RECEVEURS } from './plateau-technique.service';
 import { langueDe } from './message-sortant.service';
 import { JwtPayload } from '../types/auth.types';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
+import { AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { prochainNumero } from './numero.service';
 import { randomBytes } from 'node:crypto';
 import { logger } from '../config/logger';
@@ -25,6 +25,8 @@ import { servicesOuverts } from './services-hospitaliers.service';
 import { annulerLignesDeDemande, facturerConsultation, facturerExamensInternes } from './facture-visite.service';
 import { diffuserRendezVous } from '../realtime/rendez-vous.events';
 import type {
+  DispensePaiementDto,
+  OuvrirConsultationEpisodeDto,
   PresenceDuJourView,
   CreateDemandeAnalyseDto,
   CreateDemandesRepartiesDto,
@@ -46,6 +48,8 @@ import type {
 import { ROLES_PRATICIENS, nomDuPraticien } from '../utils/praticien.util';
 import { filsDesVisites } from './fil-parcours.service';
 import { notifierArriveeDemande } from './arrivee-labo.service';
+import { lireReglesDeLaStructure } from './tarifs-clinique.service';
+import { resteAPayer } from './part-assureur';
 
 // ── Selections partagees ─────────────────────────────────────────────
 // Partagees avec laboratoire.service (P2) : une seule forme de demande.
@@ -326,7 +330,7 @@ async function episodeDeLaStructure(user: JwtPayload, idEpisode: string) {
 export async function ouvrirConsultationDeLEpisode(
   user: JwtPayload,
   idEpisode: string,
-  dto: { motifPrincipal?: string } = {}
+  dto: OuvrirConsultationEpisodeDto = {}
 ) {
   const episode = await episodeDeLaStructure(user, idEpisode);
 
@@ -344,6 +348,8 @@ export async function ouvrirConsultationDeLEpisode(
       `Ce patient est oriente vers ${nomDuPraticien(episode.responsable!)} : lui seul ouvre sa consultation. Pour le reprendre, demandez-lui de vous passer la main.`,
     );
   }
+  await exigerTicketPaye(user, episode, dto.dispensePaiement);
+
   // Personne ne l'attendait : le medecin qui ouvre la consultation le prend,
   // d'un geste que deux confreres ne peuvent pas faire en meme temps.
   if (!episode.idResponsable) {
@@ -391,6 +397,80 @@ export async function ouvrirConsultationDeLEpisode(
   }
 
   return getConsultationOuverte(creee.id);
+}
+
+/**
+ * Paiement avant consultation (decision du 2026-12-26).
+ *
+ * Quand l'etablissement fait payer avant la consultation et que le ticket
+ * n'est pas regle, le medecin ne l'ouvre pas — **sauf** :
+ *   - une admission en urgence (acte de categorie URGENCE) : jamais bloquee ;
+ *   - une dispense deja notee par l'accueil (accident, enfant, personne
+ *     agee...) ;
+ *   - le medecin qui consulte quand meme, en disant pourquoi.
+ * La dispense ne remet rien : la facture reste due et se paie apres. Elle est
+ * notee sur la visite et au journal.
+ *
+ * Une consultation deja ouverte se reprend toujours : le patient est devant
+ * le medecin.
+ */
+async function exigerTicketPaye(
+  user: JwtPayload,
+  episode: { id: string; idStructure: string; dispensePaiementMotif: string | null },
+  dispense: DispensePaiementDto | undefined,
+): Promise<void> {
+  if (episode.dispensePaiementMotif) return;
+  const { paiementAvantConsultation } = await lireReglesDeLaStructure(episode.idStructure);
+  if (!paiementAvantConsultation) return;
+  const reprise = await prisma.consultation.findFirst({
+    where: { idEpisode: episode.id, statut: { in: ['EN_COURS', 'PLANIFIEE'] } },
+    select: { id: true },
+  });
+  if (reprise) return;
+
+  const facture = await prisma.factureVisite.findUnique({
+    where: { idEpisode: episode.id },
+    select: {
+      totalGnf: true, remiseGnf: true, payeGnf: true, partAssureurGnf: true,
+      lignes: { where: { annuleeLe: null }, select: { categorie: true } },
+    },
+  });
+  // Pas de ticket a l'admission : rien a payer avant.
+  if (!facture || !facture.lignes.some((l) => l.categorie === 'CONSULTATION')) return;
+  if (facture.lignes.some((l) => l.categorie === 'URGENCE')) return;
+  const reste = resteAPayer(facture);
+  if (reste <= 0) return;
+
+  if (!dispense) {
+    throw new AppError(
+      `Le patient n'a pas encore paye son ticket (${reste.toLocaleString('fr-FR')} GNF) a la caisse. En cas d'urgence, consultez quand meme en indiquant pourquoi.`,
+      409, true, { code: 'PAIEMENT_AVANT_CONSULTATION', resteGnf: reste },
+    );
+  }
+  await noterDispense(user, episode.id, dispense, reste);
+}
+
+/** La dispense notee sur la visite, et au journal : qui, quand, pourquoi. */
+async function noterDispense(user: JwtPayload, idEpisode: string, dispense: DispensePaiementDto, resteGnf: number | null): Promise<void> {
+  const detail = dispense.detail?.trim() || null;
+  if (dispense.motif === 'AUTRE' && (detail?.length ?? 0) < 3) {
+    throw new ValidationError('Dites pourquoi le patient est dispense de payer avant la consultation');
+  }
+  await prisma.$transaction([
+    prisma.episodeSoins.update({
+      where: { id: idEpisode },
+      data: {
+        dispensePaiementMotif: dispense.motif, dispensePaiementDetail: detail,
+        dispensePaiementLe: new Date(), idDispensePaiementPar: user.userId,
+      },
+    }),
+    prisma.journalAudit.create({
+      data: {
+        action: 'PAIEMENT_PREALABLE_DISPENSE', ressource: 'episode_soins', idRessource: idEpisode, idUtilisateur: user.userId,
+        metadonnees: { motif: dispense.motif, detail, role: user.role, resteGnf },
+      },
+    }),
+  ]);
 }
 
 /** La consultation telle que l'ecran du medecin l'attend. */
@@ -477,6 +557,10 @@ export async function creerEpisode(user: JwtPayload, dto: CreateEpisodeDto): Pro
   if (dto.idActeConsultation && user.role !== 'AGENT_ACCUEIL' && user.role !== 'ADMIN_STRUCTURE') {
     throw new ForbiddenError('Seuls l accueil et l administrateur facturent');
   }
+  // La dispense a l'admission est un geste de caisse : celui de l'accueil.
+  if (dto.dispensePaiement && user.role !== 'AGENT_ACCUEIL' && user.role !== 'ADMIN_STRUCTURE') {
+    throw new ForbiddenError('Seuls l accueil et l administrateur dispensent du paiement a l admission');
+  }
 
   const episode = await prisma.$transaction(async (tx) => {
     const numero = await prochainNumero('EP', tx);
@@ -502,6 +586,7 @@ export async function creerEpisode(user: JwtPayload, dto: CreateEpisodeDto): Pro
     }
     return cree;
   });
+  if (dto.dispensePaiement) await noterDispense(user, episode.id, dto.dispensePaiement, null);
 
   // Notification neutre : aucune information medicale dans le message (EF-11-02).
   await notifierSansBloquer({

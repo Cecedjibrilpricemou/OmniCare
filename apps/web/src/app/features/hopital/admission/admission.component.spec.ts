@@ -99,6 +99,33 @@ describe('hôpital : admission', () => {
     expect(appels.episode[0]).toEqual(expect.objectContaining({ idActeConsultation: 'a-gen' }));
   });
 
+  it('la dispense du ticket exige un motif, « autre » une explication, puis part avec l episode', () => {
+    const { c, appels } = monter();
+    c.choisir(PATIENT as never);
+    c.formulaire.motif = 'Accident de moto';
+    c.formulaire.idActeConsultation = 'a-gen';
+    c.dispense = { active: true, motif: '', detail: '' };
+    c.ouvrir();
+    expect(appels.episode.length).toBe(0);
+
+    c.dispense = { active: true, motif: 'AUTRE', detail: ' ' };
+    c.ouvrir();
+    expect(appels.episode.length).toBe(0);
+
+    c.dispense = { active: true, motif: 'PERSONNE_AGEE', detail: '' };
+    c.ouvrir();
+    expect(appels.episode[0]).toEqual(expect.objectContaining({ dispensePaiement: { motif: 'PERSONNE_AGEE' } }));
+  });
+
+  it('sans dispense cochee, rien n est envoye a ce sujet', () => {
+    const { c, appels } = monter();
+    c.choisir(PATIENT as never);
+    c.formulaire.motif = 'Fièvre persistante';
+    c.dispense = { active: false, motif: 'ENFANT', detail: '' };
+    c.ouvrir();
+    expect(appels.episode[0]).not.toHaveProperty('dispensePaiement');
+  });
+
   it('n’ouvre pas deux épisodes sur un double clic', () => {
     const { c, appels } = monter();
     c.choisir(PATIENT as never);

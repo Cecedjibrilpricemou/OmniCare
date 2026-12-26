@@ -10,7 +10,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastrService } from 'ngx-toastr';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of, catchError } from 'rxjs';
-import type { ActeFacturableView, PatientRechercheView } from '@baobaoheath/shared-types';
+import { MOTIFS_DISPENSE_PAIEMENT } from '@baobaoheath/shared-types';
+import type { ActeFacturableView, MotifDispensePaiement, PatientRechercheView } from '@baobaoheath/shared-types';
 import { HopitalService, MedecinRefView } from '../../../core/services/hopital.service';
 import type { ServiceHospitalierView } from '@baobaoheath/shared-types';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -77,6 +78,17 @@ export class AdmissionComponent implements OnInit {
   isSaving  = signal(false);
 
   formulaire = { motif: '', service: '', idResponsable: '', notes: '', idActeConsultation: '' };
+
+  // ── Voir le medecin avant de payer (2026-12-26) ─────────────────────
+  // Un accidente, un enfant, une personne agee : l'accueil le laisse passer,
+  // avec un motif. Le ticket reste a payer apres.
+  readonly motifsDispense = MOTIFS_DISPENSE_PAIEMENT;
+  dispense: { active: boolean; motif: MotifDispensePaiement | ''; detail: string } = { active: false, motif: '', detail: '' };
+
+  dispenseIncomplete(): boolean {
+    const d = this.dispense;
+    return d.active && (!d.motif || (d.motif === 'AUTRE' && d.detail.trim().length < 3));
+  }
 
   // ── Creer le dossier sur place (EF-03-01) ──────────────────────────
   //
@@ -221,6 +233,7 @@ export class AdmissionComponent implements OnInit {
   choisir(p: PatientRechercheView) {
     this.selection.set(p);
     this.formulaire = { motif: '', service: '', idResponsable: '', notes: '', idActeConsultation: '' };
+    this.dispense = { active: false, motif: '', detail: '' };
     this.idService.set('');
   }
 
@@ -228,8 +241,9 @@ export class AdmissionComponent implements OnInit {
 
   ouvrir() {
     const p = this.selection();
-    if (!p || this.isSaving() || this.formulaire.motif.trim().length < 3) return;
+    if (!p || this.isSaving() || this.formulaire.motif.trim().length < 3 || this.dispenseIncomplete()) return;
     this.isSaving.set(true);
+    const d = this.dispense;
     this.hopital.creerEpisode({
       idPatient: p.id,
       motif: this.formulaire.motif.trim(),
@@ -237,6 +251,7 @@ export class AdmissionComponent implements OnInit {
       idResponsable: this.formulaire.idResponsable || undefined,
       notes: this.formulaire.notes.trim() || undefined,
       idActeConsultation: this.formulaire.idActeConsultation || undefined,
+      ...(d.active && d.motif ? { dispensePaiement: { motif: d.motif, ...(d.detail.trim() ? { detail: d.detail.trim() } : {}) } } : {}),
     }).subscribe({
       next: (r) => {
         this.isSaving.set(false);

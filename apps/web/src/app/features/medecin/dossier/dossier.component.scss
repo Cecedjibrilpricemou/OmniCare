@@ -168,3 +168,11 @@
 
   i { font-size: 12px; }
 }
+
+// Ticket pas encore paye (2026-12-26) : le message, le motif, consulter quand meme.
+.bb-dossier__paiement {
+  display: grid; gap: 8px; margin-top: 12px; padding: 12px 14px;
+  border-radius: var(--bb-radius); background: var(--bb-warning-bg); color: var(--bb-text);
+  p { margin: 0; }
+  button { justify-self: start; }
+}

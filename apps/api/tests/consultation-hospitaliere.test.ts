@@ -21,6 +21,11 @@ jest.mock('../src/config/prisma', () => ({
   },
 }));
 jest.mock('../src/config/redis', () => ({ getRedis: () => null }));
+// Paiement avant consultation (2026-12-26) : teste a part (paiement-avant-consultation.test.ts).
+jest.mock('../src/services/tarifs-clinique.service', () => ({
+  ...jest.requireActual('../src/services/tarifs-clinique.service'),
+  lireReglesDeLaStructure: async () => ({ paiementAvantConsultation: false }),
+}));
 jest.mock('../src/services/numero.service', () => ({ prochainNumero: jest.fn() }));
 jest.mock('../src/services/notification.service', () => ({
   notifierSansBloquer: jest.fn(),

@@ -4042,11 +4042,33 @@ export interface TableauDeBordHopitalView {
   derniersEpisodes: EpisodeSoinsResumeView[];
 }
 
+/**
+ * Paiement avant consultation (2026-12-26) : pourquoi un patient voit le
+ * medecin avant d'avoir paye son ticket. La facture reste due.
+ */
+export type MotifDispensePaiement = 'URGENCE' | 'ENFANT' | 'PERSONNE_AGEE' | 'AUTRE';
+export const MOTIFS_DISPENSE_PAIEMENT: readonly MotifDispensePaiement[] = ['URGENCE', 'ENFANT', 'PERSONNE_AGEE', 'AUTRE'];
+
+export interface DispensePaiementDto {
+  motif: MotifDispensePaiement;
+  /** Exige pour AUTRE : ce qui justifie la dispense. */
+  detail?: string;
+}
+
+/** Ouvrir la consultation d'une visite. */
+export interface OuvrirConsultationEpisodeDto {
+  motifPrincipal?: string;
+  /** Le ticket n'est pas paye : le medecin consulte quand meme, et dit pourquoi. */
+  dispensePaiement?: DispensePaiementDto;
+}
+
 export interface CreateEpisodeDto {
   idPatient: string;
   motif: string;
   /** Lot 2 de l argent des cliniques : l acte de consultation, facture des l admission. */
   idActeConsultation?: string;
+  /** 2026-12-26 : l'accueil laisse passer le patient avant qu'il ait paye. */
+  dispensePaiement?: DispensePaiementDto;
   service?: string;
   idResponsable?: string;
   notes?: string;

@@ -22,7 +22,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { map } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
-import { PARTIES_DOSSIER } from '@baobaoheath/shared-types';
+import { MOTIFS_DISPENSE_PAIEMENT, PARTIES_DOSSIER } from '@baobaoheath/shared-types';
+import type { MotifDispensePaiement } from '@baobaoheath/shared-types';
 import type { PartieDossier } from '@baobaoheath/shared-types';
 import type {
   DemandeAnalyseView, EpisodeSoinsView, EtatAccesDossierView, ExamenView, HistoriquePatientView, Urgence,
@@ -79,6 +80,27 @@ export class DossierComponent implements OnInit {
   isSaving  = signal(false);
   prescrit  = signal(false);
   ouvre     = signal(false);
+
+  // ── Ticket pas encore paye (2026-12-26) ─────────────────────────────
+  // L'etablissement fait payer avant la consultation : l'API refuse, et le
+  // medecin peut consulter quand meme en disant pourquoi (urgence, enfant,
+  // personne agee...). Le ticket reste a payer.
+  readonly motifsDispense = MOTIFS_DISPENSE_PAIEMENT;
+  readonly paiementManquant = signal<string | null>(null);
+  readonly motifDispense = signal<MotifDispensePaiement | ''>('');
+  readonly detailDispense = signal('');
+
+  dispensePrete(): boolean {
+    const m = this.motifDispense();
+    return !!m && (m !== 'AUTRE' || this.detailDispense().trim().length >= 3);
+  }
+
+  consulterQuandMeme(): void {
+    const motif = this.motifDispense();
+    if (!motif || !this.dispensePrete()) return;
+    const detail = this.detailDispense().trim();
+    this.ouvrirConsultation({ motif, ...(detail ? { detail } : {}) });
+  }
 
   readonly termine = computed(() => {
     const s = this.episode()?.statut;
@@ -209,17 +231,26 @@ export class DossierComponent implements OnInit {
   //
   // L'ecran qui suit est **celui de l'ASC**, qui ne depend d'aucun service
   // propre a ce role et s'adapte au role appelant.
-  ouvrirConsultation() {
+  ouvrirConsultation(dispensePaiement?: { motif: MotifDispensePaiement; detail?: string }) {
     const ep = this.episode();
     if (!ep || this.ouvre()) return;
     this.ouvre.set(true);
-    this.hopital.ouvrirConsultation(ep.id).subscribe({
+    this.hopital.ouvrirConsultation(ep.id, dispensePaiement ? { dispensePaiement } : {}).subscribe({
       next: (r) => {
         this.ouvre.set(false);
+        this.paiementManquant.set(null);
         const id = r.data?.id;
         if (id) this.router.navigate(['/medecin/consultations', id]);
       },
-      error: (err) => { this.ouvre.set(false); this.erreur(err); },
+      error: (err) => {
+        this.ouvre.set(false);
+        const e = err as { status?: number; error?: { code?: string; error?: string } };
+        if (e?.status === 409 && e.error?.code === 'PAIEMENT_AVANT_CONSULTATION') {
+          this.paiementManquant.set(e.error.error ?? this.i18n.t('MEDECIN.DOSSIER.PAIEMENT_TITRE'));
+          return;
+        }
+        this.erreur(err);
+      },
     });
   }
 
