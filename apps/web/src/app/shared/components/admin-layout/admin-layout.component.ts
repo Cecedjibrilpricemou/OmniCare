@@ -107,6 +107,9 @@ export class AdminLayoutComponent {
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_AGREMENT_REQUESTS', icon: 'pi-file-check', route: '/admin/demandes-agrement',
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
+    // A2 (2026-12-26) : les gardes des pharmacies, en lecture seule.
+    { labelKey: 'ADMIN.NAV_GARDES', icon: 'pi-moon', route: '/admin/gardes-pharmacies',
+      roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_EXPORT',     icon: 'pi-download', route: '/admin/export',
       roles: ['ADMIN_REGIONAL', 'ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_COMPTES',   icon: 'pi-users',     route: '/admin/comptes',

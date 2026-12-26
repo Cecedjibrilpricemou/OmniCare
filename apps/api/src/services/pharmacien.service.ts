@@ -14,6 +14,7 @@ import { estStructureOfficinale, filtreStructuresOfficinales } from '../utils/of
 import { empreinteCatalogue } from '../utils/catalogue';
 import { etatOuverture, horairesDepuisLaBase, joursInvalides } from '../utils/horaires';
 import type { Horaires } from '../utils/horaires';
+import { avecGarde, gardesEnCours } from './gardes-pharmacie.service';
 import { getValeursParametres } from './parametres.service';
 import type { DefinirPositionDto, HorairesOfficineView, PositionOfficineView } from '@baobaoheath/shared-types';
 import {
@@ -1332,7 +1333,8 @@ export async function getHorairesOfficine(pharmacienId: string): Promise<Horaire
     select: { horaires: true },
   });
   const horaires = horairesDepuisLaBase(structure.horaires);
-  return { horaires, etat: etatOuverture(horaires) };
+  const gardes = await gardesEnCours([pharmacien.idStructure as string]);
+  return { horaires, etat: avecGarde(etatOuverture(horaires), gardes.get(pharmacien.idStructure as string)) };
 }
 
 /**
@@ -1368,7 +1370,8 @@ export async function definirHorairesOfficine(
     select: { horaires: true },
   });
   const horaires = horairesDepuisLaBase(structure.horaires);
-  return { horaires, etat: etatOuverture(horaires) };
+  const gardes = await gardesEnCours([pharmacien.idStructure as string]);
+  return { horaires, etat: avecGarde(etatOuverture(horaires), gardes.get(pharmacien.idStructure as string)) };
 }
 
 

@@ -2324,7 +2324,8 @@
       "AUCUN_JOUR": "Aucun jour d’ouverture n’est sélectionné.",
       "PARTOUT": "Appliquer aux jours ouverts",
       "NOTE": "Les horaires renseignés sont affichés aux personnes qui recherchent votre officine.",
-      "ENREGISTRE": "Horaires enregistrés."
+      "ENREGISTRE": "Horaires enregistrés.",
+      "ETAT_GARDE": "De garde en ce moment, ouverte jusqu’à {{heure}}"
     },
     "POSITION": {
       "TITLE": "Ma position",
@@ -2678,7 +2679,45 @@
       "ETAT_ANNULEE": "Annulée",
       "COURSE_INTROUVABLE": "Aucune course active n’est rattachée à cette commande. Ne remettez pas les produits."
     },
-    "NAV_COMMANDES": "Commandes"
+    "NAV_COMMANDES": "Commandes",
+    "NAV_GARDES": "Mes gardes",
+    "GARDES": {
+      "TITRE": "Mes gardes",
+      "SOUS_TITRE": "Déclarez les nuits et les week-ends où la pharmacie reste ouverte. Pendant une garde, le public la voit ouverte, même si vos horaires disent fermé.",
+      "NOUVELLE": "Déclarer une garde",
+      "MODIFIER_TITRE": "Modifier la garde",
+      "CETTE_NUIT": "Cette nuit (20 h → 8 h)",
+      "CE_WEEK_END": "Ce week-end (samedi 20 h → lundi 8 h)",
+      "DEBUT": "Début",
+      "FIN": "Fin",
+      "AIDE": "Heure de Conakry. {{heures}} heures au plus, jusqu’à {{jours}} jours à l’avance. La veille, vous recevez un rappel par notification et par e-mail.",
+      "ERR_ORDRE": "La fin doit venir après le début.",
+      "ERR_DUREE": "Une garde dure {{heures}} heures au plus. Déclarez deux gardes pour une période plus longue.",
+      "DECLARER": "Déclarer la garde",
+      "ENREGISTRER_MODIF": "Enregistrer les changements",
+      "LECTURE_SEULE": "Seul le titulaire déclare les gardes. Vous les voyez ici pour renseigner les clients.",
+      "A_VENIR": "Gardes à venir",
+      "AUCUNE": "Aucune garde à venir.",
+      "EN_COURS": "En cours",
+      "DU_AU": "Du {{debut}} au {{fin}}",
+      "QUAND": "{{jour}} {{date}} à {{heure}}",
+      "DECLAREE_PAR": "Déclarée par {{nom}}",
+      "FINIR": "Finir la garde maintenant",
+      "MOTIF": "Motif",
+      "MOTIF_PH": "Exemple : coupure de courant, la pharmacie doit fermer",
+      "FINIR_AIDE": "Le public verra tout de suite que la pharmacie n’est plus de garde.",
+      "FINIR_MAINTENANT": "Finir maintenant",
+      "MODIFIER": "Modifier",
+      "SUPPRIMER": "Supprimer",
+      "SUPPRIMER_TITRE": "Supprimer cette garde ?",
+      "SUPPRIMER_TEXTE": "La garde du {{debut}} ne sera plus annoncée au public.",
+      "PASSEES": "Gardes passées",
+      "FINIE_TOT": "Finie plus tôt (prévue jusqu’au {{prevue}}) : {{motif}}",
+      "DECLAREE": "Garde déclarée.",
+      "MODIFIEE": "Garde modifiée.",
+      "SUPPRIMEE": "Garde supprimée.",
+      "FINIE": "Garde finie. Le public le voit déjà."
+    }
   },
   "LIVREUR": {
     "PARTAGE": {
@@ -4000,6 +4039,15 @@
       "LIEN_REFUSE": "Adresse refusée. Acceptées : https://…, une page du site (/faq), un e-mail ou un numéro de téléphone.",
       "AIDE_FORME": "Sélectionnez un mot puis cliquez sur un bouton. Ce que les boutons écrivent : *gras*, _italique_, « # » ou « ## » au début d’une ligne pour un titre, « - » ou « 1. » pour une liste. Une ligne vide sépare deux paragraphes.",
       "ERR_LIEN_INTERDIT": "Lien refusé : {{liens}}. Seuls https://, une page du site, un e-mail ou un téléphone sont acceptés."
+    },
+    "NAV_GARDES": "Gardes des pharmacies",
+    "GARDES": {
+      "TITRE": "Gardes des pharmacies",
+      "SOUS_TITRE": "Ce soir et les 7 jours suivants, à 22 h. Chaque pharmacie déclare elle-même ses gardes ; cette page sert à voir où il en manque.",
+      "CE_SOIR": "Ce soir",
+      "AUCUNE": "Aucune garde déclarée ce soir-là.",
+      "JUSQU_A": "jusqu’à {{heure}}",
+      "SANS_GARDE": "Sans garde ce soir-là : {{liste}}"
     }
   },
   "ADMIN_STRUCTURE": {
@@ -6498,7 +6546,10 @@
       "RETRY": "Réessayer",
       "JOIN_PHARMACY": "Vous tenez une pharmacie et voulez apparaître ici ?",
       "JOIN_PHARMACY_BTN": "Inscrire ma pharmacie",
-      "JOIN_INSURER": "Vous êtes une compagnie d’assurance et voulez apparaître ici ?"
+      "JOIN_INSURER": "Vous êtes une compagnie d’assurance et voulez apparaître ici ?",
+      "ON_DUTY_NOW": "De garde maintenant",
+      "NO_ON_DUTY": "Aucune pharmacie n’a déclaré de garde en ce moment.",
+      "CALL": "Appeler"
     },
     "MAP": {
       "TITLE": "Localisation",
@@ -6507,7 +6558,10 @@
       "OPEN_UNTIL": "Ouvert jusqu’à {{heure}}",
       "OPEN": "Ouvert",
       "CLOSED": "Fermé",
-      "HOURS_UNKNOWN": "Horaires non renseignés"
+      "HOURS_UNKNOWN": "Horaires non renseignés",
+      "ON_DUTY_UNTIL": "De garde jusqu’à {{heure}}",
+      "ON_DUTY_UNTIL_TOMORROW": "De garde jusqu’à demain {{heure}}",
+      "ON_DUTY_UNTIL_DAY": "De garde jusqu’au {{jour}} à {{heure}}"
     },
     "LINK_SEARCH": "Trouver un médicament",
     "LINK_AGREMENT_REQUEST": "Rattacher ma structure",

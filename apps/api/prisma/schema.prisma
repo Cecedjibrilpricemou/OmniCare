@@ -338,6 +338,7 @@ enum TypeNotification {
   DEMANDE_PRODUIT_TRAITEE // le super admin a accepte ou refuse cette demande
   ECART_PAIEMENT // le rapprochement quotidien a trouve un ecart avec la passerelle
   SECURITE_COMPTE // S1b : compte bloque apres des essais rates (S1c : nouvelle connexion)
+  RAPPEL_GARDE // A2 : la garde de la pharmacie commence demain
 }
 
 enum UssdSessionStatus {
@@ -497,6 +498,9 @@ model Utilisateur {
   demandesValidees          DemandeAnalyse[]         @relation("Valideur")
   /// A1 (suite, 2026-12-25) : les ordonnances papier saisies au laboratoire.
   ordonnancesPapierSaisies  DemandeAnalyse[]         @relation("SaisieOrdonnancePapier")
+  /// A2 (2026-12-26) : les gardes declarees, et celles finies avant l heure.
+  gardesDeclarees           GardePharmacie[]         @relation("GardeDeclaree")
+  gardesFinies              GardePharmacie[]         @relation("GardeFinie")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
   demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
@@ -1101,6 +1105,8 @@ model StructureSante {
   /// l'arobase (le domaine est BOITE_DOMAINE). Changee une fois au plus.
   adresseBoite           String?   @unique
   adresseBoiteModifieeLe DateTime?
+  /// A2 (2026-12-26) : les gardes que la pharmacie declare elle-meme.
+  gardesPharmacie GardePharmacie[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -5750,3 +5756,35 @@ model AlerteSurveillance {
   @@map("alertes_surveillance")
 }
 
+/// A2 (2026-12-26) : une garde de pharmacie, declaree par son titulaire.
+///
+/// **La pharmacie decide seule.** Personne ne lui impose de garde : elle
+/// annonce celles qu'elle fait, et le public la voit ouverte pendant ce
+/// temps, meme si ses horaires disent ferme.
+///
+/// 72 heures au plus, et jamais deux gardes qui se chevauchent pour la meme
+/// pharmacie (le service le verifie). Avant son debut, une garde se modifie
+/// ou se supprime ; pendant, elle se finit plus tot avec un motif, et `fin`
+/// prend l heure reelle : le public le voit tout de suite.
+model GardePharmacie {
+  id             String          @id @default(uuid())
+  idStructure    String
+  structure      StructureSante  @relation(fields: [idStructure], references: [id], onDelete: Cascade)
+  debut          DateTime
+  fin            DateTime
+  idDeclarePar   String
+  declarePar     Utilisateur     @relation("GardeDeclaree", fields: [idDeclarePar], references: [id], onDelete: Restrict)
+  /// La fin prevue, gardee quand la garde est finie plus tot.
+  finPrevue      DateTime?
+  motifFinAnticipee String?
+  idFiniePar     String?
+  finiePar       Utilisateur?    @relation("GardeFinie", fields: [idFiniePar], references: [id], onDelete: Restrict)
+  /// Le rappel de la veille au titulaire : une fois seulement.
+  rappelEnvoyeLe DateTime?
+  creeLe         DateTime        @default(now())
+  modifieLe      DateTime        @updatedAt
+
+  @@index([idStructure, debut])
+  @@index([debut, fin])
+  @@map("gardes_pharmacie")
+}

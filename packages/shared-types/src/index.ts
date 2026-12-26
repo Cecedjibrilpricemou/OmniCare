@@ -168,7 +168,8 @@ export type TypeNotification =
   | 'DEMANDE_PRODUIT'
   | 'DEMANDE_PRODUIT_TRAITEE'
   | 'ECART_PAIEMENT'
-  | 'SECURITE_COMPTE';
+  | 'SECURITE_COMPTE'
+  | 'RAPPEL_GARDE';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -6002,6 +6003,11 @@ export interface EtatOuvertureView {
   permanent?: boolean;
   /** Le prochain creneau quand c'est ferme ; `dansJours: 0` pour aujourd'hui. */
   prochaine: { dansJours: number; heure: string } | null;
+  /**
+   * A2 (2026-12-26) : la pharmacie est de garde, donc ouverte jusqu'a `fin`
+   * (ISO), quoi que disent ses horaires. `dansJours` : 0 aujourd'hui, 1 demain.
+   */
+  garde?: { fin: string; dansJours: number } | null;
 }
 
 /**
@@ -8282,4 +8288,66 @@ export interface PreparationCodeApplicationView {
 /** Les codes de secours, montres une seule fois. */
 export interface CodesSecoursView {
   codes: string[];
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// A2 (2026-12-26) — La pharmacie de garde
+//
+// Chaque pharmacie declare elle-meme ses gardes ; personne ne les lui impose.
+// Pendant une garde, le public la voit ouverte, meme si ses horaires disent
+// ferme. Les heures sont celles de Conakry (UTC), saisies « AAAA-MM-JJTHH:MM ».
+// ═══════════════════════════════════════════════════════════════════
+
+export type StatutGarde = 'A_VENIR' | 'EN_COURS' | 'PASSEE';
+
+export interface GardePharmacieView {
+  id: string;
+  debut: string;
+  fin: string;
+  statut: StatutGarde;
+  /** Finie plus tot que prevu par le titulaire, avec un motif. */
+  finieAvantLHeure: boolean;
+  finPrevue: string | null;
+  motifFinAnticipee: string | null;
+  declareePar: string;
+}
+
+export interface MesGardesView {
+  /** Seul le titulaire declare ; le reste de l'equipe lit, pour renseigner au telephone. */
+  peutDeclarer: boolean;
+  dureeMaxHeures: number;
+  avanceMaxJours: number;
+  aVenir: GardePharmacieView[];
+  passees: GardePharmacieView[];
+}
+
+export interface DeclarerGardeDto {
+  /** « 2026-12-27T20:00 », heure de Conakry. */
+  debut: string;
+  fin: string;
+}
+
+export interface FinirGardeDto {
+  motif: string;
+}
+
+export interface GardeAdminView {
+  id: string;
+  debut: string;
+  fin: string;
+  idPharmacie: string;
+  pharmacie: string;
+  prefecture: string;
+  commune: string | null;
+  telephone: string | null;
+}
+
+export interface GardesAdminView {
+  /** Aujourd'hui et les 7 jours suivants ; les gardes en cours a 22 h ce jour-la. */
+  jours: {
+    date: string;
+    gardes: GardeAdminView[];
+    /** Les prefectures qui ont des pharmacies et aucune garde ce soir-la. */
+    prefecturesSansGarde: string[];
+  }[];
 }

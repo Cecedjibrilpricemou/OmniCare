@@ -55,6 +55,12 @@ export const PHARMACIEN_ROUTES: Routes = [
           import('./horaires/horaires.component').then(m => m.HorairesComponent)
       },
       {
+        // A2 (2026-12-26) : les gardes de l'officine.
+        path: 'gardes',
+        loadComponent: () =>
+          import('./gardes/gardes.component').then(m => m.GardesComponent)
+      },
+      {
         path: 'position',
         loadComponent: () =>
           import('./position/position.component').then(m => m.PositionComponent)

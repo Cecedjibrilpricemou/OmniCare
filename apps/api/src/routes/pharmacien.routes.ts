@@ -21,7 +21,7 @@ import type {
   RapportCaisseView,
   PeriodeFinances,
 } from '@baobaoheath/shared-types';
-import { creerApprovisionnementSchema, definirHorairesSchema, definirPositionSchema, rapprocherProduitsSchema } from '../validators/api.schemas';
+import { creerApprovisionnementSchema, declarerGardeSchema, definirHorairesSchema, definirPositionSchema, finirGardeSchema, rapprocherProduitsSchema } from '../validators/api.schemas';
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireOfficineRole, requireRole } from '../middlewares/rbac.middleware';
@@ -57,6 +57,7 @@ import {
 } from '../validators/api.schemas';
 import * as equipes from '../services/equipes-officine.service';
 import * as seuils from '../services/seuils-stock.service';
+import * as gardesPharmacie from '../services/gardes-pharmacie.service';
 import * as rayons from '../services/rayons-officine.service';
 import * as recuVente from '../services/recu-vente.service';
 import { palmaresVentes } from '../services/palmares-ventes.service';
@@ -97,6 +98,29 @@ router.get('/horaires', requirePersonnelClinique, async (req: AuthRequest, res: 
 router.put('/horaires', requireTitulaire, validateBody(definirHorairesSchema), async (req: AuthRequest, res: Response) => {
   const data: HorairesOfficineView = await pharmacien.definirHorairesOfficine(req.user!.userId, req.body);
   res.json({ success: true, data, message: 'Horaires enregistres' });
+});
+
+// ── A2 (2026-12-26) : les gardes de l'officine ────────────────────
+// Le titulaire les declare ; l'equipe les lit pour renseigner au telephone.
+router.get('/gardes', requirePersonnelCaisse, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await gardesPharmacie.mesGardes(req.user!) });
+});
+
+router.post('/gardes', requireTitulaire, validateBody(declarerGardeSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await gardesPharmacie.declarerGarde(req.user!, req.body), message: 'Garde declaree' });
+});
+
+router.put('/gardes/:id', requireTitulaire, validateBody(declarerGardeSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await gardesPharmacie.modifierGarde(req.user!, String(req.params.id), req.body), message: 'Garde modifiee' });
+});
+
+router.delete('/gardes/:id', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  await gardesPharmacie.supprimerGarde(req.user!, String(req.params.id));
+  res.json({ success: true, message: 'Garde supprimee' });
+});
+
+router.post('/gardes/:id/finir', requireTitulaire, validateBody(finirGardeSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await gardesPharmacie.finirGarde(req.user!, String(req.params.id), req.body.motif), message: 'Garde finie' });
 });
 
 // ── Equipes de jour et de nuit (2026-12-05) ──────────────────

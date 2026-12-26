@@ -28,6 +28,8 @@ jest.mock('../src/config/prisma', () => ({
     structureSante: { findMany: jest.fn(), findFirst: jest.fn() },
     stock: { groupBy: jest.fn(), count: jest.fn(), findMany: jest.fn() },
     assureur: { findMany: jest.fn() },
+    // A2 : aucune officine de garde, sauf dans les tests qui le disent.
+    gardePharmacie: { findMany: jest.fn(async () => []) },
   },
 }));
 

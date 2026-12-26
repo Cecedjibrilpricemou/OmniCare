@@ -1,0 +1,133 @@
+<div class="bb-gar">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-moon" aria-hidden="true"></i> {{ 'PHARMACIEN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PHARMACIEN.GARDES.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PHARMACIEN.GARDES.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  @if (chargement()) {
+    <p class="bb-gar__message" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (vue(); as v) {
+    @if (v.peutDeclarer) {
+      <form class="bb-gar__form" (ngSubmit)="enregistrer()">
+        <h2 class="bb-gar__h2">
+          {{ (enEdition() ? 'PHARMACIEN.GARDES.MODIFIER_TITRE' : 'PHARMACIEN.GARDES.NOUVELLE') | translate }}
+        </h2>
+
+        @if (!enEdition()) {
+          <div class="bb-gar__raccourcis">
+            <button matButton="outlined" type="button" data-action="cette-nuit" (click)="proposer('nuit')">
+              <i class="pi pi-moon" aria-hidden="true"></i> {{ 'PHARMACIEN.GARDES.CETTE_NUIT' | translate }}
+            </button>
+            <button matButton="outlined" type="button" data-action="ce-week-end" (click)="proposer('weekend')">
+              <i class="pi pi-calendar" aria-hidden="true"></i> {{ 'PHARMACIEN.GARDES.CE_WEEK_END' | translate }}
+            </button>
+          </div>
+        }
+
+        <div class="bb-gar__champs">
+          <label class="bb-gar__champ">
+            <span>{{ 'PHARMACIEN.GARDES.DEBUT' | translate }}</span>
+            <input type="datetime-local" name="debut" required [ngModel]="debut()" (ngModelChange)="debut.set($event)" />
+          </label>
+          <label class="bb-gar__champ">
+            <span>{{ 'PHARMACIEN.GARDES.FIN' | translate }}</span>
+            <input type="datetime-local" name="fin" required [ngModel]="fin()" (ngModelChange)="fin.set($event)" />
+          </label>
+        </div>
+
+        @if (erreur(); as e) {
+          <p class="bb-gar__erreur" role="alert">{{ e | translate: { heures: v.dureeMaxHeures } }}</p>
+        } @else {
+          <p class="bb-gar__aide">
+            {{ 'PHARMACIEN.GARDES.AIDE' | translate: { heures: v.dureeMaxHeures, jours: v.avanceMaxJours } }}
+          </p>
+        }
+
+        <div class="bb-gar__actions">
+          @if (enEdition()) {
+            <button matButton type="button" (click)="annulerEdition()">{{ 'COMMON.CANCEL' | translate }}</button>
+          }
+          <button matButton="filled" type="submit" data-action="enregistrer-garde" [disabled]="!valide() || enCours()">
+            {{ (enEdition() ? 'PHARMACIEN.GARDES.ENREGISTRER_MODIF' : 'PHARMACIEN.GARDES.DECLARER') | translate }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <p class="bb-gar__info">
+        <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PHARMACIEN.GARDES.LECTURE_SEULE' | translate }}
+      </p>
+    }
+
+    <section class="bb-gar__bloc" aria-labelledby="gardes-a-venir">
+      <h2 id="gardes-a-venir" class="bb-gar__h2">{{ 'PHARMACIEN.GARDES.A_VENIR' | translate }}</h2>
+      @if (v.aVenir.length === 0) {
+        <p class="bb-gar__vide">{{ 'PHARMACIEN.GARDES.AUCUNE' | translate }}</p>
+      } @else {
+        <ul class="bb-gar__liste">
+          @for (g of v.aVenir; track g.id) {
+            <li class="bb-gar__garde" [class.bb-gar__garde--en-cours]="g.statut === 'EN_COURS'">
+              <div class="bb-gar__dates">
+                @if (g.statut === 'EN_COURS') {
+                  <span class="bb-gar__badge">{{ 'PHARMACIEN.GARDES.EN_COURS' | translate }}</span>
+                }
+                <span>{{ 'PHARMACIEN.GARDES.DU_AU' | translate: { debut: quand(g.debut), fin: quand(g.fin) } }}</span>
+                <span class="bb-gar__qui">{{ 'PHARMACIEN.GARDES.DECLAREE_PAR' | translate: { nom: g.declareePar } }}</span>
+              </div>
+              @if (v.peutDeclarer) {
+                <div class="bb-gar__gestes">
+                  @if (g.statut === 'EN_COURS') {
+                    <button matButton="outlined" type="button" data-action="finir-garde" (click)="ouvrirFin(g)">
+                      {{ 'PHARMACIEN.GARDES.FINIR' | translate }}
+                    </button>
+                  } @else {
+                    <button matButton type="button" data-action="modifier-garde" (click)="editer(g)">{{ 'PHARMACIEN.GARDES.MODIFIER' | translate }}</button>
+                    <button matButton type="button" data-action="supprimer-garde" (click)="supprimer(g)">{{ 'PHARMACIEN.GARDES.SUPPRIMER' | translate }}</button>
+                  }
+                </div>
+              }
+              @if (aFinir()?.id === g.id) {
+                <div class="bb-gar__fin">
+                  <label class="bb-gar__champ">
+                    <span>{{ 'PHARMACIEN.GARDES.MOTIF' | translate }}</span>
+                    <textarea rows="2" maxlength="500" [ngModel]="motif()" (ngModelChange)="motif.set($event)"
+                              [placeholder]="'PHARMACIEN.GARDES.MOTIF_PH' | translate"></textarea>
+                  </label>
+                  <p class="bb-gar__aide">{{ 'PHARMACIEN.GARDES.FINIR_AIDE' | translate }}</p>
+                  <div class="bb-gar__actions">
+                    <button matButton type="button" (click)="aFinir.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+                    <button matButton="filled" type="button" data-action="confirmer-fin" [disabled]="motif().trim().length < 5 || enCours()" (click)="finir()">
+                      {{ 'PHARMACIEN.GARDES.FINIR_MAINTENANT' | translate }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (v.passees.length > 0) {
+      <section class="bb-gar__bloc" aria-labelledby="gardes-passees">
+        <h2 id="gardes-passees" class="bb-gar__h2">{{ 'PHARMACIEN.GARDES.PASSEES' | translate }}</h2>
+        <ul class="bb-gar__liste">
+          @for (g of v.passees; track g.id) {
+            <li class="bb-gar__garde bb-gar__garde--passee">
+              <div class="bb-gar__dates">
+                <span>{{ 'PHARMACIEN.GARDES.DU_AU' | translate: { debut: quand(g.debut), fin: quand(g.fin) } }}</span>
+                @if (g.finieAvantLHeure && g.finPrevue) {
+                  <span class="bb-gar__qui">
+                    {{ 'PHARMACIEN.GARDES.FINIE_TOT' | translate: { prevue: quand(g.finPrevue), motif: g.motifFinAnticipee ?? '' } }}
+                  </span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

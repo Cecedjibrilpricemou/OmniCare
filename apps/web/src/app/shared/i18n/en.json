@@ -3162,6 +3162,15 @@
       "LIEN_REFUSE": "Address refused. Accepted: https://…, a page of the site (/faq), an email or a phone number.",
       "AIDE_FORME": "Select a word, then click a button. What the buttons write: *bold*, _italic_, “#” or “##” at the start of a line for a heading, “-” or “1.” for a list. A blank line separates two paragraphs.",
       "ERR_LIEN_INTERDIT": "Link refused: {{liens}}. Only https://, a page of the site, an email or a phone number are accepted."
+    },
+    "NAV_GARDES": "Pharmacy on-duty shifts",
+    "GARDES": {
+      "TITRE": "Pharmacy on-duty shifts",
+      "SOUS_TITRE": "Tonight and the next 7 days, at 10 pm. Each pharmacy declares its own shifts; this page shows where some are missing.",
+      "CE_SOIR": "Tonight",
+      "AUCUNE": "No shift declared that night.",
+      "JUSQU_A": "until {{heure}}",
+      "SANS_GARDE": "No shift that night: {{liste}}"
     }
   },
   "PHARMACIEN": {
@@ -3562,7 +3571,8 @@
       "AUCUN_JOUR": "No opening days are selected.",
       "PARTOUT": "Apply to open days",
       "NOTE": "The hours you provide are shown to people looking for your pharmacy.",
-      "ENREGISTRE": "Opening hours saved."
+      "ENREGISTRE": "Opening hours saved.",
+      "ETAT_GARDE": "On duty now, open until {{heure}}"
     },
     "POSITION": {
       "TITLE": "My location",
@@ -3916,7 +3926,45 @@
       "ETAT_ANNULEE": "Cancelled",
       "COURSE_INTROUVABLE": "No active delivery course is linked to this order. Do not hand over the products."
     },
-    "NAV_COMMANDES": "Orders"
+    "NAV_COMMANDES": "Orders",
+    "NAV_GARDES": "My on-duty shifts",
+    "GARDES": {
+      "TITRE": "My on-duty shifts",
+      "SOUS_TITRE": "Declare the nights and weekends when the pharmacy stays open. During a shift, the public sees it open, even if your opening hours say closed.",
+      "NOUVELLE": "Declare a shift",
+      "MODIFIER_TITRE": "Edit the shift",
+      "CETTE_NUIT": "Tonight (8 pm → 8 am)",
+      "CE_WEEK_END": "This weekend (Saturday 8 pm → Monday 8 am)",
+      "DEBUT": "Start",
+      "FIN": "End",
+      "AIDE": "Conakry time. {{heures}} hours at most, up to {{jours}} days ahead. The day before, you get a reminder by notification and email.",
+      "ERR_ORDRE": "The end must come after the start.",
+      "ERR_DUREE": "A shift lasts {{heures}} hours at most. Declare two shifts for a longer period.",
+      "DECLARER": "Declare the shift",
+      "ENREGISTRER_MODIF": "Save changes",
+      "LECTURE_SEULE": "Only the owner declares shifts. You see them here to inform customers.",
+      "A_VENIR": "Upcoming shifts",
+      "AUCUNE": "No upcoming shift.",
+      "EN_COURS": "In progress",
+      "DU_AU": "From {{debut}} to {{fin}}",
+      "QUAND": "{{jour}} {{date}} at {{heure}}",
+      "DECLAREE_PAR": "Declared by {{nom}}",
+      "FINIR": "End the shift now",
+      "MOTIF": "Reason",
+      "MOTIF_PH": "Example: power cut, the pharmacy has to close",
+      "FINIR_AIDE": "The public will see right away that the pharmacy is no longer on duty.",
+      "FINIR_MAINTENANT": "End now",
+      "MODIFIER": "Edit",
+      "SUPPRIMER": "Delete",
+      "SUPPRIMER_TITRE": "Delete this shift?",
+      "SUPPRIMER_TEXTE": "The shift of {{debut}} will no longer be shown to the public.",
+      "PASSEES": "Past shifts",
+      "FINIE_TOT": "Ended early (planned until {{prevue}}): {{motif}}",
+      "DECLAREE": "Shift declared.",
+      "MODIFIEE": "Shift updated.",
+      "SUPPRIMEE": "Shift deleted.",
+      "FINIE": "Shift ended. The public already sees it."
+    }
   },
   "LIVREUR": {
     "PARTAGE": {
@@ -6498,7 +6546,10 @@
       "RETRY": "Try again",
       "JOIN_PHARMACY": "Do you run a pharmacy and want to appear here?",
       "JOIN_PHARMACY_BTN": "Register my pharmacy",
-      "JOIN_INSURER": "Are you an insurance company and want to appear here?"
+      "JOIN_INSURER": "Are you an insurance company and want to appear here?",
+      "ON_DUTY_NOW": "On duty now",
+      "NO_ON_DUTY": "No pharmacy has declared an on-duty shift right now.",
+      "CALL": "Call"
     },
     "MAP": {
       "TITLE": "Location",
@@ -6507,7 +6558,10 @@
       "OPEN_UNTIL": "Open until {{heure}}",
       "OPEN": "Open",
       "CLOSED": "Closed",
-      "HOURS_UNKNOWN": "Hours not provided"
+      "HOURS_UNKNOWN": "Hours not provided",
+      "ON_DUTY_UNTIL": "On duty until {{heure}}",
+      "ON_DUTY_UNTIL_TOMORROW": "On duty until tomorrow {{heure}}",
+      "ON_DUTY_UNTIL_DAY": "On duty until {{jour}} at {{heure}}"
     },
     "LINK_SEARCH": "Find a medicine",
     "LINK_AGREMENT_REQUEST": "Register my facility",

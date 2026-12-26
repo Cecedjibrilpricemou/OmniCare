@@ -15,6 +15,7 @@
 // qu'elle a, ce qui manque, et jusqu'à quand répondre ; il choisit d'accepter
 // et de faire chercher le reste ailleurs, d'accepter seul, ou de refuser.
 // Rien n'est servi ni payé sans sa réponse.
+import { texteGarde } from '../../../shared/utils/etat-garde';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
@@ -409,7 +410,10 @@ export class PatientCommandesComponent implements OnInit {
   }
 
   /** Trois etats, jamais deux : « horaires non renseignes » n'est pas « ferme ». */
-  ouvertureAlternative(o: EtatOuvertureView): { cle: string; heure?: string } {
+  ouvertureAlternative(o: EtatOuvertureView): { cle: string; heure?: string; jour?: string } {
+    // A2 : de garde, elle ouvre sa porte quand les autres sont fermees.
+    const garde = texteGarde(o);
+    if (garde) return garde;
     if (o.ouvert === null) return { cle: 'PUBLIC.MAP.HOURS_UNKNOWN' };
     if (!o.ouvert) return { cle: 'PUBLIC.MAP.CLOSED' };
     if (o.permanent) return { cle: 'PUBLIC.MAP.OPEN_ALWAYS' };

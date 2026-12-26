@@ -1,0 +1,154 @@
+// A2 (2026-12-26) : les gardes de l'officine.
+
+.bb-gar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 820px;
+}
+
+.bb-gar__message,
+.bb-gar__vide {
+  color: var(--bb-text-muted);
+}
+
+.bb-gar__h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  color: var(--bb-text-primary);
+}
+
+.bb-gar__form,
+.bb-gar__bloc {
+  padding: 1.25rem;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-lg);
+  box-shadow: var(--bb-shadow-sm);
+}
+
+.bb-gar__raccourcis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  .pi { margin-right: 0.35rem; }
+}
+
+.bb-gar__champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.bb-gar__champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bb-text-secondary);
+
+  input,
+  textarea {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-weight: 400;
+    color: var(--bb-text-primary);
+    background: var(--bb-surface-0);
+    border: 1px solid var(--bb-border-strong);
+    border-radius: var(--bb-radius);
+  }
+
+  textarea { resize: vertical; }
+}
+
+.bb-gar__aide,
+.bb-gar__qui {
+  font-size: 0.85rem;
+  color: var(--bb-text-muted);
+}
+
+.bb-gar__erreur {
+  padding: 0.5rem 0.75rem;
+  color: var(--bb-danger);
+  background: var(--bb-danger-bg);
+  border: 1px solid var(--bb-danger-border);
+  border-radius: var(--bb-radius);
+}
+
+.bb-gar__info {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: var(--bb-info);
+  background: var(--bb-info-bg);
+  border: 1px solid var(--bb-info-border);
+  border-radius: var(--bb-radius);
+}
+
+.bb-gar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.bb-gar__liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.bb-gar__garde {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: var(--bb-surface-1);
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius);
+
+  &--en-cours {
+    background: var(--bb-info-bg);
+    border-color: var(--bb-info-border);
+  }
+
+  &--passee { opacity: 0.85; }
+}
+
+.bb-gar__dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.bb-gar__badge {
+  align-self: flex-start;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--bb-info);
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-info-border);
+  border-radius: var(--bb-radius-pill);
+}
+
+.bb-gar__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.bb-gar__fin {
+  flex: 1 1 100%;
+}

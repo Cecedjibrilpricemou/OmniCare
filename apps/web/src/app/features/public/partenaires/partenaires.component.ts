@@ -22,6 +22,8 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { PublicShellComponent } from '../../../shared/components/public-shell/public-shell.component';
 import { CartePharmaciesComponent } from '../../../shared/components/carte-pharmacies/carte-pharmacies.component';
 import { RechercheService } from '../../../core/services/recherche.service';
+import { texteGarde } from '../../../shared/utils/etat-garde';
+import { distanceMetres, type Point } from '../../../shared/utils/distance';
 
 export type OngletPartenaires = 'pharmacies' | 'assurances';
 
@@ -29,7 +31,8 @@ export type OngletPartenaires = 'pharmacies' | 'assurances';
 export interface EtatAffiche {
   cle: string;
   heure?: string;
-  ton: 'ouvert' | 'ferme' | 'inconnu';
+  jour?: string;
+  ton: 'ouvert' | 'ferme' | 'inconnu' | 'garde';
 }
 
 /** Minuscules et sans accents : « Kipé » se trouve en tapant « kipe ». */
@@ -57,12 +60,29 @@ export class PartenairesComponent implements OnInit {
   readonly pharmacies = signal<PharmacieTrouveeView[]>([]);
   readonly assureurs = signal<AssureurPartenaireView[]>([]);
 
+  /** A2 : seulement les pharmacies de garde en ce moment. */
+  readonly deGardeSeulement = signal(false);
+  /** La position du visiteur, s'il l'a donnee : les plus proches d'abord. */
+  readonly position = signal<Point | null>(null);
+  readonly nombreDeGarde = computed(() => this.pharmacies().filter((p) => !!p.ouverture.garde).length);
+
   readonly pharmaciesFiltrees = computed(() => {
     const q = normaliser(this.q());
-    if (!q) return this.pharmacies();
-    return this.pharmacies().filter((p) =>
-      [p.nom, p.prefecture, p.commune, p.quartier].some((v) => normaliser(v).includes(q)),
-    );
+    let liste = this.pharmacies();
+    if (this.deGardeSeulement()) liste = liste.filter((p) => !!p.ouverture.garde);
+    if (q) {
+      liste = liste.filter((p) =>
+        [p.nom, p.prefecture, p.commune, p.quartier].some((v) => normaliser(v).includes(q)),
+      );
+    }
+    const ici = this.position();
+    if (!ici) return liste;
+    // Une officine non situee passe apres celles dont on connait la distance.
+    const loin = (p: PharmacieTrouveeView) =>
+      p.latitude !== null && p.longitude !== null
+        ? distanceMetres(ici, { latitude: p.latitude, longitude: p.longitude })
+        : Number.POSITIVE_INFINITY;
+    return [...liste].sort((a, b) => loin(a) - loin(b));
   });
 
   readonly assureursFiltres = computed(() => {
@@ -126,7 +146,24 @@ export class PartenairesComponent implements OnInit {
       .join(' · ');
   }
 
+  /**
+   * A2 : « De garde maintenant ». Le clic demande aussi la position, pour
+   * classer les plus proches d'abord ; sans elle, la liste reste par nom.
+   */
+  basculerGarde(): void {
+    const actif = !this.deGardeSeulement();
+    this.deGardeSeulement.set(actif);
+    if (!actif || this.position() || typeof navigator === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (p) => this.position.set({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+      () => undefined,
+      { maximumAge: 300_000, timeout: 10_000 },
+    );
+  }
+
   etatDe(ouverture: EtatOuvertureView): EtatAffiche {
+    const garde = texteGarde(ouverture);
+    if (garde) return { ...garde, ton: 'garde' };
     if (ouverture.ouvert === null) return { cle: 'PUBLIC.MAP.HOURS_UNKNOWN', ton: 'inconnu' };
     if (!ouverture.ouvert) return { cle: 'PUBLIC.MAP.CLOSED', ton: 'ferme' };
     if (ouverture.permanent) return { cle: 'PUBLIC.MAP.OPEN_ALWAYS', ton: 'ouvert' };

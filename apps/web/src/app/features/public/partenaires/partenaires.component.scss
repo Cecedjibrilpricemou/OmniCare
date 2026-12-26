@@ -83,6 +83,34 @@
   }
 }
 
+// ── A2 : « De garde maintenant » ────────────────────────────────────
+
+.part-garde {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--bb-text-secondary);
+  cursor: pointer;
+  background: var(--bb-surface-card);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-pill);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--bb-focus-ring);
+  }
+
+  &--actif {
+    color: var(--bb-primary);
+    background: var(--bb-info-bg);
+    border-color: var(--bb-primary);
+  }
+}
+
 // ── Le filtre ───────────────────────────────────────────────────────
 
 .part-filtre {
@@ -235,6 +263,13 @@
     color: var(--bb-text-muted);
     background: var(--bb-surface-1);
     border-color: var(--bb-border-light);
+  }
+
+  // A2 : de garde, ouverte quand les autres sont fermees.
+  &--garde {
+    color: var(--bb-info);
+    background: var(--bb-info-bg);
+    border-color: var(--bb-info-border);
   }
 }
 

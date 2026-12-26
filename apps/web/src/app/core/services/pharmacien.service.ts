@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
 import type { RangementStockDto, RayonOfficineView, RembourserVenteDto } from '@baobaoheath/shared-types';
+import type { DeclarerGardeDto, GardePharmacieView, MesGardesView } from '@baobaoheath/shared-types';
 import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto, PeriodeFinances, SeuilsStockDto, SeuilsStockView } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
@@ -219,6 +220,27 @@ export class PharmacienService {
   /** Reserve au titulaire : le public s'en sert pour se deplacer. */
   definirHoraires(dto: DefinirHorairesDto): Observable<ApiResponse<HorairesOfficineView>> {
     return this.api.put<ApiResponse<HorairesOfficineView>>('/pharmacien/horaires', dto);
+  }
+
+  /** A2 : les gardes de l'officine. L'equipe lit ; le titulaire declare. */
+  getGardes(): Observable<ApiResponse<MesGardesView>> {
+    return this.api.get<ApiResponse<MesGardesView>>('/pharmacien/gardes');
+  }
+
+  declarerGarde(dto: DeclarerGardeDto): Observable<ApiResponse<GardePharmacieView>> {
+    return this.api.post<ApiResponse<GardePharmacieView>>('/pharmacien/gardes', dto);
+  }
+
+  modifierGarde(id: string, dto: DeclarerGardeDto): Observable<ApiResponse<GardePharmacieView>> {
+    return this.api.put<ApiResponse<GardePharmacieView>>(`/pharmacien/gardes/${encodeURIComponent(id)}`, dto);
+  }
+
+  supprimerGarde(id: string): Observable<ApiResponse<unknown>> {
+    return this.api.delete<ApiResponse<unknown>>(`/pharmacien/gardes/${encodeURIComponent(id)}`);
+  }
+
+  finirGarde(id: string, motif: string): Observable<ApiResponse<GardePharmacieView>> {
+    return this.api.post<ApiResponse<GardePharmacieView>>(`/pharmacien/gardes/${encodeURIComponent(id)}/finir`, { motif });
   }
 
   /** La position de l'officine sur la carte, et de quoi se reperer. */
