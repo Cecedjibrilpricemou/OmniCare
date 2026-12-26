@@ -95,6 +95,8 @@ export const PAGES_DIRECTEUR_ETABLISSEMENT: Routes = [
   { path: 'finances', ...DELEGUE('GESTION_FINANCES'), loadComponent: () => import('./finances/finances.component').then(m => m.FinancesComponent) },
   { path: 'services', ...DIRECTEUR, loadComponent: () => import('./services/services.component').then(m => m.ServicesComponent) },
   { path: 'pharmacies', ...DIRECTEUR, loadComponent: () => import('./pharmacies/pharmacies.component').then(m => m.PharmaciesComponent) },
+  // R1 / R2 (2026-12-26) : le numero de reversement et les releves.
+  { path: 'argent', ...DIRECTEUR, loadComponent: () => import('../../shared/components/argent-structure/argent-structure.component').then(m => m.ArgentStructureComponent) },
   { path: 'assurances', ...DIRECTEUR, loadComponent: () => import('./assurances/assurances.component').then(m => m.AssurancesComponent) },
   // Le carnet d'adresses : les laboratoires conseilles aux medecins de
   // l'etablissement. Ce n'est pas un contrat, seulement un ordre de liste.

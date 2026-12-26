@@ -124,6 +124,14 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./rapprochement/rapprochement.component').then(m => m.RapprochementComponent)
       },
+      // R1 / R2 (2026-12-26) : la commission et les releves, super admin seul.
+      {
+        path: 'argent',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./argent/argent-admin.component').then(m => m.ArgentAdminComponent)
+      },
       // Lot T6 : les remboursements des seances en ligne. L'argent est sur le
       // compte Chap Chap Pay de la plateforme : super administrateur seul.
       {

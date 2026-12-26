@@ -1,0 +1,86 @@
+<!-- R1 / R2 : commission et releves, super administrateur. -->
+<div class="bb-aa">
+  <h1>{{ 'ARGENT.ADMIN_TITRE' | translate }}</h1>
+
+  <section class="bb-aa__bloc">
+    <h2>{{ 'ARGENT.TAUX_PAR_TYPE' | translate }}</h2>
+    <p class="bb-aa__aide">{{ 'ARGENT.AIDE_TAUX' | translate }}</p>
+    @if (commissions(); as c) {
+      <table>
+        <thead><tr><th>{{ 'ARGENT.TYPE' | translate }}</th><th>{{ 'ARGENT.TAUX_ACTUEL' | translate }}</th><th>{{ 'ARGENT.NOUVEAU_TAUX' | translate }}</th><th></th></tr></thead>
+        <tbody>
+          @for (t of c.taux; track t.typeStructure) {
+            <tr>
+              <td>{{ ('ADMIN.STRUCTURES.TYPE_' + t.typeStructure) | translate }}</td>
+              <td>{{ pourcent(t.tauxBp) }}</td>
+              <td><input type="text" inputmode="decimal" size="6" [value]="saisies()[t.typeStructure] ?? ''" (input)="saisir(t.typeStructure, $any($event.target).value)" [attr.aria-label]="'ARGENT.NOUVEAU_TAUX' | translate" /> %</td>
+              <td><button type="button" [disabled]="envoi() || !saisies()[t.typeStructure]" (click)="fixerType(t.typeStructure)">{{ 'ARGENT.ENREGISTRER' | translate }}</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h2>{{ 'ARGENT.EXCEPTIONS' | translate }}</h2>
+      <table>
+        <tbody>
+          @for (e of c.exceptions; track e.idStructure) {
+            <tr><td>{{ e.nomStructure }}</td><td>{{ pourcent(e.tauxBp) }}</td><td>{{ e.motif }}</td><td>{{ e.depuis | date:'dd/MM/yyyy' }}</td>
+              <td><button type="button" [disabled]="envoi()" (click)="retirerException(e.idStructure)">{{ 'ARGENT.RETIRER' | translate }}</button></td></tr>
+          } @empty { <tr><td>{{ 'ARGENT.AUCUNE_EXCEPTION' | translate }}</td></tr> }
+        </tbody>
+      </table>
+      <div class="bb-aa__form">
+        <label>{{ 'ARGENT.ID_STRUCTURE' | translate }}<input type="text" maxlength="64" [value]="exception().idStructure" (input)="champException('idStructure', $any($event.target).value)" /></label>
+        <label>{{ 'ARGENT.TAUX' | translate }} (%)<input type="text" inputmode="decimal" size="6" [value]="exception().pourcent" (input)="champException('pourcent', $any($event.target).value)" /></label>
+        <label class="bb-aa__large">{{ 'ARGENT.MOTIF' | translate }}<input type="text" maxlength="300" [value]="exception().motif" (input)="champException('motif', $any($event.target).value)" /></label>
+        <button type="button" [disabled]="envoi()" (click)="fixerException()">{{ 'ARGENT.AJOUTER_EXCEPTION' | translate }}</button>
+      </div>
+
+      <h2>{{ 'ARGENT.HISTORIQUE' | translate }}</h2>
+      <table>
+        <thead><tr><th>{{ 'ARGENT.LE' | translate }}</th><th>{{ 'ARGENT.CIBLE' | translate }}</th><th>{{ 'ARGENT.ANCIEN' | translate }}</th><th>{{ 'ARGENT.NOUVEAU' | translate }}</th><th>{{ 'ARGENT.PAR' | translate }}</th><th>{{ 'ARGENT.MOTIF' | translate }}</th></tr></thead>
+        <tbody>
+          @for (h of c.historique; track h.id) {
+            <tr><td>{{ h.le | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ h.typeStructure ? (('ADMIN.STRUCTURES.TYPE_' + h.typeStructure) | translate) : h.cible }}</td><td>{{ pourcent(h.ancienBp) }}</td><td>{{ pourcent(h.nouveauBp) }}</td><td>{{ h.auteur }}</td><td>{{ h.motif }}</td></tr>
+          } @empty { <tr><td colspan="6">{{ 'ARGENT.AUCUN_HISTORIQUE' | translate }}</td></tr> }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  <section class="bb-aa__bloc">
+    <h2>{{ 'ARGENT.RELEVES_DU_MOIS' | translate }}</h2>
+    <div class="bb-aa__form">
+      <label>{{ 'ARGENT.MOIS' | translate }}<input type="month" [value]="mois()" (change)="changerMois($any($event.target).value)" /></label>
+      <button type="button" class="bb-aa__principal" data-action="arreter" [disabled]="envoi()" (click)="arreter()">{{ 'ARGENT.ARRETER' | translate }}</button>
+    </div>
+    <p class="bb-aa__aide">{{ 'ARGENT.AIDE_ARRET' | translate }}</p>
+    <table>
+      <thead><tr><th>{{ 'ARGENT.STRUCTURE' | translate }}</th><th class="n">{{ 'ARGENT.A_REVERSER' | translate }}</th><th>{{ 'ARGENT.NUMERO' | translate }}</th><th>{{ 'ARGENT.ETAT' | translate }}</th><th></th></tr></thead>
+      <tbody>
+        @for (r of releves(); track r.idStructure) {
+          <tr>
+            <td>{{ r.nomStructure }}</td><td class="n">{{ r.aReverserGnf | number }} GNF</td>
+            <td>{{ (r.compteRenseigne ? 'ARGENT.RENSEIGNE' : 'ARGENT.MANQUANT') | translate }}</td>
+            <td>{{ (r.arrete ? 'ARGENT.ARRETE' : 'ARGENT.PROVISOIRE') | translate }}</td>
+            <td><button type="button" class="bb-aa__lien" (click)="voir(r.idStructure)">{{ 'ARGENT.DETAIL' | translate }}</button></td>
+          </tr>
+        } @empty { <tr><td colspan="5">{{ 'ARGENT.AUCUN_RELEVE' | translate }}</td></tr> }
+      </tbody>
+    </table>
+    @if (detail()) { <app-releve-mensuel [releve]="detail()" /> }
+
+    <h2>{{ 'ARGENT.REGULARISATION' | translate }}</h2>
+    <div class="bb-aa__form">
+      <label>{{ 'ARGENT.STRUCTURE' | translate }}
+        <select [value]="regularisation().idStructure" (change)="champRegularisation('idStructure', $any($event.target).value)">
+          <option value=""></option>
+          @for (r of releves(); track r.idStructure) { <option [value]="r.idStructure">{{ r.nomStructure }}</option> }
+        </select>
+      </label>
+      <label>{{ 'ARGENT.MONTANT_SIGNE' | translate }}<input type="number" step="1" [value]="regularisation().montant" (input)="champRegularisation('montant', $any($event.target).value)" /></label>
+      <label class="bb-aa__large">{{ 'ARGENT.MOTIF' | translate }}<input type="text" maxlength="300" [value]="regularisation().motif" (input)="champRegularisation('motif', $any($event.target).value)" /></label>
+      <button type="button" [disabled]="envoi()" (click)="ajouterRegularisation()">{{ 'ARGENT.AJOUTER' | translate }}</button>
+    </div>
+  </section>
+</div>

@@ -9,7 +9,7 @@ describe('les parametres de la pharmacie', () => {
       PUBLIC: ['/pharmacien/horaires', '/pharmacien/position'],
       ORGANISATION: ['/pharmacien/equipes'],
       STOCK: ['/pharmacien/seuils'],
-      ARGENT: ['/pharmacien/assurances'],
+      ARGENT: ['/pharmacien/argent', '/pharmacien/assurances'],
       SECURITE: ['/pharmacien/connexions', '/pharmacien/appareils'],
       DONNEES: ['/pharmacien/export'],
       DOSSIER: ['/pharmacien/dossier'],
