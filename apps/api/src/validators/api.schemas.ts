@@ -2581,6 +2581,16 @@ export const appliquerAssuranceFactureSchema = z.object({
   jetonCarte,
   photoComparee: z.boolean().optional(),
 }).strict();
+// 2026-12-26 : la couverture d'un produit precis, par la compagnie.
+export const fixerProduitCouvertureSchema = z.object({
+  exclu: z.boolean(),
+  tauxPourcent: z.number().int().min(1).max(100).nullable().optional(),
+  motif: z.string().trim().max(300).optional(),
+}).strict();
+export const rechercheProduitsAssureurSchema = z.object({
+  q: z.string().trim().min(2).max(80),
+}).strict();
+
 export const exclusionsActesSchema = z.object({
   categories: z.array(z.enum(['CONSULTATION', 'SOIN', 'URGENCE', 'ACCOUCHEMENT', 'CHIRURGIE', 'IMAGERIE', 'AUTRE', 'EXAMEN', 'HOSPITALISATION'])).max(9),
 }).strict();

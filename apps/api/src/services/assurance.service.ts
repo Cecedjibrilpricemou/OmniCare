@@ -140,6 +140,9 @@ export function repartir(montants: number[], cible: number): number[] {
   return resultat;
 }
 
+/** La regle d'un produit precis, fixee par la compagnie. */
+export type RegleProduitPourCalcul = { exclu: boolean; tauxPourcent: number | null };
+
 export type PriseEnCharge = {
   lignes: (CouvertureLigneView & { idMedicament: string })[];
   montantAssureGnf: number;
@@ -165,12 +168,28 @@ export function calculerPriseEnCharge(
   regles: ReglePourCalcul[],
   dejaConsommeGnf: number,
   montantNetGnf: number,
-  date = new Date()
+  date = new Date(),
+  produits: Map<string, RegleProduitPourCalcul> = new Map()
 ): PriseEnCharge {
   const notes: string[] = [];
 
   const detail = lignes.map((l) => {
-    const regle = regleEnVigueur(regles, l.categorie, date);
+    // 2026-12-26 : la regle du produit passe avant celle de sa categorie.
+    const produit = produits.get(l.idMedicament);
+    if (produit?.exclu) {
+      return {
+        idMedicament: l.idMedicament,
+        libelle: l.libelle,
+        montantGnf: l.montantGnf,
+        couvert: false,
+        tauxAppliquePourcent: 0,
+        montantAssureGnf: 0,
+        motifExclusion: "Produit exclu par l'assureur",
+      };
+    }
+    // Un produit pris expressement l'est meme si sa categorie est exclue.
+    const regleCategorie = regleEnVigueur(regles, l.categorie, date);
+    const regle = produit && regleCategorie?.exclu ? undefined : regleCategorie;
 
     if (regle?.exclu) {
       return {
@@ -184,7 +203,7 @@ export function calculerPriseEnCharge(
       };
     }
 
-    const taux = regle?.tauxPourcent ?? contrat.tauxBasePourcent;
+    const taux = produit?.tauxPourcent ?? regle?.tauxPourcent ?? contrat.tauxBasePourcent;
     if (taux <= 0) {
       return {
         idMedicament: l.idMedicament,
@@ -926,6 +945,10 @@ export async function chiffrerParCarte(
   // police individuelle, ou sur son adhesion au contrat collectif. Les ventes
   // annulees ne comptent pas.
   const consomme = await consommeCetteAnnee(c, maintenant);
+  const reglesProduits = await prisma.produitCouvertureAssureur.findMany({
+    where: { idAssureur: c.assureur.id, idMedicament: { in: [...new Set(lignes.map((l) => l.idMedicament))] } },
+    select: { idMedicament: true, exclu: true, tauxPourcent: true },
+  });
 
   const prise = calculerPriseEnCharge(
     lignes,
@@ -933,7 +956,8 @@ export async function chiffrerParCarte(
     reglesApplicables(c.assureur.regles, c.reglesPolice, maintenant),
     consomme,
     montantNetGnf,
-    maintenant
+    maintenant,
+    new Map(reglesProduits.map((r) => [r.idMedicament, { exclu: r.exclu, tauxPourcent: r.tauxPourcent }]))
   );
 
   return {

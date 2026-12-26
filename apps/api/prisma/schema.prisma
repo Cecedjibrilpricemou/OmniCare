@@ -1917,6 +1917,8 @@ model Medicament {
   /// Les demandes d'ajout des pharmacies qui ont abouti a ce produit.
   demandesProduit DemandeProduit[]
   lignesCommandeFournisseur LigneCommandeFournisseur[]
+  /// 2026-12-26 : les assureurs qui excluent ce produit, ou le prennent malgre sa categorie.
+  couverturesAssureur ProduitCouvertureAssureur[]
   /// Lot 8a : les plans de soins des patients hospitalises.
   lignesPlanSoins LignePlanSoins[]
 
@@ -4348,6 +4350,7 @@ model Assureur {
   /// Lot 5 (2026-12-03) : le tiers payant a la caisse des etablissements.
   facturesVisite     FactureVisite[]
   exclusionsActes    ExclusionActeAssureur[]
+  produitsCouverture ProduitCouvertureAssureur[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -6482,4 +6485,30 @@ model ClotureMoisOfficine {
 
   @@unique([idStructure, mois])
   @@map("clotures_mois_officine")
+}
+
+/// 2026-12-26 : la couverture d'un produit precis, par la compagnie. Elle
+/// passe avant la regle de sa categorie : exclure un produit parmi les
+/// medicaments, ou prendre un produit d'une categorie exclue. Exclure toutes
+/// les categories puis ajouter des produits donne une liste fermee.
+model ProduitCouvertureAssureur {
+  id           String   @id @default(cuid())
+  exclu        Boolean
+  /// Taux propre a ce produit, quand il est pris. Null : celui de sa
+  /// categorie, ou le taux de base du contrat.
+  tauxPourcent Int?
+  motif        String?
+  creeLe       DateTime @default(now())
+  modifieLe    DateTime @updatedAt
+  idCreePar    String?
+
+  idAssureur String
+  assureur   Assureur @relation(fields: [idAssureur], references: [id], onDelete: Cascade)
+
+  idMedicament String
+  medicament   Medicament @relation(fields: [idMedicament], references: [id], onDelete: Cascade)
+
+  @@unique([idAssureur, idMedicament])
+  @@index([idMedicament])
+  @@map("produits_couverture_assureur")
 }

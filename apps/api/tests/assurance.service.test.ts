@@ -308,6 +308,30 @@ describe('repartir', () => {
 // ── Le calcul de la prise en charge ──────────────────────────────────
 
 describe('calculerPriseEnCharge', () => {
+  // 2026-12-26 : la regle d'un produit precis passe avant sa categorie.
+  it('exclut un produit precis parmi les medicaments couverts', () => {
+    const produits = new Map([['m-para', { exclu: true, tauxPourcent: null }]]);
+    const p = calculerPriseEnCharge([PARA], CONTRAT, [], 0, 10_000, LE_2_OCTOBRE, produits);
+    expect(p.montantAssureGnf).toBe(0);
+    expect(p.lignes[0]).toMatchObject({ couvert: false, motifExclusion: "Produit exclu par l'assureur" });
+  });
+
+  it('prend un produit malgre sa categorie exclue, a son taux propre', () => {
+    const brosse = ligne('m-brosse', 'Brosse a dents', 'HYGIENE', 5_000);
+    const regles = [regle({ categorie: 'HYGIENE', exclu: true })];
+    expect(calculerPriseEnCharge([brosse], CONTRAT, regles, 0, 5_000, LE_2_OCTOBRE).montantAssureGnf).toBe(0);
+    const produits = new Map([['m-brosse', { exclu: false, tauxPourcent: 50 }]]);
+    const p = calculerPriseEnCharge([brosse], CONTRAT, regles, 0, 5_000, LE_2_OCTOBRE, produits);
+    expect(p.lignes[0]).toMatchObject({ couvert: true, tauxAppliquePourcent: 50, montantAssureGnf: 2_500 });
+  });
+
+  it('un produit pris sans taux propre prend celui de sa categorie, sinon celui de la carte', () => {
+    const regles = [regle({ categorie: 'MEDICAMENT', tauxPourcent: 60 })];
+    const produits = new Map([['m-para', { exclu: false, tauxPourcent: null }]]);
+    expect(calculerPriseEnCharge([PARA], CONTRAT, regles, 0, 10_000, LE_2_OCTOBRE, produits).lignes[0]?.tauxAppliquePourcent).toBe(60);
+    expect(calculerPriseEnCharge([PARA], CONTRAT, [], 0, 10_000, LE_2_OCTOBRE, produits).lignes[0]?.tauxAppliquePourcent).toBe(80);
+  });
+
   it('applique le taux de base et laisse le reste au patient', () => {
     const p = calculerPriseEnCharge([PARA], CONTRAT, [], 0, 10_000, LE_2_OCTOBRE);
     expect(p.montantAssureGnf).toBe(8_000);
