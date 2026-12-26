@@ -1322,7 +1322,8 @@
       "ERR_DATE": "Enter a valid date of birth (not in the future).",
       "ERR_SEXE": "Choose your sex.",
       "ERR_ENVOI": "Saving failed. Please try again."
-    }
+    },
+    "NAV_DOCUMENTS": "My documents"
   },
   "ASC": {
     "ROLE": "Health Worker",
@@ -7485,5 +7486,38 @@
     "PART": "Share",
     "MOINS": "Fewer",
     "PLUS": "More"
+  },
+  "DOCUMENTS": {
+    "TITRE": "Signed documents",
+    "NOUVEAU_COMPTE_RENDU_SORTIE": "Discharge summary",
+    "NOUVEAU_CERTIFICAT_MEDICAL": "Medical certificate",
+    "NOUVEAU_ARRET_TRAVAIL": "Sick leave",
+    "TYPE_COMPTE_RENDU_SORTIE": "Discharge summary",
+    "TYPE_CERTIFICAT_MEDICAL": "Medical certificate",
+    "TYPE_ARRET_TRAVAIL": "Sick leave",
+    "SORTIE_NON_DECIDEE": "The discharge summary is written once discharge is decided.",
+    "RESUME": "Stay summary",
+    "CONSTAT": "Findings",
+    "DIAGNOSTIC": "Diagnosis",
+    "TRAITEMENT": "Discharge treatment",
+    "SUIVI": "Follow-up and appointments",
+    "DU": "From",
+    "AU": "To",
+    "ARRET_JOURS": "{{n}} day(s) of leave",
+    "ARRET_TROP_LONG": "90 days at most",
+    "DATES_INVALIDES": "The end date must follow the start date",
+    "AVERTISSEMENT": "The document is signed when saved and can no longer be changed. If there is a mistake, cancel it with a reason.",
+    "SIGNER": "Sign",
+    "SIGNE": "Document signed, the patient has been notified",
+    "ANNULER": "Cancel document",
+    "ANNULE": "Document cancelled",
+    "ANNULE_LE": "Cancelled",
+    "MOTIF": "Reason for cancelling",
+    "IMPRIMER": "Print",
+    "AUCUN": "No signed document yet.",
+    "MES_DOCUMENTS": "My documents",
+    "MES_DOCUMENTS_AIDE": "Discharge summaries, certificates and sick leave signed by your care team.",
+    "AUCUN_PATIENT": "You have no documents yet.",
+    "PERIODE": "From {{du}} to {{au}}"
   }
 }

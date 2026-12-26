@@ -2208,6 +2208,33 @@ export const cataloguePharmacieSchema = z.object({
 // lendemain, une fermeture egale dure 24 heures (2026-12-16, utils/horaires).
 const heureDuJour = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'heure attendue au format HH:MM');
 
+// A3 (2026-12-26) : les documents medicaux.
+const texteDocument = z.string().trim().max(8000).optional();
+export const creerDocumentMedicalSchema = z.object({
+  type: z.enum(['COMPTE_RENDU_SORTIE', 'CERTIFICAT_MEDICAL', 'ARRET_TRAVAIL']),
+  idSejour: z.string().trim().min(1).max(64).optional(),
+  idEpisode: z.string().trim().min(1).max(64).optional(),
+  idConsultation: z.string().trim().min(1).max(64).optional(),
+  contenu: z.string().trim().min(5, 'Le texte du document est trop court').max(8000),
+  diagnostic: texteDocument,
+  traitement: texteDocument,
+  suivi: texteDocument,
+  dateDebut: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dateFin: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+}).strict().refine((d) => [d.idSejour, d.idEpisode, d.idConsultation].filter(Boolean).length === 1, {
+  message: 'Precisez une seule hospitalisation, visite ou consultation',
+});
+export const documentsDuQuerySchema = z.object({
+  idSejour: z.string().trim().min(1).max(64).optional(),
+  idEpisode: z.string().trim().min(1).max(64).optional(),
+  idConsultation: z.string().trim().min(1).max(64).optional(),
+}).refine((d) => [d.idSejour, d.idEpisode, d.idConsultation].filter(Boolean).length === 1, {
+  message: 'Precisez une seule hospitalisation, visite ou consultation',
+});
+export const annulerDocumentMedicalSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(500),
+}).strict();
+
 // A2 (2026-12-26) : une garde de pharmacie, heure de Conakry.
 const dateHeureGarde = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Date et heure attendues : AAAA-MM-JJTHH:MM');
 export const declarerGardeSchema = z.object({ debut: dateHeureGarde, fin: dateHeureGarde }).strict();

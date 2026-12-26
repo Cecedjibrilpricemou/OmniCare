@@ -1322,7 +1322,8 @@
       "ERR_DATE": "Indiquez une date de naissance valable (pas dans le futur).",
       "ERR_SEXE": "Choisissez votre sexe.",
       "ERR_ENVOI": "L’enregistrement a échoué. Réessayez."
-    }
+    },
+    "NAV_DOCUMENTS": "Mes documents"
   },
   "ASC": {
     "ROLE": "Agent de Santé",
@@ -7485,5 +7486,38 @@
     "PART": "Part",
     "MOINS": "Moins",
     "PLUS": "Plus"
+  },
+  "DOCUMENTS": {
+    "TITRE": "Documents signés",
+    "NOUVEAU_COMPTE_RENDU_SORTIE": "Compte rendu de sortie",
+    "NOUVEAU_CERTIFICAT_MEDICAL": "Certificat médical",
+    "NOUVEAU_ARRET_TRAVAIL": "Arrêt de travail",
+    "TYPE_COMPTE_RENDU_SORTIE": "Compte rendu de sortie",
+    "TYPE_CERTIFICAT_MEDICAL": "Certificat médical",
+    "TYPE_ARRET_TRAVAIL": "Arrêt de travail",
+    "SORTIE_NON_DECIDEE": "Le compte rendu de sortie s'écrit une fois la sortie décidée.",
+    "RESUME": "Résumé du séjour",
+    "CONSTAT": "Constat",
+    "DIAGNOSTIC": "Diagnostic",
+    "TRAITEMENT": "Traitement de sortie",
+    "SUIVI": "Suivi et rendez-vous",
+    "DU": "Du",
+    "AU": "Au",
+    "ARRET_JOURS": "{{n}} jour(s) d'arrêt",
+    "ARRET_TROP_LONG": "90 jours au plus",
+    "DATES_INVALIDES": "La date de fin doit suivre la date de début",
+    "AVERTISSEMENT": "Le document est signé à l'enregistrement et ne se modifie plus. En cas d'erreur, annulez-le avec un motif.",
+    "SIGNER": "Signer",
+    "SIGNE": "Document signé, le patient est prévenu",
+    "ANNULER": "Annuler le document",
+    "ANNULE": "Document annulé",
+    "ANNULE_LE": "Annulé",
+    "MOTIF": "Motif de l'annulation",
+    "IMPRIMER": "Imprimer",
+    "AUCUN": "Aucun document signé pour l'instant.",
+    "MES_DOCUMENTS": "Mes documents",
+    "MES_DOCUMENTS_AIDE": "Comptes rendus de sortie, certificats et arrêts de travail signés par vos soignants.",
+    "AUCUN_PATIENT": "Vous n'avez encore aucun document.",
+    "PERIODE": "Du {{du}} au {{au}}"
   }
 }
