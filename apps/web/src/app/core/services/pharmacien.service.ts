@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import type { DeclarerSortieStockDto, RappelLotView, SortieStockView } from '@baobaoheath/shared-types';
+import type { CompterInventaireDto, DeclarerSortieStockDto, InventaireResumeView, InventaireView, OuvrirInventaireDto, RappelLotView, SortieStockView } from '@baobaoheath/shared-types';
 import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
@@ -138,6 +138,26 @@ export class PharmacienService {
   ajusterLotStock(idLot: string, dto: AjusterLotStockDto): Observable<ApiResponse<AjustementLotStockView>> {
     return this.api.post<ApiResponse<AjustementLotStockView>>(
       `/pharmacien/stocks/lots/${idLot}/ajuster`, dto);
+  }
+
+  // ── PH2 (2026-12-26) : l'inventaire ───────────────────────────────
+  inventaires(): Observable<ApiResponse<{ ouvert: InventaireView | null; historique: InventaireResumeView[] }>> {
+    return this.api.get<ApiResponse<{ ouvert: InventaireView | null; historique: InventaireResumeView[] }>>('/pharmacien/inventaires');
+  }
+  ouvrirInventaire(dto: OuvrirInventaireDto): Observable<ApiResponse<InventaireView>> {
+    return this.api.post<ApiResponse<InventaireView>>('/pharmacien/inventaires', dto);
+  }
+  inventaire(id: string): Observable<ApiResponse<InventaireView>> {
+    return this.api.get<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}`);
+  }
+  compterInventaire(id: string, dto: CompterInventaireDto): Observable<ApiResponse<InventaireView>> {
+    return this.api.put<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}/comptes`, dto);
+  }
+  validerInventaire(id: string): Observable<ApiResponse<InventaireView>> {
+    return this.api.post<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}/valider`, {});
+  }
+  annulerInventaire(id: string): Observable<ApiResponse<InventaireView>> {
+    return this.api.post<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}/annuler`, {});
   }
 
   // ── PH1 (2026-12-26) : un stock juste ─────────────────────────────

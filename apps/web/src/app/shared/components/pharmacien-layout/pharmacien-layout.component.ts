@@ -110,6 +110,8 @@ export class PharmacienLayoutComponent {
     { labelKey: 'PHARMACIEN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/pharmacien/demandes-produits', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_APPROVISIONNEMENTS', icon: 'pi-truck', route: '/pharmacien/approvisionnements', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_PEREMPTIONS', icon: 'pi-clock', route: '/pharmacien/peremptions', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
+    // PH2 (2026-12-26) : l'inventaire. Le titulaire valide ; l'equipe compte.
+    { labelKey: 'PHARMACIEN.NAV_INVENTAIRE', icon: 'pi-clipboard', route: '/pharmacien/inventaire', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_AGENTS', icon: 'pi-users', route: '/pharmacien/agents', roles: ['TITULAIRE'] },
     // A2 (2026-12-26) : les gardes. Le titulaire les declare ; l'equipe les lit
     // pour renseigner au telephone.
