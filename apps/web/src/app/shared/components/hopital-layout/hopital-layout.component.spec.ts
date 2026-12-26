@@ -68,10 +68,10 @@ describe('l espace de l etablissement', () => {
     expect(routes(c)).toContain('/hopital/pharmacies');
   });
 
-  it('ni Pharmacies ni Assurances pour une structure non hospitaliere', () => {
+  it('un centre : pas de Pharmacies, mais ses conventions d assurance (2026-12-26)', () => {
     const c = monter('ADMIN_STRUCTURE', structure({ hospitaliere: false, type: 'CENTRE' }));
     expect(routes(c)).not.toContain('/hopital/pharmacies');
-    expect(routes(c)).not.toContain('/hopital/assurances');
+    expect(routes(c)).toContain('/hopital/assurances');
   });
 
   it('l echec n est signale que si la structure elle-meme est illisible', () => {

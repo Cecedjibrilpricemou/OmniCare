@@ -91,7 +91,9 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
   if (type === 'LABORATOIRE') {
     argent.push({ labelKey: 'PARAMETRES.CARTE_REGLES_CAISSE', icon: 'pi-money-bill', route: `${R}/regles-caisse`, descKey: 'PARAMETRES.DESC_REGLES_CAISSE' });
   }
-  if (hospitaliere) argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' });
+  // 2026-12-26 : l'assurance pour toute structure qui a une convention, centres,
+  // postes et laboratoires compris.
+  if (hospitaliere || accueil || type === 'LABORATOIRE') argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' });
 
   const enLigne: CarteParametre[] = accueil
     ? [{ labelKey: 'ADMIN_STRUCTURE.NAV_REGLAGES_TELE', icon: 'pi-video', route: `${R}/teleconsultation`, descKey: 'PARAMETRES.DESC_TELE' }]

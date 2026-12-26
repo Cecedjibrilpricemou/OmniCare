@@ -140,11 +140,11 @@ describe('la caisse de l etablissement', () => {
       expect(el.querySelector('app-carte-assurance-caisse')).not.toBeNull();
     });
 
-    it('A1a : au laboratoire autonome, pas encore de carte d assurance', () => {
+    it('2026-12-26 : au laboratoire autonome aussi, la carte d assurance', () => {
       const { c, el, fixture } = monter(SESSION, FACTURE, [], 'LABORATOIRE');
       c.choisir('fv-1');
       fixture.detectChanges();
-      expect(el.querySelector('[data-action="carte-assurance"]')).toBeNull();
+      expect(el.querySelector('[data-action="carte-assurance"]')).not.toBeNull();
     });
 
     it('avec carte : la part de l assureur est deduite, et la carte se retire', () => {

@@ -24,7 +24,7 @@ import { hashPassword } from '../utils/password.utils';
 import { JwtPayload } from '../types/auth.types';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { logger } from '../config/logger';
-import { estStructureHospitaliere, estStructureOfficinale, roleDuResponsable } from '../utils/officine.util';
+import { estStructureOfficinale, estStructureTiersPayantSoins, roleDuResponsable } from '../utils/officine.util';
 import {
   dossierDe, ecrireFichiers, supprimerFichiers, validerIdentifiants, validerPieces,
   type FichierRecu, type IdentifiantsRecus,
@@ -442,10 +442,11 @@ async function assureurConventionne(idStructure: string, idAssureur: string): Pr
   });
   if (!structure) return false;
   // Lot 5 (2026-12-03) : un hopital ou une clinique fait le tiers payant a sa
-  // caisse, avec ses propres conventions.
-  const hospitaliere = estStructureHospitaliere(structure.type);
-  if (!hospitaliere && !estStructureOfficinale(structure.type)) return false;
-  const idStructures = !hospitaliere && structure.idStructureParente
+  // caisse, avec ses propres conventions ; depuis le 2026-12-26, aussi un
+  // centre, un poste de sante ou un laboratoire.
+  const soins = estStructureTiersPayantSoins(structure.type);
+  if (!soins && !estStructureOfficinale(structure.type)) return false;
+  const idStructures = !soins && structure.idStructureParente
     ? [structure.id, structure.idStructureParente]
     : [structure.id];
   return Boolean(await prisma.structureAssureur.findFirst({
@@ -1393,7 +1394,7 @@ export async function listerAssureursAdmin(): Promise<AssureurView[]> {
 /** Assureurs utilisables dans la structure : ceux de l'hopital parent sont herites. */
 export async function conventionsDeLaStructure(user: JwtPayload): Promise<AssureurView[]> {
   const structure = await structureDe(user.userId);
-  const idsStructure = estStructureHospitaliere(structure.type)
+  const idsStructure = estStructureTiersPayantSoins(structure.type)
     ? [structure.idStructure]
     : structuresAvecConventions(structure);
   if (idsStructure.length === 0) return [];
@@ -1427,7 +1428,7 @@ export async function catalogueAssureurs(): Promise<AssureurView[]> {
 
 async function structureAdministrable(user: JwtPayload): Promise<StructureAssurance> {
   const structure = await structureDe(user.userId);
-  if (user.role === 'ADMIN_STRUCTURE' && estStructureHospitaliere(structure.type)) return structure;
+  if (user.role === 'ADMIN_STRUCTURE' && estStructureTiersPayantSoins(structure.type)) return structure;
   if (
     user.role === 'PHARMACIEN'
     && structure.roleOfficine === 'TITULAIRE'
@@ -1436,12 +1437,12 @@ async function structureAdministrable(user: JwtPayload): Promise<StructureAssura
   ) {
     return structure;
   }
-  throw new ForbiddenError('La gestion des conventions est reservee a votre hopital ou a une pharmacie independante');
+  throw new ForbiddenError('La gestion des conventions est reservee au directeur de votre etablissement ou a une pharmacie independante');
 }
 
 export async function configurationCatalogueAssureurs(user: JwtPayload): Promise<CatalogueAssureursView> {
   const structure = await structureDe(user.userId);
-  const conventionsModifiables = (user.role === 'ADMIN_STRUCTURE' && estStructureHospitaliere(structure.type))
+  const conventionsModifiables = (user.role === 'ADMIN_STRUCTURE' && estStructureTiersPayantSoins(structure.type))
     || (
       user.role === 'PHARMACIEN'
       && structure.roleOfficine === 'TITULAIRE'
@@ -2418,8 +2419,8 @@ export async function enregistrerReglement(
   });
   // Les reglements sont attaches a la pharmacie, pas a son hopital parent.
   // Lot 5b : un hopital ou une clinique est regle pour ses factures de visite.
-  if (!structure || !(estStructureOfficinale(structure.type) || estStructureHospitaliere(structure.type))) {
-    throw new NotFoundError('Pharmacie ou etablissement introuvable');
+  if (!structure || !(estStructureOfficinale(structure.type) || estStructureTiersPayantSoins(structure.type))) {
+    throw new NotFoundError('Pharmacie, etablissement ou laboratoire introuvable');
   }
 
   const debut = new Date(dto.periodeDebut);

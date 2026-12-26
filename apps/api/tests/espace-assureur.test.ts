@@ -356,9 +356,10 @@ describe('enregistrerReglement', () => {
 
   // On regle une officine, pas un hopital : l'erreur de destinataire fausse
   // la situation des deux cotes, sans rien dire.
+  // 2026-12-26 : un laboratoire conventionne se regle aussi ; une compagnie d'assurance, jamais.
   it("refuse une structure qui n'est ni une pharmacie ni un etablissement de soins", async () => {
     prisma.structureSante.findUnique.mockResolvedValue({
-      id: 's-9', nom: 'Laboratoire Central', type: 'LABORATOIRE', pharmacienProfiles: [],
+      id: 's-9', nom: 'SONAG Assurances', type: 'ASSURANCE', pharmacienProfiles: [],
     });
     await expect(enregistrerReglement(AGENT, { ...DTO, idStructure: 's-9' }))
       .rejects.toBeInstanceOf(NotFoundError);

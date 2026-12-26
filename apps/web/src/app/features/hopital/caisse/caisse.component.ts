@@ -48,10 +48,11 @@ export class CaisseComponent implements OnInit {
   /** Les metiers de l'etablissement (2026-12-04) : la remise et l'assurance peuvent etre retirees. */
   readonly permissions = inject(PermissionsService);
   /**
-   * A1a (2026-12-16) : la meme caisse sert le laboratoire autonome. La carte
-   * d'assurance n'y est pas encore prise (lot A1b) : le bouton est cache.
+   * A1a (2026-12-16) : la meme caisse sert le laboratoire autonome. Depuis le
+   * 2026-12-26, la carte d'assurance y est prise aussi, comme au centre et au
+   * poste de sante : il suffit d'une convention avec l'assureur.
    */
-  readonly assuranceOuverte = computed(() => this.permissions.typeStructure() !== 'LABORATOIRE' && this.permissions.peut('CAISSE_ASSURANCE'));
+  readonly assuranceOuverte = computed(() => this.permissions.peut('CAISSE_ASSURANCE'));
 
   readonly modes: ModePaiement[] = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'];
   readonly enCours = signal(false);
