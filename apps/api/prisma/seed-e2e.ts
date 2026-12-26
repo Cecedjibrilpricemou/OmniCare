@@ -32,6 +32,10 @@ export const E2E = {
   // n'appelle que les officines de la commune, la course que ses motards.
   // La pharmacie « autre » n'en a pas : elle ne recoit pas l'appel.
   zone: { commune: 'Kindia e2e', quartier: 'Quartier e2e' },
+  // Parcours clinique (parcours-sejour-clinique) : le ticket de consultation
+  // du centre, et un lit pour l'hospitalisation.
+  acteConsultation: { libelle: 'Consultation generale e2e', prixGnf: 50000 },
+  chambre: { categorie: 'Salle commune e2e', prixNuitGnf: 30000, numero: 'E2E-1', lettre: 'A' },
   medicament: { libelle: 'Doliprane e2e 500mg', dci: 'Paracetamol', nomCommercial: 'Doliprane e2e', forme: 'comprime', dosage: '500mg', prixUnitaireGnf: 1000, codeAtc: 'N02BE01' },
   // Molecule a laquelle la patiente se declare allergique : elle sert a
   // verifier que l'alerte de prescription (EF-05-05) arrive a l'ecran.
@@ -108,6 +112,7 @@ async function main() {
     true,
   );
   await prisma.structureSante.update({ where: { id: pharmacie.id }, data: E2E.zone });
+  await semerClinique(centre.id);
   const laboratoire = await upsertStructure(E2E.laboratoire.nom, TypeStructure.LABORATOIRE, E2E.laboratoire.telephone);
   await seedExamens(prisma);
 
@@ -242,6 +247,32 @@ async function main() {
   await verifierInvariantDesLots();
 
   console.log('Seed e2e termine.');
+}
+
+/** Le ticket de consultation, une categorie de chambre, une chambre et son lit. */
+async function semerClinique(idStructure: string) {
+  const { acteConsultation: acte, chambre: ch } = E2E;
+  const acteExistant = await prisma.acteTarife.findFirst({ where: { idStructure, libelle: acte.libelle } });
+  if (!acteExistant) {
+    await prisma.acteTarife.create({ data: { idStructure, categorie: 'CONSULTATION', ...acte } });
+  }
+  const nomCle = ch.categorie.toLowerCase();
+  const categorie = await prisma.categorieChambre.upsert({
+    where: { idStructure_nomCle: { idStructure, nomCle } },
+    update: { prixNuitGnf: ch.prixNuitGnf, actif: true },
+    create: { idStructure, nom: ch.categorie, nomCle, prixNuitGnf: ch.prixNuitGnf },
+  });
+  const numeroCle = ch.numero.toLowerCase();
+  const chambre = await prisma.chambre.upsert({
+    where: { idStructure_numeroCle: { idStructure, numeroCle } },
+    update: { idCategorie: categorie.id, actif: true },
+    create: { idStructure, numero: ch.numero, numeroCle, idCategorie: categorie.id },
+  });
+  await prisma.lit.upsert({
+    where: { idChambre_lettre: { idChambre: chambre.id, lettre: ch.lettre } },
+    update: {},
+    create: { idChambre: chambre.id, lettre: ch.lettre },
+  });
 }
 
 /**
