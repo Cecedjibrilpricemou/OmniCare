@@ -31,6 +31,8 @@ function monter(lot: LotStockView = LOT) {
     mettreEnQuarantaine: vi.fn(() => of({ success: true })),
     leverQuarantaine: vi.fn(() => of({ success: true })),
     rappelDuLot: vi.fn(() => of({ success: true, data: RAPPEL })),
+    fournisseurs: vi.fn(() => of({ success: true, data: [{ id: 'f-1', nom: 'Laborex', telephone: null, email: null, adresse: null, delaiPaiementJours: 30, actif: true }, { id: 'f-2', nom: 'Ancien', telephone: null, email: null, adresse: null, delaiPaiementJours: 0, actif: false }] })),
+    creerRetourFournisseur: vi.fn(() => of({ success: true, data: {} })),
     lancerRappel: vi.fn(() => of({ success: true, data: { ...RAPPEL, dejaRappele: { le: '2026-12-26T10:00:00.000Z', message: 'Ne prenez plus ce produit', nombrePatients: 1 } } })),
   };
   TestBed.resetTestingModule();
@@ -93,5 +95,16 @@ describe('actions sur un lot', () => {
     expect(service.lancerRappel).toHaveBeenCalledWith('lot-1', 'Ne prenez plus ce produit');
     f.detectChanges();
     expect(el.querySelector('[data-role="deja-rappele"]')).not.toBeNull();
+  });
+
+  it('PH4 : rend le lot a un fournisseur actif, dans la limite du lot', () => {
+    const { c, service, change } = monter();
+    c.ouvrir('RETOUR');
+    expect(c.fournisseurs().map((f) => f.id)).toEqual(['f-1']);
+    expect(c.idFournisseur()).toBe('f-1');
+    c.quantite.set(3); c.motif.set('Boites abimees');
+    c.rendre();
+    expect(service.creerRetourFournisseur).toHaveBeenCalledWith({ idLot: 'lot-1', idFournisseur: 'f-1', quantite: 3, motif: 'Boites abimees' });
+    expect(change).toHaveBeenCalled();
   });
 });

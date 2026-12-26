@@ -16,7 +16,27 @@
       <button type="button" class="bb-lot__bouton" data-action="quarantaine" (click)="ouvrir('QUARANTAINE')">{{ 'PHARMACIEN.LOT.QUARANTAINE' | translate }}</button>
     }
     <button type="button" class="bb-lot__bouton" data-action="rappel" (click)="ouvrir('RAPPEL')">{{ 'PHARMACIEN.LOT.RAPPEL' | translate }}</button>
+    <button type="button" class="bb-lot__bouton" data-action="retour" [disabled]="lot().quantite === 0" (click)="ouvrir('RETOUR')">{{ 'PHARMACIEN.LOT.RETOUR' | translate }}</button>
   </div>
+
+  <!-- PH4 : rendre le lot au fournisseur ; le bon de retour est dans Achats. -->
+  @if (panneau() === 'RETOUR') {
+    <div class="bb-lot__panneau" data-role="form-retour">
+      @if (fournisseurs().length === 0) {
+        <p class="bb-lot__aide">{{ 'ACHATS.AUCUN_FOURNISSEUR' | translate }}</p>
+      } @else {
+        <label><span>{{ 'ACHATS.FOURNISSEUR' | translate }}</span>
+          <select [ngModel]="idFournisseur()" (ngModelChange)="idFournisseur.set($event)" data-role="fournisseur">
+            @for (f of fournisseurs(); track f.id) { <option [value]="f.id">{{ f.nom }}</option> }
+          </select></label>
+        <label><span>{{ 'PHARMACIEN.LOT.QUANTITE' | translate }} ({{ unite() }}, max {{ lot().quantite }})</span>
+          <input type="number" min="1" [max]="lot().quantite" step="1" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" data-role="quantite" /></label>
+        <label><span>{{ 'PHARMACIEN.LOT.MOTIF' | translate }}</span>
+          <input type="text" maxlength="300" [ngModel]="motif()" (ngModelChange)="motif.set($event)" data-role="motif" /></label>
+        <button type="button" class="bb-lot__valider" data-action="valider-retour" [disabled]="!sortieValide() || !idFournisseur() || enCours()" (click)="rendre()">{{ 'PHARMACIEN.LOT.VALIDER_RETOUR' | translate }}</button>
+      }
+    </div>
+  }
 
   @if (panneau() === 'SORTIE') {
     <div class="bb-lot__panneau" data-role="form-sortie">

@@ -110,6 +110,15 @@ export class ApprovisionnementsComponent implements OnInit {
   ngOnInit() {
     this.charger();
     this.pharma.getMedicaments().subscribe({ next: (r) => this.medicaments.set(r.data ?? []) });
+    // PH4 : les fiches fournisseur, proposees a la saisie.
+    this.pharma.fournisseurs().subscribe({ next: (r) => this.fiches.set((r.data ?? []).filter((f) => f.actif)), error: () => this.fiches.set([]) });
+  }
+
+  /** PH4 : les fiches actives ; un nom qui correspond relie la facture a sa fiche. */
+  readonly fiches = signal<{ id: string; nom: string }[]>([]);
+  private ficheDe(nom: string): string | undefined {
+    const n = nom.trim().toLowerCase();
+    return this.fiches().find((f) => f.nom.toLowerCase() === n)?.id;
   }
 
   private aujourdhui(): string {
@@ -230,8 +239,10 @@ export class ApprovisionnementsComponent implements OnInit {
         prixAchatGnf: l.prixAchatGnf() === null ? undefined : Number(l.prixAchatGnf()),
       }));
 
+    const idFournisseur = this.ficheDe(this.fournisseur());
     this.pharma.enregistrerApprovisionnement({
       fournisseur: this.fournisseur().trim(),
+      ...(idFournisseur ? { idFournisseur } : {}),
       dateFacture: new Date(this.dateFacture()).toISOString(),
       numeroFacture: this.numeroFacture().trim() || undefined,
       justificatifUrl: this.justificatifUrl().trim() || undefined,

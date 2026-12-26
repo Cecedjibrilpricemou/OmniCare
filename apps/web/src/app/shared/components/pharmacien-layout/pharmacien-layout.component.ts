@@ -110,6 +110,8 @@ export class PharmacienLayoutComponent {
     // Demander l'ajout d'un medicament au catalogue national : le titulaire
     // et ses adjoints, comme l'API.
     { labelKey: 'PHARMACIEN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/pharmacien/demandes-produits', roles: ['TITULAIRE', 'ADJOINT'] },
+    // PH4 (2026-12-26) : les achats. L'adjoint prepare les commandes.
+    { labelKey: 'PHARMACIEN.NAV_ACHATS', icon: 'pi-shopping-bag', route: '/pharmacien/achats', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_APPROVISIONNEMENTS', icon: 'pi-truck', route: '/pharmacien/approvisionnements', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_PEREMPTIONS', icon: 'pi-clock', route: '/pharmacien/peremptions', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     // PH2 (2026-12-26) : l'inventaire. Le titulaire valide ; l'equipe compte.

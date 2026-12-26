@@ -3997,7 +3997,10 @@
       "RAPPEL_AIDE": "The batch is quarantined. Each patient served gets this message by notification and by email if they have one. Only once.",
       "MESSAGE": "Message to patients",
       "LANCER_RAPPEL": "Send the recall",
-      "RAPPEL_OK": "Recall sent"
+      "RAPPEL_OK": "Recall sent",
+      "RETOUR": "Return to supplier",
+      "VALIDER_RETOUR": "Return the batch",
+      "RETOUR_OK": "Return saved: the slip is in Purchasing"
     },
     "INVENTAIRE": {
       "TITRE": "Stock count",
@@ -4092,7 +4095,8 @@
       "REFUSEE": "Cash-out refused",
       "VENTES_ATTENTE": "Sales awaiting payment",
       "REMBOURSEMENTS": "Refunds"
-    }
+    },
+    "NAV_ACHATS": "Purchasing"
   },
   "LIVREUR": {
     "PARTAGE": {
@@ -7713,5 +7717,71 @@
     "DATE": "Date",
     "MA_GROSSESSE": "My pregnancy",
     "AUCUN_DOSSIER": "No pregnancy follow-up yet."
+  },
+  "ACHATS": {
+    "TITRE": "Purchasing",
+    "ONGLET": {
+      "COMMANDES": "Orders",
+      "FOURNISSEURS": "Suppliers",
+      "RETOURS": "Returns"
+    },
+    "NOUVELLE": "New order",
+    "DEPUIS_SEUIL": "Prepare an order from low stock",
+    "RIEN_SOUS_SEUIL": "No product is below its threshold.",
+    "FOURNISSEUR": "Supplier",
+    "NOTE": "Note",
+    "PRODUIT": "Product",
+    "QUANTITE": "Quantity",
+    "PRIX": "Unit price (GNF)",
+    "COMPARER": "Compare prices",
+    "MOYENNE": "average",
+    "PAS_DE_PRIX": "No known price for this product yet.",
+    "TOTAL": "Total",
+    "PREPARER_COMMANDE": "Prepare the order",
+    "COMMANDE_PREPAREE": "Order prepared",
+    "COMMANDES": "Orders",
+    "AUCUNE_COMMANDE": "No order yet.",
+    "STATUT": {
+      "BROUILLON": "Being prepared",
+      "ENVOYEE": "Sent",
+      "RECUE_EN_PARTIE": "Partly received",
+      "RECUE": "Received",
+      "ANNULEE": "Cancelled"
+    },
+    "BON_COMMANDE": "Purchase order",
+    "BON_RETOUR": "Return slip",
+    "ENVOYER": "Mark as sent",
+    "ANNULER": "Cancel",
+    "SOLDER": "Close",
+    "RECEVOIR": "Receive a delivery",
+    "DATE_FACTURE": "Invoice date",
+    "NUMERO_FACTURE": "Invoice no.",
+    "RESTE": "Remaining",
+    "LIVRE": "Delivered",
+    "LOT": "Batch no.",
+    "PEREMPTION": "Expiry",
+    "AIDE_RECEPTION": "Enter 0 for a product that has not arrived: the order stays partly received.",
+    "VALIDER_RECEPTION": "Save the delivery",
+    "RECUE": "Order received",
+    "RECUE_EN_PARTIE": "Delivery saved: the order stays partly received",
+    "NOUVEAU_FOURNISSEUR": "New supplier",
+    "NOM": "Name",
+    "TELEPHONE": "Phone",
+    "EMAIL": "Email",
+    "ADRESSE": "Address",
+    "DELAI": "Payment terms",
+    "JOURS": "days",
+    "ACTIF": "Active",
+    "ENREGISTRER": "Save",
+    "MODIFIER": "Edit",
+    "FICHE_ENREGISTREE": "Supplier saved",
+    "AUCUN_FOURNISSEUR": "No supplier yet: the owner creates them in Purchasing.",
+    "AIDE_RETOUR": "To return a batch, open it in the stock and choose “Return to supplier”.",
+    "NUMERO": "Number",
+    "AUCUN_RETOUR": "No return.",
+    "RETOUR_ACHATS": "Back to purchasing",
+    "SIGNATURE": "Prepared by",
+    "VALEUR": "Value",
+    "MOTIF": "Reason"
   }
 }

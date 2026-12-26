@@ -2750,7 +2750,10 @@
       "RAPPEL_AIDE": "Le lot passe en quarantaine. Chaque patient servi reçoit ce message par notification et par e-mail s'il en a un. Une seule fois.",
       "MESSAGE": "Message aux patients",
       "LANCER_RAPPEL": "Envoyer le rappel",
-      "RAPPEL_OK": "Rappel envoyé"
+      "RAPPEL_OK": "Rappel envoyé",
+      "RETOUR": "Rendre au fournisseur",
+      "VALIDER_RETOUR": "Rendre le lot",
+      "RETOUR_OK": "Retour enregistré : le bon est dans Achats"
     },
     "INVENTAIRE": {
       "TITRE": "Inventaire",
@@ -2845,7 +2848,8 @@
       "REFUSEE": "Sortie refusée",
       "VENTES_ATTENTE": "Ventes en attente de paiement",
       "REMBOURSEMENTS": "Remboursements"
-    }
+    },
+    "NAV_ACHATS": "Achats"
   },
   "LIVREUR": {
     "PARTAGE": {
@@ -7713,5 +7717,71 @@
     "DATE": "Date",
     "MA_GROSSESSE": "Ma grossesse",
     "AUCUN_DOSSIER": "Aucun suivi de grossesse pour l'instant."
+  },
+  "ACHATS": {
+    "TITRE": "Achats",
+    "ONGLET": {
+      "COMMANDES": "Commandes",
+      "FOURNISSEURS": "Fournisseurs",
+      "RETOURS": "Retours"
+    },
+    "NOUVELLE": "Nouvelle commande",
+    "DEPUIS_SEUIL": "Préparer une commande depuis le seuil",
+    "RIEN_SOUS_SEUIL": "Aucun produit sous son seuil.",
+    "FOURNISSEUR": "Fournisseur",
+    "NOTE": "Note",
+    "PRODUIT": "Produit",
+    "QUANTITE": "Quantité",
+    "PRIX": "Prix unitaire (GNF)",
+    "COMPARER": "Comparer les prix",
+    "MOYENNE": "moyenne",
+    "PAS_DE_PRIX": "Pas encore de prix connu pour ce produit.",
+    "TOTAL": "Total",
+    "PREPARER_COMMANDE": "Préparer la commande",
+    "COMMANDE_PREPAREE": "Commande préparée",
+    "COMMANDES": "Commandes",
+    "AUCUNE_COMMANDE": "Aucune commande pour l'instant.",
+    "STATUT": {
+      "BROUILLON": "En préparation",
+      "ENVOYEE": "Envoyée",
+      "RECUE_EN_PARTIE": "Reçue en partie",
+      "RECUE": "Reçue",
+      "ANNULEE": "Annulée"
+    },
+    "BON_COMMANDE": "Bon de commande",
+    "BON_RETOUR": "Bon de retour",
+    "ENVOYER": "Marquer envoyée",
+    "ANNULER": "Annuler",
+    "SOLDER": "Solder",
+    "RECEVOIR": "Recevoir une livraison",
+    "DATE_FACTURE": "Date de la facture",
+    "NUMERO_FACTURE": "N° de facture",
+    "RESTE": "Reste",
+    "LIVRE": "Livré",
+    "LOT": "N° de lot",
+    "PEREMPTION": "Péremption",
+    "AIDE_RECEPTION": "Mets 0 pour un produit qui n'est pas arrivé : la commande restera « reçue en partie ».",
+    "VALIDER_RECEPTION": "Enregistrer la livraison",
+    "RECUE": "Commande reçue",
+    "RECUE_EN_PARTIE": "Livraison enregistrée : la commande reste reçue en partie",
+    "NOUVEAU_FOURNISSEUR": "Nouveau fournisseur",
+    "NOM": "Nom",
+    "TELEPHONE": "Téléphone",
+    "EMAIL": "E-mail",
+    "ADRESSE": "Adresse",
+    "DELAI": "Délai de paiement",
+    "JOURS": "jours",
+    "ACTIF": "Actif",
+    "ENREGISTRER": "Enregistrer",
+    "MODIFIER": "Modifier",
+    "FICHE_ENREGISTREE": "Fiche enregistrée",
+    "AUCUN_FOURNISSEUR": "Aucun fournisseur : le titulaire crée les fiches dans Achats.",
+    "AIDE_RETOUR": "Pour rendre un lot, ouvre-le dans le stock et choisis « Rendre au fournisseur ».",
+    "NUMERO": "Numéro",
+    "AUCUN_RETOUR": "Aucun retour.",
+    "RETOUR_ACHATS": "Retour aux achats",
+    "SIGNATURE": "Établi par",
+    "VALEUR": "Valeur",
+    "MOTIF": "Motif"
   }
 }

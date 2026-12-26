@@ -1,0 +1,157 @@
+<!-- PH4 : les achats de la pharmacie. -->
+<div class="bb-achats">
+  <header class="bb-achats__entete">
+    <h1>{{ 'ACHATS.TITRE' | translate }}</h1>
+    <div class="bb-achats__onglets" role="tablist">
+      @for (o of onglets; track o) {
+        <button type="button" role="tab" [attr.aria-selected]="onglet() === o" [class.actif]="onglet() === o" (click)="onglet.set(o)">{{ ('ACHATS.ONGLET.' + o) | translate }}</button>
+      }
+    </div>
+  </header>
+
+  @if (onglet() === 'COMMANDES') {
+    <section class="bb-achats__bloc">
+      @if (brouillon(); as b) {
+        <h2>{{ 'ACHATS.NOUVELLE' | translate }}</h2>
+        <div class="bb-achats__ligne-form">
+          <label>{{ 'ACHATS.FOURNISSEUR' | translate }}
+            <select [ngModel]="idFournisseur()" (ngModelChange)="idFournisseur.set($event)" data-role="fournisseur">
+              @for (f of actifs(); track f.id) { <option [value]="f.id">{{ f.nom }}</option> }
+            </select>
+          </label>
+          <label class="bb-achats__large">{{ 'ACHATS.NOTE' | translate }}
+            <input type="text" maxlength="500" [ngModel]="note()" (ngModelChange)="note.set($event)" />
+          </label>
+        </div>
+        @if (actifs().length === 0) { <p class="bb-achats__aide">{{ 'ACHATS.AUCUN_FOURNISSEUR' | translate }}</p> }
+        <table class="bb-achats__table">
+          <thead><tr><th></th><th>{{ 'ACHATS.PRODUIT' | translate }}</th><th>{{ 'ACHATS.QUANTITE' | translate }}</th><th>{{ 'ACHATS.PRIX' | translate }}</th><th></th></tr></thead>
+          <tbody>
+            @for (l of b; track l.idMedicament; let i = $index) {
+              <tr>
+                <td><input type="checkbox" [checked]="l.garder" (change)="modifierLigne(i, 'garder', $any($event.target).checked)" [attr.aria-label]="l.produit" /></td>
+                <td>{{ l.produit }}</td>
+                <td><input type="number" min="1" step="1" [value]="l.quantite" (input)="modifierLigne(i, 'quantite', +$any($event.target).value)" /></td>
+                <td><input type="number" min="0" step="1" [value]="l.prix" (input)="modifierLigne(i, 'prix', +$any($event.target).value)" /></td>
+                <td><button type="button" class="bb-achats__lien" (click)="voirPrix(l.idMedicament)">{{ 'ACHATS.COMPARER' | translate }}</button></td>
+              </tr>
+              @if (prix()?.idMedicament === l.idMedicament) {
+                <tr class="bb-achats__prix"><td></td><td colspan="4">
+                  @for (p of prix()!.liste; track p.fournisseur) {
+                    <span>{{ p.fournisseur }} : <strong>{{ p.dernierPrixGnf | number }} GNF</strong> ({{ p.dernierAchat | date:'dd/MM/yyyy' }}, {{ 'ACHATS.MOYENNE' | translate }} {{ p.prixMoyenGnf | number }})</span>
+                  } @empty { <span>{{ 'ACHATS.PAS_DE_PRIX' | translate }}</span> }
+                </td></tr>
+              }
+            }
+          </tbody>
+        </table>
+        <div class="bb-achats__actions">
+          <span>{{ 'ACHATS.TOTAL' | translate }} : <strong>{{ montantBrouillon() | number }} GNF</strong></span>
+          <button type="button" (click)="brouillon.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button type="button" class="bb-achats__principal" data-action="creer-commande" [disabled]="envoi() || !idFournisseur()" (click)="creerCommande()">{{ 'ACHATS.PREPARER_COMMANDE' | translate }}</button>
+        </div>
+      } @else {
+        <button type="button" class="bb-achats__principal" data-action="preparer" (click)="preparer()">{{ 'ACHATS.DEPUIS_SEUIL' | translate }}</button>
+      }
+    </section>
+
+    <section class="bb-achats__bloc">
+      <h2>{{ 'ACHATS.COMMANDES' | translate }}</h2>
+      @for (c of commandes(); track c.id) {
+        <article class="bb-achats__commande" [attr.data-statut]="c.statut">
+          <div class="bb-achats__commande-tete">
+            <strong>{{ c.numero }}</strong>
+            <span>{{ c.fournisseur.nom }}</span>
+            <span>{{ c.creeLe | date:'dd/MM/yyyy' }}</span>
+            <span class="bb-achats__statut">{{ ('ACHATS.STATUT.' + c.statut) | translate }}</span>
+            <span>{{ c.montantGnf | number }} GNF</span>
+          </div>
+          <div class="bb-achats__actions">
+            <button type="button" (click)="imprimer('commande', c.id)">{{ 'ACHATS.BON_COMMANDE' | translate }}</button>
+            @if (c.statut === 'BROUILLON') { <button type="button" (click)="action(c, 'envoyer')" [disabled]="envoi()">{{ 'ACHATS.ENVOYER' | translate }}</button> }
+            @if (c.statut === 'BROUILLON' || c.statut === 'ENVOYEE') { <button type="button" (click)="action(c, 'annuler')" [disabled]="envoi()">{{ 'ACHATS.ANNULER' | translate }}</button> }
+            @if (c.statut === 'RECUE_EN_PARTIE') { <button type="button" (click)="action(c, 'solder')" [disabled]="envoi()">{{ 'ACHATS.SOLDER' | translate }}</button> }
+            @if (titulaire() && (c.statut === 'BROUILLON' || c.statut === 'ENVOYEE' || c.statut === 'RECUE_EN_PARTIE')) {
+              <button type="button" class="bb-achats__principal" data-action="recevoir" (click)="ouvrirReception(c)">{{ 'ACHATS.RECEVOIR' | translate }}</button>
+            }
+          </div>
+          @if (enReception() === c.id) {
+            <div class="bb-achats__reception" data-role="reception">
+              <div class="bb-achats__ligne-form">
+                <label>{{ 'ACHATS.DATE_FACTURE' | translate }}<input type="date" [ngModel]="dateFacture()" (ngModelChange)="dateFacture.set($event)" /></label>
+                <label>{{ 'ACHATS.NUMERO_FACTURE' | translate }}<input type="text" maxlength="100" [ngModel]="numeroFacture()" (ngModelChange)="numeroFacture.set($event)" /></label>
+              </div>
+              <table class="bb-achats__table">
+                <thead><tr><th>{{ 'ACHATS.PRODUIT' | translate }}</th><th>{{ 'ACHATS.RESTE' | translate }}</th><th>{{ 'ACHATS.LIVRE' | translate }}</th><th>{{ 'ACHATS.LOT' | translate }}</th><th>{{ 'ACHATS.PEREMPTION' | translate }}</th><th>{{ 'ACHATS.PRIX' | translate }}</th></tr></thead>
+                <tbody>
+                  @for (l of c.lignes; track l.id) {
+                    @if (saisies()[l.id]; as s) {
+                      <tr>
+                        <td>{{ l.produit }}</td>
+                        <td>{{ l.quantiteCommandee - l.quantiteRecue }}</td>
+                        <td><input type="number" min="0" [max]="l.quantiteCommandee - l.quantiteRecue" step="1" [value]="s.quantite" (input)="saisir(l.id, 'quantite', $any($event.target).value === '' ? null : +$any($event.target).value)" /></td>
+                        <td><input type="text" maxlength="100" [value]="s.numeroLot" (input)="saisir(l.id, 'numeroLot', $any($event.target).value)" /></td>
+                        <td><input type="date" [value]="s.datePeremption" (input)="saisir(l.id, 'datePeremption', $any($event.target).value)" /></td>
+                        <td><input type="number" min="0" step="1" [value]="s.prix" (input)="saisir(l.id, 'prix', +$any($event.target).value)" /></td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+              <p class="bb-achats__aide">{{ 'ACHATS.AIDE_RECEPTION' | translate }}</p>
+              <button type="button" class="bb-achats__principal" data-action="valider-reception" [disabled]="envoi()" (click)="recevoir(c)">{{ 'ACHATS.VALIDER_RECEPTION' | translate }}</button>
+            </div>
+          }
+        </article>
+      } @empty { <p class="bb-achats__aide">{{ 'ACHATS.AUCUNE_COMMANDE' | translate }}</p> }
+    </section>
+  }
+
+  @if (onglet() === 'FOURNISSEURS') {
+    <section class="bb-achats__bloc">
+      @if (titulaire() && !fiche()) { <button type="button" class="bb-achats__principal" data-action="nouvelle-fiche" (click)="nouvelleFiche()">{{ 'ACHATS.NOUVEAU_FOURNISSEUR' | translate }}</button> }
+      @if (fiche(); as f) {
+        <div class="bb-achats__ligne-form" data-role="fiche">
+          <label>{{ 'ACHATS.NOM' | translate }}<input type="text" maxlength="120" [value]="f.nom" (input)="champFiche('nom', $any($event.target).value)" /></label>
+          <label>{{ 'ACHATS.TELEPHONE' | translate }}<input type="tel" maxlength="40" [value]="f.telephone" (input)="champFiche('telephone', $any($event.target).value)" /></label>
+          <label>{{ 'ACHATS.EMAIL' | translate }}<input type="email" maxlength="200" [value]="f.email" (input)="champFiche('email', $any($event.target).value)" /></label>
+          <label class="bb-achats__large">{{ 'ACHATS.ADRESSE' | translate }}<input type="text" maxlength="300" [value]="f.adresse" (input)="champFiche('adresse', $any($event.target).value)" /></label>
+          <label>{{ 'ACHATS.DELAI' | translate }}<input type="number" min="0" max="365" step="1" [value]="f.delaiPaiementJours" (input)="champFiche('delaiPaiementJours', +$any($event.target).value)" /></label>
+          <label class="bb-achats__case"><input type="checkbox" [checked]="f.actif" (change)="champFiche('actif', $any($event.target).checked)" /> {{ 'ACHATS.ACTIF' | translate }}</label>
+          <div class="bb-achats__actions">
+            <button type="button" (click)="fiche.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button type="button" class="bb-achats__principal" [disabled]="envoi() || f.nom.trim().length < 2" (click)="enregistrerFiche()">{{ 'ACHATS.ENREGISTRER' | translate }}</button>
+          </div>
+        </div>
+      }
+      <table class="bb-achats__table">
+        <thead><tr><th>{{ 'ACHATS.NOM' | translate }}</th><th>{{ 'ACHATS.TELEPHONE' | translate }}</th><th>{{ 'ACHATS.DELAI' | translate }}</th><th></th></tr></thead>
+        <tbody>
+          @for (f of fournisseurs(); track f.id) {
+            <tr [class.inactif]="!f.actif">
+              <td>{{ f.nom }}</td><td>{{ f.telephone }}</td><td>{{ f.delaiPaiementJours }} {{ 'ACHATS.JOURS' | translate }}</td>
+              <td>@if (titulaire()) { <button type="button" class="bb-achats__lien" (click)="editerFiche(f)">{{ 'ACHATS.MODIFIER' | translate }}</button> }</td>
+            </tr>
+          } @empty { <tr><td colspan="4">{{ 'ACHATS.AUCUN_FOURNISSEUR' | translate }}</td></tr> }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (onglet() === 'RETOURS') {
+    <section class="bb-achats__bloc">
+      <p class="bb-achats__aide">{{ 'ACHATS.AIDE_RETOUR' | translate }}</p>
+      <table class="bb-achats__table">
+        <thead><tr><th>{{ 'ACHATS.NUMERO' | translate }}</th><th>{{ 'ACHATS.FOURNISSEUR' | translate }}</th><th>{{ 'ACHATS.PRODUIT' | translate }}</th><th>{{ 'ACHATS.QUANTITE' | translate }}</th><th></th></tr></thead>
+        <tbody>
+          @for (r of retours(); track r.id) {
+            <tr>
+              <td>{{ r.numero }}<br /><small>{{ r.creeLe | date:'dd/MM/yyyy' }}</small></td><td>{{ r.fournisseur.nom }}</td><td>{{ r.produit }} @if (r.numeroLot) { · {{ r.numeroLot }} }</td><td>{{ r.quantite }}</td>
+              <td><button type="button" class="bb-achats__lien" (click)="imprimer('retour', r.id)">{{ 'ACHATS.BON_RETOUR' | translate }}</button></td>
+            </tr>
+          } @empty { <tr><td colspan="5">{{ 'ACHATS.AUCUN_RETOUR' | translate }}</td></tr> }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>
