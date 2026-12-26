@@ -1,0 +1,31 @@
+.bb-inv {
+  max-width: 1100px; display: grid; gap: 1rem;
+  &__titre { margin: 0; font-size: 1.4rem; }
+  &__sous-titre { margin: 0 0 .25rem; font-size: 1.05rem; }
+  &__muet { display: block; color: var(--bb-text-muted, #64748b); font-size: .9rem; margin: 0; }
+  &__bloc { padding: 1rem; background: var(--bb-surface, #fff); border: 1px solid var(--bb-border, #e2e8f0); border-radius: var(--bb-radius, 12px); display: grid; gap: .75rem; }
+  &__entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; align-items: flex-end; }
+  &__grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; label { display: grid; gap: .25rem; font-size: .9rem; } }
+  &__champ {
+    padding: .45rem .55rem; font: inherit; border: 1px solid var(--bb-border, #cbd5e1); border-radius: var(--bb-radius-sm, 8px); background: var(--bb-surface, #fff); width: 100%;
+    &:focus-visible { outline: 2px solid var(--bb-info, #2563eb); outline-offset: 1px; }
+  }
+  &__filtre { max-width: 280px; }
+  &__nombre { max-width: 7rem; }
+  &__table {
+    overflow-x: auto;
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: .45rem .55rem; border-bottom: 1px solid var(--bb-border, #e2e8f0); text-align: left; vertical-align: middle; }
+    th { color: var(--bb-text-muted, #64748b); font-weight: 600; position: sticky; top: 0; background: var(--bb-surface, #fff); }
+  }
+  &__ecart td:nth-child(5) { color: var(--bb-danger, #b91c1c); font-weight: 600; }
+  &__actions, &__confirmation { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  &__confirmation { padding: .75rem; border-radius: var(--bb-radius-sm, 8px); background: var(--bb-info-bg, #eff6ff); border: 1px solid var(--bb-info-border, #bfdbfe); p { margin: 0; flex: 1 1 100%; } }
+  &__bouton {
+    padding: .5rem .9rem; font: inherit; cursor: pointer; border-radius: var(--bb-radius-sm, 8px); border: 1px solid var(--bb-border, #cbd5e1); background: var(--bb-surface, #fff);
+    &--plein { background: var(--bb-info, #2563eb); border-color: var(--bb-info, #2563eb); color: #fff; }
+    &:disabled { opacity: .55; cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--bb-info, #2563eb); outline-offset: 2px; }
+  }
+  &__liste { margin: 0; padding-left: 1.1rem; font-size: .9rem; display: grid; gap: .3rem; }
+}

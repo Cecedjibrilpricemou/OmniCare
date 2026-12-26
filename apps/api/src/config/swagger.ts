@@ -872,6 +872,22 @@ export const swaggerDocument = {
       get: { tags: ['Pharmacien'], summary: 'Les ventes et patients servis avec ce lot (PH1)', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Ventes, patients joignables, rappel déjà fait' } } },
       post: { tags: ['Pharmacien'], summary: 'Lancer le rappel du lot (PH1)', description: 'Titulaire. Le lot passe en quarantaine ; chaque patient servi reçoit le message par notification et e-mail (jamais de SMS). Une seule fois par lot.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Rappel envoyé' }, 409: { description: 'Déjà rappelé' } } },
     },
+    '/api/v1/pharmacien/inventaires': {
+      get: { tags: ['Pharmacien'], summary: 'L’inventaire ouvert et les derniers inventaires (PH2)', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Ouvert (avec ses lignes) et historique' } } },
+      post: { tags: ['Pharmacien'], summary: 'Ouvrir un inventaire (PH2)', description: 'Toute la pharmacie, un rayon ou une catégorie. Les quantités des lots sont figées ; la vente continue. Un seul ouvert à la fois. Titulaire ou adjoint.', security: [{ bearerAuth: [] }], responses: { 201: { description: 'Inventaire ouvert' }, 409: { description: 'Un inventaire est déjà ouvert' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}': {
+      get: { tags: ['Pharmacien'], summary: 'Un inventaire et ses lignes (PH2)', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Inventaire' }, 404: { description: 'Introuvable' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}/comptes': {
+      put: { tags: ['Pharmacien'], summary: 'Saisir le compté (PH2)', description: 'Un écart demande un motif. null efface la saisie d’une ligne.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Comptage enregistré' }, 400: { description: 'Motif manquant' }, 409: { description: 'Inventaire clos' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}/valider': {
+      post: { tags: ['Pharmacien'], summary: 'Valider l’inventaire (PH2)', description: 'Titulaire. Chaque écart compté s’applique au lot par différence ; les lignes non comptées ne changent pas. Définitif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Inventaire validé' }, 409: { description: 'Clos, ou lot insuffisant pour l’écart' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}/annuler': {
+      post: { tags: ['Pharmacien'], summary: 'Annuler un inventaire ouvert (PH2)', description: 'Titulaire. Le stock ne change pas.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Inventaire annulé' }, 409: { description: 'Clos' } } },
+    },
     '/api/v1/pharmacien/stocks/lots/{idLot}/ajuster': {
       post: { tags: ['Pharmacien'], summary: 'Ajuster un lot après inventaire', description: 'Titulaire seul. La quantité comptée remplace l’ancienne ; l’écart devient un mouvement d’ajustement, avec son motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['quantiteComptee', 'motif'], properties: { quantiteComptee: { type: 'integer', minimum: 0 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Lot ajusté, avec la variation' }, 404: { description: 'Lot d’une autre officine' } } },
     },

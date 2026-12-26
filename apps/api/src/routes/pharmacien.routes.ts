@@ -49,6 +49,8 @@ import {
   declarerSortieStockSchema,
   quarantaineLotSchema,
   lancerRappelLotSchema,
+  ouvrirInventaireSchema,
+  compterInventaireSchema,
   mouvementsStockQuerySchema,
   creerRayonSchema,
   renommerRayonSchema,
@@ -62,6 +64,7 @@ import * as equipes from '../services/equipes-officine.service';
 import * as seuils from '../services/seuils-stock.service';
 import * as gardesPharmacie from '../services/gardes-pharmacie.service';
 import * as stockJuste from '../services/stock-juste.service';
+import * as inventaires from '../services/inventaire.service';
 import * as rayons from '../services/rayons-officine.service';
 import * as recuVente from '../services/recu-vente.service';
 import { palmaresVentes } from '../services/palmares-ventes.service';
@@ -69,6 +72,7 @@ import type { FiltrePalmares } from '../services/palmares-ventes.service';
 
 const router = Router();
 const requireTitulaire = requireOfficineRole('TITULAIRE');
+const requireTitulaireOuAdjoint = requireOfficineRole('TITULAIRE', 'ADJOINT');
 const requirePersonnelClinique = requireOfficineRole('TITULAIRE', 'ADJOINT', 'PREPARATEUR');
 const requirePersonnelCaisse = requireOfficineRole('TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER');
 
@@ -293,7 +297,6 @@ router.get('/stocks/mouvements', requireTitulaire, validateQuery(mouvementsStock
 router.post('/stocks/lots/:idLot/ajuster', requireTitulaire, validateBody(ajusterLotStockSchema), ctrl.ajusterLotStockController);
 // PH1 (2026-12-26) : un stock juste. Sortie sans vente (titulaire, adjoint),
 // quarantaine (tout le personnel qui sert ; la levee, le titulaire), rappel.
-const requireTitulaireOuAdjoint = requireOfficineRole('TITULAIRE', 'ADJOINT');
 router.post('/stocks/lots/:idLot/sortie', requireTitulaireOuAdjoint, validateBody(declarerSortieStockSchema), async (req: AuthRequest, res: Response) => {
   const data = await stockJuste.declarerSortie(req.user!, String(req.params['idLot']), req.body);
   res.status(201).json({ success: true, data, message: 'Sortie enregistree' });
@@ -314,6 +317,26 @@ router.post('/stocks/lots/:idLot/rappel', requireTitulaire, validateBody(lancerR
   res.json({ success: true, data, message: 'Rappel envoye' });
 });
 router.get('/stocks', ctrl.getStocksController);
+// PH2 (2026-12-26) : l'inventaire. Le titulaire ou l'adjoint ouvre la feuille,
+// le personnel qui sert compte, le titulaire valide (definitif) ou annule.
+router.get('/inventaires', requirePersonnelClinique, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: { ouvert: await inventaires.inventaireOuvert(req.user!), historique: await inventaires.historique(req.user!) } });
+});
+router.post('/inventaires', requireTitulaireOuAdjoint, validateBody(ouvrirInventaireSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await inventaires.ouvrirInventaire(req.user!, req.body), message: 'Inventaire ouvert' });
+});
+router.get('/inventaires/:id', requirePersonnelClinique, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.inventaire(req.user!, String(req.params['id'])) });
+});
+router.put('/inventaires/:id/comptes', requirePersonnelClinique, validateBody(compterInventaireSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.compter(req.user!, String(req.params['id']), req.body), message: 'Comptage enregistre' });
+});
+router.post('/inventaires/:id/valider', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.valider(req.user!, String(req.params['id'])), message: 'Inventaire valide' });
+});
+router.post('/inventaires/:id/annuler', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.annuler(req.user!, String(req.params['id'])), message: 'Inventaire annule' });
+});
 // Le palmares des ventes (2026-11-28) : ce qui se vend, ce qui rapporte, ce
 // qui dort. Il dit ce que gagne l'officine : le titulaire et l'adjoint.
 router.get('/palmares', requireOfficineRole('TITULAIRE', 'ADJOINT'), validateQuery(palmaresQuerySchema), async (req: AuthRequest, res: Response) => {
