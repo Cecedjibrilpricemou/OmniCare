@@ -143,7 +143,8 @@ describe('S3 transport : en-tetes HTTP', () => {
     const cors = index.slice(index.indexOf('const corsOptions = {'), index.indexOf('app.use(cors(corsOptions));'));
     expect(cors).toContain('origin: env.ALLOWED_ORIGINS,');
     expect(cors).toContain('credentials: true,');
-    expect(cors).toContain("allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],");
+    // X-Recaptcha : le jeton de la case « Je ne suis pas un robot ».
+    expect(cors).toContain("allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Recaptcha'],");
     expect(cors).not.toMatch(/origin:\s*(true|'\*'|"\*")/);
   });
 

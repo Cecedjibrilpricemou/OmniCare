@@ -8,6 +8,7 @@ import {
   modifierMessageContactSchema,
 } from '../validators/api.schemas';
 import * as contact from '../services/contact.service';
+import { exigerRecaptcha } from '../middlewares/recaptcha.middleware';
 import type {
   EnvoyerMessageContactDto,
   FiltreMessagesContact,
@@ -25,7 +26,7 @@ import type {
  */
 const router = Router();
 
-router.post('/', validateBody(envoyerMessageContactSchema), async (req: Request, res: Response) => {
+router.post('/', exigerRecaptcha, validateBody(envoyerMessageContactSchema), async (req: Request, res: Response) => {
   await contact.recevoir(req.body as EnvoyerMessageContactDto);
   res.status(201).json({ success: true, message: 'Message reçu' });
 });

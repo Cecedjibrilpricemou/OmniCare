@@ -14,6 +14,7 @@ import { prisma } from '../config/prisma';
 import { cacheDel, withCache } from '../utils/cache';
 import { ConflictError, ValidationError } from '../utils/app-error';
 import { EMPLACEMENTS_VISUELS } from '@baobaoheath/shared-types';
+import { cleSiteRecaptcha } from './recaptcha.service';
 import type {
   EmplacementVisuel,
   IdentitePlateformeView,
@@ -335,7 +336,7 @@ export async function getIdentitePlateforme(): Promise<IdentitePlateformeView> {
  */
 export async function getParametresPublics(): Promise<ParametresPublicsView> {
   const [identite, { visuels }, textes] = await Promise.all([getIdentitePlateforme(), getValeursParametres(), textesEnService()]);
-  return { ...identite, visuels, textes };
+  return { ...identite, visuels, textes, recaptchaCleSite: cleSiteRecaptcha() };
 }
 
 /**
