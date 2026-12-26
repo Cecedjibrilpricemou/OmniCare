@@ -39,7 +39,7 @@ export function grouperMenu(items: readonly EntreeNav[], plan: readonly PlanRubr
 export const PLAN_PHARMACIE: readonly PlanRubrique[] = [
   { titreKey: 'PHARMACIEN.NAV_TABLEAU_DE_BORD', routes: ['/pharmacien/tableau-de-bord'] },
   { titreKey: 'PHARMACIEN.NAV_CAISSE', routes: ['/pharmacien/caisse'] },
-  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_VENTES', icon: 'pi-shopping-cart', routes: ['/pharmacien/commandes', '/pharmacien/ordonnances', '/pharmacien/palmares'] },
+  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_VENTES', icon: 'pi-shopping-cart', routes: ['/pharmacien/commandes', '/pharmacien/ordonnances', '/pharmacien/palmares', '/pharmacien/controle-caisse'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_STOCK', icon: 'pi-box', routes: ['/pharmacien/stocks', '/pharmacien/approvisionnements', '/pharmacien/peremptions', '/pharmacien/inventaire', '/pharmacien/demandes-produits'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', routes: ['/pharmacien/agents'] },
   // A2 (2026-12-26) : les gardes de l'officine, en lien direct.

@@ -32,6 +32,7 @@ function monter() {
   const pharma = {
     getStocks: () => { appels['stocks'].push(1); return of({ success: true, data: STOCKS }); },
     getVentes: () => of({ success: true, data: [] }),
+    mouvementsCaisse: () => of({ success: true, data: [] }),
     getSessionCaisse: () => of({ success: true, data: SESSION }),
     enregistrerVente: (dto: unknown) => { appels['vente'].push(dto); reponseVente = new Subject(); return reponseVente; },
     annulerVente: (id: string, dto: { autorisationTitulaire?: unknown }) => {

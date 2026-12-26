@@ -31,6 +31,7 @@ function monter() {
             produit('amox', 'Amoxicilline 500 mg', null),
           ] }),
           getVentes: () => of({ success: true, data: [] }),
+          mouvementsCaisse: () => of({ success: true, data: [] }),
           getSessionCaisse: () => of({ success: true, data: null }),
         },
       },

@@ -2,6 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import type { ControleSoirView, CreerMouvementCaisseDto, DeciderMouvementCaisseDto, MouvementCaisseView, RapportZView } from '@baobaoheath/shared-types';
 import type { CompterInventaireDto, DeclarerSortieStockDto, InventaireResumeView, InventaireView, OuvrirInventaireDto, RappelLotView, SortieStockView } from '@baobaoheath/shared-types';
 import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
@@ -138,6 +139,23 @@ export class PharmacienService {
   ajusterLotStock(idLot: string, dto: AjusterLotStockDto): Observable<ApiResponse<AjustementLotStockView>> {
     return this.api.post<ApiResponse<AjustementLotStockView>>(
       `/pharmacien/stocks/lots/${idLot}/ajuster`, dto);
+  }
+
+  // ── PH3 (2026-12-26) : la caisse hors des ventes ───────────────────
+  mouvementsCaisse(idSession: string): Observable<ApiResponse<MouvementCaisseView[]>> {
+    return this.api.get<ApiResponse<MouvementCaisseView[]>>(`/pharmacien/caisse/sessions/${idSession}/mouvements`);
+  }
+  ajouterMouvementCaisse(idSession: string, dto: CreerMouvementCaisseDto): Observable<ApiResponse<MouvementCaisseView>> {
+    return this.api.post<ApiResponse<MouvementCaisseView>>(`/pharmacien/caisse/sessions/${idSession}/mouvements`, dto);
+  }
+  deciderMouvementCaisse(id: string, dto: DeciderMouvementCaisseDto): Observable<ApiResponse<MouvementCaisseView>> {
+    return this.api.post<ApiResponse<MouvementCaisseView>>(`/pharmacien/caisse/mouvements/${id}/decision`, dto);
+  }
+  rapportZ(idSession: string): Observable<ApiResponse<RapportZView>> {
+    return this.api.get<ApiResponse<RapportZView>>(`/pharmacien/caisse/sessions/${idSession}/rapport-z`);
+  }
+  controleCaisse(date?: string): Observable<ApiResponse<ControleSoirView>> {
+    return this.api.get<ApiResponse<ControleSoirView>>('/pharmacien/caisse/controle', date ? { date } : undefined);
   }
 
   // ── PH2 (2026-12-26) : l'inventaire ───────────────────────────────

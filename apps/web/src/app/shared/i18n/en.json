@@ -3783,7 +3783,8 @@
       "SCAN": "Scan a product",
       "SCAN_AIDE": "Scan the box with the scanner",
       "SCAN_INCONNU": "Unknown code {{code}}: attach it to its product in the stock (\"Store\" button).",
-      "SCAN_AJOUTE": "{{produit}} added to the basket."
+      "SCAN_AJOUTE": "{{produit}} added to the basket.",
+      "AVEUGLE": "Count the cash in your till: the expected amount shows after closing."
     },
     "TDB": {
       "TITLE": "Dashboard",
@@ -4033,7 +4034,65 @@
       "STATUT_VALIDE": "Validated",
       "STATUT_ANNULE": "Cancelled"
     },
-    "NAV_INVENTAIRE": "Stock count"
+    "NAV_INVENTAIRE": "Stock count",
+    "NAV_CONTROLE_CAISSE": "Evening check",
+    "MOUVEMENT": {
+      "TITRE": "Cash outside sales",
+      "SENS": "Direction",
+      "ENTREE": "In",
+      "SORTIE": "Out",
+      "NATURE_LIBELLE": "Type",
+      "MONTANT": "Amount",
+      "MOTIF": "Reason",
+      "ENREGISTRER": "Save",
+      "AIDE_ACCORD": "A cash-out waits for the owner's approval before it counts.",
+      "EN_ATTENTE_ACCORD": "Cash-out sent to the owner for approval",
+      "ENREGISTRE": "Movement saved",
+      "BLOQUE_CLOTURE": "A cash-out is waiting for the owner's approval: the till cannot be closed before.",
+      "NATURE": {
+        "APPORT_MONNAIE": "Change brought in",
+        "VERSEMENT_BANQUE": "Bank deposit",
+        "PETITE_DEPENSE": "Small expense",
+        "AUTRE": "Other"
+      },
+      "STATUT": {
+        "VALIDE": "Approved",
+        "EN_ATTENTE": "Pending",
+        "REFUSE": "Refused"
+      }
+    },
+    "Z": {
+      "TITRE": "Z report",
+      "VOIR": "Z report",
+      "RETOUR": "Back to the till",
+      "IMPRIMER": "Print",
+      "VENDU": "Sold",
+      "PART_ASSUREUR": "Insurer share",
+      "ENCAISSE": "Collected",
+      "RENDU": "Refunded to customers",
+      "ENTREES": "Cash in",
+      "SORTIES": "Cash out",
+      "ATTENDU": "Expected in till",
+      "COMPTE": "Counted",
+      "ECART": "Difference",
+      "ANNULEES": "Cancelled sales",
+      "EDITE": "Printed on"
+    },
+    "CONTROLE": {
+      "TITRE": "Evening check",
+      "JOUR": "Day",
+      "SORTIES": "Cash-outs to decide",
+      "OUVERTES": "Tills still open",
+      "ECARTS": "Tills closed with a difference",
+      "RIEN": "Nothing to report.",
+      "ACCEPTER": "Approve",
+      "REFUSER": "Refuse",
+      "MOTIF_REFUS": "Reason for refusal",
+      "ACCEPTEE": "Cash-out approved",
+      "REFUSEE": "Cash-out refused",
+      "VENTES_ATTENTE": "Sales awaiting payment",
+      "REMBOURSEMENTS": "Refunds"
+    }
   },
   "LIVREUR": {
     "PARTAGE": {

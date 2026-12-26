@@ -28,6 +28,7 @@ function monter(reponses: Array<'ok' | 403> = ['ok']) {
         useValue: {
           getStocks: () => of({ success: true, data: [] }),
           getVentes: () => of({ success: true, data: [VENTE] }),
+          mouvementsCaisse: () => of({ success: true, data: [] }),
           getSessionCaisse: () => of({ success: true, data: { id: 's-1', statut: 'OUVERTE', ouverteLe: '2026-12-01T08:00:00Z', montantOuvertureGnf: 0, utilisateur: { prenom: 'A', nom: 'B' } } }),
           rembourserVente: (_id: string, dto: RembourserVenteDto) => {
             envoyes.push(dto);

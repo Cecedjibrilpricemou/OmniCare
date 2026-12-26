@@ -99,6 +99,8 @@ export class PharmacienLayoutComponent {
   }[] = [
     { labelKey: 'PHARMACIEN.NAV_TABLEAU_DE_BORD', icon: 'pi-chart-bar', route: '/pharmacien/tableau-de-bord', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
     { labelKey: 'PHARMACIEN.NAV_CAISSE', icon: 'pi-shopping-cart', route: '/pharmacien/caisse', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
+    // PH3 (2026-12-26) : le controle du soir des caisses, au titulaire.
+    { labelKey: 'PHARMACIEN.NAV_CONTROLE_CAISSE', icon: 'pi-check-square', route: '/pharmacien/controle-caisse', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_COMMANDES', icon: 'pi-inbox', route: '/pharmacien/commandes', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_ORDONNANCES', icon: 'pi-file', route: '/pharmacien/ordonnances', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_STOCKS', icon: 'pi-box', route: '/pharmacien/stocks', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },

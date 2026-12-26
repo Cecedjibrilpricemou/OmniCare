@@ -35,6 +35,7 @@ function monter() {
             produit('zinc', 'Zinc 20 mg', {}),
           ] }),
           getVentes: () => of({ success: true, data: [] }),
+          mouvementsCaisse: () => of({ success: true, data: [] }),
           getSessionCaisse: () => of({ success: true, data: null }),
         },
       },

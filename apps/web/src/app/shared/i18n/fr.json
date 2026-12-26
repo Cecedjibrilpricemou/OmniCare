@@ -2536,7 +2536,8 @@
       "SCAN": "Scanner un produit",
       "SCAN_AIDE": "Scannez la boîte avec la douchette",
       "SCAN_INCONNU": "Code {{code}} inconnu : attachez-le à son produit dans le stock (bouton « Ranger »).",
-      "SCAN_AJOUTE": "{{produit}} ajouté au panier."
+      "SCAN_AJOUTE": "{{produit}} ajouté au panier.",
+      "AVEUGLE": "Compte les espèces de ta caisse : le montant attendu s'affiche après la clôture."
     },
     "TDB": {
       "TITLE": "Tableau de bord",
@@ -2786,7 +2787,65 @@
       "STATUT_VALIDE": "Validé",
       "STATUT_ANNULE": "Annulé"
     },
-    "NAV_INVENTAIRE": "Inventaire"
+    "NAV_INVENTAIRE": "Inventaire",
+    "NAV_CONTROLE_CAISSE": "Contrôle du soir",
+    "MOUVEMENT": {
+      "TITRE": "Espèces hors des ventes",
+      "SENS": "Sens",
+      "ENTREE": "Entrée",
+      "SORTIE": "Sortie",
+      "NATURE_LIBELLE": "Nature",
+      "MONTANT": "Montant",
+      "MOTIF": "Motif",
+      "ENREGISTRER": "Enregistrer",
+      "AIDE_ACCORD": "Une sortie attend l'accord du titulaire avant de compter.",
+      "EN_ATTENTE_ACCORD": "Sortie envoyée au titulaire pour accord",
+      "ENREGISTRE": "Mouvement enregistré",
+      "BLOQUE_CLOTURE": "Une sortie d'espèces attend l'accord du titulaire : la caisse ne peut pas être clôturée avant.",
+      "NATURE": {
+        "APPORT_MONNAIE": "Monnaie apportée",
+        "VERSEMENT_BANQUE": "Versement à la banque",
+        "PETITE_DEPENSE": "Petite dépense",
+        "AUTRE": "Autre"
+      },
+      "STATUT": {
+        "VALIDE": "Validé",
+        "EN_ATTENTE": "En attente",
+        "REFUSE": "Refusé"
+      }
+    },
+    "Z": {
+      "TITRE": "Rapport Z",
+      "VOIR": "Rapport Z",
+      "RETOUR": "Retour à la caisse",
+      "IMPRIMER": "Imprimer",
+      "VENDU": "Vendu",
+      "PART_ASSUREUR": "Part de l'assureur",
+      "ENCAISSE": "Encaissé",
+      "RENDU": "Rendu aux clients",
+      "ENTREES": "Entrées d'espèces",
+      "SORTIES": "Sorties d'espèces",
+      "ATTENDU": "Attendu en caisse",
+      "COMPTE": "Compté",
+      "ECART": "Écart",
+      "ANNULEES": "Ventes annulées",
+      "EDITE": "Édité le"
+    },
+    "CONTROLE": {
+      "TITRE": "Contrôle du soir",
+      "JOUR": "Jour",
+      "SORTIES": "Sorties à décider",
+      "OUVERTES": "Caisses encore ouvertes",
+      "ECARTS": "Caisses fermées avec un écart",
+      "RIEN": "Rien à signaler.",
+      "ACCEPTER": "Accepter",
+      "REFUSER": "Refuser",
+      "MOTIF_REFUS": "Motif du refus",
+      "ACCEPTEE": "Sortie acceptée",
+      "REFUSEE": "Sortie refusée",
+      "VENTES_ATTENTE": "Ventes en attente de paiement",
+      "REMBOURSEMENTS": "Remboursements"
+    }
   },
   "LIVREUR": {
     "PARTAGE": {

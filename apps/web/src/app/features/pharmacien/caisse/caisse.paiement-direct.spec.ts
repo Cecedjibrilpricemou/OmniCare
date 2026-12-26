@@ -30,6 +30,7 @@ function monter(venteRendue: Partial<VenteComptoirView> = {}) {
         useValue: {
           getStocks: () => of({ success: true, data: [STOCK] }),
           getVentes: () => of({ success: true, data: [] }),
+          mouvementsCaisse: () => of({ success: true, data: [] }),
           getSessionCaisse: () => of({ success: true, data: { id: 'sess-1', statut: 'OUVERTE', ouverteLe: '2026-11-30T08:00:00Z', montantOuvertureGnf: 0, utilisateur: { prenom: 'Awa', nom: 'Bah' } } }),
           enregistrerVente: (dto: CreerVenteDto) => {
             envoyes.push(dto);

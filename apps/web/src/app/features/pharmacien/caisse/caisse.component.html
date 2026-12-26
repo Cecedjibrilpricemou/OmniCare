@@ -38,18 +38,31 @@
       }
       <div class="bb-caisse__session-chiffres">
         <span>{{ 'PHARMACIEN.CAISSE.FOND_OUVERTURE' | translate }} : <strong>{{ s.montantOuvertureGnf | number }} GNF</strong></span>
-        <span>{{ 'PHARMACIEN.CAISSE.ESPECES_ENCAISSEES' | translate }} : <strong>{{ s.montantEspecesEncaisseGnf | number }} GNF</strong></span>
+        @if (s.montantEspecesEncaisseGnf !== null) {
+          <span>{{ 'PHARMACIEN.CAISSE.ESPECES_ENCAISSEES' | translate }} : <strong>{{ s.montantEspecesEncaisseGnf | number }} GNF</strong></span>
+        }
         <span>{{ 'PAIEMENT.MODE.ORANGE_MONEY' | translate }} : <strong>{{ s.montantOrangeMoneyGnf | number }} GNF</strong></span>
         <span>{{ 'PAIEMENT.MODE.MTN_MOMO' | translate }} : <strong>{{ s.montantMtnMomoGnf | number }} GNF</strong></span>
-        <span>{{ 'PHARMACIEN.CAISSE.THEORIQUE' | translate }} : <strong>{{ s.montantTheoriqueGnf | number }} GNF</strong></span>
+        @if (s.montantTheoriqueGnf !== null) {
+          <span>{{ 'PHARMACIEN.CAISSE.THEORIQUE' | translate }} : <strong>{{ s.montantTheoriqueGnf | number }} GNF</strong></span>
+        }
         <span>{{ 'PHARMACIEN.CAISSE.VENTES_PAYEES' | translate }} : <strong>{{ s.nombreVentesPayees }}</strong></span>
         <span>{{ 'PHARMACIEN.CAISSE.VENTES_ATTENTE' | translate }} : <strong>{{ s.nombreVentesEnAttente }}</strong></span>
         <span>{{ 'PHARMACIEN.CAISSE.VENTES_ANNULEES' | translate }} : <strong>{{ s.nombreVentesAnnulees }}</strong></span>
         @if (s.statut === 'CLOTUREE') {
           <span>{{ 'PHARMACIEN.CAISSE.COMPTE' | translate }} : <strong>{{ s.montantCompteGnf | number }} GNF</strong></span>
           <span>{{ 'PHARMACIEN.CAISSE.ECART' | translate }} : <strong>{{ s.ecartGnf | number }} GNF</strong></span>
+          <button matButton type="button" data-role="rapport-z" (click)="voirRapportZ(s.id)">{{ 'PHARMACIEN.Z.VOIR' | translate }}</button>
         }
       </div>
+      <!-- PH3 : le caissier compte sans voir ce que la caisse doit contenir. -->
+      @if (s.comptageAveugle) {
+        <p class="bb-caisse__muted" data-role="aveugle">{{ 'PHARMACIEN.CAISSE.AVEUGLE' | translate }}</p>
+      }
+      @if (s.sortiesEnAttente) {
+        <p class="bb-caisse__a-cloturer" role="status" data-role="sorties-attente">{{ 'PHARMACIEN.MOUVEMENT.BLOQUE_CLOTURE' | translate }}</p>
+      }
+      <app-mouvements-caisse [idSession]="s.id" [ouverte]="s.statut === 'OUVERTE'" [titulaire]="estTitulaire()" (change)="rechargerSession()" />
     }
 
     @if (caisseOuverte()) {
@@ -58,7 +71,7 @@
         <input id="caisse-compte" class="bb-caisse__champ" type="number" min="0" step="1"
                [value]="clotureMontant() ?? ''"
                (input)="clotureMontant.set($any($event.target).value === '' ? null : +$any($event.target).value)" />
-        @if (clotureMontant() !== session()!.montantTheoriqueGnf) {
+        @if (session()!.montantTheoriqueGnf === null || clotureMontant() !== session()!.montantTheoriqueGnf) {
           <label class="bb-caisse__label" for="caisse-ecart">{{ 'PHARMACIEN.CAISSE.MOTIF_ECART' | translate }}</label>
           <textarea id="caisse-ecart" class="bb-caisse__champ" rows="2" maxlength="500"
                     [value]="motifEcart()"
