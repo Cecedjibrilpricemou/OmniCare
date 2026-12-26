@@ -112,6 +112,14 @@ describe('la carte presentee a la caisse', () => {
     expect(prisma.structureAssureur.findFirst.mock.calls[0][0].where).toEqual({ idAssureur: 'as-1', idStructure: { in: ['cl-1'] } });
   });
 
+  it('2026-12-26 : un laboratoire ou un centre conventionne applique aussi la carte', async () => {
+    for (const type of ['LABORATOIRE', 'CENTRE', 'POSTE']) {
+      prisma.structureSante.findUnique.mockResolvedValueOnce({ id: 'cl-1', type, idStructureParente: null });
+      const c = await couverturePourFacture(CAISSIER, JETON, FACTURE, false, LE_3_DECEMBRE);
+      expect(c.tauxPourcent).toBe(80);
+    }
+  });
+
   it('le plafond restant compte la pharmacie et les autres visites, pas cette facture', async () => {
     prisma.contratAssurance.findUnique.mockResolvedValue({ ...CONTRAT, plafondAnnuelGnf: 500_000 });
     prisma.venteComptoir.aggregate.mockResolvedValue({ _sum: { montantAssureGnf: 300_000 } });

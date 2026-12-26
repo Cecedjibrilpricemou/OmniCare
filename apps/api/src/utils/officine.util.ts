@@ -12,6 +12,22 @@ export function estStructureHospitaliere(type: TypeStructure): boolean {
 }
 
 /**
+ * Les etablissements de soins et laboratoires qui font le tiers payant a leur
+ * caisse, avec leurs propres conventions (2026-12-26 : l'assurance pour toute
+ * structure qui a une convention, plus seulement les hopitaux et cliniques).
+ */
+export const TYPES_TIERS_PAYANT_SOINS: readonly TypeStructure[] = [
+  ...TYPES_STRUCTURES_HOSPITALIERES,
+  TypeStructure.CENTRE,
+  TypeStructure.POSTE,
+  TypeStructure.LABORATOIRE,
+];
+
+export function estStructureTiersPayantSoins(type: TypeStructure): boolean {
+  return TYPES_TIERS_PAYANT_SOINS.includes(type);
+}
+
+/**
  * Les structures qui ont un stock interne : celles qui gardent des patients
  * dans leurs lits et leur donnent des medicaments (le plan de soins).
  *
