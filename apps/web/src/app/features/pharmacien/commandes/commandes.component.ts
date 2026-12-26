@@ -289,15 +289,46 @@ export class PharmacienCommandesComponent implements OnInit {
     this.scannerPour.set(null);
   }
 
+  // ── Sans camera : le code tape a la main ────────────────────────────
+  //
+  // **« Saisir le code a la main » fermait le scanner, et rien d'autre** :
+  // aucun champ ne venait. Sans camera (ordinateur du comptoir, permission
+  // refusee), la pharmacie ne pouvait donc pas remettre le colis du tout.
+  // Le code est ecrit sous le QR du livreur ; le serveur le compare au motard
+  // attribue, exactement comme un scan.
+  readonly saisiePour = signal<CommandeView | null>(null);
+  readonly codeLivreur = signal('');
+
+  passerALaSaisie(): void {
+    const commande = this.scannerPour();
+    this.scannerPour.set(null);
+    this.codeLivreur.set('');
+    this.saisiePour.set(commande);
+  }
+
+  fermerSaisie(): void {
+    this.saisiePour.set(null);
+  }
+
+  validerCodeSaisi(c: CommandeView): void {
+    const code = this.codeLivreur().trim();
+    if (code) this.remettreAvecCode(c, code);
+  }
+
   qrDetecte(qrCodeScanne: string): void {
     const commande = this.scannerPour();
-    if (!commande?.idCourse || this.enCours()) return;
+    if (commande) this.remettreAvecCode(commande, qrCodeScanne);
+  }
+
+  private remettreAvecCode(commande: CommandeView, qrCodeScanne: string): void {
+    if (!commande.idCourse || this.enCours()) return;
     this.erreurRemise.set(null);
     this.enCours.set(commande.id);
     this.coursesService.remettreAuMotard(commande.idCourse, { qrCodeScanne }).subscribe({
       next: () => {
         this.enCours.set(null);
         this.scannerPour.set(null);
+        this.saisiePour.set(null);
         this.toastr.success(this.i18n.t('PHARMACIEN.COMMANDES.REMISE_OK'));
         this.charger();
       },

@@ -3926,7 +3926,9 @@
       "ETAT_SANS_PHARMACIE": "No pharmacy had it",
       "ETAT_CLOTUREE": "Served",
       "ETAT_ANNULEE": "Cancelled",
-      "COURSE_INTROUVABLE": "No active delivery course is linked to this order. Do not hand over the products."
+      "COURSE_INTROUVABLE": "No active delivery course is linked to this order. Do not hand over the products.",
+      "CODE_LIVREUR_LABEL": "Courier code, written under their QR code",
+      "CODE_LIVREUR_VALIDER": "Confirm handover"
     },
     "NAV_COMMANDES": "Orders",
     "NAV_GARDES": "My on-duty shifts",

@@ -17,7 +17,7 @@
     <p class="bb-cmd__note bb-cmd__note--erreur" role="alert">{{ erreur }}</p>
   }
   @if (scannerPour()) {
-    <app-qr-scanner (detecte)="qrDetecte($event)" (ferme)="fermerScanner()" />
+    <app-qr-scanner (detecte)="qrDetecte($event)" (ferme)="passerALaSaisie()" />
   }
 
   @if (chargement()) {
@@ -297,6 +297,27 @@
                     <p class="bb-cmd__note bb-cmd__note--erreur" role="alert">
                       {{ 'PHARMACIEN.COMMANDES.COURSE_INTROUVABLE' | translate }}
                     </p>
+                  }
+                  <!-- Sans camera : le code ecrit sous le QR du livreur. -->
+                  @if (saisiePour()?.id === c.id) {
+                    <form class="bb-cmd__saisie-code" data-role="code-livreur"
+                          (submit)="$event.preventDefault(); validerCodeSaisi(c)">
+                      <label class="bb-cmd__label" [for]="'code-livreur-' + c.id">
+                        {{ 'PHARMACIEN.COMMANDES.CODE_LIVREUR_LABEL' | translate }}
+                      </label>
+                      <input class="bb-cmd__motif" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                             maxlength="64" [id]="'code-livreur-' + c.id"
+                             [value]="codeLivreur()" (input)="codeLivreur.set($any($event.target).value)" />
+                      <div class="bb-cmd__actions">
+                        <button class="bb-cmd__btn bb-cmd__btn--plat" type="button" (click)="fermerSaisie()" [disabled]="enCours() === c.id">
+                          {{ 'COMMON.CANCEL' | translate }}
+                        </button>
+                        <button class="bb-cmd__btn" type="submit" [disabled]="enCours() === c.id || !codeLivreur().trim()">
+                          <i class="pi pi-check" aria-hidden="true"></i>
+                          {{ 'PHARMACIEN.COMMANDES.CODE_LIVREUR_VALIDER' | translate }}
+                        </button>
+                      </div>
+                    </form>
                   }
                 }
                 @case ('RETIREE') {

@@ -98,3 +98,10 @@
   font-size: .8125rem;
   margin-top: .25rem;
 }
+
+// Le code du livreur tape a la main : sur sa propre ligne, sous les boutons.
+.bb-cmd__saisie-code {
+  flex-basis: 100%;
+  display: grid; gap: 6px;
+  margin-top: 4px;
+}

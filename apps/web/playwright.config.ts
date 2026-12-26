@@ -11,6 +11,8 @@ import { resolve } from 'node:path';
 
 const API_PORT = 3000;
 const WEB_PORT = 4200;
+/** Le faux Chap Chap Pay (e2e/faux-chapchap.mjs). */
+const CHAPCHAP_PORT = 3999;
 const RACINE = resolve(__dirname, '../..');
 
 export const E2E_DATABASE_URL =
@@ -36,6 +38,14 @@ export const API_ENV: Record<string, string> = {
   // Pas de Gmail : l'OTP tombe en repli developpement et arrive dans la
   // reponse de /auth/login, que le front affiche (.otp-dev-code).
   EMAIL_OTP_DEV_FALLBACK: 'true',
+  // Le paiement mobile passe par le faux Chap Chap : sans lui, l'API retombe
+  // sur la simulation, qui reste « en attente » pour toujours. Valeurs de
+  // test, sans rapport avec les vraies cles.
+  CHAPCHAP_BASE_URL: `http://localhost:${CHAPCHAP_PORT}`,
+  CHAPCHAP_API_KEY: 'e2e-cle-api-factice',
+  CHAPCHAP_HMAC_KEY: 'e2e-cle-hmac-factice',
+  CHAPCHAP_AGENT_CODE: '123456',
+  CHAPCHAP_CALLBACK_URL: `http://localhost:${API_PORT}/api/v1/webhooks/chapchap`,
 };
 
 export default defineConfig({
@@ -64,6 +74,20 @@ export default defineConfig({
     },
   ],
   webServer: [
+    {
+      command: 'node e2e/faux-chapchap.mjs',
+      cwd: __dirname,
+      url: `http://localhost:${CHAPCHAP_PORT}/health`,
+      env: {
+        FAUX_CHAPCHAP_PORT: String(CHAPCHAP_PORT),
+        CHAPCHAP_API_KEY: API_ENV.CHAPCHAP_API_KEY,
+        CHAPCHAP_HMAC_KEY: API_ENV.CHAPCHAP_HMAC_KEY,
+      },
+      timeout: 30_000,
+      reuseExistingServer: !process.env.CI,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
     {
       // Migrations + seed (idempotent) avant l'API. Sans --watch : rien ne
       // doit relancer l'API au milieu d'un parcours.

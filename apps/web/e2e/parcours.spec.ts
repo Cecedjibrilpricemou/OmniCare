@@ -9,40 +9,10 @@
 //
 // Chaque test depend du precedent (mode serial) : c'est voulu, on verifie la
 // chaine, pas des ecrans isoles.
-import { expect, test, type Page } from '@playwright/test';
-import { E2E, choisirOption, cliquer, fermerOverlay, login } from './helpers';
+import { expect, test } from '@playwright/test';
+import { E2E, choisirOption, cliquer, creerConsultationParTriage, login } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
-
-/** Triage complet jusqu'a la creation, puis ouverture de la fiche. Renvoie l'id. */
-async function creerConsultationParTriage(page: Page): Promise<string> {
-  await page.goto('/asc/triage');
-
-  // Etape 1 : retrouver la patiente
-  await page.locator('.bb-search__input').fill(E2E.patient.prenom);
-  await page.getByRole('button', { name: /rechercher/i }).click();
-  await page.locator('.patient-card.selectable', { hasText: `${E2E.patient.prenom} ${E2E.patient.nom}` }).first().click();
-  await page.getByRole('button', { name: /suivant/i }).click();
-
-  // Etape 2 : symptomes et constantes
-  await page.locator('mat-select#triage-symptomes').click();
-  const options = page.getByRole('option');
-  await options.nth(0).click();
-  await options.nth(1).click();
-  await fermerOverlay(page);
-  await page.locator('#triage-tension').fill('12/8');
-  await page.getByRole('button', { name: /lancer l'analyse|analyse/i }).click();
-
-  // Etape 3 : analyse puis creation
-  await expect(page.locator('.ia-result')).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: /créer la consultation/i }).click();
-  await expect(page).toHaveURL(/\/asc\/consultations$/);
-
-  // La liste est triee par date decroissante : la premiere carte est la notre.
-  await page.locator('.consult-card', { hasText: E2E.patient.nom }).first().click();
-  await expect(page).toHaveURL(/\/asc\/consultations\/[\w-]+$/);
-  return page.url().split('/').pop()!;
-}
 
 test('1. ASC — consultation, ordonnance, cloture, puis referencement', async ({ page }) => {
   await login(page, E2E.asc.email);
