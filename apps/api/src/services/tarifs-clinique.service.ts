@@ -53,10 +53,37 @@ export async function etablissementDe(idUtilisateur: string, delegation: CodePer
   return idStructure;
 }
 
-const SELECTION = { id: true, libelle: true, categorie: true, specialite: true, prixGnf: true, actif: true, modifieLe: true } as const;
+const SELECTION = {
+  id: true, libelle: true, categorie: true, specialite: true, prixGnf: true, actif: true, modifieLe: true, idModifiePar: true,
+} as const;
 
-function versVue(a: Prisma.ActeTarifeGetPayload<{ select: typeof SELECTION }>): ActeTarifeView {
-  return { ...a, categorie: a.categorie as CategorieActe, modifieLe: a.modifieLe.toISOString() };
+type LigneActe = Prisma.ActeTarifeGetPayload<{ select: typeof SELECTION }>;
+
+/** « Prenom Nom » de ceux qui ont touche les actes, en une seule requete. */
+async function nomsDes(ids: (string | null)[]): Promise<Map<string, string>> {
+  const uniques = [...new Set(ids.filter((i): i is string => !!i))];
+  if (uniques.length === 0) return new Map();
+  const gens = await prisma.utilisateur.findMany({ where: { id: { in: uniques } }, select: { id: true, prenom: true, nom: true } });
+  return new Map(gens.map((g) => [g.id, `${g.prenom} ${g.nom}`.trim()]));
+}
+
+function versVue(a: LigneActe, noms: Map<string, string>): ActeTarifeView {
+  const { idModifiePar, ...reste } = a;
+  return {
+    ...reste,
+    categorie: a.categorie as CategorieActe,
+    modifieLe: a.modifieLe.toISOString(),
+    modifiePar: idModifiePar ? noms.get(idModifiePar) ?? null : null,
+  };
+}
+
+async function vueDe(a: LigneActe): Promise<ActeTarifeView> {
+  return versVue(a, await nomsDes([a.idModifiePar]));
+}
+
+/** Ce qui est au journal d'un acte : ce qui fixe ce qu'on facture. */
+function etatJournal(a: LigneActe) {
+  return { libelle: a.libelle, categorie: a.categorie, specialite: a.specialite, prixGnf: a.prixGnf, actif: a.actif };
 }
 
 /** Espaces resserres, majuscule initiale : « consultation  generaliste » -> « Consultation generaliste ». */
@@ -96,30 +123,40 @@ export async function listerActes(idUtilisateur: string): Promise<ActeTarifeView
     select: SELECTION,
     orderBy: [{ categorie: 'asc' }, { libelle: 'asc' }],
   });
-  return actes.map(versVue);
+  const noms = await nomsDes(actes.map((a) => a.idModifiePar));
+  return actes.map((a) => versVue(a, noms));
 }
 
 export async function creerActe(idUtilisateur: string, dto: CreerActeTarifeDto): Promise<ActeTarifeView> {
   const idStructure = await etablissementDe(idUtilisateur);
   const libelle = libellePropre(dto.libelle);
   await exigerLibelleLibre(idStructure, libelle);
-  const acte = await prisma.acteTarife.create({
-    data: {
-      idStructure,
-      libelle,
-      categorie: categorieValide(dto.categorie),
-      specialite: specialiteValide(dto.specialite),
-      prixGnf: prixValide(dto.prixGnf),
-    },
-    select: SELECTION,
+  const data = {
+    idStructure,
+    libelle,
+    categorie: categorieValide(dto.categorie),
+    specialite: specialiteValide(dto.specialite),
+    prixGnf: prixValide(dto.prixGnf),
+    idModifiePar: idUtilisateur,
+  };
+  // Un prix saisi se retrouve toujours : qui, quand, combien.
+  const acte = await prisma.$transaction(async (tx) => {
+    const cree = await tx.acteTarife.create({ data, select: SELECTION });
+    await tx.journalAudit.create({
+      data: {
+        action: 'TARIF_ACTE_CREE', ressource: 'acte_tarife', idRessource: cree.id, idUtilisateur,
+        metadonnees: { idStructure, avant: null, apres: etatJournal(cree) },
+      },
+    });
+    return cree;
   });
-  return versVue(acte);
+  return vueDe(acte);
 }
 
 export async function modifierActe(idUtilisateur: string, idActe: string, dto: ModifierActeTarifeDto): Promise<ActeTarifeView> {
   const idStructure = await etablissementDe(idUtilisateur);
-  const acte = await prisma.acteTarife.findFirst({ where: { id: idActe, idStructure }, select: { id: true } });
-  if (!acte) throw new NotFoundError('Acte introuvable dans votre etablissement');
+  const avant = await prisma.acteTarife.findFirst({ where: { id: idActe, idStructure }, select: SELECTION });
+  if (!avant) throw new NotFoundError('Acte introuvable dans votre etablissement');
 
   const data: Prisma.ActeTarifeUpdateInput = {};
   if (dto.libelle !== undefined) {
@@ -132,7 +169,18 @@ export async function modifierActe(idUtilisateur: string, idActe: string, dto: M
   if (dto.actif !== undefined) data.actif = dto.actif;
   if (Object.keys(data).length === 0) throw new ValidationError('Rien a modifier');
 
-  return versVue(await prisma.acteTarife.update({ where: { id: idActe }, data, select: SELECTION }));
+  // L'ancien et le nouveau prix vont au journal, avec l'auteur.
+  const apres = await prisma.$transaction(async (tx) => {
+    const modifie = await tx.acteTarife.update({ where: { id: idActe }, data: { ...data, idModifiePar: idUtilisateur }, select: SELECTION });
+    await tx.journalAudit.create({
+      data: {
+        action: 'TARIF_ACTE_MODIFIE', ressource: 'acte_tarife', idRessource: idActe, idUtilisateur,
+        metadonnees: { idStructure, avant: etatJournal(avant), apres: etatJournal(modifie) },
+      },
+    });
+    return modifie;
+  });
+  return vueDe(apres);
 }
 
 const SELECTION_REGLES = { paiementAvantConsultation: true, modesAcceptes: true, plafondRemisePourcent: true, cautionHospitalisationGnf: true } as const;

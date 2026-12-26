@@ -29,12 +29,28 @@
     } @else {
       <ul class="bb-tele-reg__liste">
         @for (a of actes(); track a.id) {
-          <li>
+          <li class="bb-tele-reg__ligne">
             <label class="bb-tele-reg__case">
               <input type="checkbox" [attr.data-acte]="a.id" [checked]="estCochee(a.id)" (change)="basculer(a.id, $any($event.target).checked)" />
               <span class="bb-tele-reg__libelle">{{ a.libelle }}</span>
-              <span class="bb-tele-reg__prix">{{ a.prixGnf | number }} GNF</span>
+              @if (prixEnEdition() !== a.id) {
+                <span class="bb-tele-reg__prix">{{ a.prixGnf | number }} GNF</span>
+              }
             </label>
+            @if (prixEnEdition() === a.id) {
+              <span class="bb-tele-reg__edition" [attr.data-prix-edition]="a.id">
+                <input class="bb-tele-reg__champ-prix" type="number" min="1" step="500" [ngModel]="prixSaisi()" (ngModelChange)="prixSaisi.set($event)"
+                       [attr.aria-label]="('ADMIN_STRUCTURE.TARIFS.PRIX' | translate) + ' ' + a.libelle" data-role="prix-tele" /> GNF
+                <button matButton="filled" type="button" data-action="enregistrer-prix-tele" (click)="enregistrerPrix(a)" [disabled]="!prixPret(a) || enCours()">
+                  {{ 'ADMIN_STRUCTURE.TARIFS.ENREGISTRER' | translate }}
+                </button>
+                <button matButton type="button" (click)="annulerPrix()">{{ 'COMMON.CANCEL' | translate }}</button>
+              </span>
+            } @else {
+              <button matButton type="button" class="bb-tele-reg__modifier" [attr.data-modifier-prix]="a.id" (click)="editerPrix(a)" [disabled]="enCours()">
+                <i class="pi pi-pencil" aria-hidden="true"></i> {{ 'ADMIN_STRUCTURE.TELE.MODIFIER_PRIX' | translate }}
+              </button>
+            }
           </li>
         }
       </ul>

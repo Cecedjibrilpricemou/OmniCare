@@ -18,8 +18,8 @@ class I18nMaquette {
 }
 
 const ACTES: ActeTarifeView[] = [
-  { id: 'a-1', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', specialite: null, prixGnf: 50000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z' },
-  { id: 'a-2', libelle: 'Pansement simple', categorie: 'SOIN', specialite: null, prixGnf: 15000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z' },
+  { id: 'a-1', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', specialite: null, prixGnf: 50000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z', modifiePar: 'Mariama Bah' },
+  { id: 'a-2', libelle: 'Pansement simple', categorie: 'SOIN', specialite: null, prixGnf: 15000, actif: true, modifieLe: '2026-12-02T10:00:00.000Z', modifiePar: null },
 ];
 
 function monter(role = 'ADMIN_STRUCTURE') {
@@ -54,6 +54,13 @@ describe('tarifs et paiement', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('.bb-tarifs__categorie')).toHaveLength(2);
     expect(el.querySelector('[data-acte="Pansement simple"]')).not.toBeNull();
+  });
+
+  // 2026-12-26 : qui a fixe un prix se lit dans la liste ; un acte d'avant n'a pas d'auteur.
+  it('dit qui a fixe le prix, quand on le sait', () => {
+    const { el } = monter();
+    expect(el.querySelector('[data-acte="Consultation de médecine générale"] [data-role="modifie-par"]')?.textContent).toContain('ADMIN_STRUCTURE.TARIFS.MODIFIE_PAR');
+    expect(el.querySelector('[data-acte="Pansement simple"] [data-role="modifie-par"]')).toBeNull();
   });
 
   it('ajoute un acte avec sa categorie, sa specialite et son prix', () => {

@@ -6,31 +6,35 @@
 //   - un acte a un nom unique dans l'etablissement et un prix entier positif ;
 //   - un acte se desactive, il ne se supprime pas ;
 //   - sans regles enregistrees, on paie avant la consultation, tous modes
-//     acceptes, sans remise ; un plafond est un pourcentage.
+//     acceptes, sans remise ; un plafond est un pourcentage ;
+//   - chaque prix saisi ou change va au journal, avec son auteur (2026-12-26).
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app-error';
 
 jest.mock('../src/config/prisma', () => {
-  const prisma = {
-    utilisateur: { findUnique: jest.fn() },
+  const prisma: Record<string, unknown> = {
+    utilisateur: { findUnique: jest.fn(), findMany: jest.fn() },
     acteTarife: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     reglesCaisse: { findUnique: jest.fn(), upsert: jest.fn() },
+    journalAudit: { create: jest.fn() },
   };
+  prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
   return { prisma };
 });
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
   prisma: {
-    utilisateur: { findUnique: M };
+    utilisateur: { findUnique: M; findMany: M };
     acteTarife: { findMany: M; findFirst: M; create: M; update: M };
     reglesCaisse: { findUnique: M; upsert: M };
+    journalAudit: { create: M };
   };
 };
 
 import { creerActe, definirReglesCaisse, lireReglesCaisse, listerActes, modifierActe } from '../src/services/tarifs-clinique.service';
 
 const ADMIN_CLINIQUE = { role: 'ADMIN_STRUCTURE', idStructure: 'cl-1', structure: { type: 'CLINIQUE' } };
-const ACTE = { id: 'a-1', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', specialite: null, prixGnf: 50000, actif: true, modifieLe: new Date('2026-12-02T10:00:00Z') };
+const ACTE = { id: 'a-1', libelle: 'Consultation de médecine générale', categorie: 'CONSULTATION', specialite: null, prixGnf: 50000, actif: true, modifieLe: new Date('2026-12-02T10:00:00Z'), idModifiePar: null as string | null };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -38,6 +42,7 @@ beforeEach(() => {
   prisma.acteTarife.findFirst.mockResolvedValue(null);
   prisma.acteTarife.create.mockResolvedValue(ACTE);
   prisma.acteTarife.update.mockResolvedValue(ACTE);
+  prisma.utilisateur.findMany.mockResolvedValue([{ id: 'u-adm', prenom: 'Mariama', nom: 'Bah' }]);
 });
 
 describe('qui fixe les prix', () => {
@@ -64,8 +69,36 @@ describe('un acte et son prix', () => {
   it('se cree avec un nom propre, sa categorie, sa specialite', async () => {
     await creerActe('u-adm', { libelle: '  consultation   cardiologue ', categorie: 'CONSULTATION', specialite: 'CARDIOLOGIE', prixGnf: 150000 });
     expect(prisma.acteTarife.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: { idStructure: 'cl-1', libelle: 'Consultation cardiologue', categorie: 'CONSULTATION', specialite: 'CARDIOLOGIE', prixGnf: 150000 },
+      data: { idStructure: 'cl-1', libelle: 'Consultation cardiologue', categorie: 'CONSULTATION', specialite: 'CARDIOLOGIE', prixGnf: 150000, idModifiePar: 'u-adm' },
     }));
+  });
+
+  it('un prix cree va au journal, et l auteur se lit dans la liste', async () => {
+    prisma.acteTarife.create.mockResolvedValue({ ...ACTE, prixGnf: 30000, idModifiePar: 'u-adm' });
+    const vue = await creerActe('u-adm', { libelle: 'Consultation en ligne', categorie: 'CONSULTATION', prixGnf: 30000 });
+    expect(prisma.journalAudit.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      action: 'TARIF_ACTE_CREE', ressource: 'acte_tarife', idRessource: 'a-1', idUtilisateur: 'u-adm',
+      metadonnees: expect.objectContaining({ avant: null, apres: expect.objectContaining({ prixGnf: 30000 }) }),
+    }) });
+    expect(vue.modifiePar).toBe('Mariama Bah');
+    expect(vue).not.toHaveProperty('idModifiePar');
+  });
+
+  it('un prix change garde l ancien et le nouveau au journal', async () => {
+    prisma.acteTarife.findFirst.mockResolvedValueOnce(ACTE);
+    prisma.acteTarife.update.mockResolvedValue({ ...ACTE, prixGnf: 25000, idModifiePar: 'u-adm' });
+    await modifierActe('u-adm', 'a-1', { prixGnf: 25000 });
+    expect(prisma.journalAudit.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      action: 'TARIF_ACTE_MODIFIE', idRessource: 'a-1', idUtilisateur: 'u-adm',
+      metadonnees: expect.objectContaining({ avant: expect.objectContaining({ prixGnf: 50000 }), apres: expect.objectContaining({ prixGnf: 25000 }) }),
+    }) });
+  });
+
+  it('un acte d avant le journal n a pas d auteur', async () => {
+    prisma.acteTarife.findMany.mockResolvedValue([ACTE]);
+    const [vue] = await listerActes('u-adm');
+    expect(vue.modifiePar).toBeNull();
+    expect(prisma.utilisateur.findMany).not.toHaveBeenCalled();
   });
 
   it('refuse un nom deja pris, un prix nul ou a virgule', async () => {
@@ -77,13 +110,13 @@ describe('un acte et son prix', () => {
   });
 
   it('change de prix, ou se desactive ; jamais celui d un autre etablissement', async () => {
-    prisma.acteTarife.findFirst.mockResolvedValueOnce({ id: 'a-1' });
+    prisma.acteTarife.findFirst.mockResolvedValueOnce(ACTE);
     await modifierActe('u-adm', 'a-1', { prixGnf: 60000 });
-    expect(prisma.acteTarife.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'a-1' }, data: { prixGnf: 60000 } }));
+    expect(prisma.acteTarife.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'a-1' }, data: { prixGnf: 60000, idModifiePar: 'u-adm' } }));
 
-    prisma.acteTarife.findFirst.mockResolvedValueOnce({ id: 'a-1' });
+    prisma.acteTarife.findFirst.mockResolvedValueOnce(ACTE);
     await modifierActe('u-adm', 'a-1', { actif: false });
-    expect(prisma.acteTarife.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: { actif: false } }));
+    expect(prisma.acteTarife.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: { actif: false, idModifiePar: 'u-adm' } }));
 
     prisma.acteTarife.findFirst.mockResolvedValueOnce(null);
     await expect(modifierActe('u-adm', 'a-autre', { prixGnf: 1 })).rejects.toBeInstanceOf(NotFoundError);

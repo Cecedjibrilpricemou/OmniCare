@@ -3405,6 +3405,12 @@ export const DUREE_SEANCE_DEFAUT = 20;
 export interface AccepterTeleconsultationDto {
   idMedecin: string;
   prevuLe: HorodatageApi;
+  /**
+   * L'accueil peut baisser le prix vu par le patient, jamais l'augmenter.
+   * Avec un motif, note au journal d'audit.
+   */
+  prixGnf?: number;
+  motifPrix?: string;
 }
 
 /** Lot T2 : la seance fixee, vue par le patient et par l'accueil. */
@@ -6090,6 +6096,8 @@ export interface ActeTarifeView {
   prixGnf: number;
   actif: boolean;
   modifieLe: HorodatageApi;
+  /** Qui a cree ou change l'acte en dernier (« Prenom Nom »), ou nul s'il date d'avant. */
+  modifiePar: string | null;
 }
 
 /** POST /admin-structure/tarifs. */

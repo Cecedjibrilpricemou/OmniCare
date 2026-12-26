@@ -5015,6 +5015,9 @@ model ActeTarife {
   actif       Boolean        @default(true)
   creeLe      DateTime       @default(now())
   modifieLe   DateTime       @updatedAt
+  /// La personne qui a cree ou change l'acte en dernier ; le detail de chaque
+  /// changement (ancien et nouveau prix) va au journal d'audit.
+  idModifiePar String?
   lignesFacture LigneFactureVisite[]
   /// Lot T2 : les etablissements qui facturent leurs teleconsultations avec cet acte.
   reglesTeleconsultation ReglesTeleconsultation[]

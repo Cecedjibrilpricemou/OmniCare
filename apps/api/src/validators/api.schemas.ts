@@ -496,7 +496,12 @@ export const orienterDemandeRendezVousSchema = z.object({
 export const accepterTeleconsultationSchema = z.object({
   idMedecin: id,
   prevuLe: z.string().min(1),
-}).strict();
+  // Baisser le prix demande un motif : il va au journal d'audit.
+  prixGnf: z.number().int().min(1).max(1_000_000_000).optional(),
+  motifPrix: z.string().trim().max(300).optional(),
+}).strict().refine((d) => d.prixGnf === undefined || (d.motifPrix?.length ?? 0) >= 3, {
+  message: 'Dites pourquoi le prix baisse', path: ['motifPrix'],
+});
 
 /** Lot T4 : le medecin interrompt une seance en ligne. Jamais de texte libre. */
 export const interrompreSeanceSchema = z.object({

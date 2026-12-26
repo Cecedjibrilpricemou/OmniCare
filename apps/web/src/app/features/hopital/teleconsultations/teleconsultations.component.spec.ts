@@ -87,6 +87,35 @@ describe('onglet Téléconsultations', () => {
     expect(hopital.accepterEnLigne).toHaveBeenCalledWith('d-1', { idMedecin: 'm', prevuLe: new Date('2026-12-20T10:00').toISOString() });
   });
 
+  // 2026-12-26 : le prix vu par le patient est fige ; on peut le baisser, avec un motif.
+  it('baisser le prix : plus bas que le prix vu, avec un motif, puis envoye', () => {
+    const { c, hopital } = monter();
+    const d = { ...DEMANDE, consultationEnLigne: { libelle: 'Consultation en ligne', prixGnf: 30000 } };
+    c.choix['d-1'] = 'm';
+    c.heures['d-1'] = '2026-12-20T10:00';
+    c.basculerBaisse(d);
+    expect(c.peutAccepter(d)).toBe(false);
+    c.prixBaisses['d-1'] = 30000;
+    c.motifsPrix['d-1'] = 'Patient demuni';
+    expect(c.peutAccepter(d)).toBe(false);
+    c.prixBaisses['d-1'] = 20000;
+    expect(c.peutAccepter(d)).toBe(true);
+    c.accepter(d);
+    expect(hopital.accepterEnLigne).toHaveBeenCalledWith('d-1', expect.objectContaining({ prixGnf: 20000, motifPrix: 'Patient demuni' }));
+  });
+
+  it('refermer la baisse : le prix vu part tel quel', () => {
+    const { c, hopital } = monter();
+    const d = { ...DEMANDE, consultationEnLigne: { libelle: 'Consultation en ligne', prixGnf: 30000 } };
+    c.choix['d-1'] = 'm';
+    c.heures['d-1'] = '2026-12-20T10:00';
+    c.basculerBaisse(d);
+    c.prixBaisses['d-1'] = 20000;
+    c.basculerBaisse(d);
+    c.accepter(d);
+    expect(hopital.accepterEnLigne).toHaveBeenCalledWith('d-1', { idMedecin: 'm', prevuLe: new Date('2026-12-20T10:00').toISOString() });
+  });
+
   it('refuse seulement avec un motif', () => {
     const { c, hopital } = monter();
     c.motifs['d-1'] = 'non';

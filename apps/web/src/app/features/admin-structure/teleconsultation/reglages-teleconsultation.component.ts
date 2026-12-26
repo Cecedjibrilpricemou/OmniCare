@@ -73,6 +73,44 @@ export class ReglagesTeleconsultationComponent implements OnInit {
   readonly valide = computed(() =>
     this.dureeValide() && this.delaiValide() && this.pourcentValide() && !this.sansConsultation());
 
+  // 2026-12-26 : le prix se change ici aussi, sans passer par la page Tarifs.
+  // C'est le meme acte : le nouveau prix vaut au cabinet comme en ligne.
+  readonly prixEnEdition = signal<string | null>(null);
+  readonly prixSaisi = signal<number | null>(null);
+
+  editerPrix(a: { id: string; prixGnf: number }): void {
+    this.prixEnEdition.set(a.id);
+    this.prixSaisi.set(a.prixGnf);
+  }
+
+  annulerPrix(): void {
+    this.prixEnEdition.set(null);
+  }
+
+  prixPret(a: { prixGnf: number }): boolean {
+    const p = this.prixSaisi();
+    return p !== null && Number.isInteger(p) && p > 0 && p !== a.prixGnf;
+  }
+
+  enregistrerPrix(a: { id: string; prixGnf: number }): void {
+    if (!this.prixPret(a) || this.enCours()) return;
+    const prixGnf = this.prixSaisi()!;
+    this.enCours.set(true);
+    this.api.patch<ApiResponse<{ id: string; prixGnf: number }>>(`/admin-structure/tarifs/${a.id}`, { prixGnf }).subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        const nouveau = r.data?.prixGnf ?? prixGnf;
+        this.actes.update((l) => l.map((x) => (x.id === a.id ? { ...x, prixGnf: nouveau } : x)));
+        this.prixEnEdition.set(null);
+        this.toastr.success(this.i18n.t('ADMIN_STRUCTURE.TARIFS.PRIX_OK'));
+      },
+      error: (err) => {
+        this.enCours.set(false);
+        this.toastr.error(messageDErreur(err, this.i18n), this.i18n.t('COMMON.ERROR_TITLE'));
+      },
+    });
+  }
+
   estCochee(id: string): boolean {
     return this.cochees().has(id);
   }

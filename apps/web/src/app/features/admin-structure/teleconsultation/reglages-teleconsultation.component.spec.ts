@@ -31,6 +31,7 @@ function monter(regles: ReglesTeleconsultationView = REGLES) {
   const api = {
     get: vi.fn(() => of({ success: true, data: regles })),
     put: vi.fn((_url: string, _dto: unknown) => of({ success: true, data: regles })),
+    patch: vi.fn((_url: string, dto: { prixGnf: number }) => of({ success: true, data: { id: 'a-1', prixGnf: dto.prixGnf } })),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -63,6 +64,24 @@ describe('la page de la consultation en ligne de la clinique', () => {
     expect(lignes).toHaveLength(2);
     expect(el.textContent).toContain('Consultation de spécialiste');
     expect(el.querySelector('a[href$="tarifs"]')).not.toBeNull();
+  });
+
+  // 2026-12-26 : le prix se change ici, sans aller dans Tarifs.
+  it('change le prix d une consultation sur place', () => {
+    const { fixture, el, api } = monter();
+    (el.querySelector('[data-modifier-prix="a-1"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const enregistrer = () => el.querySelector('[data-action="enregistrer-prix-tele"]') as HTMLButtonElement;
+    expect(enregistrer().disabled).toBe(true);
+
+    fixture.componentInstance.prixSaisi.set(35000);
+    fixture.detectChanges();
+    enregistrer().click();
+    fixture.detectChanges();
+
+    expect(api.patch).toHaveBeenCalledWith('/admin-structure/tarifs/a-1', { prixGnf: 35000 });
+    expect(el.querySelector('[data-prix-edition]')).toBeNull();
+    expect(el.textContent).toContain('35,000');
   });
 
   it('refuse de proposer sans consultation cochee', () => {
