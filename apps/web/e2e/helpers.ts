@@ -4,10 +4,11 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export const E2E = {
   motDePasse: 'E2e-Password-123',
   asc: { email: 'asc.e2e@baobao.test' },
-  medecin: { email: 'medecin.e2e@baobao.test' },
+  medecin: { email: 'medecin.e2e@baobao.test', prenom: 'Fatoumata', nom: 'Camara' },
   pharmacien: { email: 'pharma.e2e@baobao.test' },
   titulaireAutre: { email: 'titulaire.autre.e2e@baobao.test' },
   adminStructure: { email: 'admin.centre.e2e@baobao.test' },
+  accueil: { email: 'accueil.e2e@baobao.test' },
   patient: { telephone: '690000010', prenom: 'Awa', nom: 'Diallo', qrCode: 'E2E-QR-AWA-0001' },
   centre: 'Centre de sante e2e',
   /** Nom commercial (liste pharmacie) et DCI (select d'ordonnance : « Paracetamol · 500mg · comprime »). */
