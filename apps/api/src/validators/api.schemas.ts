@@ -339,6 +339,34 @@ export const creerRetourFournisseurSchema = z.object({
   motif: z.string().trim().min(5).max(300),
 }).strict();
 
+// R5 (2026-12-26) : l'argent de la pharmacie.
+const CATEGORIES_DEPENSE = ['LOYER', 'SALAIRES', 'ELECTRICITE', 'EAU', 'INTERNET_TELEPHONE', 'TRANSPORT', 'ENTRETIEN', 'IMPOTS_TAXES', 'FOURNITURES', 'AUTRE'] as const;
+const jourIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const payerFournisseurSchema = z.object({
+  idFournisseur: z.string().trim().min(1).max(64),
+  idApprovisionnement: z.string().trim().min(1).max(64).optional(),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  mode: z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO', 'VIREMENT', 'CHEQUE']),
+  reference: z.string().trim().max(80).optional(),
+  payeLe: jourIso.optional(),
+}).strict();
+export const creerDepenseSchema = z.object({
+  categorie: z.enum(CATEGORIES_DEPENSE),
+  libelle: z.string().trim().min(2).max(120),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  dateDepense: jourIso,
+}).strict();
+export const depenseProgrammeeSchema = z.object({
+  categorie: z.enum(CATEGORIES_DEPENSE),
+  libelle: z.string().trim().min(2).max(120),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  jourDuMois: z.number().int().min(1).max(28),
+  actif: z.boolean().optional(),
+}).strict();
+export const motifArgentSchema = z.object({
+  motif: z.string().trim().min(5).max(300),
+}).strict();
+
 // PH3 (2026-12-26) : les especes entrees ou sorties hors des ventes.
 export const creerMouvementCaisseSchema = z.object({
   sens: z.enum(['ENTREE', 'SORTIE']),

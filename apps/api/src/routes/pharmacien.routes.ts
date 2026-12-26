@@ -8,6 +8,7 @@ import * as vente from '../services/vente.service';
 import * as caisse from '../services/caisse.service';
 import * as caisseMouvements from '../services/caisse-mouvements.service';
 import * as achats from '../services/achats.service';
+import * as comptes from '../services/argent-officine.service';
 import type {
   LectureFactureView,
   HorairesOfficineView,
@@ -52,6 +53,11 @@ import {
   creerCommandeFournisseurSchema,
   recevoirCommandeSchema,
   creerRetourFournisseurSchema,
+  payerFournisseurSchema,
+  creerDepenseSchema,
+  depenseProgrammeeSchema,
+  motifArgentSchema,
+  moisQuerySchema,
   deciderMouvementCaisseSchema,
   controleCaisseQuerySchema,
   ajusterLotStockSchema,
@@ -392,6 +398,44 @@ router.post('/retours-fournisseur', requireTitulaire, validateBody(creerRetourFo
 });
 router.get('/retours-fournisseur/:id', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await achats.retour(req.user!, String(req.params['id'])) });
+});
+// R5 (2026-12-26) : l'argent de la pharmacie, au titulaire seul.
+const moisDeLaRequete = (req: AuthRequest) => String(req.query['mois']);
+router.get('/comptes/dettes', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.dettesFournisseurs(req.user!) });
+});
+router.post('/comptes/paiements-fournisseur', requireTitulaire, validateBody(payerFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await comptes.payerFournisseur(req.user!, req.body), message: 'Reglement enregistre' });
+});
+router.get('/comptes/depenses', requireTitulaire, validateQuery(moisQuerySchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.depensesDuMois(req.user!, moisDeLaRequete(req)) });
+});
+router.post('/comptes/depenses', requireTitulaire, validateBody(creerDepenseSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await comptes.creerDepense(req.user!, req.body), message: 'Depense enregistree' });
+});
+router.post('/comptes/depenses/:id/annuler', requireTitulaire, validateBody(motifArgentSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.annulerDepense(req.user!, String(req.params['id']), req.body.motif), message: 'Depense annulee' });
+});
+router.post('/comptes/depenses-programmees', requireTitulaire, validateBody(depenseProgrammeeSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await comptes.creerProgrammee(req.user!, req.body), message: 'Depense programmee' });
+});
+router.put('/comptes/depenses-programmees/:id', requireTitulaire, validateBody(depenseProgrammeeSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.modifierProgrammee(req.user!, String(req.params['id']), req.body), message: 'Depense programmee modifiee' });
+});
+router.get('/comptes/resultat', requireTitulaire, validateQuery(moisQuerySchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.resultatDuMois(req.user!, moisDeLaRequete(req)) });
+});
+router.get('/comptes/export', requireTitulaire, validateQuery(moisQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { nom, csv } = await comptes.exportComptable(req.user!, moisDeLaRequete(req));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${nom}"`);
+  res.status(200).send(csv);
+});
+router.post('/comptes/mois/:mois/cloturer', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.cloturerMois(req.user!, String(req.params['mois'])), message: 'Mois cloture' });
+});
+router.post('/comptes/mois/:mois/rouvrir', requireTitulaire, validateBody(motifArgentSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.rouvrirMois(req.user!, String(req.params['mois']), req.body.motif), message: 'Mois rouvert' });
 });
 // PH2 (2026-12-26) : l'inventaire. Le titulaire ou l'adjoint ouvre la feuille,
 // le personnel qui sert compte, le titulaire valide (definitif) ou annule.

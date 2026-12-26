@@ -1,0 +1,179 @@
+<section class="bb-comptes">
+  <header class="bb-comptes__entete">
+    <h1>{{ 'COMPTES.TITRE' | translate }}</h1>
+    <nav class="bb-comptes__onglets" role="tablist">
+      <button type="button" role="tab" [class.actif]="onglet() === 'DETTES'" [attr.aria-selected]="onglet() === 'DETTES'" (click)="ouvrir('DETTES')">{{ 'COMPTES.ONGLET_DETTES' | translate }}</button>
+      <button type="button" role="tab" [class.actif]="onglet() === 'DEPENSES'" [attr.aria-selected]="onglet() === 'DEPENSES'" (click)="ouvrir('DEPENSES')">{{ 'COMPTES.ONGLET_DEPENSES' | translate }}</button>
+      <button type="button" role="tab" [class.actif]="onglet() === 'RESULTAT'" [attr.aria-selected]="onglet() === 'RESULTAT'" (click)="ouvrir('RESULTAT')">{{ 'COMPTES.ONGLET_RESULTAT' | translate }}</button>
+    </nav>
+  </header>
+
+  @if (onglet() !== 'DETTES') {
+    <label class="bb-comptes__mois">{{ 'COMPTES.MOIS' | translate }}
+      <input type="month" [ngModel]="mois()" (ngModelChange)="changerMois($event)" />
+    </label>
+  }
+
+  <!-- Dettes fournisseurs -->
+  @if (onglet() === 'DETTES') {
+    @if (dettes(); as d) {
+      <div class="bb-comptes__totaux">
+        <div><span>{{ 'COMPTES.TOTAL_DU' | translate }}</span><strong>{{ d.totalGnf | number:'1.0-0' }} GNF</strong></div>
+        <div [class.alerte]="d.echuGnf > 0"><span>{{ 'COMPTES.DONT_ECHU' | translate }}</span><strong>{{ d.echuGnf | number:'1.0-0' }} GNF</strong></div>
+      </div>
+      <p class="bb-comptes__aide">{{ 'COMPTES.AIDE_DETTES' | translate }}</p>
+      @for (f of d.fournisseurs; track f.idFournisseur) {
+        <article class="bb-comptes__fournisseur">
+          <div class="bb-comptes__fournisseur-tete">
+            <h2>{{ f.nom }}</h2>
+            <span>{{ 'COMPTES.SOLDE' | translate }} : <strong>{{ f.soldeGnf | number:'1.0-0' }} GNF</strong></span>
+            @if (f.echuGnf > 0) { <span class="bb-comptes__echu">{{ 'COMPTES.ECHU' | translate }} {{ f.echuGnf | number:'1.0-0' }} GNF</span> }
+            @if (f.soldeGnf > 0) { <button type="button" (click)="preparerReglement(f)">{{ 'COMPTES.REGLER' | translate }}</button> }
+          </div>
+          @if (f.factures.length) {
+            <table class="bb-comptes__table">
+              <thead><tr><th>{{ 'COMPTES.FACTURE' | translate }}</th><th>{{ 'COMPTES.DATE' | translate }}</th><th>{{ 'COMPTES.ECHEANCE' | translate }}</th><th class="n">{{ 'COMPTES.MONTANT' | translate }}</th><th class="n">{{ 'COMPTES.RESTE' | translate }}</th><th></th></tr></thead>
+              <tbody>
+                @for (x of f.factures; track x.idApprovisionnement) {
+                  <tr [class.echue]="x.echue">
+                    <td>{{ x.numeroFacture ?? x.numero }}</td>
+                    <td>{{ x.dateFacture | date:'dd/MM/yyyy' }}</td>
+                    <td>{{ x.echeance | date:'dd/MM/yyyy' }}</td>
+                    <td class="n">{{ x.montantGnf | number:'1.0-0' }}</td>
+                    <td class="n">{{ x.resteGnf | number:'1.0-0' }}</td>
+                    <td><button type="button" class="bb-comptes__lien" (click)="preparerReglement(f, x.idApprovisionnement)">{{ 'COMPTES.REGLER' | translate }}</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          @if (reglement(); as r) {
+            @if (r.idFournisseur === f.idFournisseur) {
+              <div class="bb-comptes__form">
+                <label>{{ 'COMPTES.MONTANT' | translate }}<input inputmode="numeric" [ngModel]="r.montant" (ngModelChange)="champReglement('montant', $event)" /></label>
+                <label>{{ 'COMPTES.MODE' | translate }}
+                  <select [ngModel]="r.mode" (ngModelChange)="champReglement('mode', $event)">
+                    @for (m of modes; track m) { <option [value]="m">{{ 'COMPTES.MODE_' + m | translate }}</option> }
+                  </select>
+                </label>
+                <label>{{ 'COMPTES.REFERENCE' | translate }}<input maxlength="80" [ngModel]="r.reference" (ngModelChange)="champReglement('reference', $event)" /></label>
+                <button type="button" class="bb-comptes__principal" [disabled]="envoi()" (click)="regler()">{{ 'COMPTES.ENREGISTRER_REGLEMENT' | translate }}</button>
+                <button type="button" (click)="reglement.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+              </div>
+            }
+          }
+          @if (f.paiements.length) {
+            <details>
+              <summary>{{ 'COMPTES.DERNIERS_REGLEMENTS' | translate }}</summary>
+              <ul class="bb-comptes__liste">
+                @for (p of f.paiements; track p.id) {
+                  <li>{{ p.payeLe | date:'dd/MM/yyyy' }} · {{ p.montantGnf | number:'1.0-0' }} GNF · {{ 'COMPTES.MODE_' + p.mode | translate }}@if (p.numeroFacture) { · {{ p.numeroFacture }} }</li>
+                }
+              </ul>
+            </details>
+          }
+        </article>
+      } @empty {
+        <p class="bb-comptes__vide">{{ 'COMPTES.AUCUNE_DETTE' | translate }}</p>
+      }
+    }
+  }
+
+  <!-- Depenses -->
+  @if (onglet() === 'DEPENSES') {
+    @if (depenses(); as d) {
+      @if (d.cloture) { <p class="bb-comptes__cloture">{{ 'COMPTES.MOIS_CLOTURE' | translate }}</p> }
+      @else {
+        <div class="bb-comptes__form">
+          <label>{{ 'COMPTES.CATEGORIE' | translate }}
+            <select [ngModel]="nouvelle().categorie" (ngModelChange)="champNouvelle('categorie', $event)">
+              @for (c of categories; track c) { <option [value]="c">{{ 'COMPTES.CAT_' + c | translate }}</option> }
+            </select>
+          </label>
+          <label class="large">{{ 'COMPTES.LIBELLE' | translate }}<input maxlength="120" [ngModel]="nouvelle().libelle" (ngModelChange)="champNouvelle('libelle', $event)" /></label>
+          <label>{{ 'COMPTES.MONTANT' | translate }}<input inputmode="numeric" [ngModel]="nouvelle().montant" (ngModelChange)="champNouvelle('montant', $event)" /></label>
+          <label>{{ 'COMPTES.DATE' | translate }}<input type="date" [ngModel]="nouvelle().date" (ngModelChange)="champNouvelle('date', $event)" /></label>
+          <button type="button" class="bb-comptes__principal" [disabled]="envoi()" (click)="ajouterDepense()">{{ 'COMPTES.AJOUTER_DEPENSE' | translate }}</button>
+        </div>
+      }
+      <table class="bb-comptes__table">
+        <thead><tr><th>{{ 'COMPTES.DATE' | translate }}</th><th>{{ 'COMPTES.CATEGORIE' | translate }}</th><th>{{ 'COMPTES.LIBELLE' | translate }}</th><th class="n">{{ 'COMPTES.MONTANT' | translate }}</th><th></th></tr></thead>
+        <tbody>
+          @for (x of d.depenses; track x.id) {
+            <tr [class.annulee]="x.annulee">
+              <td>{{ x.dateDepense | date:'dd/MM/yyyy' }}</td>
+              <td>{{ 'COMPTES.CAT_' + x.categorie | translate }}</td>
+              <td>{{ x.libelle }}@if (x.programmee) { <small> · {{ 'COMPTES.PROGRAMMEE' | translate }}</small> }@if (x.annulee) { <small> · {{ 'COMPTES.ANNULEE' | translate }} : {{ x.motifAnnulation }}</small> }</td>
+              <td class="n">{{ x.montantGnf | number:'1.0-0' }}</td>
+              <td>@if (!x.annulee && !d.cloture) { <button type="button" class="bb-comptes__lien" (click)="annuler(x.id)">{{ 'COMPTES.ANNULER' | translate }}</button> }</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="bb-comptes__vide">{{ 'COMPTES.AUCUNE_DEPENSE' | translate }}</td></tr>
+          }
+        </tbody>
+        <tfoot><tr><th colspan="3">{{ 'COMPTES.TOTAL' | translate }}</th><th class="n">{{ d.totalGnf | number:'1.0-0' }}</th><th></th></tr></tfoot>
+      </table>
+
+      <h2>{{ 'COMPTES.CHAQUE_MOIS' | translate }}</h2>
+      <p class="bb-comptes__aide">{{ 'COMPTES.AIDE_PROGRAMMEES' | translate }}</p>
+      <ul class="bb-comptes__liste">
+        @for (p of d.programmees; track p.id) {
+          <li [class.inactif]="!p.actif">
+            {{ 'COMPTES.LE_JOUR' | translate:{ jour: p.jourDuMois } }} · {{ p.libelle }} · {{ p.montantGnf | number:'1.0-0' }} GNF
+            <button type="button" class="bb-comptes__lien" (click)="basculer(p)">{{ (p.actif ? 'COMPTES.ARRETER' : 'COMPTES.REPRENDRE') | translate }}</button>
+          </li>
+        }
+      </ul>
+      <div class="bb-comptes__form">
+        <label>{{ 'COMPTES.CATEGORIE' | translate }}
+          <select [ngModel]="programmee().categorie" (ngModelChange)="champProgrammee('categorie', $event)">
+            @for (c of categories; track c) { <option [value]="c">{{ 'COMPTES.CAT_' + c | translate }}</option> }
+          </select>
+        </label>
+        <label class="large">{{ 'COMPTES.LIBELLE' | translate }}<input maxlength="120" [ngModel]="programmee().libelle" (ngModelChange)="champProgrammee('libelle', $event)" /></label>
+        <label>{{ 'COMPTES.MONTANT' | translate }}<input inputmode="numeric" [ngModel]="programmee().montant" (ngModelChange)="champProgrammee('montant', $event)" /></label>
+        <label>{{ 'COMPTES.JOUR' | translate }}<input type="number" min="1" max="28" [ngModel]="programmee().jour" (ngModelChange)="champProgrammee('jour', $event)" /></label>
+        <button type="button" (click)="programmer()">{{ 'COMPTES.PROGRAMMER' | translate }}</button>
+      </div>
+    }
+  }
+
+  <!-- Resultat du mois -->
+  @if (onglet() === 'RESULTAT') {
+    @if (resultat(); as r) {
+      @if (r.cloture) {
+        <p class="bb-comptes__cloture">{{ 'COMPTES.CLOTURE_LE' | translate:{ date: (r.cloture.closLe | date:'dd/MM/yyyy') ?? '', par: r.cloture.par } }}</p>
+      }
+      <table class="bb-comptes__table bb-comptes__resultat">
+        <tbody>
+          <tr><td>{{ 'COMPTES.VENTES' | translate }}</td><td class="n">{{ r.ventesGnf | number:'1.0-0' }}</td></tr>
+          <tr><td>− {{ 'COMPTES.REMBOURSEMENTS' | translate }}</td><td class="n">{{ r.remboursementsGnf | number:'1.0-0' }}</td></tr>
+          <tr class="sous-total"><td>{{ 'COMPTES.CHIFFRE_AFFAIRES' | translate }}</td><td class="n">{{ r.chiffreAffairesGnf | number:'1.0-0' }}</td></tr>
+          <tr><td>− {{ 'COMPTES.COUT_ACHATS' | translate }}</td><td class="n">{{ r.coutAchatsVendusGnf | number:'1.0-0' }}</td></tr>
+          <tr class="sous-total"><td>{{ 'COMPTES.MARGE_BRUTE' | translate }}</td><td class="n">{{ r.margeBruteGnf | number:'1.0-0' }}</td></tr>
+          @for (c of r.depensesParCategorie; track c.categorie) {
+            <tr><td>− {{ 'COMPTES.CAT_' + c.categorie | translate }}</td><td class="n">{{ c.montantGnf | number:'1.0-0' }}</td></tr>
+          }
+          <tr class="total" [class.perte]="r.resultatGnf < 0"><td>{{ 'COMPTES.RESULTAT' | translate }}</td><td class="n">{{ r.resultatGnf | number:'1.0-0' }} GNF</td></tr>
+        </tbody>
+      </table>
+      @if (r.lotsSansPrix > 0) { <p class="bb-comptes__alerte">{{ 'COMPTES.LOTS_SANS_PRIX' | translate:{ n: r.lotsSansPrix } }}</p> }
+      <p class="bb-comptes__aide">{{ 'COMPTES.POUR_INFO' | translate:{ achats: (r.achatsGnf | number:'1.0-0') ?? '', reglements: (r.paiementsFournisseursGnf | number:'1.0-0') ?? '' } }}</p>
+      <div class="bb-comptes__actions">
+        <button type="button" (click)="exporter()">{{ 'COMPTES.EXPORTER' | translate }}</button>
+        @if (r.peutCloturer) {
+          <button type="button" class="bb-comptes__principal" [disabled]="envoi()" (click)="cloturer()">{{ 'COMPTES.CLOTURER' | translate }}</button>
+        }
+      </div>
+      @if (r.cloture) {
+        <div class="bb-comptes__form">
+          <label class="large">{{ 'COMPTES.MOTIF_REOUVERTURE' | translate }}<input maxlength="300" [ngModel]="motifReouverture()" (ngModelChange)="motifReouverture.set($event)" /></label>
+          <button type="button" (click)="rouvrir()">{{ 'COMPTES.ROUVRIR' | translate }}</button>
+        </div>
+      }
+      @if (r.derniereReouverture; as o) {
+        <p class="bb-comptes__aide">{{ 'COMPTES.DERNIERE_REOUVERTURE' | translate:{ date: (o.le | date:'dd/MM/yyyy') ?? '', motif: o.motif } }}</p>
+      }
+    }
+  }
+</section>

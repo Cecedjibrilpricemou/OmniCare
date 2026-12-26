@@ -10,6 +10,8 @@ import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload
 import { ApiResponse } from '../models/api.model';
 import type { RangementStockDto, RayonOfficineView, RembourserVenteDto } from '@baobaoheath/shared-types';
 import type { DeclarerGardeDto, GardePharmacieView, MesGardesView } from '@baobaoheath/shared-types';
+import type { CreerDepenseDto, DepenseProgrammeeView, DepenseView, DepensesMoisView, DetteFournisseurView, DettesFournisseursView, EnregistrerDepenseProgrammeeDto, PayerFournisseurDto, ResultatMoisView } from '@baobaoheath/shared-types';
+import type { HttpResponse } from '@angular/common/http';
 import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto, PeriodeFinances, SeuilsStockDto, SeuilsStockView } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
@@ -181,6 +183,38 @@ export class PharmacienService {
   }
   creerRetourFournisseur(dto: CreerRetourFournisseurDto): Observable<ApiResponse<RetourFournisseurView>> {
     return this.api.post<ApiResponse<RetourFournisseurView>>('/pharmacien/retours-fournisseur', dto);
+  }
+
+  // R5 (2026-12-26) : l'argent de la pharmacie.
+  dettesFournisseurs(): Observable<ApiResponse<DettesFournisseursView>> {
+    return this.api.get<ApiResponse<DettesFournisseursView>>('/pharmacien/comptes/dettes');
+  }
+  payerFournisseur(dto: PayerFournisseurDto): Observable<ApiResponse<DetteFournisseurView>> {
+    return this.api.post<ApiResponse<DetteFournisseurView>>('/pharmacien/comptes/paiements-fournisseur', dto);
+  }
+  depensesDuMois(mois: string): Observable<ApiResponse<DepensesMoisView>> {
+    return this.api.get<ApiResponse<DepensesMoisView>>('/pharmacien/comptes/depenses', { mois });
+  }
+  creerDepense(dto: CreerDepenseDto): Observable<ApiResponse<DepenseView>> {
+    return this.api.post<ApiResponse<DepenseView>>('/pharmacien/comptes/depenses', dto);
+  }
+  annulerDepense(id: string, motif: string): Observable<ApiResponse<DepenseView>> {
+    return this.api.post<ApiResponse<DepenseView>>(`/pharmacien/comptes/depenses/${id}/annuler`, { motif });
+  }
+  creerDepenseProgrammee(dto: EnregistrerDepenseProgrammeeDto): Observable<ApiResponse<DepenseProgrammeeView>> {
+    return this.api.post<ApiResponse<DepenseProgrammeeView>>('/pharmacien/comptes/depenses-programmees', dto);
+  }
+  modifierDepenseProgrammee(id: string, dto: EnregistrerDepenseProgrammeeDto): Observable<ApiResponse<DepenseProgrammeeView>> {
+    return this.api.put<ApiResponse<DepenseProgrammeeView>>(`/pharmacien/comptes/depenses-programmees/${id}`, dto);
+  }
+  resultatDuMois(mois: string): Observable<ApiResponse<ResultatMoisView>> {
+    return this.api.get<ApiResponse<ResultatMoisView>>('/pharmacien/comptes/resultat', { mois });
+  }
+  exportComptable(mois: string): Observable<HttpResponse<Blob>> {
+    return this.api.getFichier('/pharmacien/comptes/export', { mois });
+  }
+  actionMois(mois: string, action: 'cloturer' | 'rouvrir', motif?: string): Observable<ApiResponse<ResultatMoisView>> {
+    return this.api.post<ApiResponse<ResultatMoisView>>(`/pharmacien/comptes/mois/${mois}/${action}`, motif ? { motif } : {});
   }
 
   // ── PH3 (2026-12-26) : la caisse hors des ventes ───────────────────

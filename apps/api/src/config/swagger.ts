@@ -940,6 +940,37 @@ export const swaggerDocument = {
     '/api/v1/pharmacien/retours-fournisseur/{id}': {
       get: { tags: ['Pharmacien'], summary: 'Un retour fournisseur, le bon de retour (PH4)', description: '', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Retour' }, 404: { description: 'Inconnu' } } },
     },
+    '/api/v1/pharmacien/comptes/dettes': {
+      get: { tags: ['Pharmacien'], summary: 'Les dettes fournisseurs (R5)', description: 'Titulaire. Par fournisseur : factures, reglements, retours, solde, echu.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Dettes' } } },
+    },
+    '/api/v1/pharmacien/comptes/paiements-fournisseur': {
+      post: { tags: ['Pharmacien'], summary: 'Regler un fournisseur, en tout ou en partie (R5)', description: 'Titulaire. Jamais plus que ce qui est du ; refuse dans un mois cloture.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['idFournisseur', 'montantGnf', 'mode'], properties: { idFournisseur: { type: 'string' }, idApprovisionnement: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, mode: { type: 'string', enum: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO', 'VIREMENT', 'CHEQUE'] }, reference: { type: 'string' }, payeLe: { type: 'string', example: '2026-12-26' } } } } } }, responses: { 201: { description: 'Reglement enregistre' }, 400: { description: 'Montant superieur au du' }, 409: { description: 'Mois cloture' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses': {
+      get: { tags: ['Pharmacien'], summary: 'Les depenses du mois (R5)', description: 'Titulaire. Les depenses programmees dont le jour est passe y sont ecrites.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'query', required: true, schema: { type: 'string', example: '2026-12' } }], responses: { 200: { description: 'Depenses' } } },
+      post: { tags: ['Pharmacien'], summary: 'Noter une depense (R5)', description: 'Titulaire.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['categorie', 'libelle', 'montantGnf', 'dateDepense'], properties: { categorie: { type: 'string' }, libelle: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, dateDepense: { type: 'string', example: '2026-12-26' } } } } } }, responses: { 201: { description: 'Depense enregistree' }, 409: { description: 'Mois cloture' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses/{id}/annuler': {
+      post: { tags: ['Pharmacien'], summary: 'Annuler une depense, avec son motif (R5)', description: 'Titulaire. Jamais effacee.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['motif'], properties: { motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Depense annulee' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses-programmees': {
+      post: { tags: ['Pharmacien'], summary: 'Programmer une depense de chaque mois (R5)', description: 'Titulaire.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['categorie', 'libelle', 'montantGnf', 'jourDuMois'], properties: { categorie: { type: 'string' }, libelle: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, jourDuMois: { type: 'integer', minimum: 1, maximum: 28 }, actif: { type: 'boolean' } } } } } }, responses: { 201: { description: 'Programmee' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses-programmees/{id}': {
+      put: { tags: ['Pharmacien'], summary: 'Modifier ou arreter une depense programmee (R5)', description: 'Titulaire. Les mois deja ecrits restent tels quels.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['categorie', 'libelle', 'montantGnf', 'jourDuMois'], properties: { categorie: { type: 'string' }, libelle: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, jourDuMois: { type: 'integer', minimum: 1, maximum: 28 }, actif: { type: 'boolean' } } } } } }, responses: { 200: { description: 'Modifiee' } } },
+    },
+    '/api/v1/pharmacien/comptes/resultat': {
+      get: { tags: ['Pharmacien'], summary: 'Le resultat du mois (R5)', description: 'Titulaire. Ventes - remboursements - cout d achat des produits vendus - depenses.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'query', required: true, schema: { type: 'string', example: '2026-12' } }], responses: { 200: { description: 'Resultat' } } },
+    },
+    '/api/v1/pharmacien/comptes/export': {
+      get: { tags: ['Pharmacien'], summary: 'Export pour le comptable, en CSV (R5)', description: 'Titulaire. Ventes par jour et moyen, remboursements, factures, retours, reglements, depenses.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'query', required: true, schema: { type: 'string', example: '2026-12' } }], responses: { 200: { description: 'Fichier CSV' } } },
+    },
+    '/api/v1/pharmacien/comptes/mois/{mois}/cloturer': {
+      post: { tags: ['Pharmacien'], summary: 'Cloturer un mois fini (R5)', description: 'Titulaire. Les chiffres sont figes ; plus rien ne s ecrit dans le mois.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'path', required: true, schema: { type: 'string', example: '2026-11' } }], responses: { 200: { description: 'Mois cloture' }, 400: { description: 'Mois pas fini' } } },
+    },
+    '/api/v1/pharmacien/comptes/mois/{mois}/rouvrir': {
+      post: { tags: ['Pharmacien'], summary: 'Rouvrir un mois cloture, avec son motif (R5)', description: 'Titulaire.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'path', required: true, schema: { type: 'string', example: '2026-11' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['motif'], properties: { motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Mois rouvert' } } },
+    },
     '/api/v1/pharmacien/stocks/lots/{idLot}/ajuster': {
       post: { tags: ['Pharmacien'], summary: 'Ajuster un lot après inventaire', description: 'Titulaire seul. La quantité comptée remplace l’ancienne ; l’écart devient un mouvement d’ajustement, avec son motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['quantiteComptee', 'motif'], properties: { quantiteComptee: { type: 'integer', minimum: 0 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Lot ajusté, avec la variation' }, 404: { description: 'Lot d’une autre officine' } } },
     },

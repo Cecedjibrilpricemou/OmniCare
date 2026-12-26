@@ -517,6 +517,12 @@ model Utilisateur {
   mouvementsCaisseDecides   MouvementCaisse[]        @relation("MouvementCaisseDecideur")
   commandesFournisseurCreees CommandeFournisseur[]   @relation("CommandeFournisseurCreePar")
   retoursFournisseurCrees   RetourFournisseur[]      @relation("RetourFournisseurCreePar")
+  paiementsFournisseurSaisis PaiementFournisseur[]   @relation("PaiementFournisseurSaisiPar")
+  depensesSaisies           DepenseOfficine[]        @relation("DepenseSaisiePar")
+  depensesAnnulees          DepenseOfficine[]        @relation("DepenseAnnuleePar")
+  depensesProgrammees       DepenseProgrammee[]      @relation("DepenseProgrammeeCreePar")
+  clotures                  ClotureMoisOfficine[]    @relation("ClotureMoisPar")
+  reouvertures              ClotureMoisOfficine[]    @relation("ClotureMoisReouvertePar")
   historiqueCommission      HistoriqueCommission[]   @relation("HistoriqueCommissionAuteur")
   comptesReversementModifies CompteReversement[]     @relation("CompteReversementModifiePar")
   relevesArretes            ReleveMensuel[]          @relation("ReleveArretePar")
@@ -1140,6 +1146,10 @@ model StructureSante {
   inventaires       Inventaire[]
   mouvementsCaisse  MouvementCaisse[]
   fournisseurs      Fournisseur[]
+  paiementsFournisseur PaiementFournisseur[]
+  depensesOfficine     DepenseOfficine[]
+  depensesProgrammees  DepenseProgrammee[]
+  cloturesMois         ClotureMoisOfficine[]
   commandesFournisseur CommandeFournisseur[]
   retoursFournisseur RetourFournisseur[]
 
@@ -2707,6 +2717,8 @@ model Approvisionnement {
   commande      CommandeFournisseur? @relation(fields: [idCommande], references: [id], onDelete: Restrict)
 
   lots LotStock[]
+  /// R5 (2026-12-26) : les reglements de cette facture.
+  paiements PaiementFournisseur[]
 
   @@index([idStructure, dateFacture(sort: Desc)])
   @@index([idFournisseur])
@@ -6154,6 +6166,7 @@ model Fournisseur {
   approvisionnements Approvisionnement[]
   commandes          CommandeFournisseur[]
   retours            RetourFournisseur[]
+  paiements          PaiementFournisseur[]
 
   @@unique([idStructure, nom])
   @@map("fournisseurs")
@@ -6340,4 +6353,133 @@ model RegularisationReleve {
 
   @@index([idStructure, idReleve])
   @@map("regularisations_releve")
+}
+
+/// R5 (2026-12-26) : l'argent de la pharmacie. Une livraison avec sa fiche
+/// fournisseur est une dette ; un reglement la baisse, en une ou plusieurs
+/// fois, et un retour aussi.
+enum ModeReglement {
+  ESPECES
+  ORANGE_MONEY
+  MTN_MOMO
+  VIREMENT
+  CHEQUE
+}
+
+model PaiementFournisseur {
+  id         String        @id @default(cuid())
+  montantGnf Int
+  mode       ModeReglement
+  reference  String?
+  payeLe     DateTime
+  creeLe     DateTime      @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idFournisseur String
+  fournisseur   Fournisseur @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+
+  /// La facture reglee, quand on la connait ; sinon le reglement va aux plus anciennes.
+  idApprovisionnement String?
+  approvisionnement   Approvisionnement? @relation(fields: [idApprovisionnement], references: [id], onDelete: Restrict)
+
+  idSaisiPar String
+  saisiPar   Utilisateur @relation("PaiementFournisseurSaisiPar", fields: [idSaisiPar], references: [id], onDelete: Restrict)
+
+  @@index([idStructure, payeLe(sort: Desc)])
+  @@index([idFournisseur])
+  @@map("paiements_fournisseur")
+}
+
+enum CategorieDepense {
+  LOYER
+  SALAIRES
+  ELECTRICITE
+  EAU
+  INTERNET_TELEPHONE
+  TRANSPORT
+  ENTRETIEN
+  IMPOTS_TAXES
+  FOURNITURES
+  AUTRE
+}
+
+/// Une depense de l'officine hors achats de produits. Jamais effacee : une
+/// erreur s'annule, avec son motif, et sort des totaux.
+model DepenseOfficine {
+  id          String           @id @default(cuid())
+  categorie   CategorieDepense
+  libelle     String
+  montantGnf  Int
+  dateDepense DateTime
+  creeLe      DateTime         @default(now())
+  annuleeLe   DateTime?
+  motifAnnulation String?
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  /// Ecrite depuis une depense programmee, une fois par mois.
+  idProgrammee   String?
+  programmee     DepenseProgrammee? @relation(fields: [idProgrammee], references: [id], onDelete: Restrict)
+  moisProgramme  String?
+
+  idSaisiPar String
+  saisiPar   Utilisateur  @relation("DepenseSaisiePar", fields: [idSaisiPar], references: [id], onDelete: Restrict)
+  idAnnuleePar String?
+  annuleePar   Utilisateur? @relation("DepenseAnnuleePar", fields: [idAnnuleePar], references: [id], onDelete: Restrict)
+
+  @@unique([idProgrammee, moisProgramme])
+  @@index([idStructure, dateDepense(sort: Desc)])
+  @@map("depenses_officine")
+}
+
+/// Le loyer, les salaires : ecrits chaque mois au jour dit, a la lecture.
+model DepenseProgrammee {
+  id         String           @id @default(cuid())
+  categorie  CategorieDepense
+  libelle    String
+  montantGnf Int
+  jourDuMois Int
+  actif      Boolean          @default(true)
+  depuis     String
+  creeLe     DateTime         @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  /// Les depenses ecrites depuis cette ligne portent son auteur.
+  idCreePar String
+  creePar   Utilisateur @relation("DepenseProgrammeeCreePar", fields: [idCreePar], references: [id], onDelete: Restrict)
+
+  depenses DepenseOfficine[]
+
+  @@index([idStructure])
+  @@map("depenses_programmees")
+}
+
+/// Un mois cloture : ses chiffres sont figes, plus rien ne s'y ecrit. Le
+/// titulaire peut le rouvrir, avec un motif garde.
+model ClotureMoisOfficine {
+  id                   String    @id @default(cuid())
+  mois                 String
+  chiffreAffairesGnf   Int
+  coutAchatsVendusGnf  Int
+  depensesGnf          Int
+  resultatGnf          Int
+  closLe               DateTime  @default(now())
+  reouvertLe           DateTime?
+  motifReouverture     String?
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idClosPar String
+  closPar   Utilisateur  @relation("ClotureMoisPar", fields: [idClosPar], references: [id], onDelete: Restrict)
+  idReouvertPar String?
+  reouvertPar   Utilisateur? @relation("ClotureMoisReouvertePar", fields: [idReouvertPar], references: [id], onDelete: Restrict)
+
+  @@unique([idStructure, mois])
+  @@map("clotures_mois_officine")
 }
