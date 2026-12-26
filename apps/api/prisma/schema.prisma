@@ -515,6 +515,8 @@ model Utilisateur {
   inventairesOuverts        Inventaire[]             @relation("InventaireOuvertPar")
   mouvementsCaisseFaits     MouvementCaisse[]        @relation("MouvementCaisseAuteur")
   mouvementsCaisseDecides   MouvementCaisse[]        @relation("MouvementCaisseDecideur")
+  commandesFournisseurCreees CommandeFournisseur[]   @relation("CommandeFournisseurCreePar")
+  retoursFournisseurCrees   RetourFournisseur[]      @relation("RetourFournisseurCreePar")
   inventairesClos           Inventaire[]             @relation("InventaireClosPar")
   lignesInventaireComptees  LigneInventaire[]        @relation("LigneInventaireComptePar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
@@ -1129,6 +1131,9 @@ model StructureSante {
   rappelsLot        RappelLot[]
   inventaires       Inventaire[]
   mouvementsCaisse  MouvementCaisse[]
+  fournisseurs      Fournisseur[]
+  commandesFournisseur CommandeFournisseur[]
+  retoursFournisseur RetourFournisseur[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -1893,6 +1898,7 @@ model Medicament {
 
   /// Les demandes d'ajout des pharmacies qui ont abouti a ce produit.
   demandesProduit DemandeProduit[]
+  lignesCommandeFournisseur LigneCommandeFournisseur[]
   /// Lot 8a : les plans de soins des patients hospitalises.
   lignesPlanSoins LignePlanSoins[]
 
@@ -2685,9 +2691,17 @@ model Approvisionnement {
   idSaisiPar String
   saisiPar   Utilisateur @relation("ApprovisionnementsSaisis", fields: [idSaisiPar], references: [id], onDelete: Restrict)
 
+  /// PH4 (2026-12-26) : la fiche du fournisseur, et la commande que la
+  /// livraison recoit. Facultatifs : les anciennes factures n'en ont pas.
+  idFournisseur String?
+  fiche         Fournisseur? @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+  idCommande    String?
+  commande      CommandeFournisseur? @relation(fields: [idCommande], references: [id], onDelete: Restrict)
+
   lots LotStock[]
 
   @@index([idStructure, dateFacture(sort: Desc)])
+  @@index([idFournisseur])
   @@map("approvisionnements")
 }
 
@@ -2724,6 +2738,7 @@ model LotStock {
   quarantainePar      Utilisateur?       @relation("LotQuarantainePar", fields: [idQuarantainePar], references: [id], onDelete: Restrict)
   rappel              RappelLot?
   lignesInventaire    LigneInventaire[]
+  retoursFournisseur  RetourFournisseur[]
 
   /// Sortie au plus proche de la peremption : cet index sert la regle.
   @@index([idStock, datePeremption])
@@ -6110,4 +6125,101 @@ model MouvementCaisse {
   @@index([idSession])
   @@index([idStructure, statut])
   @@map("mouvements_caisse")
+}
+
+/// PH4 (2026-12-26) : les achats de la pharmacie. Un fournisseur a sa fiche ;
+/// une commande se prepare depuis les produits sous le seuil, se recoit en une
+/// ou plusieurs livraisons ; un lot peut etre rendu au fournisseur.
+model Fournisseur {
+  id                  String   @id @default(cuid())
+  nom                 String
+  telephone           String?
+  email               String?
+  adresse             String?
+  delaiPaiementJours  Int      @default(0)
+  actif               Boolean  @default(true)
+  creeLe              DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  approvisionnements Approvisionnement[]
+  commandes          CommandeFournisseur[]
+  retours            RetourFournisseur[]
+
+  @@unique([idStructure, nom])
+  @@map("fournisseurs")
+}
+
+enum StatutCommandeFournisseur {
+  BROUILLON
+  ENVOYEE
+  RECUE_EN_PARTIE
+  RECUE
+  ANNULEE
+}
+
+model CommandeFournisseur {
+  id        String                    @id @default(cuid())
+  numero    String                    @unique
+  statut    StatutCommandeFournisseur @default(BROUILLON)
+  note      String?
+  creeLe    DateTime                  @default(now())
+  envoyeeLe DateTime?
+  closeLe   DateTime?
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idFournisseur String
+  fournisseur   Fournisseur @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+
+  idCreePar String
+  creePar   Utilisateur @relation("CommandeFournisseurCreePar", fields: [idCreePar], references: [id], onDelete: Restrict)
+
+  lignes             LigneCommandeFournisseur[]
+  approvisionnements Approvisionnement[]
+
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("commandes_fournisseur")
+}
+
+model LigneCommandeFournisseur {
+  id                String @id @default(cuid())
+  quantiteCommandee Int
+  quantiteRecue     Int    @default(0)
+  prixUnitaireGnf   Int    @default(0)
+
+  idCommande String
+  commande   CommandeFournisseur @relation(fields: [idCommande], references: [id], onDelete: Cascade)
+
+  idMedicament String
+  medicament   Medicament @relation(fields: [idMedicament], references: [id], onDelete: Restrict)
+
+  @@unique([idCommande, idMedicament])
+  @@map("lignes_commande_fournisseur")
+}
+
+model RetourFournisseur {
+  id       String   @id @default(cuid())
+  numero   String   @unique
+  quantite Int
+  motif    String
+  valeurGnf Int     @default(0)
+  creeLe   DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idFournisseur String
+  fournisseur   Fournisseur @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+
+  idLot String
+  lot   LotStock @relation(fields: [idLot], references: [id], onDelete: Restrict)
+
+  idCreePar String
+  creePar   Utilisateur @relation("RetourFournisseurCreePar", fields: [idCreePar], references: [id], onDelete: Restrict)
+
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("retours_fournisseur")
 }

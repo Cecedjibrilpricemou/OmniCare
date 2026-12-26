@@ -43,6 +43,7 @@ function monter(lecture: LectureFactureView = LECTURE) {
       { id: 'ap-1', numero: 'AP-1', fournisseur: 'X', dateFacture: '2026-11-01', justificatifUrl: 'facture:0f8fad5b-d9cb-469f-a165-70867728950e.pdf', montantTotalGnf: 1000, creeLe: '2026-11-01', saisiPar: { id: 'u', prenom: 'A', nom: 'B' }, lots: [] },
       { id: 'ap-2', numero: 'AP-2', fournisseur: 'Y', dateFacture: '2026-11-01', justificatifUrl: null, montantTotalGnf: 1000, creeLe: '2026-11-01', saisiPar: { id: 'u', prenom: 'A', nom: 'B' }, lots: [] },
     ] })),
+    fournisseurs: vi.fn(() => of({ success: true, data: [] })),
     getMedicaments: vi.fn(() => of({ success: true, data: [
       { id: 'amox500', libelle: 'Amoxicilline 500 mg', dci: 'amoxicilline' },
       { id: 'para500', libelle: 'Paracétamol 500 mg', dci: 'paracétamol' },

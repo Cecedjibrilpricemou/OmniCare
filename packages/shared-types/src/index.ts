@@ -3185,6 +3185,8 @@ export interface LigneApprovisionnementDto {
 
 export interface CreerApprovisionnementDto {
   fournisseur: string;
+  /** PH4 : la fiche du fournisseur ; son nom remplace alors le texte libre. */
+  idFournisseur?: string;
   dateFacture: HorodatageApi;
   numeroFacture?: string;
   /** Photo ou scan de la facture : la piece qui justifie l'entree. */
@@ -3197,6 +3199,9 @@ export interface ApprovisionnementView {
   numero: string;
   numeroFacture?: string | null;
   fournisseur: string;
+  /** PH4 : la fiche et la commande, quand il y en a. */
+  idFournisseur?: string | null;
+  idCommande?: string | null;
   dateFacture: HorodatageApi;
   justificatifUrl?: string | null;
   montantTotalGnf: number;
@@ -8672,4 +8677,107 @@ export interface ControleSoirView {
   sortiesEnAttente: MouvementCaisseView[];
   ventesEnAttente: number;
   remboursements: { nombre: number; montantGnf: number };
+}
+
+// ── PH4 : les achats de la pharmacie (2026-12-26) ─────────────────────────
+
+export interface FournisseurView {
+  id: string;
+  nom: string;
+  telephone: string | null;
+  email: string | null;
+  adresse: string | null;
+  delaiPaiementJours: number;
+  actif: boolean;
+}
+
+export interface EnregistrerFournisseurDto {
+  nom: string;
+  telephone?: string | null;
+  email?: string | null;
+  adresse?: string | null;
+  delaiPaiementJours?: number;
+  actif?: boolean;
+}
+
+export type StatutCommandeFournisseur = 'BROUILLON' | 'ENVOYEE' | 'RECUE_EN_PARTIE' | 'RECUE' | 'ANNULEE';
+
+/** Un produit sous son seuil, propose pour la commande. */
+export interface SuggestionCommandeView {
+  idMedicament: string;
+  produit: string;
+  unite: string;
+  quantite: number;
+  seuilAlerte: number;
+  quantiteProposee: number;
+  dernierPrixGnf: number | null;
+  dernierFournisseur: string | null;
+}
+
+export interface LigneCommandeFournisseurView {
+  id: string;
+  idMedicament: string;
+  produit: string;
+  quantiteCommandee: number;
+  quantiteRecue: number;
+  prixUnitaireGnf: number;
+}
+
+export interface CommandeFournisseurView {
+  id: string;
+  numero: string;
+  statut: StatutCommandeFournisseur;
+  note: string | null;
+  creeLe: HorodatageApi;
+  envoyeeLe: HorodatageApi | null;
+  closeLe: HorodatageApi | null;
+  fournisseur: FournisseurView;
+  creePar: { prenom: string; nom: string };
+  nomStructure: string;
+  montantGnf: number;
+  lignes: LigneCommandeFournisseurView[];
+}
+
+export interface CreerCommandeFournisseurDto {
+  idFournisseur: string;
+  note?: string;
+  lignes: { idMedicament: string; quantite: number; prixUnitaireGnf?: number }[];
+}
+
+/** Une livraison recue contre la commande : une ligne par produit livre. */
+export interface RecevoirCommandeDto {
+  numeroFacture?: string;
+  dateFacture: HorodatageApi;
+  lignes: { idLigne: string; quantite: number; numeroLot?: string; datePeremption?: string; prixAchatGnf?: number }[];
+}
+
+export interface RetourFournisseurView {
+  id: string;
+  numero: string;
+  quantite: number;
+  motif: string;
+  valeurGnf: number;
+  creeLe: HorodatageApi;
+  fournisseur: FournisseurView;
+  produit: string;
+  numeroLot: string | null;
+  creePar: { prenom: string; nom: string };
+  nomStructure: string;
+}
+
+export interface CreerRetourFournisseurDto {
+  idLot: string;
+  idFournisseur: string;
+  quantite: number;
+  motif: string;
+}
+
+/** Le prix d'un produit chez chaque fournisseur, lu dans les livraisons. */
+export interface PrixFournisseurView {
+  fournisseur: string;
+  idFournisseur: string | null;
+  dernierPrixGnf: number;
+  dernierAchat: HorodatageApi;
+  prixMoyenGnf: number;
+  livraisons: number;
 }

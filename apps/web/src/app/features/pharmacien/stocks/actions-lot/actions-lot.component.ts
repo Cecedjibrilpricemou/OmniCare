@@ -4,7 +4,7 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import type { CategorieSortieStock, LotStockView, RappelLotView } from '@baobaoheath/shared-types';
+import type { CategorieSortieStock, FournisseurView, LotStockView, RappelLotView } from '@baobaoheath/shared-types';
 import { ToastrService } from 'ngx-toastr';
 import { PharmacienService } from '../../../../core/services/pharmacien.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
@@ -28,7 +28,10 @@ export class ActionsLotComponent {
   readonly change = output<void>();
 
   readonly categories: CategorieSortieStock[] = ['PERTE', 'CASSE', 'PERIME', 'USAGE_INTERNE', 'DON'];
-  readonly panneau = signal<'SORTIE' | 'QUARANTAINE' | 'RAPPEL' | null>(null);
+  readonly panneau = signal<'SORTIE' | 'QUARANTAINE' | 'RAPPEL' | 'RETOUR' | null>(null);
+  /** PH4 : rendre le lot au fournisseur. */
+  readonly fournisseurs = signal<FournisseurView[]>([]);
+  readonly idFournisseur = signal('');
   readonly enCours = signal(false);
 
   readonly categorie = signal<CategorieSortieStock>('PERTE');
@@ -37,10 +40,20 @@ export class ActionsLotComponent {
   readonly rappel = signal<RappelLotView | null>(null);
   readonly message = signal('');
 
-  ouvrir(p: 'SORTIE' | 'QUARANTAINE' | 'RAPPEL'): void {
+  ouvrir(p: 'SORTIE' | 'QUARANTAINE' | 'RAPPEL' | 'RETOUR'): void {
     if (this.panneau() === p) { this.panneau.set(null); return; }
     this.panneau.set(p);
     this.motif.set(''); this.quantite.set(1); this.message.set('');
+    if (p === 'RETOUR') {
+      this.service.fournisseurs().subscribe({
+        next: (r) => {
+          const actifs = (r.data ?? []).filter((f) => f.actif);
+          this.fournisseurs.set(actifs);
+          this.idFournisseur.set(actifs[0]?.id ?? '');
+        },
+        error: (e) => this.erreur(e),
+      });
+    }
     if (p === 'RAPPEL') {
       this.rappel.set(null);
       this.service.rappelDuLot(this.lot().id).subscribe({
@@ -60,6 +73,15 @@ export class ActionsLotComponent {
     this.enCours.set(true);
     this.service.declarerSortie(this.lot().id, { categorie: this.categorie(), quantite: this.quantite()!, motif: this.motif().trim() }).subscribe({
       next: () => this.fini('PHARMACIEN.LOT.SORTIE_OK'),
+      error: (e) => this.erreur(e),
+    });
+  }
+
+  rendre(): void {
+    if (!this.sortieValide() || !this.idFournisseur() || this.enCours()) return;
+    this.enCours.set(true);
+    this.service.creerRetourFournisseur({ idLot: this.lot().id, idFournisseur: this.idFournisseur(), quantite: this.quantite()!, motif: this.motif().trim() }).subscribe({
+      next: () => this.fini('PHARMACIEN.LOT.RETOUR_OK'),
       error: (e) => this.erreur(e),
     });
   }
