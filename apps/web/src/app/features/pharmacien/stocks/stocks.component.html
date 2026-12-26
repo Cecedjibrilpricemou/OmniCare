@@ -79,6 +79,8 @@
                 @if (lot.datePeremption) {
                   <span>{{ 'PHARMACIEN.STOCKS.EXPIRY_LABEL' | translate: { date: formatDate(lot.datePeremption) } }}</span>
                 }
+                <!-- PH1 : sortie sans vente, quarantaine, rappel. -->
+                <app-actions-lot [lot]="lot" [unite]="stockCourant.unite" (change)="apresActionLot()" />
               </div>
               <div class="bb-ph-stocks__inventory-input">
                 <label [for]="'lot-count-' + lot.id">{{ 'PHARMACIEN.STOCKS.COUNTED_QUANTITY' | translate }}</label>

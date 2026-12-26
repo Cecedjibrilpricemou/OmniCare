@@ -1,0 +1,21 @@
+.bb-lot {
+  display: grid; gap: .4rem; margin-top: .4rem;
+  &__badge { margin: 0; font-size: .85rem; color: var(--bb-danger, #b91c1c); }
+  &__boutons { display: flex; flex-wrap: wrap; gap: .4rem; }
+  &__bouton, &__valider {
+    padding: .3rem .7rem; font: inherit; font-size: .85rem; cursor: pointer;
+    border: 1px solid var(--bb-border, #cbd5e1); border-radius: var(--bb-radius-sm, 8px); background: var(--bb-surface, #fff);
+    &:disabled { opacity: .55; cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--bb-info, #2563eb); outline-offset: 1px; }
+  }
+  &__valider { background: var(--bb-info, #2563eb); border-color: var(--bb-info, #2563eb); color: #fff; justify-self: start; }
+  &__valider--danger { background: var(--bb-danger, #b91c1c); border-color: var(--bb-danger, #b91c1c); }
+  &__panneau {
+    display: grid; gap: .5rem; padding: .75rem; border-radius: var(--bb-radius-sm, 8px);
+    background: var(--bb-info-bg, #eff6ff); border: 1px solid var(--bb-info-border, #bfdbfe);
+    label { display: grid; gap: .2rem; font-size: .85rem; }
+    input, select, textarea { font: inherit; padding: .4rem .5rem; border: 1px solid var(--bb-border, #cbd5e1); border-radius: var(--bb-radius-sm, 8px); }
+  }
+  &__aide { margin: 0; font-size: .85rem; color: var(--bb-text-muted, #64748b); }
+  &__ventes { margin: 0; padding-left: 1.1rem; max-height: 12rem; overflow: auto; font-size: .85rem; }
+}

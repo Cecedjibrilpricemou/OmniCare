@@ -2,6 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import type { DeclarerSortieStockDto, RappelLotView, SortieStockView } from '@baobaoheath/shared-types';
 import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
@@ -137,6 +138,23 @@ export class PharmacienService {
   ajusterLotStock(idLot: string, dto: AjusterLotStockDto): Observable<ApiResponse<AjustementLotStockView>> {
     return this.api.post<ApiResponse<AjustementLotStockView>>(
       `/pharmacien/stocks/lots/${idLot}/ajuster`, dto);
+  }
+
+  // ── PH1 (2026-12-26) : un stock juste ─────────────────────────────
+  declarerSortie(idLot: string, dto: DeclarerSortieStockDto): Observable<ApiResponse<SortieStockView>> {
+    return this.api.post<ApiResponse<SortieStockView>>(`/pharmacien/stocks/lots/${idLot}/sortie`, dto);
+  }
+  mettreEnQuarantaine(idLot: string, motif: string): Observable<ApiResponse<void>> {
+    return this.api.post<ApiResponse<void>>(`/pharmacien/stocks/lots/${idLot}/quarantaine`, { motif });
+  }
+  leverQuarantaine(idLot: string): Observable<ApiResponse<void>> {
+    return this.api.delete<ApiResponse<void>>(`/pharmacien/stocks/lots/${idLot}/quarantaine`);
+  }
+  rappelDuLot(idLot: string): Observable<ApiResponse<RappelLotView>> {
+    return this.api.get<ApiResponse<RappelLotView>>(`/pharmacien/stocks/lots/${idLot}/rappel`);
+  }
+  lancerRappel(idLot: string, message: string): Observable<ApiResponse<RappelLotView>> {
+    return this.api.post<ApiResponse<RappelLotView>>(`/pharmacien/stocks/lots/${idLot}/rappel`, { message });
   }
 
   /**
