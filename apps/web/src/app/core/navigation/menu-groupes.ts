@@ -39,8 +39,8 @@ export function grouperMenu(items: readonly EntreeNav[], plan: readonly PlanRubr
 export const PLAN_PHARMACIE: readonly PlanRubrique[] = [
   { titreKey: 'PHARMACIEN.NAV_TABLEAU_DE_BORD', routes: ['/pharmacien/tableau-de-bord'] },
   { titreKey: 'PHARMACIEN.NAV_CAISSE', routes: ['/pharmacien/caisse'] },
-  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_VENTES', icon: 'pi-shopping-cart', routes: ['/pharmacien/commandes', '/pharmacien/ordonnances', '/pharmacien/palmares'] },
-  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_STOCK', icon: 'pi-box', routes: ['/pharmacien/stocks', '/pharmacien/approvisionnements', '/pharmacien/peremptions', '/pharmacien/demandes-produits'] },
+  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_VENTES', icon: 'pi-shopping-cart', routes: ['/pharmacien/commandes', '/pharmacien/ordonnances', '/pharmacien/palmares', '/pharmacien/controle-caisse', '/pharmacien/comptes'] },
+  { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_STOCK', icon: 'pi-box', routes: ['/pharmacien/stocks', '/pharmacien/achats', '/pharmacien/approvisionnements', '/pharmacien/peremptions', '/pharmacien/inventaire', '/pharmacien/demandes-produits'] },
   { titreKey: 'PHARMACIEN.NAV_RUBRIQUE_EQUIPE', icon: 'pi-users', routes: ['/pharmacien/agents'] },
   // A2 (2026-12-26) : les gardes de l'officine, en lien direct.
   { titreKey: 'PHARMACIEN.NAV_GARDES', routes: ['/pharmacien/gardes'] },
@@ -54,7 +54,7 @@ export const PLAN_PHARMACIE: readonly PlanRubrique[] = [
 export const PLAN_MEDECIN: readonly PlanRubrique[] = [
   { titreKey: 'MEDECIN.NAV_DASHBOARD', routes: ['/medecin/dashboard'] },
   { titreKey: 'MEDECIN.NAV_RUBRIQUE_CONSULTATIONS', icon: 'pi-check-circle', routes: ['/medecin/consultations', '/medecin/demandes', '/medecin/agenda'] },
-  { titreKey: 'MEDECIN.NAV_RUBRIQUE_HOSPITALISATION', icon: 'pi-building', routes: ['/medecin/lits', '/medecin/hospitalisations'] },
+  { titreKey: 'MEDECIN.NAV_RUBRIQUE_HOSPITALISATION', icon: 'pi-building', routes: ['/medecin/lits', '/medecin/hospitalisations', '/medecin/maternite'] },
   { titreKey: 'MEDECIN.NAV_RUBRIQUE_SUIVI', icon: 'pi-send', routes: ['/medecin/resultats', '/medecin/orientations', '/medecin/referencements', '/medecin/bris-de-glace'] },
   { titreKey: 'MEDECIN.NAV_MESSAGERIE', routes: ['/medecin/messagerie'] },
 ];
@@ -63,7 +63,7 @@ export const PLAN_MEDECIN: readonly PlanRubrique[] = [
 export const PLAN_PATIENT: readonly PlanRubrique[] = [
   { titreKey: 'PATIENT.NAV_DASHBOARD', routes: ['/patient/dashboard'] },
   { titreKey: 'PATIENT.NAV_PARCOURS', routes: ['/patient/parcours'] },
-  { titreKey: 'PATIENT.NAV_RUBRIQUE_SOINS', icon: 'pi-heart', routes: ['/patient/rendez-vous', '/patient/ordonnances', '/patient/resultats', '/patient/carnet-vaccinal'] },
+  { titreKey: 'PATIENT.NAV_RUBRIQUE_SOINS', icon: 'pi-heart', routes: ['/patient/rendez-vous', '/patient/ordonnances', '/patient/resultats', '/patient/documents', '/patient/grossesse', '/patient/carnet-vaccinal'] },
   { titreKey: 'PATIENT.NAV_RUBRIQUE_PHARMACIE', icon: 'pi-shopping-bag', routes: ['/patient/commandes', '/patient/paiements', '/patient/cartes-assurance'] },
   { titreKey: 'PATIENT.NAV_RUBRIQUE_COMPTE', icon: 'pi-user', routes: ['/patient/profil', '/patient/qr-code', '/patient/acces-dossier', '/patient/consentements'] },
 ];
@@ -75,6 +75,6 @@ export const PLAN_ADMIN: readonly PlanRubrique[] = [
   { titreKey: 'ADMIN.NAV_RUBRIQUE_COMPTES', icon: 'pi-users', routes: ['/admin/comptes', '/admin/administrateurs', '/admin/livreurs', '/admin/candidatures-livreurs'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_CATALOGUE', icon: 'pi-book', routes: ['/admin/catalogue', '/admin/demandes-produits', '/admin/prescription-distance'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_ECHANGES', icon: 'pi-envelope', routes: ['/admin/messages', '/admin/envois'] },
-  { titreKey: 'ADMIN.NAV_RUBRIQUE_CONTROLE', icon: 'pi-shield', routes: ['/admin/journal', '/admin/bris-de-glace', '/admin/demandes-rgpd', '/admin/rapprochement', '/admin/remboursements-seance'] },
+  { titreKey: 'ADMIN.NAV_RUBRIQUE_CONTROLE', icon: 'pi-shield', routes: ['/admin/journal', '/admin/bris-de-glace', '/admin/demandes-rgpd', '/admin/rapprochement', '/admin/remboursements-seance', '/admin/argent'] },
   { titreKey: 'ADMIN.NAV_RUBRIQUE_PLATEFORME', icon: 'pi-cog', routes: ['/admin/settings', '/admin/textes-du-site', '/admin/geographie', '/admin/export'] },
 ];

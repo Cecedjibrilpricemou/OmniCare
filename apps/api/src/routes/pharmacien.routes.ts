@@ -6,6 +6,9 @@ import { ValidationError } from '../utils/app-error';
 import * as pharmacien from '../services/pharmacien.service';
 import * as vente from '../services/vente.service';
 import * as caisse from '../services/caisse.service';
+import * as caisseMouvements from '../services/caisse-mouvements.service';
+import * as achats from '../services/achats.service';
+import * as comptes from '../services/argent-officine.service';
 import type {
   LectureFactureView,
   HorairesOfficineView,
@@ -45,7 +48,24 @@ import {
   ouvrirSessionCaisseSchema,
   cloturerSessionCaisseSchema,
   rapportCaisseQuerySchema,
+  creerMouvementCaisseSchema,
+  enregistrerFournisseurSchema,
+  creerCommandeFournisseurSchema,
+  recevoirCommandeSchema,
+  creerRetourFournisseurSchema,
+  payerFournisseurSchema,
+  creerDepenseSchema,
+  depenseProgrammeeSchema,
+  motifArgentSchema,
+  moisQuerySchema,
+  deciderMouvementCaisseSchema,
+  controleCaisseQuerySchema,
   ajusterLotStockSchema,
+  declarerSortieStockSchema,
+  quarantaineLotSchema,
+  lancerRappelLotSchema,
+  ouvrirInventaireSchema,
+  compterInventaireSchema,
   mouvementsStockQuerySchema,
   creerRayonSchema,
   renommerRayonSchema,
@@ -58,6 +78,8 @@ import {
 import * as equipes from '../services/equipes-officine.service';
 import * as seuils from '../services/seuils-stock.service';
 import * as gardesPharmacie from '../services/gardes-pharmacie.service';
+import * as stockJuste from '../services/stock-juste.service';
+import * as inventaires from '../services/inventaire.service';
 import * as rayons from '../services/rayons-officine.service';
 import * as recuVente from '../services/recu-vente.service';
 import { palmaresVentes } from '../services/palmares-ventes.service';
@@ -65,6 +87,7 @@ import type { FiltrePalmares } from '../services/palmares-ventes.service';
 
 const router = Router();
 const requireTitulaire = requireOfficineRole('TITULAIRE');
+const requireTitulaireOuAdjoint = requireOfficineRole('TITULAIRE', 'ADJOINT');
 const requirePersonnelClinique = requireOfficineRole('TITULAIRE', 'ADJOINT', 'PREPARATEUR');
 const requirePersonnelCaisse = requireOfficineRole('TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER');
 
@@ -228,6 +251,26 @@ router.post('/caisse/sessions/:id/cloturer', requirePersonnelCaisse, validateBod
   res.json({ success: true, data, message: 'Session de caisse cloturee' });
 });
 
+// PH3 (2026-12-26) : les especes hors des ventes, le rapport Z d'une caisse
+// cloturee et le controle du soir du titulaire.
+router.get('/caisse/sessions/:id/mouvements', requirePersonnelCaisse, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await caisseMouvements.mouvementsSession(req.user!, String(req.params['id'])) });
+});
+router.post('/caisse/sessions/:id/mouvements', requirePersonnelCaisse, validateBody(creerMouvementCaisseSchema), async (req: AuthRequest, res: Response) => {
+  const data = await caisseMouvements.ajouterMouvement(req.user!, String(req.params['id']), req.body);
+  res.status(201).json({ success: true, data, message: data.statut === 'EN_ATTENTE' ? "Sortie envoyee au titulaire pour accord" : 'Mouvement enregistre' });
+});
+router.post('/caisse/mouvements/:id/decision', requireTitulaire, validateBody(deciderMouvementCaisseSchema), async (req: AuthRequest, res: Response) => {
+  const data = await caisseMouvements.deciderMouvement(req.user!, String(req.params['id']), req.body);
+  res.json({ success: true, data, message: data.statut === 'VALIDE' ? 'Sortie acceptee' : 'Sortie refusee' });
+});
+router.get('/caisse/sessions/:id/rapport-z', requirePersonnelCaisse, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await caisseMouvements.rapportZ(req.user!, String(req.params['id'])) });
+});
+router.get('/caisse/controle', requireTitulaire, validateQuery(controleCaisseQuerySchema), async (req: AuthRequest, res: Response) => {
+  const date = typeof req.query['date'] === 'string' ? req.query['date'] : undefined;
+  res.json({ success: true, data: await caisseMouvements.controleSoir(req.user!, date) });
+});
 router.get('/caisse/rapport', requirePersonnelCaisse, validateQuery(rapportCaisseQuerySchema), async (req: AuthRequest, res: Response) => {
   const { periode, date } = req.query as { periode: PeriodeFinances; date?: string };
   const data: RapportCaisseView = await caisse.rapportCaisse(req.user!, periode, date);
@@ -287,7 +330,133 @@ router.post('/ventes/:id/annuler', validateBody(annulerVenteSchema), async (req:
 
 router.get('/stocks/mouvements', requireTitulaire, validateQuery(mouvementsStockQuerySchema), ctrl.getMouvementsStockController);
 router.post('/stocks/lots/:idLot/ajuster', requireTitulaire, validateBody(ajusterLotStockSchema), ctrl.ajusterLotStockController);
+// PH1 (2026-12-26) : un stock juste. Sortie sans vente (titulaire, adjoint),
+// quarantaine (tout le personnel qui sert ; la levee, le titulaire), rappel.
+router.post('/stocks/lots/:idLot/sortie', requireTitulaireOuAdjoint, validateBody(declarerSortieStockSchema), async (req: AuthRequest, res: Response) => {
+  const data = await stockJuste.declarerSortie(req.user!, String(req.params['idLot']), req.body);
+  res.status(201).json({ success: true, data, message: 'Sortie enregistree' });
+});
+router.post('/stocks/lots/:idLot/quarantaine', requirePersonnelClinique, validateBody(quarantaineLotSchema), async (req: AuthRequest, res: Response) => {
+  await stockJuste.mettreEnQuarantaine(req.user!, String(req.params['idLot']), req.body.motif);
+  res.json({ success: true, message: 'Lot en quarantaine' });
+});
+router.delete('/stocks/lots/:idLot/quarantaine', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  await stockJuste.leverQuarantaine(req.user!, String(req.params['idLot']));
+  res.json({ success: true, message: 'Quarantaine levee' });
+});
+router.get('/stocks/lots/:idLot/rappel', requirePersonnelClinique, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await stockJuste.rappelDuLot(req.user!, String(req.params['idLot'])) });
+});
+router.post('/stocks/lots/:idLot/rappel', requireTitulaire, validateBody(lancerRappelLotSchema), async (req: AuthRequest, res: Response) => {
+  const data = await stockJuste.lancerRappel(req.user!, String(req.params['idLot']), req.body.message);
+  res.json({ success: true, data, message: 'Rappel envoye' });
+});
 router.get('/stocks', ctrl.getStocksController);
+// PH4 (2026-12-26) : les achats. Le titulaire tient les fiches, recoit les
+// livraisons et rend les lots ; l'adjoint prepare et envoie les commandes.
+router.get('/fournisseurs', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.listerFournisseurs(req.user!) });
+});
+router.post('/fournisseurs', requireTitulaire, validateBody(enregistrerFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await achats.creerFournisseur(req.user!, req.body), message: 'Fournisseur enregistre' });
+});
+router.put('/fournisseurs/:id', requireTitulaire, validateBody(enregistrerFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.modifierFournisseur(req.user!, String(req.params['id']), req.body), message: 'Fournisseur modifie' });
+});
+router.get('/achats/prix/:idMedicament', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.comparerPrix(req.user!, String(req.params['idMedicament'])) });
+});
+router.get('/commandes-fournisseur/suggestion', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.suggestionCommande(req.user!) });
+});
+router.get('/commandes-fournisseur', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.listerCommandes(req.user!) });
+});
+router.post('/commandes-fournisseur', requireTitulaireOuAdjoint, validateBody(creerCommandeFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await achats.creerCommande(req.user!, req.body), message: 'Commande preparee' });
+});
+router.get('/commandes-fournisseur/:id', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.commande(req.user!, String(req.params['id'])) });
+});
+router.post('/commandes-fournisseur/:id/envoyer', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.envoyerCommande(req.user!, String(req.params['id'])), message: 'Commande envoyee' });
+});
+router.post('/commandes-fournisseur/:id/annuler', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.annulerCommande(req.user!, String(req.params['id'])), message: 'Commande annulee' });
+});
+router.post('/commandes-fournisseur/:id/solder', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.solderCommande(req.user!, String(req.params['id'])), message: 'Commande soldee' });
+});
+router.post('/commandes-fournisseur/:id/reception', requireTitulaire, validateBody(recevoirCommandeSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.recevoirCommande(req.user!, String(req.params['id']), req.body), message: 'Livraison enregistree' });
+});
+router.get('/retours-fournisseur', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.listerRetours(req.user!) });
+});
+router.post('/retours-fournisseur', requireTitulaire, validateBody(creerRetourFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await achats.creerRetour(req.user!, req.body), message: 'Retour enregistre' });
+});
+router.get('/retours-fournisseur/:id', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.retour(req.user!, String(req.params['id'])) });
+});
+// R5 (2026-12-26) : l'argent de la pharmacie, au titulaire seul.
+const moisDeLaRequete = (req: AuthRequest) => String(req.query['mois']);
+router.get('/comptes/dettes', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.dettesFournisseurs(req.user!) });
+});
+router.post('/comptes/paiements-fournisseur', requireTitulaire, validateBody(payerFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await comptes.payerFournisseur(req.user!, req.body), message: 'Reglement enregistre' });
+});
+router.get('/comptes/depenses', requireTitulaire, validateQuery(moisQuerySchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.depensesDuMois(req.user!, moisDeLaRequete(req)) });
+});
+router.post('/comptes/depenses', requireTitulaire, validateBody(creerDepenseSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await comptes.creerDepense(req.user!, req.body), message: 'Depense enregistree' });
+});
+router.post('/comptes/depenses/:id/annuler', requireTitulaire, validateBody(motifArgentSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.annulerDepense(req.user!, String(req.params['id']), req.body.motif), message: 'Depense annulee' });
+});
+router.post('/comptes/depenses-programmees', requireTitulaire, validateBody(depenseProgrammeeSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await comptes.creerProgrammee(req.user!, req.body), message: 'Depense programmee' });
+});
+router.put('/comptes/depenses-programmees/:id', requireTitulaire, validateBody(depenseProgrammeeSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.modifierProgrammee(req.user!, String(req.params['id']), req.body), message: 'Depense programmee modifiee' });
+});
+router.get('/comptes/resultat', requireTitulaire, validateQuery(moisQuerySchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.resultatDuMois(req.user!, moisDeLaRequete(req)) });
+});
+router.get('/comptes/export', requireTitulaire, validateQuery(moisQuerySchema), async (req: AuthRequest, res: Response) => {
+  const { nom, csv } = await comptes.exportComptable(req.user!, moisDeLaRequete(req));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${nom}"`);
+  res.status(200).send(csv);
+});
+router.post('/comptes/mois/:mois/cloturer', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.cloturerMois(req.user!, String(req.params['mois'])), message: 'Mois cloture' });
+});
+router.post('/comptes/mois/:mois/rouvrir', requireTitulaire, validateBody(motifArgentSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await comptes.rouvrirMois(req.user!, String(req.params['mois']), req.body.motif), message: 'Mois rouvert' });
+});
+// PH2 (2026-12-26) : l'inventaire. Le titulaire ou l'adjoint ouvre la feuille,
+// le personnel qui sert compte, le titulaire valide (definitif) ou annule.
+router.get('/inventaires', requirePersonnelClinique, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: { ouvert: await inventaires.inventaireOuvert(req.user!), historique: await inventaires.historique(req.user!) } });
+});
+router.post('/inventaires', requireTitulaireOuAdjoint, validateBody(ouvrirInventaireSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await inventaires.ouvrirInventaire(req.user!, req.body), message: 'Inventaire ouvert' });
+});
+router.get('/inventaires/:id', requirePersonnelClinique, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.inventaire(req.user!, String(req.params['id'])) });
+});
+router.put('/inventaires/:id/comptes', requirePersonnelClinique, validateBody(compterInventaireSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.compter(req.user!, String(req.params['id']), req.body), message: 'Comptage enregistre' });
+});
+router.post('/inventaires/:id/valider', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.valider(req.user!, String(req.params['id'])), message: 'Inventaire valide' });
+});
+router.post('/inventaires/:id/annuler', requireTitulaire, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await inventaires.annuler(req.user!, String(req.params['id'])), message: 'Inventaire annule' });
+});
 // Le palmares des ventes (2026-11-28) : ce qui se vend, ce qui rapporte, ce
 // qui dort. Il dit ce que gagne l'officine : le titulaire et l'adjoint.
 router.get('/palmares', requireOfficineRole('TITULAIRE', 'ADJOINT'), validateQuery(palmaresQuerySchema), async (req: AuthRequest, res: Response) => {

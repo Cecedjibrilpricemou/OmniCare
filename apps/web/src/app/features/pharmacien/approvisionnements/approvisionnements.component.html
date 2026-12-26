@@ -50,7 +50,10 @@
       <div class="bb-appro__grille">
         <div>
           <label class="bb-appro__label" for="ap-fournisseur">{{ 'PHARMACIEN.APPRO.FOURNISSEUR' | translate }} *</label>
-          <input id="ap-fournisseur" class="bb-appro__champ" type="text" maxlength="200" [(ngModel)]="fournisseur" />
+          <input id="ap-fournisseur" class="bb-appro__champ" type="text" maxlength="200" list="ap-fiches" [(ngModel)]="fournisseur" />
+          <datalist id="ap-fiches">
+            @for (f of fiches(); track f.id) { <option [value]="f.nom"></option> }
+          </datalist>
         </div>
         <div>
           <label class="bb-appro__label" for="ap-date">{{ 'PHARMACIEN.APPRO.DATE_FACTURE' | translate }} *</label>

@@ -31,6 +31,7 @@ function monter() {
         useValue: {
           getStocks: () => of({ success: true, data: [] }),
           getVentes: () => of({ success: true, data: [VENTE] }),
+          mouvementsCaisse: () => of({ success: true, data: [] }),
           getSessionCaisse: () => of({ success: true, data: null }),
           ouvrirRecuVente,
         },

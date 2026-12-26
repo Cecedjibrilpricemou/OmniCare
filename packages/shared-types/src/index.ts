@@ -169,7 +169,10 @@ export type TypeNotification =
   | 'DEMANDE_PRODUIT_TRAITEE'
   | 'ECART_PAIEMENT'
   | 'SECURITE_COMPTE'
-  | 'RAPPEL_GARDE';
+  | 'RAPPEL_GARDE'
+  | 'SUIVI_GROSSESSE'
+  | 'RAPPEL_LOT'
+  | 'SORTIE_CAISSE';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -3164,6 +3167,10 @@ export interface LotStockView {
   datePeremption?: HorodatageApi | null;
   prixAchatGnf: number;
   medicament: ProduitResumeView;
+  /** PH1 : en quarantaine, le lot reste compte mais ne se vend plus. */
+  quarantaine?: { depuis: string; motif: string } | null;
+  /** PH1 : le lot a ete rappele (les patients ont ete prevenus). */
+  rappeleLe?: string | null;
 }
 
 /** POST /pharmacien/approvisionnements — une ligne de la facture. */
@@ -3178,6 +3185,8 @@ export interface LigneApprovisionnementDto {
 
 export interface CreerApprovisionnementDto {
   fournisseur: string;
+  /** PH4 : la fiche du fournisseur ; son nom remplace alors le texte libre. */
+  idFournisseur?: string;
   dateFacture: HorodatageApi;
   numeroFacture?: string;
   /** Photo ou scan de la facture : la piece qui justifie l'entree. */
@@ -3190,6 +3199,9 @@ export interface ApprovisionnementView {
   numero: string;
   numeroFacture?: string | null;
   fournisseur: string;
+  /** PH4 : la fiche et la commande, quand il y en a. */
+  idFournisseur?: string | null;
+  idCommande?: string | null;
   dateFacture: HorodatageApi;
   justificatifUrl?: string | null;
   montantTotalGnf: number;
@@ -4426,10 +4438,19 @@ export interface SessionCaisseView {
   id: string;
   statut: StatutSessionCaisse;
   montantOuvertureGnf: number;
-  montantEspecesEncaisseGnf: number;
+  /** PH3 : null tant que la caisse d'un caissier est ouverte (comptage a l'aveugle). */
+  montantEspecesEncaisseGnf: number | null;
   montantOrangeMoneyGnf: number;
   montantMtnMomoGnf: number;
-  montantTheoriqueGnf: number;
+  /** PH3 : null tant que la caisse d'un caissier est ouverte (comptage a l'aveugle). */
+  montantTheoriqueGnf: number | null;
+  /** PH3 : le caissier compte sans voir ce que la caisse doit contenir. */
+  comptageAveugle?: boolean;
+  /** PH3 : especes entrees et sorties hors des ventes, validees. */
+  montantEntreesGnf?: number;
+  montantSortiesGnf?: number;
+  /** PH3 : sorties qui attendent l'accord du titulaire. */
+  sortiesEnAttente?: number;
   montantCompteGnf: number | null;
   ecartGnf: number | null;
   motifEcart: string | null;
@@ -8350,4 +8371,653 @@ export interface GardesAdminView {
     /** Les prefectures qui ont des pharmacies et aucune garde ce soir-la. */
     prefecturesSansGarde: string[];
   }[];
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// A3 (2026-12-26) — Les documents de l'hopital
+//
+// Compte rendu de sortie, certificat medical, arret de travail : signes par
+// un medecin ou une sage-femme, jamais reecrits (une erreur s'annule avec un
+// motif). Le patient les voit dans son espace et les imprime.
+// ═══════════════════════════════════════════════════════════════════
+
+export type TypeDocumentMedical = 'COMPTE_RENDU_SORTIE' | 'CERTIFICAT_MEDICAL' | 'ARRET_TRAVAIL';
+
+export interface DocumentMedicalView {
+  id: string;
+  numero: string;
+  type: TypeDocumentMedical;
+  contenu: string;
+  diagnostic: string | null;
+  traitement: string | null;
+  suivi: string | null;
+  /** Arret de travail : AAAA-MM-JJ. */
+  dateDebut: string | null;
+  dateFin: string | null;
+  signeLe: string;
+  auteur: string;
+  structure: string;
+  annule: boolean;
+  motifAnnulation: string | null;
+  /** L'auteur, tant que le document n'est pas annule. */
+  peutAnnuler: boolean;
+}
+
+export interface CreerDocumentMedicalDto {
+  type: TypeDocumentMedical;
+  /** Un seul des trois : l'hospitalisation, la visite ou la consultation. */
+  idSejour?: string;
+  idEpisode?: string;
+  idConsultation?: string;
+  /** Le constat, ou le resume du sejour. */
+  contenu: string;
+  /** Compte rendu de sortie seulement. */
+  diagnostic?: string;
+  traitement?: string;
+  suivi?: string;
+  /** Arret de travail seulement : AAAA-MM-JJ. */
+  dateDebut?: string;
+  dateFin?: string;
+}
+
+// ── A4 (2026-12-26) : la maternite ────────────────────────────────────
+export type StatutGrossesse = 'EN_COURS' | 'ACCOUCHEE' | 'INTERROMPUE';
+export type ModeAccouchement = 'VOIE_BASSE' | 'VOIE_BASSE_INSTRUMENTALE' | 'CESARIENNE';
+export type IssueNaissance = 'VIVANT' | 'MORT_NE';
+export type SexeNaissance = 'F' | 'M' | 'I';
+/** Ce qui demande l'attention dans une visite ou un dossier. */
+export type AlerteGrossesse = 'TENSION_ELEVEE' | 'BCF_ANORMAL' | 'TERME_DEPASSE' | 'VISITE_EN_RETARD' | 'A_RISQUE';
+
+export interface VisitePrenataleView {
+  id: string;
+  rang: number;
+  faiteLe: string;
+  semaines: number;
+  poidsKg: number | null;
+  tensionSystolique: number | null;
+  tensionDiastolique: number | null;
+  hauteurUterineCm: number | null;
+  bcf: number | null;
+  observations: string | null;
+  /** AAAA-MM-JJ. */
+  prochaineVisite: string | null;
+  par: string;
+  alertes: AlerteGrossesse[];
+}
+
+export interface NaissanceView {
+  rang: number;
+  sexe: SexeNaissance;
+  poidsGrammes: number | null;
+  apgar1: number | null;
+  apgar5: number | null;
+  issue: IssueNaissance;
+}
+
+export interface GrossesseResumeView {
+  id: string;
+  numero: string;
+  patiente: { id: string; prenom: string; nom: string };
+  structure: string;
+  /** AAAA-MM-JJ. */
+  ddr: string;
+  termePrevu: string;
+  /** Semaines d'amenorrhee aujourd'hui (ou a la cloture). */
+  semaines: number;
+  gestite: number;
+  parite: number;
+  aRisque: boolean;
+  statut: StatutGrossesse;
+  nombreVisites: number;
+  derniereVisite: string | null;
+  prochaineVisite: string | null;
+  alertes: AlerteGrossesse[];
+}
+
+export interface GrossesseView extends GrossesseResumeView {
+  facteursRisque: string | null;
+  ouvertePar: string;
+  closeLe: string | null;
+  closePar: string | null;
+  modeAccouchement: ModeAccouchement | null;
+  detailFin: string | null;
+  visites: VisitePrenataleView[];
+  naissances: NaissanceView[];
+  /** Un praticien de l'etablissement, tant que le dossier est en cours. */
+  peutModifier: boolean;
+}
+
+export interface OuvrirGrossesseDto {
+  idPatient: string;
+  /** AAAA-MM-JJ. */
+  ddr: string;
+  gestite: number;
+  parite: number;
+  facteursRisque?: string;
+  aRisque?: boolean;
+}
+
+export interface AjouterVisitePrenataleDto {
+  poidsKg?: number;
+  tensionSystolique?: number;
+  tensionDiastolique?: number;
+  hauteurUterineCm?: number;
+  bcf?: number;
+  observations?: string;
+  /** AAAA-MM-JJ. */
+  prochaineVisite?: string;
+}
+
+export interface EnregistrerAccouchementDto {
+  /** ISO, l'heure de la naissance. */
+  le: string;
+  mode: ModeAccouchement;
+  complications?: string;
+  /** Dans l'ordre de naissance ; le rang en decoule. */
+  naissances: Array<{ sexe: SexeNaissance; poidsGrammes?: number | null; apgar1?: number | null; apgar5?: number | null; issue: IssueNaissance }>;
+}
+
+export interface InterrompreGrossesseDto {
+  motif: string;
+}
+
+// ── PH1 (2026-12-26) : un stock juste ────────────────────────────────
+export type CategorieSortieStock = 'PERTE' | 'CASSE' | 'PERIME' | 'USAGE_INTERNE' | 'DON';
+
+export interface DeclarerSortieStockDto {
+  categorie: CategorieSortieStock;
+  quantite: number;
+  motif: string;
+}
+
+export interface SortieStockView {
+  idLot: string;
+  quantiteSortie: number;
+  quantiteRestante: number;
+  /** Au prix d'achat du lot. */
+  valeurGnf: number;
+}
+
+export interface QuarantaineLotDto {
+  motif: string;
+}
+
+export interface VenteDuLotView {
+  idVente: string;
+  numero: string;
+  le: string;
+  quantite: number;
+  /** Le patient de la vente, quand il est connu. */
+  patient: { prenom: string; nom: string; joignable: boolean } | null;
+}
+
+export interface RappelLotView {
+  lot: { id: string; numeroLot: string | null; medicament: string; quantite: number; enQuarantaine: boolean };
+  ventes: VenteDuLotView[];
+  nombrePatients: number;
+  /** Ventes sans patient connu : a prevenir autrement (affichage, appel). */
+  ventesSansPatient: number;
+  dejaRappele: { le: string; message: string; nombrePatients: number } | null;
+}
+
+export interface LancerRappelLotDto {
+  message: string;
+}
+
+// ── PH2 (2026-12-26) : l'inventaire de l'officine ─────────────────────
+export type PerimetreInventaire = 'TOUT' | 'RAYON' | 'CATEGORIE';
+export type StatutInventaire = 'OUVERT' | 'VALIDE' | 'ANNULE';
+
+export interface OuvrirInventaireDto {
+  perimetre: PerimetreInventaire;
+  /** L'id du rayon, ou la categorie. */
+  valeur?: string;
+}
+
+export interface LigneInventaireView {
+  id: string;
+  idLot: string;
+  produit: string;
+  numeroLot: string | null;
+  datePeremption: string | null;
+  unite: string;
+  quantiteFigee: number;
+  quantiteComptee: number | null;
+  /** Compte moins fige ; null tant que la ligne n'est pas comptee. */
+  ecart: number | null;
+  motifEcart: string | null;
+  /** L'ecart au prix d'achat du lot. */
+  valeurEcartGnf: number | null;
+}
+
+export interface InventaireResumeView {
+  id: string;
+  numero: string;
+  libelle: string;
+  statut: StatutInventaire;
+  ouvertLe: string;
+  ouvertPar: string;
+  closLe: string | null;
+  closPar: string | null;
+  lignes: number;
+  comptees: number;
+  ecarts: number;
+  valeurEcartsGnf: number;
+}
+
+export interface InventaireView extends InventaireResumeView {
+  detail: LigneInventaireView[];
+}
+
+export interface CompterInventaireDto {
+  lignes: Array<{ idLigne: string; quantiteComptee: number | null; motifEcart?: string }>;
+}
+
+// ── PH3 : la caisse de la pharmacie (2026-12-26) ───────────────────────────
+
+export type SensMouvementCaisse = 'ENTREE' | 'SORTIE';
+export type NatureMouvementCaisse = 'APPORT_MONNAIE' | 'VERSEMENT_BANQUE' | 'PETITE_DEPENSE' | 'AUTRE';
+export type StatutMouvementCaisse = 'VALIDE' | 'EN_ATTENTE' | 'REFUSE';
+
+export interface MouvementCaisseView {
+  id: string;
+  idSession: string;
+  sens: SensMouvementCaisse;
+  nature: NatureMouvementCaisse;
+  montantGnf: number;
+  motif: string;
+  statut: StatutMouvementCaisse;
+  motifRefus: string | null;
+  creeLe: HorodatageApi;
+  decideLe: HorodatageApi | null;
+  auteur: { id: string; prenom: string; nom: string };
+  decidePar: { id: string; prenom: string; nom: string } | null;
+}
+
+export interface CreerMouvementCaisseDto {
+  sens: SensMouvementCaisse;
+  nature: NatureMouvementCaisse;
+  montantGnf: number;
+  motif: string;
+}
+
+export interface DeciderMouvementCaisseDto {
+  accepter: boolean;
+  motifRefus?: string;
+}
+
+export interface VenteAnnuleeView {
+  id: string;
+  numero: string;
+  montantNetGnf: number;
+  motifAnnulation: string | null;
+  annuleeLe: HorodatageApi | null;
+  annuleePar: { prenom: string; nom: string } | null;
+}
+
+/** Le rapport Z : ce qu'une caisse a vendu, encaisse, devait contenir et contenait. */
+export interface RapportZView {
+  nomStructure: string;
+  session: SessionCaisseView;
+  chiffreAffairesGnf: number;
+  partAssureurGnf: number;
+  encaissementsParMode: { modePaiement: string; montantGnf: number; nombre: number }[];
+  montantRembourseGnf: number;
+  mouvements: MouvementCaisseView[];
+  ventesAnnulees: VenteAnnuleeView[];
+  edite: HorodatageApi;
+}
+
+/** Le controle du soir du titulaire. */
+export interface ControleSoirView {
+  date: string;
+  caissesOuvertes: SessionCaisseView[];
+  caissesAvecEcart: SessionCaisseView[];
+  ventesAnnulees: VenteAnnuleeView[];
+  sortiesEnAttente: MouvementCaisseView[];
+  ventesEnAttente: number;
+  remboursements: { nombre: number; montantGnf: number };
+}
+
+// ── PH4 : les achats de la pharmacie (2026-12-26) ─────────────────────────
+
+export interface FournisseurView {
+  id: string;
+  nom: string;
+  telephone: string | null;
+  email: string | null;
+  adresse: string | null;
+  delaiPaiementJours: number;
+  actif: boolean;
+}
+
+export interface EnregistrerFournisseurDto {
+  nom: string;
+  telephone?: string | null;
+  email?: string | null;
+  adresse?: string | null;
+  delaiPaiementJours?: number;
+  actif?: boolean;
+}
+
+export type StatutCommandeFournisseur = 'BROUILLON' | 'ENVOYEE' | 'RECUE_EN_PARTIE' | 'RECUE' | 'ANNULEE';
+
+/** Un produit sous son seuil, propose pour la commande. */
+export interface SuggestionCommandeView {
+  idMedicament: string;
+  produit: string;
+  unite: string;
+  quantite: number;
+  seuilAlerte: number;
+  quantiteProposee: number;
+  dernierPrixGnf: number | null;
+  dernierFournisseur: string | null;
+}
+
+export interface LigneCommandeFournisseurView {
+  id: string;
+  idMedicament: string;
+  produit: string;
+  quantiteCommandee: number;
+  quantiteRecue: number;
+  prixUnitaireGnf: number;
+}
+
+export interface CommandeFournisseurView {
+  id: string;
+  numero: string;
+  statut: StatutCommandeFournisseur;
+  note: string | null;
+  creeLe: HorodatageApi;
+  envoyeeLe: HorodatageApi | null;
+  closeLe: HorodatageApi | null;
+  fournisseur: FournisseurView;
+  creePar: { prenom: string; nom: string };
+  nomStructure: string;
+  montantGnf: number;
+  lignes: LigneCommandeFournisseurView[];
+}
+
+export interface CreerCommandeFournisseurDto {
+  idFournisseur: string;
+  note?: string;
+  lignes: { idMedicament: string; quantite: number; prixUnitaireGnf?: number }[];
+}
+
+/** Une livraison recue contre la commande : une ligne par produit livre. */
+export interface RecevoirCommandeDto {
+  numeroFacture?: string;
+  dateFacture: HorodatageApi;
+  lignes: { idLigne: string; quantite: number; numeroLot?: string; datePeremption?: string; prixAchatGnf?: number }[];
+}
+
+export interface RetourFournisseurView {
+  id: string;
+  numero: string;
+  quantite: number;
+  motif: string;
+  valeurGnf: number;
+  creeLe: HorodatageApi;
+  fournisseur: FournisseurView;
+  produit: string;
+  numeroLot: string | null;
+  creePar: { prenom: string; nom: string };
+  nomStructure: string;
+}
+
+export interface CreerRetourFournisseurDto {
+  idLot: string;
+  idFournisseur: string;
+  quantite: number;
+  motif: string;
+}
+
+/** Le prix d'un produit chez chaque fournisseur, lu dans les livraisons. */
+export interface PrixFournisseurView {
+  fournisseur: string;
+  idFournisseur: string | null;
+  dernierPrixGnf: number;
+  dernierAchat: HorodatageApi;
+  prixMoyenGnf: number;
+  livraisons: number;
+}
+
+// ── R1 / R2 : la commission et le releve mensuel (2026-12-26) ─────────────
+
+/** Un taux, en points de base : 100 = 1 %. */
+export interface TauxCommissionView {
+  typeStructure: TypeStructure;
+  tauxBp: number;
+}
+
+export interface ExceptionCommissionView {
+  idStructure: string;
+  nomStructure: string;
+  typeStructure: TypeStructure;
+  tauxBp: number;
+  motif: string | null;
+  depuis: HorodatageApi;
+}
+
+export interface HistoriqueCommissionView {
+  id: string;
+  cible: string;
+  typeStructure: TypeStructure | null;
+  idStructure: string | null;
+  ancienBp: number | null;
+  nouveauBp: number | null;
+  motif: string | null;
+  le: HorodatageApi;
+  auteur: string;
+}
+
+export interface CommissionsView {
+  taux: TauxCommissionView[];
+  exceptions: ExceptionCommissionView[];
+  historique: HistoriqueCommissionView[];
+}
+
+export interface FixerCommissionDto {
+  typeStructure?: TypeStructure;
+  idStructure?: string;
+  /** null retire l'exception d'une structure. */
+  tauxBp: number | null;
+  motif?: string;
+}
+
+export interface CompteReversementView {
+  operateur: 'ORANGE_MONEY' | 'MTN_MOMO' | null;
+  /** Masque : seuls les deux premiers et deux derniers chiffres. */
+  numero: string | null;
+  enAttente: { operateur: 'ORANGE_MONEY' | 'MTN_MOMO'; numero: string; applicableLe: HorodatageApi } | null;
+}
+
+export interface ChangerCompteReversementDto {
+  operateur: 'ORANGE_MONEY' | 'MTN_MOMO';
+  numero: string;
+  motDePasse: string;
+}
+
+export type SourcePaiementEnLigne = 'VENTE' | 'VISITE' | 'COMMANDE';
+
+export interface LigneReleveView {
+  source: SourcePaiementEnLigne;
+  idSource: string;
+  jour: HorodatageApi;
+  montantGnf: number;
+  rembourseGnf: number;
+  tauxBp: number;
+  commissionGnf: number;
+}
+
+export interface JourReleveView {
+  jour: string;
+  encaisseGnf: number;
+  rembourseGnf: number;
+  commissionGnf: number;
+  paiements: number;
+}
+
+export interface ReleveMensuelView {
+  mois: string;
+  /** false : le mois est en cours ou pas encore arrete, les chiffres peuvent bouger. */
+  arrete: boolean;
+  arreteLe: HorodatageApi | null;
+  nomStructure: string;
+  encaisseGnf: number;
+  rembourseGnf: number;
+  commissionGnf: number;
+  regularisationGnf: number;
+  aReverserGnf: number;
+  regularisations: { montantGnf: number; motif: string; le: HorodatageApi }[];
+  jours: JourReleveView[];
+}
+
+export interface ResumeReleveView {
+  mois: string;
+  aReverserGnf: number;
+  arreteLe: HorodatageApi;
+}
+
+export interface MesRelevesView {
+  courant: ReleveMensuelView;
+  arretes: ResumeReleveView[];
+}
+
+export interface ReleveAdminView {
+  idStructure: string;
+  nomStructure: string;
+  typeStructure: TypeStructure;
+  aReverserGnf: number;
+  compteRenseigne: boolean;
+  arrete: boolean;
+}
+
+export interface AjouterRegularisationDto {
+  idStructure: string;
+  montantGnf: number;
+  motif: string;
+}
+
+// ── R5 : l'argent de la pharmacie (2026-12-26) ──────────────────────────────
+
+export type ModeReglement = 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO' | 'VIREMENT' | 'CHEQUE';
+export type CategorieDepense =
+  | 'LOYER' | 'SALAIRES' | 'ELECTRICITE' | 'EAU' | 'INTERNET_TELEPHONE'
+  | 'TRANSPORT' | 'ENTRETIEN' | 'IMPOTS_TAXES' | 'FOURNITURES' | 'AUTRE';
+
+/** Une facture fournisseur pas encore soldee. */
+export interface FactureFournisseurView {
+  idApprovisionnement: string;
+  numero: string;
+  numeroFacture: string | null;
+  dateFacture: HorodatageApi;
+  echeance: HorodatageApi;
+  montantGnf: number;
+  resteGnf: number;
+  echue: boolean;
+}
+
+export interface PaiementFournisseurView {
+  id: string;
+  montantGnf: number;
+  mode: ModeReglement;
+  reference: string | null;
+  payeLe: HorodatageApi;
+  numeroFacture: string | null;
+}
+
+export interface DetteFournisseurView {
+  idFournisseur: string;
+  nom: string;
+  delaiPaiementJours: number;
+  facturesGnf: number;
+  payeGnf: number;
+  retoursGnf: number;
+  /** Ce qui reste du ; negatif : un avoir chez le fournisseur. */
+  soldeGnf: number;
+  echuGnf: number;
+  factures: FactureFournisseurView[];
+  paiements: PaiementFournisseurView[];
+}
+
+export interface DettesFournisseursView {
+  totalGnf: number;
+  echuGnf: number;
+  fournisseurs: DetteFournisseurView[];
+}
+
+export interface PayerFournisseurDto {
+  idFournisseur: string;
+  idApprovisionnement?: string;
+  montantGnf: number;
+  mode: ModeReglement;
+  reference?: string;
+  /** AAAA-MM-JJ ; aujourd'hui si absent. */
+  payeLe?: string;
+}
+
+export interface DepenseView {
+  id: string;
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  dateDepense: HorodatageApi;
+  programmee: boolean;
+  annulee: boolean;
+  motifAnnulation: string | null;
+}
+
+export interface DepenseProgrammeeView {
+  id: string;
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  jourDuMois: number;
+  actif: boolean;
+}
+
+export interface DepensesMoisView {
+  mois: string;
+  cloture: boolean;
+  totalGnf: number;
+  depenses: DepenseView[];
+  programmees: DepenseProgrammeeView[];
+}
+
+export interface CreerDepenseDto {
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  /** AAAA-MM-JJ */
+  dateDepense: string;
+}
+
+export interface EnregistrerDepenseProgrammeeDto {
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  jourDuMois: number;
+  actif?: boolean;
+}
+
+export interface ResultatMoisView {
+  mois: string;
+  ventesGnf: number;
+  remboursementsGnf: number;
+  chiffreAffairesGnf: number;
+  /** Ce que les produits vendus avaient coute, au prix d'achat de leur lot. */
+  coutAchatsVendusGnf: number;
+  margeBruteGnf: number;
+  depensesGnf: number;
+  depensesParCategorie: { categorie: CategorieDepense; montantGnf: number }[];
+  resultatGnf: number;
+  /** Pour information : factures recues et reglements du mois. */
+  achatsGnf: number;
+  paiementsFournisseursGnf: number;
+  /** Lots vendus sans prix d'achat connu : le cout est alors sous-estime. */
+  lotsSansPrix: number;
+  cloture: { closLe: HorodatageApi; par: string } | null;
+  derniereReouverture: { le: HorodatageApi; motif: string } | null;
+  peutCloturer: boolean;
 }

@@ -2,11 +2,16 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import type { CommandeFournisseurView, CreerCommandeFournisseurDto, CreerRetourFournisseurDto, EnregistrerFournisseurDto, FournisseurView, PrixFournisseurView, RecevoirCommandeDto, RetourFournisseurView, SuggestionCommandeView } from '@baobaoheath/shared-types';
+import type { ControleSoirView, CreerMouvementCaisseDto, DeciderMouvementCaisseDto, MouvementCaisseView, RapportZView } from '@baobaoheath/shared-types';
+import type { CompterInventaireDto, DeclarerSortieStockDto, InventaireResumeView, InventaireView, OuvrirInventaireDto, RappelLotView, SortieStockView } from '@baobaoheath/shared-types';
 import { environment } from '../../../environments/environment';
 import { PharmacieStock, MedicamentInfo, OrdonnanceDelivrance, DelivrancePayload } from '../models/pharmacien.model';
 import { ApiResponse } from '../models/api.model';
 import type { RangementStockDto, RayonOfficineView, RembourserVenteDto } from '@baobaoheath/shared-types';
 import type { DeclarerGardeDto, GardePharmacieView, MesGardesView } from '@baobaoheath/shared-types';
+import type { CreerDepenseDto, DepenseProgrammeeView, DepenseView, DepensesMoisView, DetteFournisseurView, DettesFournisseursView, EnregistrerDepenseProgrammeeDto, PayerFournisseurDto, ResultatMoisView } from '@baobaoheath/shared-types';
+import type { HttpResponse } from '@angular/common/http';
 import type { EquipeSoins, EquipesOfficineView, EquipesSoinsDto, PeriodeFinances, SeuilsStockDto, SeuilsStockView } from '@baobaoheath/shared-types';
 import type {
   DefinirHorairesDto,
@@ -137,6 +142,133 @@ export class PharmacienService {
   ajusterLotStock(idLot: string, dto: AjusterLotStockDto): Observable<ApiResponse<AjustementLotStockView>> {
     return this.api.post<ApiResponse<AjustementLotStockView>>(
       `/pharmacien/stocks/lots/${idLot}/ajuster`, dto);
+  }
+
+  // ── PH4 (2026-12-26) : les achats ──────────────────────────────────
+  fournisseurs(): Observable<ApiResponse<FournisseurView[]>> {
+    return this.api.get<ApiResponse<FournisseurView[]>>('/pharmacien/fournisseurs');
+  }
+  creerFournisseur(dto: EnregistrerFournisseurDto): Observable<ApiResponse<FournisseurView>> {
+    return this.api.post<ApiResponse<FournisseurView>>('/pharmacien/fournisseurs', dto);
+  }
+  modifierFournisseur(id: string, dto: EnregistrerFournisseurDto): Observable<ApiResponse<FournisseurView>> {
+    return this.api.put<ApiResponse<FournisseurView>>(`/pharmacien/fournisseurs/${id}`, dto);
+  }
+  comparerPrix(idMedicament: string): Observable<ApiResponse<PrixFournisseurView[]>> {
+    return this.api.get<ApiResponse<PrixFournisseurView[]>>(`/pharmacien/achats/prix/${idMedicament}`);
+  }
+  suggestionCommande(): Observable<ApiResponse<SuggestionCommandeView[]>> {
+    return this.api.get<ApiResponse<SuggestionCommandeView[]>>('/pharmacien/commandes-fournisseur/suggestion');
+  }
+  commandesFournisseur(): Observable<ApiResponse<CommandeFournisseurView[]>> {
+    return this.api.get<ApiResponse<CommandeFournisseurView[]>>('/pharmacien/commandes-fournisseur');
+  }
+  commandeFournisseur(id: string): Observable<ApiResponse<CommandeFournisseurView>> {
+    return this.api.get<ApiResponse<CommandeFournisseurView>>(`/pharmacien/commandes-fournisseur/${id}`);
+  }
+  creerCommandeFournisseur(dto: CreerCommandeFournisseurDto): Observable<ApiResponse<CommandeFournisseurView>> {
+    return this.api.post<ApiResponse<CommandeFournisseurView>>('/pharmacien/commandes-fournisseur', dto);
+  }
+  actionCommandeFournisseur(id: string, action: 'envoyer' | 'annuler' | 'solder'): Observable<ApiResponse<CommandeFournisseurView>> {
+    return this.api.post<ApiResponse<CommandeFournisseurView>>(`/pharmacien/commandes-fournisseur/${id}/${action}`, {});
+  }
+  recevoirCommandeFournisseur(id: string, dto: RecevoirCommandeDto): Observable<ApiResponse<CommandeFournisseurView>> {
+    return this.api.post<ApiResponse<CommandeFournisseurView>>(`/pharmacien/commandes-fournisseur/${id}/reception`, dto);
+  }
+  retoursFournisseur(): Observable<ApiResponse<RetourFournisseurView[]>> {
+    return this.api.get<ApiResponse<RetourFournisseurView[]>>('/pharmacien/retours-fournisseur');
+  }
+  retourFournisseur(id: string): Observable<ApiResponse<RetourFournisseurView>> {
+    return this.api.get<ApiResponse<RetourFournisseurView>>(`/pharmacien/retours-fournisseur/${id}`);
+  }
+  creerRetourFournisseur(dto: CreerRetourFournisseurDto): Observable<ApiResponse<RetourFournisseurView>> {
+    return this.api.post<ApiResponse<RetourFournisseurView>>('/pharmacien/retours-fournisseur', dto);
+  }
+
+  // R5 (2026-12-26) : l'argent de la pharmacie.
+  dettesFournisseurs(): Observable<ApiResponse<DettesFournisseursView>> {
+    return this.api.get<ApiResponse<DettesFournisseursView>>('/pharmacien/comptes/dettes');
+  }
+  payerFournisseur(dto: PayerFournisseurDto): Observable<ApiResponse<DetteFournisseurView>> {
+    return this.api.post<ApiResponse<DetteFournisseurView>>('/pharmacien/comptes/paiements-fournisseur', dto);
+  }
+  depensesDuMois(mois: string): Observable<ApiResponse<DepensesMoisView>> {
+    return this.api.get<ApiResponse<DepensesMoisView>>('/pharmacien/comptes/depenses', { mois });
+  }
+  creerDepense(dto: CreerDepenseDto): Observable<ApiResponse<DepenseView>> {
+    return this.api.post<ApiResponse<DepenseView>>('/pharmacien/comptes/depenses', dto);
+  }
+  annulerDepense(id: string, motif: string): Observable<ApiResponse<DepenseView>> {
+    return this.api.post<ApiResponse<DepenseView>>(`/pharmacien/comptes/depenses/${id}/annuler`, { motif });
+  }
+  creerDepenseProgrammee(dto: EnregistrerDepenseProgrammeeDto): Observable<ApiResponse<DepenseProgrammeeView>> {
+    return this.api.post<ApiResponse<DepenseProgrammeeView>>('/pharmacien/comptes/depenses-programmees', dto);
+  }
+  modifierDepenseProgrammee(id: string, dto: EnregistrerDepenseProgrammeeDto): Observable<ApiResponse<DepenseProgrammeeView>> {
+    return this.api.put<ApiResponse<DepenseProgrammeeView>>(`/pharmacien/comptes/depenses-programmees/${id}`, dto);
+  }
+  resultatDuMois(mois: string): Observable<ApiResponse<ResultatMoisView>> {
+    return this.api.get<ApiResponse<ResultatMoisView>>('/pharmacien/comptes/resultat', { mois });
+  }
+  exportComptable(mois: string): Observable<HttpResponse<Blob>> {
+    return this.api.getFichier('/pharmacien/comptes/export', { mois });
+  }
+  actionMois(mois: string, action: 'cloturer' | 'rouvrir', motif?: string): Observable<ApiResponse<ResultatMoisView>> {
+    return this.api.post<ApiResponse<ResultatMoisView>>(`/pharmacien/comptes/mois/${mois}/${action}`, motif ? { motif } : {});
+  }
+
+  // ── PH3 (2026-12-26) : la caisse hors des ventes ───────────────────
+  mouvementsCaisse(idSession: string): Observable<ApiResponse<MouvementCaisseView[]>> {
+    return this.api.get<ApiResponse<MouvementCaisseView[]>>(`/pharmacien/caisse/sessions/${idSession}/mouvements`);
+  }
+  ajouterMouvementCaisse(idSession: string, dto: CreerMouvementCaisseDto): Observable<ApiResponse<MouvementCaisseView>> {
+    return this.api.post<ApiResponse<MouvementCaisseView>>(`/pharmacien/caisse/sessions/${idSession}/mouvements`, dto);
+  }
+  deciderMouvementCaisse(id: string, dto: DeciderMouvementCaisseDto): Observable<ApiResponse<MouvementCaisseView>> {
+    return this.api.post<ApiResponse<MouvementCaisseView>>(`/pharmacien/caisse/mouvements/${id}/decision`, dto);
+  }
+  rapportZ(idSession: string): Observable<ApiResponse<RapportZView>> {
+    return this.api.get<ApiResponse<RapportZView>>(`/pharmacien/caisse/sessions/${idSession}/rapport-z`);
+  }
+  controleCaisse(date?: string): Observable<ApiResponse<ControleSoirView>> {
+    return this.api.get<ApiResponse<ControleSoirView>>('/pharmacien/caisse/controle', date ? { date } : undefined);
+  }
+
+  // ── PH2 (2026-12-26) : l'inventaire ───────────────────────────────
+  inventaires(): Observable<ApiResponse<{ ouvert: InventaireView | null; historique: InventaireResumeView[] }>> {
+    return this.api.get<ApiResponse<{ ouvert: InventaireView | null; historique: InventaireResumeView[] }>>('/pharmacien/inventaires');
+  }
+  ouvrirInventaire(dto: OuvrirInventaireDto): Observable<ApiResponse<InventaireView>> {
+    return this.api.post<ApiResponse<InventaireView>>('/pharmacien/inventaires', dto);
+  }
+  inventaire(id: string): Observable<ApiResponse<InventaireView>> {
+    return this.api.get<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}`);
+  }
+  compterInventaire(id: string, dto: CompterInventaireDto): Observable<ApiResponse<InventaireView>> {
+    return this.api.put<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}/comptes`, dto);
+  }
+  validerInventaire(id: string): Observable<ApiResponse<InventaireView>> {
+    return this.api.post<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}/valider`, {});
+  }
+  annulerInventaire(id: string): Observable<ApiResponse<InventaireView>> {
+    return this.api.post<ApiResponse<InventaireView>>(`/pharmacien/inventaires/${id}/annuler`, {});
+  }
+
+  // ── PH1 (2026-12-26) : un stock juste ─────────────────────────────
+  declarerSortie(idLot: string, dto: DeclarerSortieStockDto): Observable<ApiResponse<SortieStockView>> {
+    return this.api.post<ApiResponse<SortieStockView>>(`/pharmacien/stocks/lots/${idLot}/sortie`, dto);
+  }
+  mettreEnQuarantaine(idLot: string, motif: string): Observable<ApiResponse<void>> {
+    return this.api.post<ApiResponse<void>>(`/pharmacien/stocks/lots/${idLot}/quarantaine`, { motif });
+  }
+  leverQuarantaine(idLot: string): Observable<ApiResponse<void>> {
+    return this.api.delete<ApiResponse<void>>(`/pharmacien/stocks/lots/${idLot}/quarantaine`);
+  }
+  rappelDuLot(idLot: string): Observable<ApiResponse<RappelLotView>> {
+    return this.api.get<ApiResponse<RappelLotView>>(`/pharmacien/stocks/lots/${idLot}/rappel`);
+  }
+  lancerRappel(idLot: string, message: string): Observable<ApiResponse<RappelLotView>> {
+    return this.api.post<ApiResponse<RappelLotView>>(`/pharmacien/stocks/lots/${idLot}/rappel`, { message });
   }
 
   /**

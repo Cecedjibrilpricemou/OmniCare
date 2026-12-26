@@ -1,0 +1,85 @@
+<!-- Les documents signes (A3) : compte rendu de sortie, certificat, arret de travail. -->
+<section class="bb-docs" aria-labelledby="docs-titre" data-role="documents-medicaux">
+  <h2 id="docs-titre" class="bb-docs__titre">{{ 'DOCUMENTS.TITRE' | translate }}</h2>
+
+  <div class="bb-docs__boutons">
+    @for (t of types(); track t) {
+      <button matButton type="button" [attr.data-action]="'nouveau-' + t" (click)="ouvrirFormulaire(t)"
+        [disabled]="t === 'COMPTE_RENDU_SORTIE' && (!sortieDecidee() || compteRenduSigne())">
+        <i class="pi pi-file-edit" aria-hidden="true"></i> {{ ('DOCUMENTS.NOUVEAU_' + t) | translate }}
+      </button>
+    }
+  </div>
+  @if (idSejour() && !sortieDecidee()) {
+    <p class="bb-docs__muet" data-role="sortie-non-decidee">{{ 'DOCUMENTS.SORTIE_NON_DECIDEE' | translate }}</p>
+  }
+
+  @if (formulaire()) {
+    <form class="bb-docs__formulaire" data-role="formulaire" (ngSubmit)="signer()">
+      <h3 class="bb-docs__sous-titre">{{ ('DOCUMENTS.TYPE_' + type()) | translate }}</h3>
+      <label><span>{{ (type() === 'COMPTE_RENDU_SORTIE' ? 'DOCUMENTS.RESUME' : 'DOCUMENTS.CONSTAT') | translate }}</span>
+        <textarea class="bb-docs__champ" rows="5" maxlength="8000" name="contenu" [ngModel]="contenu()" (ngModelChange)="contenu.set($event)" data-role="contenu"></textarea></label>
+      @if (type() === 'COMPTE_RENDU_SORTIE') {
+        <label><span>{{ 'DOCUMENTS.DIAGNOSTIC' | translate }}</span>
+          <textarea class="bb-docs__champ" rows="2" maxlength="4000" name="diagnostic" [ngModel]="diagnostic()" (ngModelChange)="diagnostic.set($event)"></textarea></label>
+        <label><span>{{ 'DOCUMENTS.TRAITEMENT' | translate }}</span>
+          <textarea class="bb-docs__champ" rows="3" maxlength="4000" name="traitement" [ngModel]="traitement()" (ngModelChange)="traitement.set($event)"></textarea></label>
+        <label><span>{{ 'DOCUMENTS.SUIVI' | translate }}</span>
+          <textarea class="bb-docs__champ" rows="2" maxlength="4000" name="suivi" [ngModel]="suivi()" (ngModelChange)="suivi.set($event)"></textarea></label>
+      }
+      @if (type() === 'ARRET_TRAVAIL') {
+        <div class="bb-docs__dates">
+          <label><span>{{ 'DOCUMENTS.DU' | translate }}</span>
+            <input class="bb-docs__champ" type="date" name="debut" [ngModel]="dateDebut()" (ngModelChange)="dateDebut.set($event)" data-role="debut" /></label>
+          <label><span>{{ 'DOCUMENTS.AU' | translate }}</span>
+            <input class="bb-docs__champ" type="date" name="fin" [ngModel]="dateFin()" (ngModelChange)="dateFin.set($event)" data-role="fin" /></label>
+        </div>
+        <p class="bb-docs__muet" data-role="jours">
+          @if (jours() > 90) { {{ 'DOCUMENTS.ARRET_TROP_LONG' | translate }} }
+          @else if (jours() >= 1) { {{ 'DOCUMENTS.ARRET_JOURS' | translate: { n: jours() } }} }
+          @else { {{ 'DOCUMENTS.DATES_INVALIDES' | translate }} }
+        </p>
+      }
+      <p class="bb-docs__muet">{{ 'DOCUMENTS.AVERTISSEMENT' | translate }}</p>
+      <div class="bb-docs__actions">
+        <button matButton type="button" (click)="formulaire.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+        <button matButton="filled" type="submit" data-action="signer" [disabled]="!valide() || enCours()">{{ 'DOCUMENTS.SIGNER' | translate }}</button>
+      </div>
+    </form>
+  }
+
+  @if (chargement()) {
+    <p class="bb-docs__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (documents().length === 0) {
+    <p class="bb-docs__muet" data-role="vide">{{ 'DOCUMENTS.AUCUN' | translate }}</p>
+  } @else {
+    <ul class="bb-docs__liste">
+      @for (d of documents(); track d.id) {
+        <li class="bb-docs__item" [class.bb-docs__item--annule]="d.annule" data-role="document">
+          <div class="bb-docs__ligne">
+            <div>
+              <strong>{{ ('DOCUMENTS.TYPE_' + d.type) | translate }}</strong>
+              <span class="bb-docs__meta">{{ d.numero }} · {{ d.signeLe | date: 'dd/MM/yyyy HH:mm' }} · {{ d.auteur }}</span>
+              @if (d.annule) {
+                <span class="bb-docs__annule" data-role="annule">{{ 'DOCUMENTS.ANNULE_LE' | translate }}@if (d.motifAnnulation) { : {{ d.motifAnnulation }} }</span>
+              }
+            </div>
+            <div class="bb-docs__actions">
+              <button matButton type="button" data-action="imprimer" (click)="imprimer(d)"><i class="pi pi-print" aria-hidden="true"></i> {{ 'DOCUMENTS.IMPRIMER' | translate }}</button>
+              @if (d.peutAnnuler && aAnnuler() !== d.id) {
+                <button matButton type="button" data-action="annuler" (click)="aAnnuler.set(d.id); motif.set('')">{{ 'DOCUMENTS.ANNULER' | translate }}</button>
+              }
+            </div>
+          </div>
+          @if (aAnnuler() === d.id) {
+            <div class="bb-docs__annulation">
+              <input class="bb-docs__champ" maxlength="500" [placeholder]="'DOCUMENTS.MOTIF' | translate" [ngModel]="motif()" (ngModelChange)="motif.set($event)" data-role="motif" />
+              <button matButton type="button" (click)="aAnnuler.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button matButton="filled" type="button" data-action="confirmer-annulation" (click)="annuler(d)" [disabled]="enCours() || motif().trim().length < 5">{{ 'DOCUMENTS.ANNULER' | translate }}</button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

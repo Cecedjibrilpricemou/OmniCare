@@ -55,6 +55,41 @@ export const PHARMACIEN_ROUTES: Routes = [
           import('./horaires/horaires.component').then(m => m.HorairesComponent)
       },
       {
+        // R5 (2026-12-26) : dettes fournisseurs, depenses, resultat du mois.
+        path: 'comptes',
+        loadComponent: () =>
+          import('./comptes/comptes.component').then(m => m.ComptesComponent)
+      },
+      {
+        // PH4 (2026-12-26) : les achats, et leurs bons a imprimer.
+        path: 'achats',
+        loadComponent: () =>
+          import('./achats/achats.component').then(m => m.AchatsComponent)
+      },
+      {
+        path: 'achats/bon/:type/:id',
+        loadComponent: () =>
+          import('./achats/bon-achat.component').then(m => m.BonAchatComponent)
+      },
+      {
+        // PH3 (2026-12-26) : le rapport Z d'une caisse cloturee.
+        path: 'caisse/z/:id',
+        loadComponent: () =>
+          import('./rapport-z/rapport-z.component').then(m => m.RapportZComponent)
+      },
+      {
+        // PH3 (2026-12-26) : le controle du soir, au titulaire.
+        path: 'controle-caisse',
+        loadComponent: () =>
+          import('./controle-caisse/controle-caisse.component').then(m => m.ControleCaisseComponent)
+      },
+      {
+        // PH2 (2026-12-26) : l'inventaire, complet ou partiel.
+        path: 'inventaire',
+        loadComponent: () =>
+          import('./inventaire/inventaire.component').then(m => m.InventaireComponent)
+      },
+      {
         // A2 (2026-12-26) : les gardes de l'officine.
         path: 'gardes',
         loadComponent: () =>
@@ -100,6 +135,12 @@ export const PHARMACIEN_ROUTES: Routes = [
         path: 'agents',
         loadComponent: () =>
           import('./agents/agents.component').then(m => m.AgentsComponent)
+      },
+      {
+        // R1 / R2 (2026-12-26) : le numero de reversement et les releves.
+        path: 'argent',
+        loadComponent: () =>
+          import('../../shared/components/argent-structure/argent-structure.component').then(m => m.ArgentStructureComponent)
       },
       {
         path: 'assurances',

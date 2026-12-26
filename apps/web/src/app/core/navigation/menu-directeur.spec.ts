@@ -203,7 +203,7 @@ describe('les parametres du directeur', () => {
       NOTIFICATIONS: ['notifications'],
       PUBLIC: ['horaires', 'position', 'conseillees'],
       ORGANISATION: ['equipes', 'services', 'metiers', 'chambres'],
-      ARGENT: ['tarifs', 'regles-caisse', 'assurances'],
+      ARGENT: ['tarifs', 'regles-caisse', 'argent', 'assurances'],
       EN_LIGNE: ['teleconsultation'],
       LABO: ['plateau-technique'],
       SECURITE: ['connexions', 'appareils', 'acces-urgence'],
@@ -224,7 +224,8 @@ describe('les parametres du directeur', () => {
     expect(param('POSTE')).toEqual(expect.arrayContaining(['/hopital/equipes', '/hopital/tarifs', '/hopital/regles-caisse', '/hopital/metiers']));
     expect(param('POSTE')).not.toContain('/hopital/services');
     expect(param('POSTE')).not.toContain('/hopital/chambres');
-    expect(param('POSTE')).not.toContain('/hopital/assurances');
+    // 2026-12-26 : ses conventions d'assurance, comme un hopital.
+    expect(param('POSTE')).toContain('/hopital/assurances');
   });
 
   it('tant que la structure n est pas connue : l essentiel', () => {

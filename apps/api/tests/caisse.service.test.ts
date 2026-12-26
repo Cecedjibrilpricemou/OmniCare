@@ -28,6 +28,8 @@ jest.mock('../src/config/prisma', () => {
     venteComptoir: { groupBy: jest.fn() },
     // EF-08-07 : sans remboursement par defaut ; de simples fonctions, que resetAllMocks ne vide pas.
     remboursementVente: { groupBy: async () => [], findMany: async () => [], create: async () => ({}) },
+    // PH3 : les especes hors des ventes.
+    mouvementCaisse: { groupBy: jest.fn() },
   };
   prisma['$transaction'] = jest.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
   return { prisma };
@@ -42,6 +44,7 @@ const { prisma } = jest.requireMock('../src/config/prisma') as {
       findFirst: M; findMany: M; create: M; updateMany: M; findUniqueOrThrow: M;
     };
     venteComptoir: { groupBy: M };
+    mouvementCaisse: { groupBy: M };
     $transaction: M;
   };
 };
@@ -73,6 +76,7 @@ beforeEach(() => {
   });
   prisma.pharmacienProfile.findUnique.mockResolvedValue({ roleOfficine: 'TITULAIRE' });
   prisma.venteComptoir.groupBy.mockResolvedValue([]);
+  prisma.mouvementCaisse.groupBy.mockResolvedValue([]);
   prisma.sessionCaisse.updateMany.mockResolvedValue({ count: 1 });
 });
 
@@ -221,5 +225,50 @@ describe('les periodes du rapport', () => {
   });
   it('une date invalide est refusee', () => {
     expect(() => bornes('SEMAINE', 'pas-une-date')).toThrow(ValidationError);
+  });
+});
+
+describe('PH3 : comptage a l aveugle et mouvements', () => {
+  it('le caissier ne voit pas ce que sa caisse ouverte doit contenir', async () => {
+    prisma.pharmacienProfile.findUnique.mockResolvedValue({ roleOfficine: 'CAISSIER' });
+    prisma.sessionCaisse.findMany.mockResolvedValue([session]);
+    const result = await sessionCourante(titulaire);
+    expect(result?.montantTheoriqueGnf).toBeNull();
+    expect(result?.montantEspecesEncaisseGnf).toBeNull();
+    expect(result?.comptageAveugle).toBe(true);
+  });
+
+  it('le titulaire voit l attendu, mouvements valides compris', async () => {
+    prisma.sessionCaisse.findMany.mockResolvedValue([session]);
+    prisma.mouvementCaisse.groupBy.mockResolvedValue([
+      { idSession: 'caisse-1', sens: 'ENTREE', statut: 'VALIDE', _sum: { montantGnf: 10_000 }, _count: 1 },
+      { idSession: 'caisse-1', sens: 'SORTIE', statut: 'VALIDE', _sum: { montantGnf: 5_000 }, _count: 1 },
+      { idSession: 'caisse-1', sens: 'SORTIE', statut: 'EN_ATTENTE', _sum: { montantGnf: 7_000 }, _count: 1 },
+    ]);
+    const result = await sessionCourante(titulaire);
+    expect(result?.montantTheoriqueGnf).toBe(55_000);
+    expect(result?.comptageAveugle).toBe(false);
+    expect(result?.sortiesEnAttente).toBe(1);
+  });
+
+  it('une sortie en attente bloque la cloture', async () => {
+    prisma.sessionCaisse.findFirst.mockResolvedValue(session);
+    prisma.mouvementCaisse.groupBy.mockResolvedValue([
+      { idSession: 'caisse-1', sens: 'SORTIE', statut: 'EN_ATTENTE', _sum: { montantGnf: 7_000 }, _count: 1 },
+    ]);
+    await expect(cloturerSession(titulaire, 'caisse-1', { montantCompteGnf: 50_000 }))
+      .rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('les sorties validees baissent l attendu fige a la cloture', async () => {
+    prisma.sessionCaisse.findFirst.mockResolvedValue(session);
+    prisma.mouvementCaisse.groupBy.mockResolvedValue([
+      { idSession: 'caisse-1', sens: 'SORTIE', statut: 'VALIDE', _sum: { montantGnf: 20_000 }, _count: 1 },
+    ]);
+    prisma.sessionCaisse.findUniqueOrThrow.mockResolvedValue({ ...session, statut: 'CLOTUREE', montantTheoriqueGnf: 30_000, montantCompteGnf: 30_000, ecartGnf: 0 });
+    await cloturerSession(titulaire, 'caisse-1', { montantCompteGnf: 30_000 });
+    expect(prisma.sessionCaisse.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ montantTheoriqueGnf: 30_000, ecartGnf: 0 }),
+    }));
   });
 });

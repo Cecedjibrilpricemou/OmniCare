@@ -41,10 +41,14 @@ describe('la page Parametres', () => {
     expect(carte.textContent).toContain('PARAMETRES.DESC_EQUIPES');
   });
 
-  it('les cartes suivent la structure : une clinique a ses regles de caisse', () => {
+  it('les cartes suivent la structure : une clinique a ses regles de caisse et ses assurances', () => {
     const el = monter(parametresDirecteur('CLINIQUE', false));
     expect(el.querySelector('[data-carte="/hopital/regles-caisse"]')).not.toBeNull();
-    expect(el.querySelector('[data-carte="/hopital/assurances"]')).toBeNull();
+    // 2026-12-26 : le tiers payant vaut pour toute structure qui a une convention.
+    expect(el.querySelector('[data-carte="/hopital/assurances"]')).not.toBeNull();
+    // Tant que la structure n est pas connue, ni caisse ni assurances.
+    const inconnue = monter(parametresDirecteur(null, false));
+    expect(inconnue.querySelector('[data-carte="/hopital/assurances"]')).toBeNull();
   });
 
   it('rappelle que le compte personnel reste dans Mon compte', () => {

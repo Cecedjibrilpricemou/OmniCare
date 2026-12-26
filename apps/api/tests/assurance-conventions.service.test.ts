@@ -134,3 +134,25 @@ describe('conventions d assurance par structure', () => {
     expect(configuration.conventionsHeritees).toBe(true);
   });
 });
+
+describe('2026-12-26 : l assurance pour toute structure qui a une convention', () => {
+  for (const type of ['CENTRE', 'POSTE', 'LABORATOIRE']) {
+    it(`le directeur d un ${type} gere ses propres conventions`, async () => {
+      prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 's-1', structure: { type, idStructureParente: null }, pharmacienProfile: null });
+      await ajouterConventionAssureur(ADMIN_HOPITAL, 'assureur-1');
+      expect(prisma.structureAssureur.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: { idStructure: 's-1', idAssureur: 'assureur-1' } }));
+      expect((await configurationCatalogueAssureurs(ADMIN_HOPITAL)).conventionsModifiables).toBe(true);
+    });
+  }
+
+  it('un centre rattache a un hopital garde ses propres conventions, sans heriter', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'centre-1', structure: { type: 'CENTRE', idStructureParente: 'hopital-1' }, pharmacienProfile: null });
+    await conventionsDeLaStructure(ADMIN_HOPITAL);
+    expect(prisma.structureAssureur.findMany.mock.calls[0][0].where).toEqual(expect.objectContaining({ idStructure: { in: ['centre-1'] } }));
+  });
+
+  it('une structure d assurance ne gere pas de conventions', async () => {
+    prisma.utilisateur.findUnique.mockResolvedValue({ idStructure: 'as-1', structure: { type: 'ASSURANCE', idStructureParente: null }, pharmacienProfile: null });
+    await expect(ajouterConventionAssureur(ADMIN_HOPITAL, 'assureur-1')).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});

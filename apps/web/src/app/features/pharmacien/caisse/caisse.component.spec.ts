@@ -24,6 +24,7 @@ function monter(statut: 'OUVERTE' | 'CLOTUREE' | null) {
   const pharma = {
     getStocks: () => of({ success: true, data: [] }),
     getVentes: () => of({ success: true, data: [] }),
+    mouvementsCaisse: () => of({ success: true, data: [] }),
     getSessionCaisse: () => of({ success: true, data: session }),
   };
   TestBed.configureTestingModule({

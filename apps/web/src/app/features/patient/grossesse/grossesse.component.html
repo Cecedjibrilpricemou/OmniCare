@@ -1,0 +1,35 @@
+<!-- Ma grossesse (A4). -->
+<div class="bb-mat">
+  <h1 class="bb-mat__titre">{{ 'MATERNITE.MA_GROSSESSE' | translate }}</h1>
+  @if (chargement()) {
+    <p class="bb-mat__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (grossesses().length === 0) {
+    <p class="bb-mat__vide" data-role="vide">{{ 'MATERNITE.AUCUN_DOSSIER' | translate }}</p>
+  } @else {
+    @for (d of grossesses(); track d.id) {
+      <section class="bb-mat__formulaire" data-role="grossesse">
+        <h2 class="bb-mat__sous-titre">{{ d.structure }} · {{ ('MATERNITE.STATUT_' + d.statut) | translate }}</h2>
+        @if (d.statut === 'EN_COURS') {
+          <p><strong>{{ 'MATERNITE.TERME_PREVU' | translate }} : {{ d.termePrevu | date: 'dd/MM/yyyy' }}</strong> · {{ 'MATERNITE.SA' | translate: { n: d.semaines } }}</p>
+          @if (d.prochaineVisite) { <p data-role="prochaine">{{ 'MATERNITE.PROCHAINE' | translate }} : {{ d.prochaineVisite | date: 'dd/MM/yyyy' }}</p> }
+        } @else {
+          <p>{{ d.closeLe | date: 'dd/MM/yyyy' }}@if (d.modeAccouchement) { · {{ ('MATERNITE.MODE_' + d.modeAccouchement) | translate }} }</p>
+          @for (n of d.naissances; track n.rang) {
+            <p>{{ 'MATERNITE.ENFANT' | translate: { n: n.rang } }} : {{ ('MATERNITE.SEXE_' + n.sexe) | translate }}@if (n.poidsGrammes) { · {{ n.poidsGrammes }} g }</p>
+          }
+        }
+        <p class="bb-mat__muet">{{ 'MATERNITE.VISITES' | translate: { n: d.nombreVisites } }}</p>
+        <ul class="bb-mat__liste">
+          @for (v of d.visites; track v.id) {
+            <li class="bb-mat__item">
+              <div>
+                <strong>{{ v.faiteLe | date: 'dd/MM/yyyy' }}</strong> · {{ 'MATERNITE.SA' | translate: { n: v.semaines } }} · {{ v.par }}
+                <span class="bb-mat__meta">@if (v.poidsKg !== null) { {{ v.poidsKg }} kg · }@if (v.tensionSystolique !== null) { {{ v.tensionSystolique }}/{{ v.tensionDiastolique }} · }@if (v.bcf !== null) { {{ 'MATERNITE.BCF' | translate }} {{ v.bcf }} }</span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

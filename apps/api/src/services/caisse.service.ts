@@ -17,12 +17,12 @@ import type { JwtPayload } from '../types/auth.types';
 import { estTitulaire, officineDe } from './vente.service';
 import { chiffreParEquipe, etatGardeSession } from './chiffre-equipes.service';
 
-const SESSION_INCLUDE = {
+export const SESSION_INCLUDE = {
   utilisateur: { select: { id: true, prenom: true, nom: true } },
 } satisfies Prisma.SessionCaisseInclude;
 const PLAFOND_MONTANT_GNF = 2_000_000_000;
 
-type SessionAvecUtilisateur = Prisma.SessionCaisseGetPayload<{ include: typeof SESSION_INCLUDE }>;
+export type SessionAvecUtilisateur = Prisma.SessionCaisseGetPayload<{ include: typeof SESSION_INCLUDE }>;
 
 function jour(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -72,7 +72,33 @@ async function remboursementsParSession(ids: string[], client: Client = prisma) 
 
 const totalRembourse = (modes: Record<string, number> | undefined) => Object.values(modes ?? {}).reduce((a, b) => a + b, 0);
 
-async function versVuesSessions(sessions: SessionAvecUtilisateur[]): Promise<SessionCaisseView[]> {
+type ClientMouvements = Pick<typeof prisma, 'mouvementCaisse'>;
+
+/**
+ * PH3 : les especes entrees et sorties hors des ventes, par session. Seuls
+ * les mouvements valides comptent ; une sortie en attente ne compte pas
+ * encore, mais elle est signalee.
+ */
+export async function mouvementsParSession(ids: string[], client: ClientMouvements = prisma) {
+  const groupes = ids.length
+    ? await client.mouvementCaisse.groupBy({ by: ['idSession', 'sens', 'statut'], where: { idSession: { in: ids } }, _sum: { montantGnf: true }, _count: true })
+    : [];
+  const parSession = new Map<string, { entrees: number; sorties: number; enAttente: number }>();
+  for (const g of groupes) {
+    const cumul = parSession.get(g.idSession) ?? { entrees: 0, sorties: 0, enAttente: 0 };
+    if (g.statut === 'VALIDE' && g.sens === 'ENTREE') cumul.entrees += g._sum.montantGnf ?? 0;
+    if (g.statut === 'VALIDE' && g.sens === 'SORTIE') cumul.sorties += g._sum.montantGnf ?? 0;
+    if (g.statut === 'EN_ATTENTE') cumul.enAttente += g._count;
+    parSession.set(g.idSession, cumul);
+  }
+  return parSession;
+}
+
+/**
+ * PH3 : avec `aveugle`, une caisse encore ouverte ne dit pas ce qu'elle doit
+ * contenir. Le caissier compte d'abord ; l'ecart apparait a la cloture.
+ */
+export async function versVuesSessions(sessions: SessionAvecUtilisateur[], aveugle = false): Promise<SessionCaisseView[]> {
   if (sessions.length === 0) return [];
   const groupes = await prisma.venteComptoir.groupBy({
     by: ['idSessionCaisse', 'statut', 'modePaiement'],
@@ -89,7 +115,10 @@ async function versVuesSessions(sessions: SessionAvecUtilisateur[]): Promise<Ses
   }
 
   const rembourses = await remboursementsParSession(sessions.map((session) => session.id));
+  const mouvements = await mouvementsParSession(sessions.map((session) => session.id));
   return sessions.map((session) => {
+    const mvt = mouvements.get(session.id) ?? { entrees: 0, sorties: 0, enAttente: 0 };
+    const masquer = aveugle && session.statut === StatutSessionCaisse.OUVERTE;
     const ventes = parSession.get(session.id) ?? [];
     const rendus = rembourses.get(session.id) ?? {};
     const especes = ventes
@@ -109,10 +138,14 @@ async function versVuesSessions(sessions: SessionAvecUtilisateur[]): Promise<Ses
       statut: session.statut,
       montantOuvertureGnf: session.montantOuvertureGnf,
       montantRembourseGnf: totalRembourse(rendus),
-      montantEspecesEncaisseGnf: session.montantEspecesEncaisseGnf ?? especes,
+      montantEspecesEncaisseGnf: masquer ? null : session.montantEspecesEncaisseGnf ?? especes,
       montantOrangeMoneyGnf: session.montantOrangeMoneyGnf ?? orangeMoney,
       montantMtnMomoGnf: session.montantMtnMomoGnf ?? mtnMomo,
-      montantTheoriqueGnf: session.montantTheoriqueGnf ?? session.montantOuvertureGnf + especes,
+      montantTheoriqueGnf: masquer ? null : session.montantTheoriqueGnf ?? session.montantOuvertureGnf + especes + mvt.entrees - mvt.sorties,
+      comptageAveugle: masquer,
+      montantEntreesGnf: mvt.entrees,
+      montantSortiesGnf: mvt.sorties,
+      sortiesEnAttente: mvt.enAttente,
       montantCompteGnf: session.montantCompteGnf,
       ecartGnf: session.ecartGnf,
       motifEcart: session.motifEcart,
@@ -143,7 +176,7 @@ export async function sessionCourante(user: JwtPayload): Promise<SessionCaisseVi
     orderBy: { ouverteLe: 'desc' },
     take: 1,
   });
-  const vue = (await versVuesSessions(sessions))[0] ?? null;
+  const vue = (await versVuesSessions(sessions, !(await estTitulaire(user.userId))))[0] ?? null;
   // Equipes jour et nuit (2026-12-05) : une session ouverte pendant une garde
   // terminee est a cloturer, pour que chaque equipe rende ses comptes.
   if (vue && sessions[0]!.statut === StatutSessionCaisse.OUVERTE) {
@@ -228,7 +261,13 @@ export async function cloturerSession(
       .filter((groupe) => groupe.statut === statut)
       .reduce((total, groupe) => total + groupe._count, 0);
     const especes = montantMode('ESPECES');
-    const montantTheoriqueGnf = session.montantOuvertureGnf + especes;
+    // PH3 : une sortie qui attend l'accord du titulaire bloque la cloture,
+    // sinon on ne saurait pas si l'argent est encore dans la caisse.
+    const mvt = (await mouvementsParSession([session.id], tx)).get(session.id) ?? { entrees: 0, sorties: 0, enAttente: 0 };
+    if (mvt.enAttente > 0) {
+      throw new ConflictError("Une sortie d'especes attend l'accord du titulaire : elle doit etre acceptee ou refusee avant la cloture");
+    }
+    const montantTheoriqueGnf = session.montantOuvertureGnf + especes + mvt.entrees - mvt.sorties;
     if (montantTheoriqueGnf > PLAFOND_MONTANT_GNF) {
       throw new ValidationError('Le montant theorique depasse le plafond de la caisse');
     }
@@ -359,6 +398,6 @@ export async function rapportCaisse(
       ...montantParUtilisateur.get(utilisateur.id)!,
     })),
     parEquipe,
-    sessions: await versVuesSessions(sessions),
+    sessions: await versVuesSessions(sessions, !titulaire),
   };
 }

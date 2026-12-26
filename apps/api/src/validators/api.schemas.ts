@@ -210,6 +210,7 @@ export const updateStructurePrefereeSchema = z.object({
  */
 export const creerApprovisionnementSchema = z.object({
   fournisseur: z.string().trim().min(2).max(200),
+  idFournisseur: id.optional(),
   dateFacture: z.string().min(1),
   numeroFacture: z.string().trim().max(100).optional(),
   justificatifUrl: z.string().trim().max(500).optional(),
@@ -278,6 +279,107 @@ export const ouvrirSessionCaisseSchema = z.object({
 export const cloturerSessionCaisseSchema = z.object({
   montantCompteGnf: nonNegativeInt.max(2_000_000_000),
   motifEcart: z.string().trim().min(5).max(500).optional(),
+}).strict();
+
+// R1 / R2 (2026-12-26) : la commission, le compte de reversement, le releve.
+const TYPES_STRUCTURE_COMMISSION = ['POSTE', 'CENTRE', 'HOPITAL_PREF', 'HOPITAL_REG', 'CHU', 'CLINIQUE', 'PHARMACIE', 'LABORATOIRE'] as const;
+export const fixerCommissionSchema = z.object({
+  typeStructure: z.enum(TYPES_STRUCTURE_COMMISSION).optional(),
+  idStructure: z.string().trim().min(1).max(64).optional(),
+  tauxBp: z.number().int().min(0).max(5000).nullable(),
+  motif: z.string().trim().max(300).optional(),
+}).strict();
+export const changerCompteReversementSchema = z.object({
+  operateur: z.enum(['ORANGE_MONEY', 'MTN_MOMO']),
+  numero: z.string().trim().min(9).max(20),
+  motDePasse: z.string().min(1).max(200),
+}).strict();
+export const moisQuerySchema = z.object({
+  mois: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+}).strict();
+export const ajouterRegularisationSchema = z.object({
+  idStructure: z.string().trim().min(1).max(64),
+  montantGnf: z.number().int().min(-2_000_000_000).max(2_000_000_000).refine((v) => v !== 0),
+  motif: z.string().trim().min(5).max(300),
+}).strict();
+
+// PH4 (2026-12-26) : les achats de la pharmacie.
+export const enregistrerFournisseurSchema = z.object({
+  nom: z.string().trim().min(2).max(120),
+  telephone: z.string().trim().max(40).nullable().optional(),
+  email: z.string().trim().max(200).nullable().optional(),
+  adresse: z.string().trim().max(300).nullable().optional(),
+  delaiPaiementJours: z.number().int().min(0).max(365).optional(),
+  actif: z.boolean().optional(),
+}).strict();
+export const creerCommandeFournisseurSchema = z.object({
+  idFournisseur: z.string().trim().min(1).max(64),
+  note: z.string().trim().max(500).optional(),
+  lignes: z.array(z.object({
+    idMedicament: z.string().trim().min(1).max(64),
+    quantite: z.number().int().min(1).max(100_000),
+    prixUnitaireGnf: z.number().int().min(0).max(2_000_000_000).optional(),
+  }).strict()).min(1).max(300),
+}).strict();
+export const recevoirCommandeSchema = z.object({
+  numeroFacture: z.string().trim().max(100).optional(),
+  dateFacture: z.string().min(1).max(40),
+  lignes: z.array(z.object({
+    idLigne: z.string().trim().min(1).max(64),
+    quantite: z.number().int().min(1).max(100_000),
+    numeroLot: z.string().trim().max(100).optional(),
+    datePeremption: z.string().max(40).optional(),
+    prixAchatGnf: z.number().int().min(0).max(2_000_000_000).optional(),
+  }).strict()).min(1).max(300),
+}).strict();
+export const creerRetourFournisseurSchema = z.object({
+  idLot: z.string().trim().min(1).max(64),
+  idFournisseur: z.string().trim().min(1).max(64),
+  quantite: z.number().int().min(1).max(100_000),
+  motif: z.string().trim().min(5).max(300),
+}).strict();
+
+// R5 (2026-12-26) : l'argent de la pharmacie.
+const CATEGORIES_DEPENSE = ['LOYER', 'SALAIRES', 'ELECTRICITE', 'EAU', 'INTERNET_TELEPHONE', 'TRANSPORT', 'ENTRETIEN', 'IMPOTS_TAXES', 'FOURNITURES', 'AUTRE'] as const;
+const jourIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const payerFournisseurSchema = z.object({
+  idFournisseur: z.string().trim().min(1).max(64),
+  idApprovisionnement: z.string().trim().min(1).max(64).optional(),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  mode: z.enum(['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO', 'VIREMENT', 'CHEQUE']),
+  reference: z.string().trim().max(80).optional(),
+  payeLe: jourIso.optional(),
+}).strict();
+export const creerDepenseSchema = z.object({
+  categorie: z.enum(CATEGORIES_DEPENSE),
+  libelle: z.string().trim().min(2).max(120),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  dateDepense: jourIso,
+}).strict();
+export const depenseProgrammeeSchema = z.object({
+  categorie: z.enum(CATEGORIES_DEPENSE),
+  libelle: z.string().trim().min(2).max(120),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  jourDuMois: z.number().int().min(1).max(28),
+  actif: z.boolean().optional(),
+}).strict();
+export const motifArgentSchema = z.object({
+  motif: z.string().trim().min(5).max(300),
+}).strict();
+
+// PH3 (2026-12-26) : les especes entrees ou sorties hors des ventes.
+export const creerMouvementCaisseSchema = z.object({
+  sens: z.enum(['ENTREE', 'SORTIE']),
+  nature: z.enum(['APPORT_MONNAIE', 'VERSEMENT_BANQUE', 'PETITE_DEPENSE', 'AUTRE']),
+  montantGnf: z.number().int().min(1).max(2_000_000_000),
+  motif: z.string().trim().min(5).max(300),
+}).strict();
+export const deciderMouvementCaisseSchema = z.object({
+  accepter: z.boolean(),
+  motifRefus: z.string().trim().min(5).max(300).optional(),
+}).strict();
+export const controleCaisseQuerySchema = z.object({
+  date: z.string().date().optional(),
 }).strict();
 
 export const rapportCaisseQuerySchema = z.object({
@@ -2208,6 +2310,33 @@ export const cataloguePharmacieSchema = z.object({
 // lendemain, une fermeture egale dure 24 heures (2026-12-16, utils/horaires).
 const heureDuJour = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'heure attendue au format HH:MM');
 
+// A3 (2026-12-26) : les documents medicaux.
+const texteDocument = z.string().trim().max(8000).optional();
+export const creerDocumentMedicalSchema = z.object({
+  type: z.enum(['COMPTE_RENDU_SORTIE', 'CERTIFICAT_MEDICAL', 'ARRET_TRAVAIL']),
+  idSejour: z.string().trim().min(1).max(64).optional(),
+  idEpisode: z.string().trim().min(1).max(64).optional(),
+  idConsultation: z.string().trim().min(1).max(64).optional(),
+  contenu: z.string().trim().min(5, 'Le texte du document est trop court').max(8000),
+  diagnostic: texteDocument,
+  traitement: texteDocument,
+  suivi: texteDocument,
+  dateDebut: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dateFin: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+}).strict().refine((d) => [d.idSejour, d.idEpisode, d.idConsultation].filter(Boolean).length === 1, {
+  message: 'Precisez une seule hospitalisation, visite ou consultation',
+});
+export const documentsDuQuerySchema = z.object({
+  idSejour: z.string().trim().min(1).max(64).optional(),
+  idEpisode: z.string().trim().min(1).max(64).optional(),
+  idConsultation: z.string().trim().min(1).max(64).optional(),
+}).refine((d) => [d.idSejour, d.idEpisode, d.idConsultation].filter(Boolean).length === 1, {
+  message: 'Precisez une seule hospitalisation, visite ou consultation',
+});
+export const annulerDocumentMedicalSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(500),
+}).strict();
+
 // A2 (2026-12-26) : une garde de pharmacie, heure de Conakry.
 const dateHeureGarde = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Date et heure attendues : AAAA-MM-JJTHH:MM');
 export const declarerGardeSchema = z.object({ debut: dateHeureGarde, fin: dateHeureGarde }).strict();
@@ -2482,3 +2611,64 @@ export const definirPositionSchema = z.object({
   .refine((d) => !(d.latitude === 0 && d.longitude === 0), {
     message: 'Le point (0, 0) est en pleine mer : la position n\'a pas ete relevee.',
   });
+
+// ── A4 (2026-12-26) : la maternite ─────────────────────────────────────
+const jourMaternite = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date attendue au format AAAA-MM-JJ');
+export const ouvrirGrossesseSchema = z.object({
+  idPatient: z.string().trim().min(1).max(64),
+  ddr: jourMaternite,
+  gestite: z.number().int().min(1).max(30),
+  parite: z.number().int().min(0).max(29),
+  facteursRisque: z.string().trim().max(2000).optional(),
+  aRisque: z.boolean().optional(),
+}).strict();
+export const ajouterVisitePrenataleSchema = z.object({
+  poidsKg: z.number().min(25).max(250).optional(),
+  tensionSystolique: z.number().int().min(50).max(260).optional(),
+  tensionDiastolique: z.number().int().min(30).max(180).optional(),
+  hauteurUterineCm: z.number().int().min(5).max(50).optional(),
+  bcf: z.number().int().min(60).max(220).optional(),
+  observations: z.string().trim().max(4000).optional(),
+  prochaineVisite: jourMaternite.optional(),
+}).strict();
+export const enregistrerAccouchementSchema = z.object({
+  le: z.string().trim().datetime({ offset: true }),
+  mode: z.enum(['VOIE_BASSE', 'VOIE_BASSE_INSTRUMENTALE', 'CESARIENNE']),
+  complications: z.string().trim().max(4000).optional(),
+  naissances: z.array(z.object({
+    sexe: z.enum(['F', 'M', 'I']),
+    poidsGrammes: z.number().int().min(200).max(7000).nullable().optional(),
+    apgar1: z.number().int().min(0).max(10).nullable().optional(),
+    apgar5: z.number().int().min(0).max(10).nullable().optional(),
+    issue: z.enum(['VIVANT', 'MORT_NE']),
+  }).strict()).min(1, 'Au moins un enfant').max(6),
+}).strict();
+export const interrompreGrossesseSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le motif en quelques mots').max(1000),
+}).strict();
+
+// ── PH1 (2026-12-26) : un stock juste ─────────────────────────────────
+export const declarerSortieStockSchema = z.object({
+  categorie: z.enum(['PERTE', 'CASSE', 'PERIME', 'USAGE_INTERNE', 'DON']),
+  quantite: z.number().int().min(1).max(100000),
+  motif: z.string().trim().min(5, 'Expliquez la sortie en quelques mots').max(300),
+}).strict();
+export const quarantaineLotSchema = z.object({
+  motif: z.string().trim().min(5, 'Expliquez le doute en quelques mots').max(300),
+}).strict();
+export const lancerRappelLotSchema = z.object({
+  message: z.string().trim().min(10, 'Le message aux patients est trop court').max(1000),
+}).strict();
+
+// ── PH2 (2026-12-26) : l'inventaire ───────────────────────────────────
+export const ouvrirInventaireSchema = z.object({
+  perimetre: z.enum(['TOUT', 'RAYON', 'CATEGORIE']),
+  valeur: z.string().trim().min(1).max(64).optional(),
+}).strict();
+export const compterInventaireSchema = z.object({
+  lignes: z.array(z.object({
+    idLigne: z.string().trim().min(1).max(64),
+    quantiteComptee: z.number().int().min(0).max(1000000).nullable(),
+    motifEcart: z.string().trim().max(300).optional(),
+  }).strict()).min(1).max(5000),
+}).strict();

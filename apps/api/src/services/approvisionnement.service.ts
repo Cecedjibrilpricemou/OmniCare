@@ -24,6 +24,8 @@ import type {
 // Le delai d'alerte de peremption et le seuil d'un produit nouveau sont ceux
 // de l'officine depuis le lot B des parametres (2026-12-15) : seuils-stock.
 
+type TxAppro = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
 async function structureDe(userId: string): Promise<string> {
   const u = await prisma.utilisateur.findUnique({ where: { id: userId }, select: { idStructure: true } });
   if (!u?.idStructure) throw new ForbiddenError('Aucune structure rattachee a votre compte');
@@ -66,6 +68,8 @@ function versApproView(a: ApproRow): ApprovisionnementView {
     numero: a.numero,
     numeroFacture: a.numeroFacture,
     fournisseur: a.fournisseur,
+    idFournisseur: a.idFournisseur,
+    idCommande: a.idCommande,
     dateFacture: a.dateFacture.toISOString(),
     justificatifUrl: a.justificatifUrl,
     montantTotalGnf: a.montantTotalGnf,
@@ -86,9 +90,19 @@ function versApproView(a: ApproRow): ApprovisionnementView {
  */
 export async function enregistrerApprovisionnement(
   user: JwtPayload,
-  dto: CreerApprovisionnementDto
+  dto: CreerApprovisionnementDto,
+  // PH4 : une livraison recue contre une commande met la commande a jour
+  // dans la meme transaction.
+  options: { idCommande?: string; apres?: (tx: TxAppro, lots: { idMedicament: string; quantite: number }[]) => Promise<void> } = {},
 ): Promise<ApprovisionnementView> {
   const idStructure = await structureDe(user.userId);
+  // PH4 : avec une fiche, le nom vient de la fiche.
+  let nomFournisseur = dto.fournisseur.trim();
+  if (dto.idFournisseur) {
+    const fiche = await prisma.fournisseur.findFirst({ where: { id: dto.idFournisseur, idStructure, actif: true }, select: { nom: true } });
+    if (!fiche) throw new ValidationError('Fournisseur inconnu dans votre officine');
+    nomFournisseur = fiche.nom;
+  }
 
   const dateFacture = new Date(dto.dateFacture);
   if (Number.isNaN(dateFacture.getTime())) throw new ValidationError('Date de facture invalide');
@@ -130,7 +144,9 @@ export async function enregistrerApprovisionnement(
       data: {
         numero,
         numeroFacture: dto.numeroFacture?.trim() || null,
-        fournisseur: dto.fournisseur.trim(),
+        fournisseur: nomFournisseur,
+        idFournisseur: dto.idFournisseur ?? null,
+        idCommande: options.idCommande ?? null,
         dateFacture,
         justificatifUrl: dto.justificatifUrl?.trim() || null,
         montantTotalGnf: dto.lignes.reduce((t, l) => t + (l.prixAchatGnf ?? 0) * l.quantite, 0),
@@ -178,6 +194,7 @@ export async function enregistrerApprovisionnement(
       });
     }
 
+    if (options.apres) await options.apres(tx, dto.lignes.map((l) => ({ idMedicament: l.idMedicament, quantite: l.quantite })));
     return appro.id;
   });
 
@@ -252,7 +269,10 @@ export async function lotsDuMedicament(user: JwtPayload, idMedicament: string): 
     where: { idStructure, idMedicament },
     include: {
       medicament: { select: { id: true, libelle: true, categorie: true, dci: true, nomCommercial: true, dosage: true, forme: true } },
-      lots: { orderBy: [{ datePeremption: { sort: 'asc', nulls: 'last' } }, { creeLe: 'asc' }] },
+      lots: {
+        orderBy: [{ datePeremption: { sort: 'asc', nulls: 'last' } }, { creeLe: 'asc' }],
+        include: { rappel: { select: { creeLe: true } } },
+      },
     },
   });
   if (!stock) throw new NotFoundError('Ce produit n est pas en stock dans votre officine');
@@ -264,6 +284,8 @@ export async function lotsDuMedicament(user: JwtPayload, idMedicament: string): 
     quantiteRecue: l.quantiteRecue,
     datePeremption: l.datePeremption?.toISOString() ?? null,
     prixAchatGnf: l.prixAchatGnf,
+    quarantaine: l.quarantaineDepuis ? { depuis: l.quarantaineDepuis.toISOString(), motif: l.motifQuarantaine ?? '' } : null,
+    rappeleLe: l.rappel?.creeLe.toISOString() ?? null,
     medicament: {
       id: stock.medicament.id,
       libelle: stock.medicament.libelle,
@@ -319,6 +341,8 @@ export async function consommerLots(
     where: {
       idStock,
       quantite: { gt: 0 },
+      // PH1 : un lot en quarantaine reste compte, mais ne sort plus.
+      quarantaineDepuis: null,
       // Ni perime, ni bientot : la date du jour suffit.
       OR: [{ datePeremption: null }, { datePeremption: { gt: maintenant } }],
     },

@@ -99,6 +99,10 @@ export class PharmacienLayoutComponent {
   }[] = [
     { labelKey: 'PHARMACIEN.NAV_TABLEAU_DE_BORD', icon: 'pi-chart-bar', route: '/pharmacien/tableau-de-bord', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
     { labelKey: 'PHARMACIEN.NAV_CAISSE', icon: 'pi-shopping-cart', route: '/pharmacien/caisse', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
+    // PH3 (2026-12-26) : le controle du soir des caisses, au titulaire.
+    { labelKey: 'PHARMACIEN.NAV_CONTROLE_CAISSE', icon: 'pi-check-square', route: '/pharmacien/controle-caisse', roles: ['TITULAIRE'] },
+    // R5 (2026-12-26) : ce que l'officine doit, depense et gagne ; le titulaire.
+    { labelKey: 'PHARMACIEN.NAV_COMPTES', icon: 'pi-calculator', route: '/pharmacien/comptes', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_COMMANDES', icon: 'pi-inbox', route: '/pharmacien/commandes', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_ORDONNANCES', icon: 'pi-file', route: '/pharmacien/ordonnances', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_STOCKS', icon: 'pi-box', route: '/pharmacien/stocks', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR', 'CAISSIER'] },
@@ -108,8 +112,12 @@ export class PharmacienLayoutComponent {
     // Demander l'ajout d'un medicament au catalogue national : le titulaire
     // et ses adjoints, comme l'API.
     { labelKey: 'PHARMACIEN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/pharmacien/demandes-produits', roles: ['TITULAIRE', 'ADJOINT'] },
+    // PH4 (2026-12-26) : les achats. L'adjoint prepare les commandes.
+    { labelKey: 'PHARMACIEN.NAV_ACHATS', icon: 'pi-shopping-bag', route: '/pharmacien/achats', roles: ['TITULAIRE', 'ADJOINT'] },
     { labelKey: 'PHARMACIEN.NAV_APPROVISIONNEMENTS', icon: 'pi-truck', route: '/pharmacien/approvisionnements', roles: ['TITULAIRE'] },
     { labelKey: 'PHARMACIEN.NAV_PEREMPTIONS', icon: 'pi-clock', route: '/pharmacien/peremptions', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
+    // PH2 (2026-12-26) : l'inventaire. Le titulaire valide ; l'equipe compte.
+    { labelKey: 'PHARMACIEN.NAV_INVENTAIRE', icon: 'pi-clipboard', route: '/pharmacien/inventaire', roles: ['TITULAIRE', 'ADJOINT', 'PREPARATEUR'] },
     { labelKey: 'PHARMACIEN.NAV_AGENTS', icon: 'pi-users', route: '/pharmacien/agents', roles: ['TITULAIRE'] },
     // A2 (2026-12-26) : les gardes. Le titulaire les declare ; l'equipe les lit
     // pour renseigner au telephone.

@@ -28,6 +28,7 @@ function monter(session: Record<string, unknown>) {
         useValue: {
           getStocks: () => of({ success: true, data: [] }),
           getVentes: () => of({ success: true, data: [] }),
+          mouvementsCaisse: () => of({ success: true, data: [] }),
           getSessionCaisse: () => of({ success: true, data: session }),
         },
       },

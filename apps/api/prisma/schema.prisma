@@ -339,6 +339,9 @@ enum TypeNotification {
   ECART_PAIEMENT // le rapprochement quotidien a trouve un ecart avec la passerelle
   SECURITE_COMPTE // S1b : compte bloque apres des essais rates (S1c : nouvelle connexion)
   RAPPEL_GARDE // A2 : la garde de la pharmacie commence demain
+  SUIVI_GROSSESSE // A4 : une visite prenatale notee, ou l'accouchement
+  RAPPEL_LOT // PH1 : un medicament vendu au patient est rappele
+  SORTIE_CAISSE // PH3 : une sortie d especes attend l accord du titulaire
 }
 
 enum UssdSessionStatus {
@@ -501,6 +504,31 @@ model Utilisateur {
   /// A2 (2026-12-26) : les gardes declarees, et celles finies avant l heure.
   gardesDeclarees           GardePharmacie[]         @relation("GardeDeclaree")
   gardesFinies              GardePharmacie[]         @relation("GardeFinie")
+  /// A3 (2026-12-26) : les documents medicaux signes, et ceux annules.
+  documentsMedicauxSignes   DocumentMedical[]        @relation("DocumentAuteur")
+  documentsMedicauxAnnules  DocumentMedical[]        @relation("DocumentAnnulePar")
+  grossessesOuvertes        Grossesse[]              @relation("GrossesseOuvertePar")
+  grossessesCloses          Grossesse[]              @relation("GrossesseClosePar")
+  visitesPrenatales         VisitePrenatale[]        @relation("VisitePrenatalePar")
+  lotsMisEnQuarantaine      LotStock[]               @relation("LotQuarantainePar")
+  rappelsLot                RappelLot[]              @relation("RappelLotPar")
+  inventairesOuverts        Inventaire[]             @relation("InventaireOuvertPar")
+  mouvementsCaisseFaits     MouvementCaisse[]        @relation("MouvementCaisseAuteur")
+  mouvementsCaisseDecides   MouvementCaisse[]        @relation("MouvementCaisseDecideur")
+  commandesFournisseurCreees CommandeFournisseur[]   @relation("CommandeFournisseurCreePar")
+  retoursFournisseurCrees   RetourFournisseur[]      @relation("RetourFournisseurCreePar")
+  paiementsFournisseurSaisis PaiementFournisseur[]   @relation("PaiementFournisseurSaisiPar")
+  depensesSaisies           DepenseOfficine[]        @relation("DepenseSaisiePar")
+  depensesAnnulees          DepenseOfficine[]        @relation("DepenseAnnuleePar")
+  depensesProgrammees       DepenseProgrammee[]      @relation("DepenseProgrammeeCreePar")
+  clotures                  ClotureMoisOfficine[]    @relation("ClotureMoisPar")
+  reouvertures              ClotureMoisOfficine[]    @relation("ClotureMoisReouvertePar")
+  historiqueCommission      HistoriqueCommission[]   @relation("HistoriqueCommissionAuteur")
+  comptesReversementModifies CompteReversement[]     @relation("CompteReversementModifiePar")
+  relevesArretes            ReleveMensuel[]          @relation("ReleveArretePar")
+  regularisationsReleve     RegularisationReleve[]   @relation("RegularisationAuteur")
+  inventairesClos           Inventaire[]             @relation("InventaireClosPar")
+  lignesInventaireComptees  LigneInventaire[]        @relation("LigneInventaireComptePar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
   demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
@@ -1107,6 +1135,23 @@ model StructureSante {
   adresseBoiteModifieeLe DateTime?
   /// A2 (2026-12-26) : les gardes que la pharmacie declare elle-meme.
   gardesPharmacie GardePharmacie[]
+  /// A3 (2026-12-26) : les documents medicaux emis par l etablissement.
+  documentsMedicaux DocumentMedical[]
+  grossesses        Grossesse[]
+  rappelsLot        RappelLot[]
+  historiqueCommission HistoriqueCommission[]
+  compteReversement CompteReversement?
+  relevesMensuels   ReleveMensuel[]
+  regularisationsReleve RegularisationReleve[]
+  inventaires       Inventaire[]
+  mouvementsCaisse  MouvementCaisse[]
+  fournisseurs      Fournisseur[]
+  paiementsFournisseur PaiementFournisseur[]
+  depensesOfficine     DepenseOfficine[]
+  depensesProgrammees  DepenseProgrammee[]
+  cloturesMois         ClotureMoisOfficine[]
+  commandesFournisseur CommandeFournisseur[]
+  retoursFournisseur RetourFournisseur[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -1588,6 +1633,9 @@ model PatientProfile {
   @@index([niveauIdentite], map: "patients_niveau_identite_idx")
   /// R4 : la detection de doublons cherche par empreinte du nom de la mere.
   @@index([nomMereEmpreinte])
+  /// A3 (2026-12-26) : ses documents medicaux.
+  documentsMedicaux DocumentMedical[]
+  grossesses        Grossesse[]
   @@map("patients")
 }
 
@@ -1739,6 +1787,8 @@ model Consultation {
   @@index([idPatient, consulteeLE(sort: Desc)])
   @@index([idAsc])
   @@index([idMedecinValideur])
+  /// A3 (2026-12-26) : les certificats rediges pendant la consultation.
+  documentsMedicaux DocumentMedical[]
   @@index([idEpisode])
   @@index([statut])
   @@map("consultations")
@@ -1866,6 +1916,7 @@ model Medicament {
 
   /// Les demandes d'ajout des pharmacies qui ont abouti a ce produit.
   demandesProduit DemandeProduit[]
+  lignesCommandeFournisseur LigneCommandeFournisseur[]
   /// Lot 8a : les plans de soins des patients hospitalises.
   lignesPlanSoins LignePlanSoins[]
 
@@ -2658,9 +2709,19 @@ model Approvisionnement {
   idSaisiPar String
   saisiPar   Utilisateur @relation("ApprovisionnementsSaisis", fields: [idSaisiPar], references: [id], onDelete: Restrict)
 
+  /// PH4 (2026-12-26) : la fiche du fournisseur, et la commande que la
+  /// livraison recoit. Facultatifs : les anciennes factures n'en ont pas.
+  idFournisseur String?
+  fiche         Fournisseur? @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+  idCommande    String?
+  commande      CommandeFournisseur? @relation(fields: [idCommande], references: [id], onDelete: Restrict)
+
   lots LotStock[]
+  /// R5 (2026-12-26) : les reglements de cette facture.
+  paiements PaiementFournisseur[]
 
   @@index([idStructure, dateFacture(sort: Desc)])
+  @@index([idFournisseur])
   @@map("approvisionnements")
 }
 
@@ -2690,6 +2751,14 @@ model LotStock {
   idApprovisionnement String?
   approvisionnement   Approvisionnement? @relation(fields: [idApprovisionnement], references: [id])
   mouvementsStock     MouvementStock[]
+  /// PH1 (2026-12-26) : un lot douteux reste compte mais ne se vend plus.
+  quarantaineDepuis   DateTime?
+  motifQuarantaine    String?
+  idQuarantainePar    String?
+  quarantainePar      Utilisateur?       @relation("LotQuarantainePar", fields: [idQuarantainePar], references: [id], onDelete: Restrict)
+  rappel              RappelLot?
+  lignesInventaire    LigneInventaire[]
+  retoursFournisseur  RetourFournisseur[]
 
   /// Sortie au plus proche de la peremption : cet index sert la regle.
   @@index([idStock, datePeremption])
@@ -3210,6 +3279,8 @@ model EpisodeSoins {
   sejour        Sejour?
   /// Lot O2 (2026-12-05) : qui a oriente, change, annule ; le chemin du patient.
   orientations  OrientationEpisode[]
+  /// A3 (2026-12-26) : compte rendu de sortie, certificats.
+  documentsMedicaux DocumentMedical[]
   @@index([idStructure, statut, ouvertLe(sort: Desc)])
   @@index([idPatient, ouvertLe(sort: Desc)])
   @@map("episodes_soins")
@@ -4201,6 +4272,8 @@ model SessionCaisse {
   encaissementsVisite EncaissementVisite[]
   /// Lot 7c : les especes rendues aux patients, sorties de cette caisse.
   rendusVisite RenduVisite[]
+  /// PH3 : l argent entre ou sorti de la caisse hors des ventes.
+  mouvements MouvementCaisse[]
 
   @@index([idStructure, ouverteLe(sort: Desc)])
   @@index([idUtilisateur, ouverteLe(sort: Desc)])
@@ -4639,6 +4712,8 @@ model MouvementStock {
   lot           LotStock?      @relation(fields: [idLot], references: [id], onDelete: SetNull)
   idUtilisateur String
   utilisateur   Utilisateur    @relation(fields: [idUtilisateur], references: [id], onDelete: Restrict)
+  /// PH1 (2026-12-26) : une sortie sans vente, declaree avec sa raison.
+  categorieSortie CategorieSortieStock?
 
   @@index([idStructure, creeLe(sort: Desc)])
   @@index([idStructure, idMedicament, creeLe(sort: Desc)])
@@ -5787,4 +5862,624 @@ model GardePharmacie {
   @@index([idStructure, debut])
   @@index([debut, fin])
   @@map("gardes_pharmacie")
+}
+
+/// A3 (2026-12-26) : les documents de l'hopital, signes par le medecin.
+enum TypeDocumentMedical {
+  COMPTE_RENDU_SORTIE // a la sortie d'une hospitalisation
+  CERTIFICAT_MEDICAL  // ce que le medecin constate
+  ARRET_TRAVAIL       // repos prescrit, du ... au ...
+}
+
+/// A3 (2026-12-26) : un document medical signe par un medecin ou une
+/// sage-femme : compte rendu de sortie, certificat, arret de travail.
+///
+/// **Signe a l'enregistrement, jamais reecrit.** Une erreur s'annule avec un
+/// motif ; le document reste, marque annule, et un nouveau le remplace. Le
+/// patient le voit dans son espace et l'imprime ; l'administration et
+/// l'accueil n'en lisent jamais le contenu (secret medical). Les textes sont
+/// chiffres en base (ENCRYPTED_FIELDS).
+model DocumentMedical {
+  id               String              @id @default(cuid())
+  /// DM-2026-000001.
+  numero           String              @unique
+  type             TypeDocumentMedical
+  idPatient        String
+  patient          PatientProfile      @relation(fields: [idPatient], references: [id], onDelete: Restrict)
+  idStructure      String
+  structure        StructureSante      @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  idEpisode        String?
+  episode          EpisodeSoins?       @relation(fields: [idEpisode], references: [id], onDelete: Restrict)
+  idConsultation   String?
+  consultation     Consultation?       @relation(fields: [idConsultation], references: [id], onDelete: Restrict)
+  idAuteur         String
+  auteur           Utilisateur         @relation("DocumentAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+  /// Le corps : le constat, ou le resume du sejour.
+  contenu          String
+  /// Compte rendu de sortie : le diagnostic, le traitement de sortie, le suivi.
+  diagnostic       String?
+  traitement       String?
+  suivi            String?
+  /// Arret de travail : du ... au ... (dates, sans heure).
+  dateDebut        DateTime?           @db.Date
+  dateFin          DateTime?           @db.Date
+  signeLe          DateTime            @default(now())
+  annuleLe         DateTime?
+  motifAnnulation  String?
+  idAnnulePar      String?
+  annulePar        Utilisateur?        @relation("DocumentAnnulePar", fields: [idAnnulePar], references: [id], onDelete: Restrict)
+
+  @@index([idPatient, signeLe(sort: Desc)])
+  @@index([idEpisode])
+  @@index([idConsultation])
+  @@map("documents_medicaux")
+}
+
+/// A4 (2026-12-26) : le suivi d'une grossesse dans un etablissement.
+enum StatutGrossesse {
+  EN_COURS
+  ACCOUCHEE
+  INTERROMPUE
+}
+
+enum ModeAccouchement {
+  VOIE_BASSE
+  VOIE_BASSE_INSTRUMENTALE
+  CESARIENNE
+}
+
+enum IssueNaissance {
+  VIVANT
+  MORT_NE
+}
+
+/// **Le dossier de grossesse** : ouvert par une sage-femme ou un medecin de
+/// l'etablissement, suivi par les visites prenatales, clos par
+/// l'accouchement ou une interruption (avec un motif).
+model Grossesse {
+  id                String             @id @default(cuid())
+  /// GR-2026-000001.
+  numero            String             @unique
+  idPatient         String
+  patient           PatientProfile     @relation(fields: [idPatient], references: [id], onDelete: Restrict)
+  idStructure       String
+  structure         StructureSante     @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  idOuvertePar      String
+  ouvertePar        Utilisateur        @relation("GrossesseOuvertePar", fields: [idOuvertePar], references: [id], onDelete: Restrict)
+  /// Date des dernieres regles ; le terme prevu en decoule (+ 280 jours).
+  ddr               DateTime           @db.Date
+  termePrevu        DateTime           @db.Date
+  /// Grossesses, y compris celle-ci ; accouchements passes.
+  gestite           Int
+  parite            Int
+  /// Antecedents et facteurs de risque (chiffre).
+  facteursRisque    String?
+  aRisque           Boolean            @default(false)
+  statut            StatutGrossesse    @default(EN_COURS)
+  /// Accouchement, ou interruption : la date, qui, et le detail.
+  closeLe           DateTime?
+  idClosePar        String?
+  closePar          Utilisateur?       @relation("GrossesseClosePar", fields: [idClosePar], references: [id], onDelete: Restrict)
+  modeAccouchement  ModeAccouchement?
+  /// Complications de l'accouchement, ou motif de l'interruption (chiffre).
+  detailFin         String?
+  creeLe            DateTime           @default(now())
+  modifieLe         DateTime           @updatedAt
+  visites           VisitePrenatale[]
+  naissances        Naissance[]
+
+  @@index([idStructure, statut])
+  @@index([idPatient])
+  @@map("grossesses")
+}
+
+/// Une visite prenatale : les mesures du jour et la prochaine date.
+model VisitePrenatale {
+  id                  String      @id @default(cuid())
+  idGrossesse         String
+  grossesse           Grossesse   @relation(fields: [idGrossesse], references: [id], onDelete: Restrict)
+  /// 1re, 2e... visite de cette grossesse.
+  rang                Int
+  faiteLe             DateTime    @default(now())
+  /// Semaines d'amenorrhee le jour de la visite.
+  semaines            Int
+  poidsKg             Float?
+  tensionSystolique   Int?
+  tensionDiastolique  Int?
+  hauteurUterineCm    Int?
+  /// Bruits du coeur foetal, battements par minute.
+  bcf                 Int?
+  /// Observations (chiffre).
+  observations        String?
+  prochaineVisite     DateTime?   @db.Date
+  idPar               String
+  par                 Utilisateur @relation("VisitePrenatalePar", fields: [idPar], references: [id], onDelete: Restrict)
+
+  @@unique([idGrossesse, rang])
+  @@map("visites_prenatales")
+}
+
+/// Un enfant ne de cette grossesse.
+model Naissance {
+  id            String         @id @default(cuid())
+  idGrossesse   String
+  grossesse     Grossesse      @relation(fields: [idGrossesse], references: [id], onDelete: Restrict)
+  rang          Int
+  /// F, M, ou I (indetermine).
+  sexe          String
+  poidsGrammes  Int?
+  apgar1        Int?
+  apgar5        Int?
+  issue         IssueNaissance
+
+  @@unique([idGrossesse, rang])
+  @@map("naissances")
+}
+
+/// PH1 (2026-12-26) : la raison d'une sortie de stock sans vente.
+enum CategorieSortieStock {
+  PERTE
+  CASSE
+  PERIME
+  USAGE_INTERNE
+  DON
+}
+
+/// PH1 (2026-12-26) : le rappel d'un lot. Les patients servis sont prevenus
+/// une seule fois ; le lot passe en quarantaine.
+model RappelLot {
+  id              String         @id @default(cuid())
+  idLot           String         @unique
+  lot             LotStock       @relation(fields: [idLot], references: [id], onDelete: Restrict)
+  idStructure     String
+  structure       StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  message         String
+  nombreVentes    Int
+  nombrePatients  Int
+  idPar           String
+  par             Utilisateur    @relation("RappelLotPar", fields: [idPar], references: [id], onDelete: Restrict)
+  creeLe          DateTime       @default(now())
+
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("rappels_lot")
+}
+
+/// PH2 (2026-12-26) : l'inventaire de l'officine.
+enum StatutInventaire {
+  OUVERT
+  VALIDE
+  ANNULE
+}
+
+/// **Une feuille de comptage** : toute l'officine, un rayon ou une categorie.
+/// Les quantites sont figees a l'ouverture et la vente continue ; a la
+/// validation par le titulaire, chaque ecart compte s'applique au lot (le
+/// vendu depuis l'ouverture reste compte). Definitive. Une ligne non comptee
+/// ne change rien.
+model Inventaire {
+  id             String            @id @default(cuid())
+  /// IV-2026-000001.
+  numero         String            @unique
+  idStructure    String
+  structure      StructureSante    @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  /// TOUT, RAYON ou CATEGORIE.
+  perimetre      String
+  /// L'id du rayon, ou la categorie ; vide pour TOUT.
+  valeur         String?
+  libelle        String
+  statut         StatutInventaire  @default(OUVERT)
+  idOuvertPar    String
+  ouvertPar      Utilisateur       @relation("InventaireOuvertPar", fields: [idOuvertPar], references: [id], onDelete: Restrict)
+  ouvertLe       DateTime          @default(now())
+  idClosPar      String?
+  closPar        Utilisateur?      @relation("InventaireClosPar", fields: [idClosPar], references: [id], onDelete: Restrict)
+  closLe         DateTime?
+  lignes         LigneInventaire[]
+
+  @@index([idStructure, ouvertLe(sort: Desc)])
+  @@map("inventaires")
+}
+
+model LigneInventaire {
+  id               String       @id @default(cuid())
+  idInventaire     String
+  inventaire       Inventaire   @relation(fields: [idInventaire], references: [id], onDelete: Cascade)
+  idLot            String
+  lot              LotStock     @relation(fields: [idLot], references: [id], onDelete: Restrict)
+  /// Ce que le lot comptait a l'ouverture.
+  quantiteFigee    Int
+  quantiteComptee  Int?
+  motifEcart       String?
+  compteLe         DateTime?
+  idComptePar      String?
+  comptePar        Utilisateur? @relation("LigneInventaireComptePar", fields: [idComptePar], references: [id], onDelete: Restrict)
+
+  @@unique([idInventaire, idLot])
+  @@map("lignes_inventaire")
+}
+
+/// PH3 (2026-12-26) : de l argent qui entre ou sort de la caisse hors des
+/// ventes. Une sortie faite par un autre que le titulaire attend son accord ;
+/// seuls les mouvements valides comptent dans ce que la caisse doit contenir.
+enum SensMouvementCaisse {
+  ENTREE
+  SORTIE
+}
+
+enum NatureMouvementCaisse {
+  APPORT_MONNAIE
+  VERSEMENT_BANQUE
+  PETITE_DEPENSE
+  AUTRE
+}
+
+enum StatutMouvementCaisse {
+  VALIDE
+  EN_ATTENTE
+  REFUSE
+}
+
+model MouvementCaisse {
+  id         String                @id @default(cuid())
+  sens       SensMouvementCaisse
+  nature     NatureMouvementCaisse
+  montantGnf Int
+  motif      String
+  statut     StatutMouvementCaisse @default(VALIDE)
+  motifRefus String?
+  creeLe     DateTime              @default(now())
+  decideLe   DateTime?
+
+  idSession String
+  session   SessionCaisse @relation(fields: [idSession], references: [id], onDelete: Restrict)
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idAuteur String
+  auteur   Utilisateur @relation("MouvementCaisseAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  idDecidePar String?
+  decidePar   Utilisateur? @relation("MouvementCaisseDecideur", fields: [idDecidePar], references: [id], onDelete: SetNull)
+
+  @@index([idSession])
+  @@index([idStructure, statut])
+  @@map("mouvements_caisse")
+}
+
+/// PH4 (2026-12-26) : les achats de la pharmacie. Un fournisseur a sa fiche ;
+/// une commande se prepare depuis les produits sous le seuil, se recoit en une
+/// ou plusieurs livraisons ; un lot peut etre rendu au fournisseur.
+model Fournisseur {
+  id                  String   @id @default(cuid())
+  nom                 String
+  telephone           String?
+  email               String?
+  adresse             String?
+  delaiPaiementJours  Int      @default(0)
+  actif               Boolean  @default(true)
+  creeLe              DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  approvisionnements Approvisionnement[]
+  commandes          CommandeFournisseur[]
+  retours            RetourFournisseur[]
+  paiements          PaiementFournisseur[]
+
+  @@unique([idStructure, nom])
+  @@map("fournisseurs")
+}
+
+enum StatutCommandeFournisseur {
+  BROUILLON
+  ENVOYEE
+  RECUE_EN_PARTIE
+  RECUE
+  ANNULEE
+}
+
+model CommandeFournisseur {
+  id        String                    @id @default(cuid())
+  numero    String                    @unique
+  statut    StatutCommandeFournisseur @default(BROUILLON)
+  note      String?
+  creeLe    DateTime                  @default(now())
+  envoyeeLe DateTime?
+  closeLe   DateTime?
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idFournisseur String
+  fournisseur   Fournisseur @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+
+  idCreePar String
+  creePar   Utilisateur @relation("CommandeFournisseurCreePar", fields: [idCreePar], references: [id], onDelete: Restrict)
+
+  lignes             LigneCommandeFournisseur[]
+  approvisionnements Approvisionnement[]
+
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("commandes_fournisseur")
+}
+
+model LigneCommandeFournisseur {
+  id                String @id @default(cuid())
+  quantiteCommandee Int
+  quantiteRecue     Int    @default(0)
+  prixUnitaireGnf   Int    @default(0)
+
+  idCommande String
+  commande   CommandeFournisseur @relation(fields: [idCommande], references: [id], onDelete: Cascade)
+
+  idMedicament String
+  medicament   Medicament @relation(fields: [idMedicament], references: [id], onDelete: Restrict)
+
+  @@unique([idCommande, idMedicament])
+  @@map("lignes_commande_fournisseur")
+}
+
+model RetourFournisseur {
+  id       String   @id @default(cuid())
+  numero   String   @unique
+  quantite Int
+  motif    String
+  valeurGnf Int     @default(0)
+  creeLe   DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idFournisseur String
+  fournisseur   Fournisseur @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+
+  idLot String
+  lot   LotStock @relation(fields: [idLot], references: [id], onDelete: Restrict)
+
+  idCreePar String
+  creePar   Utilisateur @relation("RetourFournisseurCreePar", fields: [idCreePar], references: [id], onDelete: Restrict)
+
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("retours_fournisseur")
+}
+
+/// R1 (2026-12-26) : la commission de la plateforme, en points de base
+/// (100 = 1 %). Un taux par type de structure, une exception possible pour
+/// une structure. **Ajout seul** : la ligne la plus recente fait le taux, et
+/// le taux d'un paiement est celui en vigueur au moment ou il a ete recu.
+model HistoriqueCommission {
+  id            String         @id @default(cuid())
+  typeStructure TypeStructure?
+  idStructure   String?
+  structure     StructureSante? @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  /// Vide : l'exception de la structure est retiree, le taux du type revient.
+  tauxBp        Int?
+  motif         String?
+  creeLe        DateTime       @default(now())
+
+  idAuteur String
+  auteur   Utilisateur @relation("HistoriqueCommissionAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  @@index([typeStructure, creeLe(sort: Desc)])
+  @@index([idStructure, creeLe(sort: Desc)])
+  @@map("historique_commission")
+}
+
+/// R1 : le numero Mobile Money qui recoit les reversements. Un changement
+/// demande le mot de passe, ne sert qu'apres 48 h, et previent par e-mail.
+model CompteReversement {
+  id                 String        @id @default(cuid())
+  idStructure        String        @unique
+  structure          StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  operateur          ModePaiement?
+  numeroMobileMoney  String?
+  operateurEnAttente ModePaiement?
+  numeroEnAttente    String?
+  applicableLe       DateTime?
+  modifieLe          DateTime      @updatedAt
+
+  idModifiePar String?
+  modifiePar   Utilisateur? @relation("CompteReversementModifiePar", fields: [idModifiePar], references: [id], onDelete: SetNull)
+
+  @@map("comptes_reversement")
+}
+
+enum SourcePaiementEnLigne {
+  VENTE
+  VISITE
+  COMMANDE
+}
+
+/// R2 : le releve d'un mois, arrete. Il ne change plus ; une erreur se
+/// corrige par une regularisation, comptee au releve suivant.
+model ReleveMensuel {
+  id                String   @id @default(cuid())
+  mois              String
+  encaisseGnf       Int
+  rembourseGnf      Int
+  commissionGnf     Int
+  regularisationGnf Int      @default(0)
+  aReverserGnf      Int
+  arreteLe          DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idArretePar String
+  arretePar   Utilisateur @relation("ReleveArretePar", fields: [idArretePar], references: [id], onDelete: Restrict)
+
+  lignes          LigneReleve[]
+  regularisations RegularisationReleve[]
+
+  @@unique([idStructure, mois])
+  @@map("releves_mensuels")
+}
+
+model LigneReleve {
+  id            String                @id @default(cuid())
+  source        SourcePaiementEnLigne
+  idSource      String
+  jour          DateTime
+  montantGnf    Int
+  rembourseGnf  Int                   @default(0)
+  tauxBp        Int
+  commissionGnf Int
+
+  idReleve String
+  releve   ReleveMensuel @relation(fields: [idReleve], references: [id], onDelete: Cascade)
+
+  @@unique([source, idSource])
+  @@index([idReleve])
+  @@map("lignes_releve")
+}
+
+model RegularisationReleve {
+  id         String   @id @default(cuid())
+  montantGnf Int
+  motif      String
+  creeLe     DateTime @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idAuteur String
+  auteur   Utilisateur @relation("RegularisationAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+
+  /// Le releve qui l'a comptee ; vide tant qu'aucun releve ne l'a arretee.
+  idReleve String?
+  releve   ReleveMensuel? @relation(fields: [idReleve], references: [id], onDelete: Restrict)
+
+  @@index([idStructure, idReleve])
+  @@map("regularisations_releve")
+}
+
+/// R5 (2026-12-26) : l'argent de la pharmacie. Une livraison avec sa fiche
+/// fournisseur est une dette ; un reglement la baisse, en une ou plusieurs
+/// fois, et un retour aussi.
+enum ModeReglement {
+  ESPECES
+  ORANGE_MONEY
+  MTN_MOMO
+  VIREMENT
+  CHEQUE
+}
+
+model PaiementFournisseur {
+  id         String        @id @default(cuid())
+  montantGnf Int
+  mode       ModeReglement
+  reference  String?
+  payeLe     DateTime
+  creeLe     DateTime      @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idFournisseur String
+  fournisseur   Fournisseur @relation(fields: [idFournisseur], references: [id], onDelete: Restrict)
+
+  /// La facture reglee, quand on la connait ; sinon le reglement va aux plus anciennes.
+  idApprovisionnement String?
+  approvisionnement   Approvisionnement? @relation(fields: [idApprovisionnement], references: [id], onDelete: Restrict)
+
+  idSaisiPar String
+  saisiPar   Utilisateur @relation("PaiementFournisseurSaisiPar", fields: [idSaisiPar], references: [id], onDelete: Restrict)
+
+  @@index([idStructure, payeLe(sort: Desc)])
+  @@index([idFournisseur])
+  @@map("paiements_fournisseur")
+}
+
+enum CategorieDepense {
+  LOYER
+  SALAIRES
+  ELECTRICITE
+  EAU
+  INTERNET_TELEPHONE
+  TRANSPORT
+  ENTRETIEN
+  IMPOTS_TAXES
+  FOURNITURES
+  AUTRE
+}
+
+/// Une depense de l'officine hors achats de produits. Jamais effacee : une
+/// erreur s'annule, avec son motif, et sort des totaux.
+model DepenseOfficine {
+  id          String           @id @default(cuid())
+  categorie   CategorieDepense
+  libelle     String
+  montantGnf  Int
+  dateDepense DateTime
+  creeLe      DateTime         @default(now())
+  annuleeLe   DateTime?
+  motifAnnulation String?
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  /// Ecrite depuis une depense programmee, une fois par mois.
+  idProgrammee   String?
+  programmee     DepenseProgrammee? @relation(fields: [idProgrammee], references: [id], onDelete: Restrict)
+  moisProgramme  String?
+
+  idSaisiPar String
+  saisiPar   Utilisateur  @relation("DepenseSaisiePar", fields: [idSaisiPar], references: [id], onDelete: Restrict)
+  idAnnuleePar String?
+  annuleePar   Utilisateur? @relation("DepenseAnnuleePar", fields: [idAnnuleePar], references: [id], onDelete: Restrict)
+
+  @@unique([idProgrammee, moisProgramme])
+  @@index([idStructure, dateDepense(sort: Desc)])
+  @@map("depenses_officine")
+}
+
+/// Le loyer, les salaires : ecrits chaque mois au jour dit, a la lecture.
+model DepenseProgrammee {
+  id         String           @id @default(cuid())
+  categorie  CategorieDepense
+  libelle    String
+  montantGnf Int
+  jourDuMois Int
+  actif      Boolean          @default(true)
+  depuis     String
+  creeLe     DateTime         @default(now())
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  /// Les depenses ecrites depuis cette ligne portent son auteur.
+  idCreePar String
+  creePar   Utilisateur @relation("DepenseProgrammeeCreePar", fields: [idCreePar], references: [id], onDelete: Restrict)
+
+  depenses DepenseOfficine[]
+
+  @@index([idStructure])
+  @@map("depenses_programmees")
+}
+
+/// Un mois cloture : ses chiffres sont figes, plus rien ne s'y ecrit. Le
+/// titulaire peut le rouvrir, avec un motif garde.
+model ClotureMoisOfficine {
+  id                   String    @id @default(cuid())
+  mois                 String
+  chiffreAffairesGnf   Int
+  coutAchatsVendusGnf  Int
+  depensesGnf          Int
+  resultatGnf          Int
+  closLe               DateTime  @default(now())
+  reouvertLe           DateTime?
+  motifReouverture     String?
+
+  idStructure String
+  structure   StructureSante @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+
+  idClosPar String
+  closPar   Utilisateur  @relation("ClotureMoisPar", fields: [idClosPar], references: [id], onDelete: Restrict)
+  idReouvertPar String?
+  reouvertPar   Utilisateur? @relation("ClotureMoisReouvertePar", fields: [idReouvertPar], references: [id], onDelete: Restrict)
+
+  @@unique([idStructure, mois])
+  @@map("clotures_mois_officine")
 }

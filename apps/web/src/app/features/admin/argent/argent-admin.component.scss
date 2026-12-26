@@ -1,0 +1,17 @@
+.bb-aa { display: grid; gap: 1.5rem; padding: 1rem; max-width: 64rem; }
+.bb-aa h1 { margin: 0; font-size: 1.35rem; }
+.bb-aa__bloc { display: grid; gap: .75rem; }
+.bb-aa__bloc h2 { font-size: 1rem; margin: .5rem 0 0; }
+.bb-aa__aide { margin: 0; font-size: .8125rem; color: #555; }
+.bb-aa table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.bb-aa th { text-align: left; font-weight: 600; padding: .35rem; border-bottom: 1px solid #ddd; }
+.bb-aa td { padding: .35rem; border-bottom: 1px solid #eee; }
+.bb-aa .n { text-align: right; font-variant-numeric: tabular-nums; }
+.bb-aa__form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.bb-aa__form label { display: grid; gap: .25rem; font-size: .8125rem; }
+.bb-aa__large { flex: 1 1 16rem; }
+.bb-aa input, .bb-aa select { padding: .35rem .5rem; border: 1px solid #c8c8c8; border-radius: 6px; font: inherit; }
+.bb-aa button { padding: .4rem .85rem; border-radius: 6px; border: 1px solid #c8c8c8; background: #fff; cursor: pointer; font: inherit; }
+.bb-aa button:disabled { opacity: .5; cursor: default; }
+.bb-aa__principal { background: #1f4d3a !important; border-color: #1f4d3a !important; color: #fff; }
+.bb-aa__lien { border: 0 !important; background: none !important; color: #1f4d3a; text-decoration: underline; padding: 0 !important; }

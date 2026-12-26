@@ -91,7 +91,11 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
   if (type === 'LABORATOIRE') {
     argent.push({ labelKey: 'PARAMETRES.CARTE_REGLES_CAISSE', icon: 'pi-money-bill', route: `${R}/regles-caisse`, descKey: 'PARAMETRES.DESC_REGLES_CAISSE' });
   }
-  if (hospitaliere) argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' });
+  // 2026-12-26 : l'assurance pour toute structure qui a une convention, centres,
+  // postes et laboratoires compris.
+  // R1 / R2 (2026-12-26) : le numero de reversement et les releves.
+  if (type) argent.push({ labelKey: 'ARGENT.CARTE', icon: 'pi-wallet', route: `${R}/argent`, descKey: 'PARAMETRES.DESC_ARGENT' });
+  if (hospitaliere || accueil || type === 'LABORATOIRE') argent.push({ labelKey: 'ADMIN_STRUCTURE.NAV_ASSURANCES', icon: 'pi-shield', route: `${R}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' });
 
   const enLigne: CarteParametre[] = accueil
     ? [{ labelKey: 'ADMIN_STRUCTURE.NAV_REGLAGES_TELE', icon: 'pi-video', route: `${R}/teleconsultation`, descKey: 'PARAMETRES.DESC_TELE' }]
@@ -156,6 +160,7 @@ export function parametresPharmacie(): GroupeParametres[] {
       { labelKey: 'PARAMETRES.CARTE_SEUILS', icon: 'pi-bell', route: `${P}/seuils`, descKey: 'PARAMETRES.DESC_SEUILS' },
     ]),
     groupe('ARGENT', 'pi-wallet', [
+      { labelKey: 'ARGENT.CARTE', icon: 'pi-wallet', route: `${P}/argent`, descKey: 'PARAMETRES.DESC_ARGENT' },
       { labelKey: 'PHARMACIEN.NAV_ASSURANCES', icon: 'pi-shield', route: `${P}/assurances`, descKey: 'PARAMETRES.DESC_ASSURANCES' },
     ]),
     groupe('SECURITE', 'pi-lock', [

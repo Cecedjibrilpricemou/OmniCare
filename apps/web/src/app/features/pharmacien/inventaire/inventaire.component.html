@@ -1,0 +1,96 @@
+<!-- PH2 : l'inventaire de l'officine. -->
+<div class="bb-inv">
+  <h1 class="bb-inv__titre">{{ 'PHARMACIEN.INVENTAIRE.TITRE' | translate }}</h1>
+  <p class="bb-inv__muet">{{ 'PHARMACIEN.INVENTAIRE.AIDE' | translate }}</p>
+
+  @if (chargement()) {
+    <p class="bb-inv__muet">{{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (ouvert(); as v) {
+    <section class="bb-inv__bloc" data-role="ouvert">
+      <header class="bb-inv__entete">
+        <div>
+          <h2 class="bb-inv__sous-titre">{{ v.numero }} · {{ v.libelle }}</h2>
+          <span class="bb-inv__muet">{{ 'PHARMACIEN.INVENTAIRE.OUVERT_PAR' | translate: { nom: v.ouvertPar, date: (v.ouvertLe | date: 'dd/MM/yyyy HH:mm') ?? '' } }}</span>
+          <span class="bb-inv__muet" data-role="avancement">{{ 'PHARMACIEN.INVENTAIRE.AVANCEMENT' | translate: { c: v.comptees, n: v.lignes, e: v.ecarts } }} · {{ v.valeurEcartsGnf | number: '1.0-0' }} GNF</span>
+        </div>
+        <input class="bb-inv__champ bb-inv__filtre" type="search" [placeholder]="'PHARMACIEN.INVENTAIRE.FILTRER' | translate" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)" />
+      </header>
+      <div class="bb-inv__table">
+        <table>
+          <thead><tr>
+            <th scope="col">{{ 'PHARMACIEN.INVENTAIRE.PRODUIT' | translate }}</th><th scope="col">{{ 'PHARMACIEN.INVENTAIRE.LOT' | translate }}</th>
+            <th scope="col">{{ 'PHARMACIEN.INVENTAIRE.FIGE' | translate }}</th><th scope="col">{{ 'PHARMACIEN.INVENTAIRE.COMPTE' | translate }}</th>
+            <th scope="col">{{ 'PHARMACIEN.INVENTAIRE.ECART' | translate }}</th><th scope="col">{{ 'PHARMACIEN.INVENTAIRE.MOTIF' | translate }}</th>
+          </tr></thead>
+          <tbody>
+            @for (l of lignesVisibles(); track l.id) {
+              <tr data-role="ligne" [class.bb-inv__ecart]="(ecartDe(l) ?? 0) !== 0">
+                <td>{{ l.produit }}</td>
+                <td>{{ l.numeroLot ?? '-' }}@if (l.datePeremption) { <br /><small>{{ l.datePeremption | date: 'MM/yyyy' }}</small> }</td>
+                <td>{{ l.quantiteFigee }} {{ l.unite }}</td>
+                <td><input class="bb-inv__champ bb-inv__nombre" type="number" min="0" step="1" [attr.aria-label]="('PHARMACIEN.INVENTAIRE.COMPTE' | translate) + ' ' + l.produit" [(ngModel)]="saisies[l.id].quantite" /></td>
+                <td>{{ ecartDe(l) ?? '' }}</td>
+                <td>@if ((ecartDe(l) ?? 0) !== 0) { <input class="bb-inv__champ" type="text" maxlength="300" [attr.aria-label]="('PHARMACIEN.INVENTAIRE.MOTIF' | translate) + ' ' + l.produit" [(ngModel)]="saisies[l.id].motif" /> }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="bb-inv__actions">
+        <button type="button" class="bb-inv__bouton bb-inv__bouton--plein" data-action="enregistrer" [disabled]="enCours()" (click)="enregistrer()">{{ 'PHARMACIEN.INVENTAIRE.ENREGISTRER' | translate }}</button>
+        @if (estTitulaire()) {
+          <button type="button" class="bb-inv__bouton" data-action="valider" [disabled]="enCours()" (click)="confirmer.set('VALIDER')">{{ 'PHARMACIEN.INVENTAIRE.VALIDER' | translate }}</button>
+          <button type="button" class="bb-inv__bouton" data-action="annuler" [disabled]="enCours()" (click)="confirmer.set('ANNULER')">{{ 'PHARMACIEN.INVENTAIRE.ANNULER' | translate }}</button>
+        }
+      </div>
+      @if (confirmer(); as a) {
+        <div class="bb-inv__confirmation" role="alertdialog" aria-live="polite" data-role="confirmation">
+          <p>{{ (a === 'VALIDER' ? 'PHARMACIEN.INVENTAIRE.CONFIRMER_VALIDER' : 'PHARMACIEN.INVENTAIRE.CONFIRMER_ANNULER') | translate: { e: v.ecarts } }}</p>
+          <button type="button" class="bb-inv__bouton" (click)="confirmer.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button type="button" class="bb-inv__bouton bb-inv__bouton--plein" data-action="confirmer" [disabled]="enCours()" (click)="cloturer(a)">{{ 'COMMON.CONFIRM' | translate }}</button>
+        </div>
+      }
+    </section>
+  } @else if (peutOuvrir()) {
+    <section class="bb-inv__bloc" data-role="ouvrir">
+      <h2 class="bb-inv__sous-titre">{{ 'PHARMACIEN.INVENTAIRE.NOUVEAU' | translate }}</h2>
+      <div class="bb-inv__grille">
+        <label><span>{{ 'PHARMACIEN.INVENTAIRE.PERIMETRE' | translate }}</span>
+          <select class="bb-inv__champ" [ngModel]="perimetre()" (ngModelChange)="perimetre.set($event); valeur.set('')">
+            <option value="TOUT">{{ 'PHARMACIEN.INVENTAIRE.TOUT' | translate }}</option>
+            <option value="RAYON">{{ 'PHARMACIEN.INVENTAIRE.RAYON' | translate }}</option>
+            <option value="CATEGORIE">{{ 'PHARMACIEN.INVENTAIRE.CATEGORIE' | translate }}</option>
+          </select></label>
+        @if (perimetre() === 'RAYON') {
+          <label><span>{{ 'PHARMACIEN.INVENTAIRE.RAYON' | translate }}</span>
+            <select class="bb-inv__champ" [ngModel]="valeur()" (ngModelChange)="valeur.set($event)" data-role="rayon">
+              <option value="">-</option>
+              @for (r of rayons(); track r.id) { <option [value]="r.id">{{ r.nom }}</option> }
+            </select></label>
+        }
+        @if (perimetre() === 'CATEGORIE') {
+          <label><span>{{ 'PHARMACIEN.INVENTAIRE.CATEGORIE' | translate }}</span>
+            <select class="bb-inv__champ" [ngModel]="valeur()" (ngModelChange)="valeur.set($event)">
+              <option value="">-</option>
+              @for (c of categories; track c) { <option [value]="c">{{ c | categorieProduit }}</option> }
+            </select></label>
+        }
+      </div>
+      <button type="button" class="bb-inv__bouton bb-inv__bouton--plein" data-action="ouvrir" [disabled]="enCours() || (perimetre() !== 'TOUT' && !valeur())" (click)="ouvrir()">{{ 'PHARMACIEN.INVENTAIRE.OUVRIR' | translate }}</button>
+    </section>
+  } @else {
+    <p class="bb-inv__muet" data-role="aucun">{{ 'PHARMACIEN.INVENTAIRE.AUCUN_OUVERT' | translate }}</p>
+  }
+
+  @if (historique().length > 0) {
+    <section class="bb-inv__bloc">
+      <h2 class="bb-inv__sous-titre">{{ 'PHARMACIEN.INVENTAIRE.HISTORIQUE' | translate }}</h2>
+      <ul class="bb-inv__liste">
+        @for (h of historique(); track h.id) {
+          <li data-role="historique">{{ h.numero }} · {{ h.libelle }} · {{ ('PHARMACIEN.INVENTAIRE.STATUT_' + h.statut) | translate }} · {{ h.ouvertLe | date: 'dd/MM/yyyy' }}
+            · {{ 'PHARMACIEN.INVENTAIRE.AVANCEMENT' | translate: { c: h.comptees, n: h.lignes, e: h.ecarts } }} · {{ h.valeurEcartsGnf | number: '1.0-0' }} GNF</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

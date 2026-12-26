@@ -759,6 +759,38 @@ export const swaggerDocument = {
     '/api/v1/gardes-pharmacies': {
       get: { tags: ['Administration'], summary: 'Les gardes des pharmacies, ce soir et les 7 jours suivants (A2)', description: 'Administration nationale, lecture seule. Pour chaque jour : les gardes en cours à 22 h, et les préfectures qui ont des pharmacies mais aucune garde ce soir-là.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Gardes par jour' }, 403: { description: 'Réservé à l’administration nationale' } } },
     },
+    '/api/v1/maternite/mes-grossesses': {
+      get: { tags: ['Maternité'], summary: 'Mes grossesses (A4)', description: 'La patiente : ses dossiers, visites et accouchement.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Dossiers' } } },
+    },
+    '/api/v1/maternite/grossesses': {
+      get: { tags: ['Maternité'], summary: 'Les grossesses suivies dans l’établissement (A4)', description: 'Sage-femme ou médecin. Dossiers en cours, ceux qui ont une alerte d’abord (tension, cœur fœtal, terme, visite en retard, à risque).', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Dossiers en cours' } } },
+      post: { tags: ['Maternité'], summary: 'Ouvrir un dossier de grossesse (A4)', description: 'Patiente déjà venue dans l’établissement. Terme prévu = dernières règles + 280 jours. Un seul dossier en cours par patiente et par établissement.', security: [{ bearerAuth: [] }], responses: { 201: { description: 'Dossier ouvert' }, 403: { description: 'Patiente jamais venue ici' }, 409: { description: 'Dossier déjà en cours' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}': {
+      get: { tags: ['Maternité'], summary: 'Un dossier de grossesse (A4)', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Dossier' }, 404: { description: 'Introuvable' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}/visites': {
+      post: { tags: ['Maternité'], summary: 'Noter une visite prénatale (A4)', description: 'Mesures du jour, observations, prochaine visite (entre demain et deux mois). La patiente est prévenue.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 201: { description: 'Visite notée' }, 409: { description: 'Dossier clos' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}/accouchement': {
+      post: { tags: ['Maternité'], summary: 'Enregistrer l’accouchement (A4)', description: 'À partir de 22 semaines. Mode, complications, enfants nés (sexe, poids, Apgar, issue). Clôt le dossier.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Accouchement enregistré' }, 409: { description: 'Dossier clos' } } },
+    },
+    '/api/v1/maternite/grossesses/{id}/interrompre': {
+      post: { tags: ['Maternité'], summary: 'Clore sur une interruption (A4)', description: 'Avec un motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Dossier clos' }, 409: { description: 'Dossier clos' } } },
+    },
+    '/api/v1/documents-medicaux': {
+      get: { tags: ['Documents médicaux'], summary: 'Les documents d’une hospitalisation, d’une visite ou d’une consultation (A3)', description: 'Médecin ou sage-femme de l’établissement. Un seul paramètre : idSejour, idEpisode ou idConsultation.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Documents, du plus récent au plus ancien' } } },
+      post: { tags: ['Documents médicaux'], summary: 'Signer un document médical (A3)', description: 'Compte rendu de sortie (après une sortie décidée, un seul actif par hospitalisation), certificat médical, arrêt de travail (90 jours au plus). Signé à l’enregistrement, jamais réécrit. Le patient est prévenu sans le contenu.', security: [{ bearerAuth: [] }], responses: { 201: { description: 'Document signé' }, 400: { description: 'Texte ou dates invalides' }, 403: { description: 'Réservé aux médecins et sages-femmes' }, 409: { description: 'Sortie non décidée, ou compte rendu déjà signé' } } },
+    },
+    '/api/v1/documents-medicaux/mes-documents': {
+      get: { tags: ['Documents médicaux'], summary: 'Mes documents médicaux (A3)', description: 'Le patient : ses documents signés et non annulés.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Documents' } } },
+    },
+    '/api/v1/documents-medicaux/{id}/document': {
+      get: { tags: ['Documents médicaux'], summary: 'Le document imprimable (A3)', description: 'HTML sous l’en-tête de l’établissement. Le patient pour les siens ; un praticien de l’établissement émetteur.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Document HTML' }, 404: { description: 'Introuvable' } } },
+    },
+    '/api/v1/documents-medicaux/{id}/annuler': {
+      post: { tags: ['Documents médicaux'], summary: 'Annuler un document (A3)', description: 'L’auteur seul, avec un motif. Le document reste, marqué annulé.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Document annulé' }, 403: { description: 'Pas l’auteur' }, 409: { description: 'Déjà annulé' } } },
+    },
     '/api/v1/pharmacien/horaires': {
       get: { tags: ['Pharmacien'], summary: 'Horaires d’ouverture de l’officine', description: 'Tout le personnel clinique : il renseigne les clients au téléphone.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Horaires, jour par jour, et état d’ouverture' } } },
       put: { tags: ['Pharmacien'], summary: 'Fixer les horaires d’ouverture', description: 'Titulaire seul : le public se déplace sur la foi de ces horaires. Jour 0 = dimanche ; `null` = fermé ce jour. Une fermeture plus tôt que l’ouverture finit le lendemain ; égale, le créneau dure 24 heures.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['horaires'], properties: { horaires: { type: 'object', additionalProperties: { type: 'object', nullable: true, properties: { ouvre: { type: 'string', example: '08:00' }, ferme: { type: 'string', example: '20:00' } } } } } } } } }, responses: { 200: { description: 'Horaires enregistrés' }, 400: { description: 'Heure illisible' }, 403: { description: 'Réservé au titulaire' } } },
@@ -828,6 +860,116 @@ export const swaggerDocument = {
     },
     '/api/v1/pharmacien/stocks/mouvements': {
       get: { tags: ['Pharmacien'], summary: 'Historique des entrées et sorties', description: 'Titulaire seul. Registre immuable : chaque mouvement est signé par son auteur.', security: [{ bearerAuth: [] }], parameters: [{ name: 'limite', in: 'query', schema: { type: 'integer', default: 100, maximum: 200 } }], responses: { 200: { description: 'Mouvements, le plus récent en tête' } } },
+    },
+    '/api/v1/pharmacien/stocks/lots/{idLot}/sortie': {
+      post: { tags: ['Pharmacien'], summary: 'Déclarer une sortie sans vente (PH1)', description: 'Perte, casse, périmé, usage interne ou don, avec quantité et motif. Le lot, le total et la valeur du stock restent vrais. Titulaire ou adjoint.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 201: { description: 'Sortie enregistrée, valeur au prix d’achat' }, 400: { description: 'Quantité au-delà du lot' }, 409: { description: 'Le lot vient de changer' } } },
+    },
+    '/api/v1/pharmacien/stocks/lots/{idLot}/quarantaine': {
+      post: { tags: ['Pharmacien'], summary: 'Mettre un lot en quarantaine (PH1)', description: 'Le lot reste compté mais ne se vend plus. Personnel qui sert.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Lot en quarantaine' }, 409: { description: 'Déjà en quarantaine' } } },
+      delete: { tags: ['Pharmacien'], summary: 'Lever la quarantaine (PH1)', description: 'Titulaire. Un lot rappelé ne revient pas à la vente.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Quarantaine levée' }, 409: { description: 'Pas en quarantaine, ou lot rappelé' } } },
+    },
+    '/api/v1/pharmacien/stocks/lots/{idLot}/rappel': {
+      get: { tags: ['Pharmacien'], summary: 'Les ventes et patients servis avec ce lot (PH1)', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Ventes, patients joignables, rappel déjà fait' } } },
+      post: { tags: ['Pharmacien'], summary: 'Lancer le rappel du lot (PH1)', description: 'Titulaire. Le lot passe en quarantaine ; chaque patient servi reçoit le message par notification et e-mail (jamais de SMS). Une seule fois par lot.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Rappel envoyé' }, 409: { description: 'Déjà rappelé' } } },
+    },
+    '/api/v1/pharmacien/inventaires': {
+      get: { tags: ['Pharmacien'], summary: 'L’inventaire ouvert et les derniers inventaires (PH2)', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Ouvert (avec ses lignes) et historique' } } },
+      post: { tags: ['Pharmacien'], summary: 'Ouvrir un inventaire (PH2)', description: 'Toute la pharmacie, un rayon ou une catégorie. Les quantités des lots sont figées ; la vente continue. Un seul ouvert à la fois. Titulaire ou adjoint.', security: [{ bearerAuth: [] }], responses: { 201: { description: 'Inventaire ouvert' }, 409: { description: 'Un inventaire est déjà ouvert' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}': {
+      get: { tags: ['Pharmacien'], summary: 'Un inventaire et ses lignes (PH2)', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Inventaire' }, 404: { description: 'Introuvable' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}/comptes': {
+      put: { tags: ['Pharmacien'], summary: 'Saisir le compté (PH2)', description: 'Un écart demande un motif. null efface la saisie d’une ligne.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Comptage enregistré' }, 400: { description: 'Motif manquant' }, 409: { description: 'Inventaire clos' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}/valider': {
+      post: { tags: ['Pharmacien'], summary: 'Valider l’inventaire (PH2)', description: 'Titulaire. Chaque écart compté s’applique au lot par différence ; les lignes non comptées ne changent pas. Définitif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Inventaire validé' }, 409: { description: 'Clos, ou lot insuffisant pour l’écart' } } },
+    },
+    '/api/v1/pharmacien/inventaires/{id}/annuler': {
+      post: { tags: ['Pharmacien'], summary: 'Annuler un inventaire ouvert (PH2)', description: 'Titulaire. Le stock ne change pas.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Inventaire annulé' }, 409: { description: 'Clos' } } },
+    },
+    '/api/v1/pharmacien/caisse/sessions/{id}/mouvements': {
+      get: { tags: ['Pharmacien'], summary: 'Les especes entrees et sorties d’une caisse (PH3)', description: 'Le caissier voit sa caisse, le titulaire toutes.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Mouvements de la session' }, 403: { description: 'Caisse d’un autre' } } },
+      post: { tags: ['Pharmacien'], summary: 'Entrer ou sortir des especes hors des ventes (PH3)', description: 'Monnaie apportée, versement à la banque, petite dépense, avec un motif. Une sortie faite par un autre que le titulaire attend son accord et bloque la clôture jusque-là.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['sens', 'nature', 'montantGnf', 'motif'], properties: { sens: { type: 'string', enum: ['ENTREE', 'SORTIE'] }, nature: { type: 'string', enum: ['APPORT_MONNAIE', 'VERSEMENT_BANQUE', 'PETITE_DEPENSE', 'AUTRE'] }, montantGnf: { type: 'integer', minimum: 1 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 201: { description: 'Mouvement enregistré, ou sortie en attente' }, 400: { description: 'Pas assez d’espèces' }, 409: { description: 'Caisse clôturée' } } },
+    },
+    '/api/v1/pharmacien/caisse/mouvements/{id}/decision': {
+      post: { tags: ['Pharmacien'], summary: 'Accepter ou refuser une sortie d’especes (PH3)', description: 'Titulaire. Un refus demande un motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['accepter'], properties: { accepter: { type: 'boolean' }, motifRefus: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Sortie décidée' }, 409: { description: 'Déjà décidée' } } },
+    },
+    '/api/v1/pharmacien/caisse/sessions/{id}/rapport-z': {
+      get: { tags: ['Pharmacien'], summary: 'Le rapport Z d’une caisse cloturee (PH3)', description: 'Vendu, encaissé par mode, rendu, mouvements, attendu, compté, écart, ventes annulées.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Rapport Z' }, 409: { description: 'Caisse encore ouverte' } } },
+    },
+    '/api/v1/pharmacien/caisse/controle': {
+      get: { tags: ['Pharmacien'], summary: 'Le controle du soir (PH3)', description: 'Titulaire. Caisses encore ouvertes, écarts du jour, ventes annulées avec leur motif, sorties en attente, ventes en attente, remboursements.', security: [{ bearerAuth: [] }], parameters: [{ name: 'date', in: 'query', required: false, schema: { type: 'string', format: 'date' } }], responses: { 200: { description: 'Contrôle du soir' } } },
+    },
+    '/api/v1/pharmacien/fournisseurs': {
+      get: { tags: ['Pharmacien'], summary: 'Les fiches fournisseur (PH4)', description: 'Titulaire, adjoint.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Fournisseurs' } } },
+      post: { tags: ['Pharmacien'], summary: 'Creer une fiche fournisseur (PH4)', description: 'Titulaire. Nom unique dans l’officine, délai de paiement en jours.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['nom'], properties: { nom: { type: 'string', minLength: 2, maxLength: 120 }, telephone: { type: 'string', nullable: true }, email: { type: 'string', nullable: true }, adresse: { type: 'string', nullable: true }, delaiPaiementJours: { type: 'integer', minimum: 0, maximum: 365 }, actif: { type: 'boolean' } } } } } }, responses: { 201: { description: 'Créé' }, 409: { description: 'Nom déjà pris' } } },
+    },
+    '/api/v1/pharmacien/fournisseurs/{id}': {
+      put: { tags: ['Pharmacien'], summary: 'Modifier une fiche fournisseur (PH4)', description: 'Titulaire. `actif: false` la retire des listes sans effacer l’historique.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['nom'], properties: { nom: { type: 'string', minLength: 2, maxLength: 120 }, telephone: { type: 'string', nullable: true }, email: { type: 'string', nullable: true }, adresse: { type: 'string', nullable: true }, delaiPaiementJours: { type: 'integer', minimum: 0, maximum: 365 }, actif: { type: 'boolean' } } } } } }, responses: { 200: { description: 'Modifié' }, 404: { description: 'Inconnu' } } },
+    },
+    '/api/v1/pharmacien/achats/prix/{idMedicament}': {
+      get: { tags: ['Pharmacien'], summary: 'Le prix d’un produit chez chaque fournisseur (PH4)', description: 'Lu dans les livraisons : dernier prix, date, prix moyen, du moins cher au plus cher.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idMedicament', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Prix par fournisseur' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/suggestion': {
+      get: { tags: ['Pharmacien'], summary: 'Les produits sous leur seuil (PH4)', description: 'Avec une quantité proposée et le dernier prix payé.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Suggestion' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur': {
+      get: { tags: ['Pharmacien'], summary: 'Les commandes fournisseur (PH4)', description: 'Titulaire, adjoint. Les 100 dernières.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Commandes' } } },
+      post: { tags: ['Pharmacien'], summary: 'Preparer une commande fournisseur (PH4)', description: 'Titulaire, adjoint. En préparation tant qu’elle n’est pas envoyée.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['idFournisseur', 'lignes'], properties: { idFournisseur: { type: 'string' }, note: { type: 'string', maxLength: 500 }, lignes: { type: 'array', items: { type: 'object', properties: { idMedicament: { type: 'string' }, quantite: { type: 'integer', minimum: 1 }, prixUnitaireGnf: { type: 'integer', minimum: 0 } } } } } } } } }, responses: { 201: { description: 'Préparée' }, 400: { description: 'Produit inconnu ou en double' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}': {
+      get: { tags: ['Pharmacien'], summary: 'Une commande fournisseur, le bon de commande (PH4)', description: 'Lignes commandées et reçues.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Commande' }, 404: { description: 'Inconnue' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/envoyer': {
+      post: { tags: ['Pharmacien'], summary: 'Envoyer une commande (PH4)', description: 'Une commande en préparation passe envoyée.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Fait' }, 409: { description: 'Statut incompatible' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/annuler': {
+      post: { tags: ['Pharmacien'], summary: 'Annuler une commande (PH4)', description: 'Avant toute livraison.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Fait' }, 409: { description: 'Statut incompatible' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/solder': {
+      post: { tags: ['Pharmacien'], summary: 'Solder une commande recue en partie (PH4)', description: 'Le reste ne viendra pas : la commande est close.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Fait' }, 409: { description: 'Statut incompatible' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/reception': {
+      post: { tags: ['Pharmacien'], summary: 'Recevoir une livraison (PH4)', description: 'Titulaire. Chaque ligne devient un lot. Tant que tout n’est pas reçu, la commande reste « reçue en partie ».', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['dateFacture', 'lignes'], properties: { numeroFacture: { type: 'string' }, dateFacture: { type: 'string' }, lignes: { type: 'array', items: { type: 'object', properties: { idLigne: { type: 'string' }, quantite: { type: 'integer', minimum: 1 }, numeroLot: { type: 'string' }, datePeremption: { type: 'string' }, prixAchatGnf: { type: 'integer', minimum: 0 } } } } } } } } }, responses: { 200: { description: 'Livraison enregistrée' }, 400: { description: 'Plus que le reste à recevoir' }, 409: { description: 'Commande close' } } },
+    },
+    '/api/v1/pharmacien/retours-fournisseur': {
+      get: { tags: ['Pharmacien'], summary: 'Les retours fournisseur (PH4)', description: 'Titulaire, adjoint.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Retours' } } },
+      post: { tags: ['Pharmacien'], summary: 'Rendre un lot au fournisseur (PH4)', description: 'Titulaire. Le lot et le stock baissent ; un mouvement de sortie est écrit.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['idLot', 'idFournisseur', 'quantite', 'motif'], properties: { idLot: { type: 'string' }, idFournisseur: { type: 'string' }, quantite: { type: 'integer', minimum: 1 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 201: { description: 'Retour enregistré' }, 400: { description: 'Quantité supérieure au lot' } } },
+    },
+    '/api/v1/pharmacien/retours-fournisseur/{id}': {
+      get: { tags: ['Pharmacien'], summary: 'Un retour fournisseur, le bon de retour (PH4)', description: '', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Retour' }, 404: { description: 'Inconnu' } } },
+    },
+    '/api/v1/pharmacien/comptes/dettes': {
+      get: { tags: ['Pharmacien'], summary: 'Les dettes fournisseurs (R5)', description: 'Titulaire. Par fournisseur : factures, reglements, retours, solde, echu.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Dettes' } } },
+    },
+    '/api/v1/pharmacien/comptes/paiements-fournisseur': {
+      post: { tags: ['Pharmacien'], summary: 'Regler un fournisseur, en tout ou en partie (R5)', description: 'Titulaire. Jamais plus que ce qui est du ; refuse dans un mois cloture.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['idFournisseur', 'montantGnf', 'mode'], properties: { idFournisseur: { type: 'string' }, idApprovisionnement: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, mode: { type: 'string', enum: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO', 'VIREMENT', 'CHEQUE'] }, reference: { type: 'string' }, payeLe: { type: 'string', example: '2026-12-26' } } } } } }, responses: { 201: { description: 'Reglement enregistre' }, 400: { description: 'Montant superieur au du' }, 409: { description: 'Mois cloture' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses': {
+      get: { tags: ['Pharmacien'], summary: 'Les depenses du mois (R5)', description: 'Titulaire. Les depenses programmees dont le jour est passe y sont ecrites.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'query', required: true, schema: { type: 'string', example: '2026-12' } }], responses: { 200: { description: 'Depenses' } } },
+      post: { tags: ['Pharmacien'], summary: 'Noter une depense (R5)', description: 'Titulaire.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['categorie', 'libelle', 'montantGnf', 'dateDepense'], properties: { categorie: { type: 'string' }, libelle: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, dateDepense: { type: 'string', example: '2026-12-26' } } } } } }, responses: { 201: { description: 'Depense enregistree' }, 409: { description: 'Mois cloture' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses/{id}/annuler': {
+      post: { tags: ['Pharmacien'], summary: 'Annuler une depense, avec son motif (R5)', description: 'Titulaire. Jamais effacee.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['motif'], properties: { motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Depense annulee' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses-programmees': {
+      post: { tags: ['Pharmacien'], summary: 'Programmer une depense de chaque mois (R5)', description: 'Titulaire.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['categorie', 'libelle', 'montantGnf', 'jourDuMois'], properties: { categorie: { type: 'string' }, libelle: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, jourDuMois: { type: 'integer', minimum: 1, maximum: 28 }, actif: { type: 'boolean' } } } } } }, responses: { 201: { description: 'Programmee' } } },
+    },
+    '/api/v1/pharmacien/comptes/depenses-programmees/{id}': {
+      put: { tags: ['Pharmacien'], summary: 'Modifier ou arreter une depense programmee (R5)', description: 'Titulaire. Les mois deja ecrits restent tels quels.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['categorie', 'libelle', 'montantGnf', 'jourDuMois'], properties: { categorie: { type: 'string' }, libelle: { type: 'string' }, montantGnf: { type: 'integer', minimum: 1 }, jourDuMois: { type: 'integer', minimum: 1, maximum: 28 }, actif: { type: 'boolean' } } } } } }, responses: { 200: { description: 'Modifiee' } } },
+    },
+    '/api/v1/pharmacien/comptes/resultat': {
+      get: { tags: ['Pharmacien'], summary: 'Le resultat du mois (R5)', description: 'Titulaire. Ventes - remboursements - cout d achat des produits vendus - depenses.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'query', required: true, schema: { type: 'string', example: '2026-12' } }], responses: { 200: { description: 'Resultat' } } },
+    },
+    '/api/v1/pharmacien/comptes/export': {
+      get: { tags: ['Pharmacien'], summary: 'Export pour le comptable, en CSV (R5)', description: 'Titulaire. Ventes par jour et moyen, remboursements, factures, retours, reglements, depenses.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'query', required: true, schema: { type: 'string', example: '2026-12' } }], responses: { 200: { description: 'Fichier CSV' } } },
+    },
+    '/api/v1/pharmacien/comptes/mois/{mois}/cloturer': {
+      post: { tags: ['Pharmacien'], summary: 'Cloturer un mois fini (R5)', description: 'Titulaire. Les chiffres sont figes ; plus rien ne s ecrit dans le mois.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'path', required: true, schema: { type: 'string', example: '2026-11' } }], responses: { 200: { description: 'Mois cloture' }, 400: { description: 'Mois pas fini' } } },
+    },
+    '/api/v1/pharmacien/comptes/mois/{mois}/rouvrir': {
+      post: { tags: ['Pharmacien'], summary: 'Rouvrir un mois cloture, avec son motif (R5)', description: 'Titulaire.', security: [{ bearerAuth: [] }], parameters: [{ name: 'mois', in: 'path', required: true, schema: { type: 'string', example: '2026-11' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['motif'], properties: { motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Mois rouvert' } } },
     },
     '/api/v1/pharmacien/stocks/lots/{idLot}/ajuster': {
       post: { tags: ['Pharmacien'], summary: 'Ajuster un lot après inventaire', description: 'Titulaire seul. La quantité comptée remplace l’ancienne ; l’écart devient un mouvement d’ajustement, avec son motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['quantiteComptee', 'motif'], properties: { quantiteComptee: { type: 'integer', minimum: 0 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Lot ajusté, avec la variation' }, 404: { description: 'Lot d’une autre officine' } } },

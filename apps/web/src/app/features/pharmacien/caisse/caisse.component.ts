@@ -14,7 +14,9 @@
 // d'approvisionnement avait affiche un total faux et un bouton mort pour
 // cette raison le 2026-09-30.
 import { Component, OnDestroy, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
+import { MouvementsCaisseComponent } from './mouvements-caisse/mouvements-caisse.component';
 import { ListeRechercheComponent, OptionListe } from '../../../shared/components/liste-recherche/liste-recherche.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -51,7 +53,7 @@ type LignePanier = {
 @Component({
   selector: 'app-pharmacien-caisse',
   standalone: true,
-  imports: [ListeRechercheComponent, DatePipe, DecimalPipe, FormsModule, MatButtonModule, CategorieProduitPipe, TranslatePipe, ExportListeComponent, QrScannerComponent],
+  imports: [ListeRechercheComponent, DatePipe, DecimalPipe, FormsModule, MatButtonModule, CategorieProduitPipe, TranslatePipe, ExportListeComponent, QrScannerComponent, MouvementsCaisseComponent],
   templateUrl: './caisse.component.html',
   styleUrl: './caisse.component.scss',
 })
@@ -60,6 +62,10 @@ export class CaisseComponent implements OnInit, OnDestroy {
   private pharma = inject(PharmacienService);
   private toastr = inject(ToastrService);
   private i18n = inject(I18nService);
+  private readonly auth = inject(AuthService, { optional: true });
+  private readonly router = inject(Router);
+  /** PH3 : le titulaire sort des especes sans accord ; les autres le demandent. */
+  readonly estTitulaire = computed(() => this.auth?.currentUser()?.roleOfficine === 'TITULAIRE');
 
   /** A1 : passe ce delai sans paiement, la plateforme annule la vente. */
   readonly delaiAttenteMinutes = DELAI_VENTE_EN_ATTENTE_MINUTES;
@@ -80,7 +86,8 @@ export class CaisseComponent implements OnInit, OnDestroy {
       && compte !== null
       && Number.isInteger(compte)
       && compte >= 0
-      && (compte === attendu || this.motifEcart().trim().length >= 5);
+      // PH3 : a l'aveugle, l'attendu est inconnu ; l'API dira s'il faut un motif.
+      && (attendu === null || attendu === undefined || compte === attendu || this.motifEcart().trim().length >= 5);
   });
 
   /**
@@ -320,6 +327,16 @@ export class CaisseComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** PH3 : le rapport Z d'une caisse cloturee. */
+  voirRapportZ(id: string) {
+    void this.router.navigate(['/pharmacien/caisse/z', id]);
+  }
+
+  /** PH3 : apres un mouvement d'especes, l'attendu change. */
+  rechargerSession() {
+    this.pharma.getSessionCaisse().subscribe({ next: (r) => this.session.set(r.data ?? null), error: () => undefined });
+  }
+
   private chargerSession() {
     this.pharma.getSessionCaisse().subscribe({
       next: (r) => {
@@ -340,7 +357,7 @@ export class CaisseComponent implements OnInit, OnDestroy {
       next: (r) => {
         this.sessionEnCours.set(false);
         this.session.set(r.data ?? null);
-        this.clotureMontant.set(r.data?.montantTheoriqueGnf ?? montant);
+        this.clotureMontant.set(r.data?.comptageAveugle ? null : r.data?.montantTheoriqueGnf ?? montant);
         this.toastr.success(this.i18n.t('PHARMACIEN.CAISSE.SESSION_OUVERTE'), this.i18n.t('COMMON.SUCCESS'));
       },
       error: (err) => {

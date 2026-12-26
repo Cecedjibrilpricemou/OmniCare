@@ -1,0 +1,34 @@
+.bb-achats { display: grid; gap: 1.25rem; padding: 1rem; max-width: 72rem; }
+.bb-achats__entete { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
+.bb-achats__entete h1 { margin: 0; font-size: 1.35rem; }
+.bb-achats__onglets { display: flex; gap: .25rem; }
+.bb-achats__onglets button { padding: .4rem .9rem; border: 1px solid #c8c8c8; background: #fff; border-radius: 999px; cursor: pointer; font: inherit; }
+.bb-achats__onglets button.actif { background: #1f4d3a; border-color: #1f4d3a; color: #fff; }
+.bb-achats__bloc { display: grid; gap: .75rem; }
+.bb-achats__bloc h2 { font-size: 1rem; margin: 0; }
+.bb-achats__ligne-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.bb-achats__ligne-form label { display: grid; gap: .25rem; font-size: .8125rem; }
+.bb-achats__large { flex: 1 1 16rem; }
+.bb-achats__case { display: flex !important; align-items: center; gap: .4rem; }
+.bb-achats input, .bb-achats select { padding: .35rem .5rem; border: 1px solid #c8c8c8; border-radius: 6px; font: inherit; }
+.bb-achats__table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.bb-achats__table th { text-align: left; font-weight: 600; padding: .35rem; border-bottom: 1px solid #ddd; }
+.bb-achats__table td { padding: .35rem; border-bottom: 1px solid #eee; vertical-align: middle; }
+.bb-achats__table input[type='number'] { width: 6.5rem; }
+.bb-achats__table tr.inactif { opacity: .55; }
+.bb-achats__prix td { background: #f6f8f7; }
+.bb-achats__prix span { display: inline-block; margin-right: 1.25rem; }
+.bb-achats__actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.bb-achats__actions button, .bb-achats__principal { padding: .4rem .85rem; border-radius: 6px; border: 1px solid #c8c8c8; background: #fff; cursor: pointer; font: inherit; }
+.bb-achats__principal { background: #1f4d3a !important; border-color: #1f4d3a !important; color: #fff; justify-self: start; }
+.bb-achats__principal:disabled, .bb-achats__actions button:disabled { opacity: .5; cursor: default; }
+.bb-achats__lien { border: 0; background: none; color: #1f4d3a; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
+.bb-achats__commande { border: 1px solid #e3e3e3; border-radius: 8px; padding: .75rem; display: grid; gap: .5rem; }
+.bb-achats__commande-tete { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: baseline; }
+.bb-achats__statut { font-size: .8125rem; padding: .1rem .5rem; border-radius: 999px; background: #eef1f0; }
+.bb-achats__commande[data-statut='RECUE_EN_PARTIE'] .bb-achats__statut { background: #fff3d6; color: #7a4e00; }
+.bb-achats__commande[data-statut='RECUE'] .bb-achats__statut { background: #e1f2e7; color: #1f4d3a; }
+.bb-achats__commande[data-statut='ANNULEE'] { opacity: .6; }
+.bb-achats__reception { display: grid; gap: .6rem; border-top: 1px dashed #ddd; padding-top: .6rem; }
+.bb-achats__aide { margin: 0; font-size: .8125rem; color: #555; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #1f4d3a; outline-offset: 2px; }
