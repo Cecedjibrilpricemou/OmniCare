@@ -2158,14 +2158,11 @@
       "TAB_ALERTS": "Alerts & triage",
       "TAB_SYNC": "Offline & USSD",
       "BILLING_TITLE": "Billing & Finance",
-      "BILLING_DESC": "Accepted payment methods and financial settings.",
-      "PAY_CASH_TITLE": "Cash Payment",
-      "PAY_CASH_SUB": "Accept in-person payments at the counter.",
+      "BILLING_DESC": "Online payments: switch a gateway off if it is down.",
       "PAY_OM_TITLE": "Orange Money Payment",
       "PAY_OM_SUB": "Direct integration with the Orange Money Guinea API.",
       "PAY_MOMO_TITLE": "MTN MoMo Payment",
       "PAY_MOMO_SUB": "Direct integration with the MTN Mobile Money API.",
-      "MARGE_LABEL": "Default pharmacy margin (%): {{value}}%",
       "SECURITY_TITLE": "Security & Access",
       "SECURITY_DESC": "Access governance and data protection.",
       "2FA_TITLE": "Email login code (OTP)",
@@ -2210,7 +2207,6 @@
       "ERR_SAVE": "Could not save settings",
       "LAST_SAVED": "Last saved: {{date}}",
       "ALWAYS_ON": "Always on",
-      "MARGE_HINT": "Applied to the national reference price when a pharmacist adds a medication to stock without entering a margin.",
       "TAB_IDENTITY": "Identity",
       "IDENTITY_TITLE": "Platform identity",
       "IDENTITY_DESC": "Name, logo and contact details shown everywhere: public site, sign-in pages, e-mails, SMS and documents. Change them here, never in the code.",
@@ -2332,10 +2328,10 @@
       "PAYS_DECOUPAGE_FIGE": "Addresses are already recorded under this division: level codes, their order, the base level and the widening level can no longer be changed. The country name, dialling code and displayed level names can still be edited.",
       "IDENTITY_PAYS_HINT": "The country of this installation. Change it in the \"Country\" tab.",
       "IDENTITY_DEVISE_FIGEE": "Prices and amounts are already recorded in this currency. Changing it would relabel them without converting them: it can no longer be changed.",
-      "PAY_DERNIER": "At least one payment method must stay enabled: with none, no consultation could be paid.",
       "PRESCRIPTION_REG_INCOHERENT": "The validity of a prescription containing a controlled product must be at most equal to the ordinary validity: otherwise the most controlled product would stay dispensable the longest.",
       "PAYS_LONGUEUR_NUMERO": "Digits in the phone number",
-      "PAYS_LONGUEUR_NUMERO_HINT": "Without the dialling code: 9 in Guinea (627 08 26 02), 10 in Nigeria. Used to recognise the same number twice."
+      "PAYS_LONGUEUR_NUMERO_HINT": "Without the dialling code: 9 in Guinea (627 08 26 02), 10 in Nigeria. Used to recognise the same number twice.",
+      "PAY_STRUCTURES": "Cash and the default margin are no longer set here: each facility decides which methods it accepts, and each pharmacy sets its margin in its stock settings."
     },
     "ANALYTICS": {
       "SUBTITLE": "Epidemiological dashboard — {{nom}} · {{pays}}",
@@ -7173,7 +7169,7 @@
     },
     "GROUPE_STOCK": "Stock",
     "CARTE_SEUILS": "Stock thresholds",
-    "DESC_SEUILS": "The alert threshold of a new product and the warning delay before expiry.",
+    "DESC_SEUILS": "The alert threshold of a new product, the warning delay before expiry and the default margin.",
     "SEUILS": {
       "SEUIL": "Alert threshold of a new product",
       "SEUIL_AIDE": "A product is flagged \"low stock\" when this many or fewer are left. You can still change it product by product.",
@@ -7182,7 +7178,9 @@
       "DELAI_AIDE": "A batch is flagged when its expiry date is less than this many days away (7 to 365).",
       "ENREGISTRER": "Save",
       "ENREGISTRES": "Thresholds saved.",
-      "LECTURE_SEULE": "Only the owner changes these thresholds."
+      "LECTURE_SEULE": "Only the owner changes these thresholds.",
+      "MARGE": "Default margin (%)",
+      "MARGE_AIDE": "Added to the national reference price when a medicine enters stock without a margin. Products already in stock keep theirs."
     },
     "CARTE_CONNEXIONS": "Staff sign-ins",
     "DESC_CONNEXIONS_ETABLISSEMENT": "Who signed in, when, from where, and failed attempts.",

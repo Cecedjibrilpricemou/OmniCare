@@ -39,8 +39,8 @@ type Onglet = keyof ParametresSystemeValeurs;
 /** Les onglets a bouton « Enregistrer » ; les images s'enregistrent geste par geste. */
 type OngletFormulaire = Exclude<Onglet, 'visuels'>;
 
-/** R11 : les trois moyens de paiement, tels que la section Facturation les porte. */
-type MoyenPaiement = 'paiementEspeces' | 'paiementOrangeMoney' | 'paiementMomo';
+/** Les passerelles en ligne, que la plateforme peut couper (panne). */
+type MoyenPaiement = 'paiementOrangeMoney' | 'paiementMomo';
 
 @Component({
   selector: 'app-settings',
@@ -96,10 +96,8 @@ export class SettingsComponent implements OnInit {
   };
 
   facturation: ParametresFacturationView = {
-    paiementEspeces: true,
     paiementOrangeMoney: true,
     paiementMomo: false,
-    margePct: 15
   };
 
   securite: ParametresSecuriteView = {
@@ -175,26 +173,10 @@ export class SettingsComponent implements OnInit {
   deviseFigee = signal(false);
 
   /**
-   * R11 : le dernier moyen de paiement actif ne se coupe pas - plus rien ne
-   * pourrait etre paye. L'ecran verrouille ce dernier interrupteur plutot que
-   * de laisser l'API refuser l'enregistrement.
-   */
-  dernierMoyenPaiement(moyen: MoyenPaiement): boolean {
-    const f = this.facturation;
-    const actifs = [f.paiementEspeces, f.paiementOrangeMoney, f.paiementMomo].filter(Boolean).length;
-    return actifs === 1 && !!f[moyen];
-  }
-
-  /**
-   * Couper le dernier moyen actif est refuse ici, pas seulement grise : un
-   * interrupteur desactive se laisse encore basculer au clavier selon les
-   * versions, et l'API refuserait l'enregistrement apres coup.
+   * Couper une passerelle en ligne (panne). Les especes restent toujours
+   * possibles au guichet : chaque structure en decide (2026-12-26).
    */
   basculerPaiement(moyen: MoyenPaiement, actif: boolean) {
-    if (!actif && this.dernierMoyenPaiement(moyen)) {
-      this.toastr.error(this.i18n.t('ADMIN.SETTINGS.PAY_DERNIER'), this.i18n.t('COMMON.ERROR_TITLE'));
-      return;
-    }
     this.facturation[moyen] = actif;
   }
 

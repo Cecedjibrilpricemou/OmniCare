@@ -31,14 +31,17 @@ export class SeuilsStockComponent implements OnInit {
   readonly vue = signal<SeuilsStockView | null>(null);
   readonly seuil = signal<number | null>(10);
   readonly delai = signal<number | null>(90);
+  /** 2026-12-26 : la marge par defaut de l'officine, en % du prix national. */
+  readonly marge = signal<number | null>(15);
   readonly appliquer = signal(false);
   readonly enCours = signal(false);
   readonly erreur = signal(false);
 
   readonly valide = computed(() => {
-    const s = this.seuil(), d = this.delai();
+    const s = this.seuil(), d = this.delai(), m = this.marge();
     return s !== null && Number.isInteger(s) && s >= 0 && s <= 100_000
-      && d !== null && Number.isInteger(d) && d >= 7 && d <= 365;
+      && d !== null && Number.isInteger(d) && d >= 7 && d <= 365
+      && m !== null && Number.isInteger(m) && m >= 0 && m <= 200;
   });
 
   ngOnInit(): void {
@@ -53,6 +56,7 @@ export class SeuilsStockComponent implements OnInit {
     this.vue.set(v);
     this.seuil.set(v.seuilAlerteDefaut);
     this.delai.set(v.delaiPeremptionJours);
+    this.marge.set(v.margeDefautPct);
     this.appliquer.set(false);
   }
 
@@ -62,6 +66,7 @@ export class SeuilsStockComponent implements OnInit {
     this.pharma.enregistrerSeuilsStock({
       seuilAlerteDefaut: this.seuil()!,
       delaiPeremptionJours: this.delai()!,
+      margeDefautPct: this.marge()!,
       ...(this.appliquer() ? { appliquerAuxProduits: true } : {}),
     }).subscribe({
       next: (r) => {
