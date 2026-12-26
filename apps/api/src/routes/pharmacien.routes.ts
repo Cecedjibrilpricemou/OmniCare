@@ -7,6 +7,7 @@ import * as pharmacien from '../services/pharmacien.service';
 import * as vente from '../services/vente.service';
 import * as caisse from '../services/caisse.service';
 import * as caisseMouvements from '../services/caisse-mouvements.service';
+import * as achats from '../services/achats.service';
 import type {
   LectureFactureView,
   HorairesOfficineView,
@@ -47,6 +48,10 @@ import {
   cloturerSessionCaisseSchema,
   rapportCaisseQuerySchema,
   creerMouvementCaisseSchema,
+  enregistrerFournisseurSchema,
+  creerCommandeFournisseurSchema,
+  recevoirCommandeSchema,
+  creerRetourFournisseurSchema,
   deciderMouvementCaisseSchema,
   controleCaisseQuerySchema,
   ajusterLotStockSchema,
@@ -341,6 +346,53 @@ router.post('/stocks/lots/:idLot/rappel', requireTitulaire, validateBody(lancerR
   res.json({ success: true, data, message: 'Rappel envoye' });
 });
 router.get('/stocks', ctrl.getStocksController);
+// PH4 (2026-12-26) : les achats. Le titulaire tient les fiches, recoit les
+// livraisons et rend les lots ; l'adjoint prepare et envoie les commandes.
+router.get('/fournisseurs', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.listerFournisseurs(req.user!) });
+});
+router.post('/fournisseurs', requireTitulaire, validateBody(enregistrerFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await achats.creerFournisseur(req.user!, req.body), message: 'Fournisseur enregistre' });
+});
+router.put('/fournisseurs/:id', requireTitulaire, validateBody(enregistrerFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.modifierFournisseur(req.user!, String(req.params['id']), req.body), message: 'Fournisseur modifie' });
+});
+router.get('/achats/prix/:idMedicament', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.comparerPrix(req.user!, String(req.params['idMedicament'])) });
+});
+router.get('/commandes-fournisseur/suggestion', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.suggestionCommande(req.user!) });
+});
+router.get('/commandes-fournisseur', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.listerCommandes(req.user!) });
+});
+router.post('/commandes-fournisseur', requireTitulaireOuAdjoint, validateBody(creerCommandeFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await achats.creerCommande(req.user!, req.body), message: 'Commande preparee' });
+});
+router.get('/commandes-fournisseur/:id', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.commande(req.user!, String(req.params['id'])) });
+});
+router.post('/commandes-fournisseur/:id/envoyer', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.envoyerCommande(req.user!, String(req.params['id'])), message: 'Commande envoyee' });
+});
+router.post('/commandes-fournisseur/:id/annuler', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.annulerCommande(req.user!, String(req.params['id'])), message: 'Commande annulee' });
+});
+router.post('/commandes-fournisseur/:id/solder', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.solderCommande(req.user!, String(req.params['id'])), message: 'Commande soldee' });
+});
+router.post('/commandes-fournisseur/:id/reception', requireTitulaire, validateBody(recevoirCommandeSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.recevoirCommande(req.user!, String(req.params['id']), req.body), message: 'Livraison enregistree' });
+});
+router.get('/retours-fournisseur', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.listerRetours(req.user!) });
+});
+router.post('/retours-fournisseur', requireTitulaire, validateBody(creerRetourFournisseurSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await achats.creerRetour(req.user!, req.body), message: 'Retour enregistre' });
+});
+router.get('/retours-fournisseur/:id', requireTitulaireOuAdjoint, async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await achats.retour(req.user!, String(req.params['id'])) });
+});
 // PH2 (2026-12-26) : l'inventaire. Le titulaire ou l'adjoint ouvre la feuille,
 // le personnel qui sert compte, le titulaire valide (definitif) ou annule.
 router.get('/inventaires', requirePersonnelClinique, async (req: AuthRequest, res: Response) => {

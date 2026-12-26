@@ -901,6 +901,45 @@ export const swaggerDocument = {
     '/api/v1/pharmacien/caisse/controle': {
       get: { tags: ['Pharmacien'], summary: 'Le controle du soir (PH3)', description: 'Titulaire. Caisses encore ouvertes, écarts du jour, ventes annulées avec leur motif, sorties en attente, ventes en attente, remboursements.', security: [{ bearerAuth: [] }], parameters: [{ name: 'date', in: 'query', required: false, schema: { type: 'string', format: 'date' } }], responses: { 200: { description: 'Contrôle du soir' } } },
     },
+    '/api/v1/pharmacien/fournisseurs': {
+      get: { tags: ['Pharmacien'], summary: 'Les fiches fournisseur (PH4)', description: 'Titulaire, adjoint.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Fournisseurs' } } },
+      post: { tags: ['Pharmacien'], summary: 'Creer une fiche fournisseur (PH4)', description: 'Titulaire. Nom unique dans l’officine, délai de paiement en jours.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['nom'], properties: { nom: { type: 'string', minLength: 2, maxLength: 120 }, telephone: { type: 'string', nullable: true }, email: { type: 'string', nullable: true }, adresse: { type: 'string', nullable: true }, delaiPaiementJours: { type: 'integer', minimum: 0, maximum: 365 }, actif: { type: 'boolean' } } } } } }, responses: { 201: { description: 'Créé' }, 409: { description: 'Nom déjà pris' } } },
+    },
+    '/api/v1/pharmacien/fournisseurs/{id}': {
+      put: { tags: ['Pharmacien'], summary: 'Modifier une fiche fournisseur (PH4)', description: 'Titulaire. `actif: false` la retire des listes sans effacer l’historique.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['nom'], properties: { nom: { type: 'string', minLength: 2, maxLength: 120 }, telephone: { type: 'string', nullable: true }, email: { type: 'string', nullable: true }, adresse: { type: 'string', nullable: true }, delaiPaiementJours: { type: 'integer', minimum: 0, maximum: 365 }, actif: { type: 'boolean' } } } } } }, responses: { 200: { description: 'Modifié' }, 404: { description: 'Inconnu' } } },
+    },
+    '/api/v1/pharmacien/achats/prix/{idMedicament}': {
+      get: { tags: ['Pharmacien'], summary: 'Le prix d’un produit chez chaque fournisseur (PH4)', description: 'Lu dans les livraisons : dernier prix, date, prix moyen, du moins cher au plus cher.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idMedicament', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Prix par fournisseur' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/suggestion': {
+      get: { tags: ['Pharmacien'], summary: 'Les produits sous leur seuil (PH4)', description: 'Avec une quantité proposée et le dernier prix payé.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Suggestion' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur': {
+      get: { tags: ['Pharmacien'], summary: 'Les commandes fournisseur (PH4)', description: 'Titulaire, adjoint. Les 100 dernières.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Commandes' } } },
+      post: { tags: ['Pharmacien'], summary: 'Preparer une commande fournisseur (PH4)', description: 'Titulaire, adjoint. En préparation tant qu’elle n’est pas envoyée.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['idFournisseur', 'lignes'], properties: { idFournisseur: { type: 'string' }, note: { type: 'string', maxLength: 500 }, lignes: { type: 'array', items: { type: 'object', properties: { idMedicament: { type: 'string' }, quantite: { type: 'integer', minimum: 1 }, prixUnitaireGnf: { type: 'integer', minimum: 0 } } } } } } } } }, responses: { 201: { description: 'Préparée' }, 400: { description: 'Produit inconnu ou en double' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}': {
+      get: { tags: ['Pharmacien'], summary: 'Une commande fournisseur, le bon de commande (PH4)', description: 'Lignes commandées et reçues.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Commande' }, 404: { description: 'Inconnue' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/envoyer': {
+      post: { tags: ['Pharmacien'], summary: 'Envoyer une commande (PH4)', description: 'Une commande en préparation passe envoyée.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Fait' }, 409: { description: 'Statut incompatible' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/annuler': {
+      post: { tags: ['Pharmacien'], summary: 'Annuler une commande (PH4)', description: 'Avant toute livraison.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Fait' }, 409: { description: 'Statut incompatible' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/solder': {
+      post: { tags: ['Pharmacien'], summary: 'Solder une commande recue en partie (PH4)', description: 'Le reste ne viendra pas : la commande est close.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Fait' }, 409: { description: 'Statut incompatible' } } },
+    },
+    '/api/v1/pharmacien/commandes-fournisseur/{id}/reception': {
+      post: { tags: ['Pharmacien'], summary: 'Recevoir une livraison (PH4)', description: 'Titulaire. Chaque ligne devient un lot. Tant que tout n’est pas reçu, la commande reste « reçue en partie ».', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['dateFacture', 'lignes'], properties: { numeroFacture: { type: 'string' }, dateFacture: { type: 'string' }, lignes: { type: 'array', items: { type: 'object', properties: { idLigne: { type: 'string' }, quantite: { type: 'integer', minimum: 1 }, numeroLot: { type: 'string' }, datePeremption: { type: 'string' }, prixAchatGnf: { type: 'integer', minimum: 0 } } } } } } } } }, responses: { 200: { description: 'Livraison enregistrée' }, 400: { description: 'Plus que le reste à recevoir' }, 409: { description: 'Commande close' } } },
+    },
+    '/api/v1/pharmacien/retours-fournisseur': {
+      get: { tags: ['Pharmacien'], summary: 'Les retours fournisseur (PH4)', description: 'Titulaire, adjoint.', security: [{ bearerAuth: [] }],  responses: { 200: { description: 'Retours' } } },
+      post: { tags: ['Pharmacien'], summary: 'Rendre un lot au fournisseur (PH4)', description: 'Titulaire. Le lot et le stock baissent ; un mouvement de sortie est écrit.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['idLot', 'idFournisseur', 'quantite', 'motif'], properties: { idLot: { type: 'string' }, idFournisseur: { type: 'string' }, quantite: { type: 'integer', minimum: 1 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 201: { description: 'Retour enregistré' }, 400: { description: 'Quantité supérieure au lot' } } },
+    },
+    '/api/v1/pharmacien/retours-fournisseur/{id}': {
+      get: { tags: ['Pharmacien'], summary: 'Un retour fournisseur, le bon de retour (PH4)', description: '', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Retour' }, 404: { description: 'Inconnu' } } },
+    },
     '/api/v1/pharmacien/stocks/lots/{idLot}/ajuster': {
       post: { tags: ['Pharmacien'], summary: 'Ajuster un lot après inventaire', description: 'Titulaire seul. La quantité comptée remplace l’ancienne ; l’écart devient un mouvement d’ajustement, avec son motif.', security: [{ bearerAuth: [] }], parameters: [{ name: 'idLot', in: 'path', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['quantiteComptee', 'motif'], properties: { quantiteComptee: { type: 'integer', minimum: 0 }, motif: { type: 'string', minLength: 5, maxLength: 300 } } } } } }, responses: { 200: { description: 'Lot ajusté, avec la variation' }, 404: { description: 'Lot d’une autre officine' } } },
     },

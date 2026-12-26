@@ -210,6 +210,7 @@ export const updateStructurePrefereeSchema = z.object({
  */
 export const creerApprovisionnementSchema = z.object({
   fournisseur: z.string().trim().min(2).max(200),
+  idFournisseur: id.optional(),
   dateFacture: z.string().min(1),
   numeroFacture: z.string().trim().max(100).optional(),
   justificatifUrl: z.string().trim().max(500).optional(),
@@ -278,6 +279,42 @@ export const ouvrirSessionCaisseSchema = z.object({
 export const cloturerSessionCaisseSchema = z.object({
   montantCompteGnf: nonNegativeInt.max(2_000_000_000),
   motifEcart: z.string().trim().min(5).max(500).optional(),
+}).strict();
+
+// PH4 (2026-12-26) : les achats de la pharmacie.
+export const enregistrerFournisseurSchema = z.object({
+  nom: z.string().trim().min(2).max(120),
+  telephone: z.string().trim().max(40).nullable().optional(),
+  email: z.string().trim().max(200).nullable().optional(),
+  adresse: z.string().trim().max(300).nullable().optional(),
+  delaiPaiementJours: z.number().int().min(0).max(365).optional(),
+  actif: z.boolean().optional(),
+}).strict();
+export const creerCommandeFournisseurSchema = z.object({
+  idFournisseur: z.string().trim().min(1).max(64),
+  note: z.string().trim().max(500).optional(),
+  lignes: z.array(z.object({
+    idMedicament: z.string().trim().min(1).max(64),
+    quantite: z.number().int().min(1).max(100_000),
+    prixUnitaireGnf: z.number().int().min(0).max(2_000_000_000).optional(),
+  }).strict()).min(1).max(300),
+}).strict();
+export const recevoirCommandeSchema = z.object({
+  numeroFacture: z.string().trim().max(100).optional(),
+  dateFacture: z.string().min(1).max(40),
+  lignes: z.array(z.object({
+    idLigne: z.string().trim().min(1).max(64),
+    quantite: z.number().int().min(1).max(100_000),
+    numeroLot: z.string().trim().max(100).optional(),
+    datePeremption: z.string().max(40).optional(),
+    prixAchatGnf: z.number().int().min(0).max(2_000_000_000).optional(),
+  }).strict()).min(1).max(300),
+}).strict();
+export const creerRetourFournisseurSchema = z.object({
+  idLot: z.string().trim().min(1).max(64),
+  idFournisseur: z.string().trim().min(1).max(64),
+  quantite: z.number().int().min(1).max(100_000),
+  motif: z.string().trim().min(5).max(300),
 }).strict();
 
 // PH3 (2026-12-26) : les especes entrees ou sorties hors des ventes.
