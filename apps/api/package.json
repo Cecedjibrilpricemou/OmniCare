@@ -37,7 +37,7 @@
     "ioredis": "^5.10.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
-    "nodemailer": "^10.1.2",
+    "nodemailer": "^10.6.6",
     "pdfjs-dist": "^6.5.438",
     "pg": "^8.16.0",
     "rate-limit-redis": "^4.2.0",
