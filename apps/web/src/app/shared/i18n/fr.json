@@ -380,9 +380,6 @@
     "HERO_TITLE_B": "plus simplement.",
     "HERO_DESC": "{{nom}} relie les patients, les agents de santé communautaire, les médecins, les laboratoires et les pharmacies de Guinée. Un seul déplacement à l'hôpital : analyses, consultation, ordonnance et pharmacie se suivent ensuite depuis votre dossier, avec votre QR Code.",
     "HERO_BTN_PATIENT": "Créer mon dossier patient",
-    "HERO_BTN_STRUCTURE": "Trouver une structure",
-    "HERO_BTN_AGENT": "Espace professionnel",
-    "HERO_BTN_HOW": "Comment ça marche",
     "HERO_PHOTO_ALT": "Agente de santé souriante en tenue verte",
     "STAT_PATIENTS": "Patients inscrits",
     "STAT_CONSULTATIONS": "Consultations réalisées",
@@ -461,7 +458,8 @@
     "FOOTER_TERMS": "Conditions d'utilisation",
     "FOOTER_CONTACT": "Contact",
     "FOOTER_SECURE": "Données sécurisées",
-    "FOOTER_MADE": "Made in Guinea 🇬🇳"
+    "FOOTER_MADE": "Made in Guinea 🇬🇳",
+    "HERO_LIENS": "Autres accès"
   },
   "PATIENT": {
     "NAV_RUBRIQUE_SOINS": "Mes soins",
