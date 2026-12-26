@@ -759,6 +759,19 @@ export const swaggerDocument = {
     '/api/v1/gardes-pharmacies': {
       get: { tags: ['Administration'], summary: 'Les gardes des pharmacies, ce soir et les 7 jours suivants (A2)', description: 'Administration nationale, lecture seule. Pour chaque jour : les gardes en cours à 22 h, et les préfectures qui ont des pharmacies mais aucune garde ce soir-là.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Gardes par jour' }, 403: { description: 'Réservé à l’administration nationale' } } },
     },
+    '/api/v1/documents-medicaux': {
+      get: { tags: ['Documents médicaux'], summary: 'Les documents d’une hospitalisation, d’une visite ou d’une consultation (A3)', description: 'Médecin ou sage-femme de l’établissement. Un seul paramètre : idSejour, idEpisode ou idConsultation.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Documents, du plus récent au plus ancien' } } },
+      post: { tags: ['Documents médicaux'], summary: 'Signer un document médical (A3)', description: 'Compte rendu de sortie (après une sortie décidée, un seul actif par hospitalisation), certificat médical, arrêt de travail (90 jours au plus). Signé à l’enregistrement, jamais réécrit. Le patient est prévenu sans le contenu.', security: [{ bearerAuth: [] }], responses: { 201: { description: 'Document signé' }, 400: { description: 'Texte ou dates invalides' }, 403: { description: 'Réservé aux médecins et sages-femmes' }, 409: { description: 'Sortie non décidée, ou compte rendu déjà signé' } } },
+    },
+    '/api/v1/documents-medicaux/mes-documents': {
+      get: { tags: ['Documents médicaux'], summary: 'Mes documents médicaux (A3)', description: 'Le patient : ses documents signés et non annulés.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Documents' } } },
+    },
+    '/api/v1/documents-medicaux/{id}/document': {
+      get: { tags: ['Documents médicaux'], summary: 'Le document imprimable (A3)', description: 'HTML sous l’en-tête de l’établissement. Le patient pour les siens ; un praticien de l’établissement émetteur.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Document HTML' }, 404: { description: 'Introuvable' } } },
+    },
+    '/api/v1/documents-medicaux/{id}/annuler': {
+      post: { tags: ['Documents médicaux'], summary: 'Annuler un document (A3)', description: 'L’auteur seul, avec un motif. Le document reste, marqué annulé.', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Document annulé' }, 403: { description: 'Pas l’auteur' }, 409: { description: 'Déjà annulé' } } },
+    },
     '/api/v1/pharmacien/horaires': {
       get: { tags: ['Pharmacien'], summary: 'Horaires d’ouverture de l’officine', description: 'Tout le personnel clinique : il renseigne les clients au téléphone.', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Horaires, jour par jour, et état d’ouverture' } } },
       put: { tags: ['Pharmacien'], summary: 'Fixer les horaires d’ouverture', description: 'Titulaire seul : le public se déplace sur la foi de ces horaires. Jour 0 = dimanche ; `null` = fermé ce jour. Une fermeture plus tôt que l’ouverture finit le lendemain ; égale, le créneau dure 24 heures.', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['horaires'], properties: { horaires: { type: 'object', additionalProperties: { type: 'object', nullable: true, properties: { ouvre: { type: 'string', example: '08:00' }, ferme: { type: 'string', example: '20:00' } } } } } } } } }, responses: { 200: { description: 'Horaires enregistrés' }, 400: { description: 'Heure illisible' }, 403: { description: 'Réservé au titulaire' } } },

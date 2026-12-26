@@ -501,6 +501,9 @@ model Utilisateur {
   /// A2 (2026-12-26) : les gardes declarees, et celles finies avant l heure.
   gardesDeclarees           GardePharmacie[]         @relation("GardeDeclaree")
   gardesFinies              GardePharmacie[]         @relation("GardeFinie")
+  /// A3 (2026-12-26) : les documents medicaux signes, et ceux annules.
+  documentsMedicauxSignes   DocumentMedical[]        @relation("DocumentAuteur")
+  documentsMedicauxAnnules  DocumentMedical[]        @relation("DocumentAnnulePar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
   demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
@@ -1107,6 +1110,8 @@ model StructureSante {
   adresseBoiteModifieeLe DateTime?
   /// A2 (2026-12-26) : les gardes que la pharmacie declare elle-meme.
   gardesPharmacie GardePharmacie[]
+  /// A3 (2026-12-26) : les documents medicaux emis par l etablissement.
+  documentsMedicaux DocumentMedical[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -1588,6 +1593,8 @@ model PatientProfile {
   @@index([niveauIdentite], map: "patients_niveau_identite_idx")
   /// R4 : la detection de doublons cherche par empreinte du nom de la mere.
   @@index([nomMereEmpreinte])
+  /// A3 (2026-12-26) : ses documents medicaux.
+  documentsMedicaux DocumentMedical[]
   @@map("patients")
 }
 
@@ -1739,6 +1746,8 @@ model Consultation {
   @@index([idPatient, consulteeLE(sort: Desc)])
   @@index([idAsc])
   @@index([idMedecinValideur])
+  /// A3 (2026-12-26) : les certificats rediges pendant la consultation.
+  documentsMedicaux DocumentMedical[]
   @@index([idEpisode])
   @@index([statut])
   @@map("consultations")
@@ -3210,6 +3219,8 @@ model EpisodeSoins {
   sejour        Sejour?
   /// Lot O2 (2026-12-05) : qui a oriente, change, annule ; le chemin du patient.
   orientations  OrientationEpisode[]
+  /// A3 (2026-12-26) : compte rendu de sortie, certificats.
+  documentsMedicaux DocumentMedical[]
   @@index([idStructure, statut, ouvertLe(sort: Desc)])
   @@index([idPatient, ouvertLe(sort: Desc)])
   @@map("episodes_soins")
@@ -5787,4 +5798,55 @@ model GardePharmacie {
   @@index([idStructure, debut])
   @@index([debut, fin])
   @@map("gardes_pharmacie")
+}
+
+/// A3 (2026-12-26) : les documents de l'hopital, signes par le medecin.
+enum TypeDocumentMedical {
+  COMPTE_RENDU_SORTIE // a la sortie d'une hospitalisation
+  CERTIFICAT_MEDICAL  // ce que le medecin constate
+  ARRET_TRAVAIL       // repos prescrit, du ... au ...
+}
+
+/// A3 (2026-12-26) : un document medical signe par un medecin ou une
+/// sage-femme : compte rendu de sortie, certificat, arret de travail.
+///
+/// **Signe a l'enregistrement, jamais reecrit.** Une erreur s'annule avec un
+/// motif ; le document reste, marque annule, et un nouveau le remplace. Le
+/// patient le voit dans son espace et l'imprime ; l'administration et
+/// l'accueil n'en lisent jamais le contenu (secret medical). Les textes sont
+/// chiffres en base (ENCRYPTED_FIELDS).
+model DocumentMedical {
+  id               String              @id @default(cuid())
+  /// DM-2026-000001.
+  numero           String              @unique
+  type             TypeDocumentMedical
+  idPatient        String
+  patient          PatientProfile      @relation(fields: [idPatient], references: [id], onDelete: Restrict)
+  idStructure      String
+  structure        StructureSante      @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  idEpisode        String?
+  episode          EpisodeSoins?       @relation(fields: [idEpisode], references: [id], onDelete: Restrict)
+  idConsultation   String?
+  consultation     Consultation?       @relation(fields: [idConsultation], references: [id], onDelete: Restrict)
+  idAuteur         String
+  auteur           Utilisateur         @relation("DocumentAuteur", fields: [idAuteur], references: [id], onDelete: Restrict)
+  /// Le corps : le constat, ou le resume du sejour.
+  contenu          String
+  /// Compte rendu de sortie : le diagnostic, le traitement de sortie, le suivi.
+  diagnostic       String?
+  traitement       String?
+  suivi            String?
+  /// Arret de travail : du ... au ... (dates, sans heure).
+  dateDebut        DateTime?           @db.Date
+  dateFin          DateTime?           @db.Date
+  signeLe          DateTime            @default(now())
+  annuleLe         DateTime?
+  motifAnnulation  String?
+  idAnnulePar      String?
+  annulePar        Utilisateur?        @relation("DocumentAnnulePar", fields: [idAnnulePar], references: [id], onDelete: Restrict)
+
+  @@index([idPatient, signeLe(sort: Desc)])
+  @@index([idEpisode])
+  @@index([idConsultation])
+  @@map("documents_medicaux")
 }

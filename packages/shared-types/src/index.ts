@@ -8351,3 +8351,50 @@ export interface GardesAdminView {
     prefecturesSansGarde: string[];
   }[];
 }
+
+// ═══════════════════════════════════════════════════════════════════
+// A3 (2026-12-26) — Les documents de l'hopital
+//
+// Compte rendu de sortie, certificat medical, arret de travail : signes par
+// un medecin ou une sage-femme, jamais reecrits (une erreur s'annule avec un
+// motif). Le patient les voit dans son espace et les imprime.
+// ═══════════════════════════════════════════════════════════════════
+
+export type TypeDocumentMedical = 'COMPTE_RENDU_SORTIE' | 'CERTIFICAT_MEDICAL' | 'ARRET_TRAVAIL';
+
+export interface DocumentMedicalView {
+  id: string;
+  numero: string;
+  type: TypeDocumentMedical;
+  contenu: string;
+  diagnostic: string | null;
+  traitement: string | null;
+  suivi: string | null;
+  /** Arret de travail : AAAA-MM-JJ. */
+  dateDebut: string | null;
+  dateFin: string | null;
+  signeLe: string;
+  auteur: string;
+  structure: string;
+  annule: boolean;
+  motifAnnulation: string | null;
+  /** L'auteur, tant que le document n'est pas annule. */
+  peutAnnuler: boolean;
+}
+
+export interface CreerDocumentMedicalDto {
+  type: TypeDocumentMedical;
+  /** Un seul des trois : l'hospitalisation, la visite ou la consultation. */
+  idSejour?: string;
+  idEpisode?: string;
+  idConsultation?: string;
+  /** Le constat, ou le resume du sejour. */
+  contenu: string;
+  /** Compte rendu de sortie seulement. */
+  diagnostic?: string;
+  traitement?: string;
+  suivi?: string;
+  /** Arret de travail seulement : AAAA-MM-JJ. */
+  dateDebut?: string;
+  dateFin?: string;
+}

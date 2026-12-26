@@ -62,6 +62,7 @@ import visitesRoutes from './routes/visites.routes';
 import qrRoutes from './routes/qr.routes';
 import stockCliniqueRoutes from './routes/stock-clinique.routes';
 import gardesPharmaciesRoutes from './routes/gardes-pharmacies.routes';
+import documentsMedicauxRoutes from './routes/documents-medicaux.routes';
 import demandeProduitRoutes from './routes/demande-produit.routes';
 import assistantRoutes from './routes/assistant.routes';
 import rechercheRoutes from './routes/recherche.routes';
@@ -503,6 +504,8 @@ app.use('/api/v1/qr', qrLimiter, qrRoutes);
 app.use('/api/v1/stock-clinique', stockCliniqueRoutes);
 // A2 (2026-12-26) : les gardes des pharmacies, vues par l'administration nationale.
 app.use('/api/v1/gardes-pharmacies', gardesPharmaciesRoutes);
+// A3 (2026-12-26) : compte rendu de sortie, certificats, arrets de travail.
+app.use('/api/v1/documents-medicaux', documentsMedicauxRoutes);
 app.use('/api/v1/demandes-produits', demandeProduitRoutes);
 app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/comptes', compteRoutes);

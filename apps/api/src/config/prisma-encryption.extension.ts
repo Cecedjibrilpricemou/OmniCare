@@ -62,6 +62,8 @@ export const ENCRYPTED_FIELDS: Record<string, FieldMap> = {
   Referencement: { scalar: ['resumeClinique'], array: [] },
   RendezVous: { scalar: ['motif'], array: [] },
   DemandeRendezVous: { scalar: ['motif'], array: [] },
+  // A3 (2026-12-26) : compte rendu de sortie et certificats.
+  DocumentMedical: { scalar: ['contenu', 'diagnostic', 'traitement', 'suivi', 'motifAnnulation'], array: [] },
 };
 
 /**
