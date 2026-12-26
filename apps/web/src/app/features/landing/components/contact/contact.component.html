@@ -68,6 +68,7 @@
           <label for="contact-site">{{ 'LANDING.CONTACT_FORM_SITE' | translate }}</label>
           <input id="contact-site" type="text" name="site" tabindex="-1" autocomplete="off" [(ngModel)]="formulaire.site">
         </div>
+        <app-recaptcha (jeton)="jetonRecaptcha.set($event)" />
         <button type="button" class="btn-primary w-full" (click)="envoyer()" [disabled]="!peutEnvoyer">
           {{ (enCours() ? 'LANDING.CONTACT_SENDING' : 'LANDING.CONTACT_SEND') | translate }} <i class="pi pi-send" aria-hidden="true"></i>
         </button>

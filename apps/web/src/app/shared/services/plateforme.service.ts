@@ -58,6 +58,9 @@ export class PlateformeService {
   /** Les images des pages publiques ; `null` tant que l'API n'a pas repondu. */
   private visuelsSignal = signal<ParametresVisuelsView | null>(null);
   readonly visuels = this.visuelsSignal.asReadonly();
+  /** La cle de site Google reCAPTCHA ; `null` : pas de case « Je ne suis pas un robot ». */
+  private recaptchaSignal = signal<string | null>(null);
+  readonly recaptchaCleSite = this.recaptchaSignal.asReadonly();
   /** Le logo dont l'icone ronde est en preparation. */
   private logoOnglet = '';
 
@@ -93,8 +96,9 @@ export class PlateformeService {
         .pipe(catchError(() => of(null)))
     );
     if (!reponse?.data) return false;
-    const { visuels, textes, ...identite } = reponse.data;
+    const { visuels, textes, recaptchaCleSite, ...identite } = reponse.data;
     this.appliquer(identite);
+    this.recaptchaSignal.set(recaptchaCleSite ?? null);
     if (visuels) this.visuelsSignal.set(visuels);
     // Les textes changes par le super-admin (2026-12-12).
     if (textes) this.i18n.appliquerTextes(textes);
@@ -120,8 +124,9 @@ export class PlateformeService {
       if (!brut) return;
       const donnees = JSON.parse(brut) as Partial<ParametresPublicsView>;
       if (typeof donnees?.nom !== 'string' || typeof donnees.logoUrl !== 'string') return;
-      const { visuels, textes, ...identite } = donnees as ParametresPublicsView;
+      const { visuels, textes, recaptchaCleSite, ...identite } = donnees as ParametresPublicsView;
       this.appliquer({ ...IDENTITE_PAR_DEFAUT, ...identite, copyright: identite.copyright ?? '' });
+      if (typeof recaptchaCleSite === 'string') this.recaptchaSignal.set(recaptchaCleSite);
       if (visuels) this.visuelsSignal.set(visuels);
       if (textes?.fr && textes.en) this.i18n.appliquerTextes(textes);
     } catch { /* memoire illisible : on garde les valeurs de repli */ }

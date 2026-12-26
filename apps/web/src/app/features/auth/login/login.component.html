@@ -104,6 +104,9 @@
         </a>
       </div>
 
+      <!-- La case « Je ne suis pas un robot » : absente tant que les cles ne sont pas posees. -->
+      <app-recaptcha (jeton)="jetonRecaptcha = $event" />
+
       <!-- Bouton connexion -->
       <button
         matButton="filled"
@@ -198,6 +201,11 @@
         <i class="pi pi-check" aria-hidden="true"></i>
         {{ 'AUTH.LOGIN.OTP_SUBMIT' | translate }}
       </button>
+
+      <!-- Renvoyer le code refait une connexion : la case est a recocher. -->
+      @if (methodeCode() !== 'APPLICATION') {
+        <app-recaptcha (jeton)="jetonRecaptcha = $event" />
+      }
 
       <!-- Actions secondaires -->
       <div class="otp-actions">

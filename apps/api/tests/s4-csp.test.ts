@@ -45,7 +45,8 @@ describe('S4 CSP : la politique posee par nginx', () => {
 
   it('ne laisse passer aucun script en ligne, aucun eval, aucun plugin', () => {
     expect(csp.get('default-src')).toEqual(["'self'"]);
-    expect(csp.get('script-src')).toEqual(["'self'"]);
+    // Seul ajout : Google reCAPTCHA, la case « Je ne suis pas un robot ».
+    expect(csp.get('script-src')).toEqual(["'self'", 'https://www.google.com', 'https://www.gstatic.com']);
     expect(csp.get('object-src')).toEqual(["'none'"]);
     expect(csp.get('base-uri')).toEqual(["'self'"]);
     expect(csp.get('form-action')).toEqual(["'self'"]);
@@ -70,6 +71,10 @@ describe('S4 CSP : la politique posee par nginx', () => {
       for (const d of ['img-src', 'media-src', 'frame-src']) expect({ d, blob: csp.get(d)?.includes('blob:') }).toEqual({ d, blob: true });
     }
     if (code.includes('toDataURL')) expect(csp.get('img-src')).toContain('data:');
+    if (code.includes('www.google.com/recaptcha')) {
+      expect(csp.get('script-src')).toEqual(expect.arrayContaining(['https://www.google.com', 'https://www.gstatic.com']));
+      expect(csp.get('frame-src')).toContain('https://www.google.com');
+    }
     if (code.includes('getUserMedia')) expect(csp.get('media-src')).toContain('mediastream:');
     expect(csp.get('connect-src')).toEqual(["'self'", 'wss://$host']);
 

@@ -22,6 +22,7 @@ class I18nMaquette {
 
 const plateforme = {
   nom: signal('OmniCare'), adresseComplete: signal(''), emailContact: signal(''), telephone: signal(''),
+  recaptchaCleSite: signal<string | null>(null),
 };
 
 function monter() {
@@ -50,7 +51,23 @@ describe('le formulaire de contact', () => {
     c.envoyer();
     expect(api.post).toHaveBeenCalledWith('/contact', {
       nom: 'Mamadou Diallo', email: 'm.diallo@exemple.gn', sujet: 'Intégration', message: 'Nous voulons rejoindre la plateforme.',
-    });
+    }, undefined);
+  });
+
+  it('case « Je ne suis pas un robot » en service : attend le jeton, puis l envoie en en-tete, une seule fois', () => {
+    plateforme.recaptchaCleSite.set('cle-de-site-de-test');
+    try {
+      const { c, api } = monter();
+      c.formulaire = { ...REMPLI };
+      expect(c.peutEnvoyer).toBe(false);
+      c.jetonRecaptcha.set('jeton-de-google');
+      expect(c.peutEnvoyer).toBe(true);
+      c.envoyer();
+      expect(api.post).toHaveBeenCalledWith('/contact', expect.any(Object), { 'X-Recaptcha': 'jeton-de-google' });
+      expect(c.jetonRecaptcha()).toBeNull();
+    } finally {
+      plateforme.recaptchaCleSite.set(null);
+    }
   });
 
   it('attend un nom, un e-mail valide et dix caracteres de message', () => {
@@ -69,7 +86,7 @@ describe('le formulaire de contact', () => {
     const { c, api } = monter();
     c.formulaire = { ...REMPLI, site: 'http://spam.example' };
     c.envoyer();
-    expect(api.post).toHaveBeenCalledWith('/contact', expect.objectContaining({ site: 'http://spam.example' }));
+    expect(api.post).toHaveBeenCalledWith('/contact', expect.objectContaining({ site: 'http://spam.example' }), undefined);
   });
 
   it('apres envoi, le formulaire se vide et le confirme', async () => {

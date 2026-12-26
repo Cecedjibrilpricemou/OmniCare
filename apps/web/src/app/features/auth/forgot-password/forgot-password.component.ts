@@ -19,12 +19,15 @@ import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-s
 import { SaisieCodeComponent } from '../../../shared/components/saisie-code/saisie-code.component';
 import { ToastrService } from 'ngx-toastr';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
+import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
+import { PlateformeService } from '../../../shared/services/plateforme.service';
 
 /** La cle du message a afficher quand une etape echoue. */
 export function messageErreurReset(err: unknown): string {
   const e = err as HttpErrorResponse | undefined;
   if (e?.status === 429) return 'AUTH.FORGOT.ERR_TROP';
   if (e?.error?.code === 'CODE_RESET_INVALIDE') return 'AUTH.FORGOT.ERR_CODE';
+  if (e?.error?.code === 'RECAPTCHA') return 'AUTH.RECAPTCHA_COCHER';
   // 0 : pas de reponse ; 502 a 504 : le relais nginx n'atteint pas l'API.
   if (e?.status === 0 || e?.status === 502 || e?.status === 503 || e?.status === 504) return 'AUTH.FORGOT.ERR_RESEAU';
   return 'AUTH.RESET.ERR_GENERIC';
@@ -37,7 +40,7 @@ export function messageErreurReset(err: unknown): string {
     MatButtonModule,
     MatFormFieldModule, MatInputModule,
     FormsModule, RouterLink,
-    TranslatePipe, AuthShellComponent, SaisieCodeComponent,
+    TranslatePipe, AuthShellComponent, SaisieCodeComponent, RecaptchaComponent,
   ],
   templateUrl: './forgot-password.component.html',
   styleUrl: './forgot-password.component.scss'
@@ -49,6 +52,10 @@ export class ForgotPasswordComponent {
   private router        = inject(Router);
 
   private readonly saisie = viewChild(SaisieCodeComponent);
+  private plateforme = inject(PlateformeService);
+  /** La case « Je ne suis pas un robot » : son jeton, valable pour un seul envoi. */
+  jetonRecaptcha: string | null = null;
+  private readonly recaptcha = viewChild(RecaptchaComponent);
 
   email     = '';
   etape     = signal<'email' | 'code'>('email');
@@ -100,12 +107,19 @@ export class ForgotPasswordComponent {
   }
 
   private envoyerCode(email: string, renvoi: boolean) {
+    if (this.plateforme.recaptchaCleSite() && !this.jetonRecaptcha) {
+      this.toastr.error(this.i18nService.t('AUTH.RECAPTCHA_COCHER'), this.i18nService.t('COMMON.ERROR_TITLE'));
+      return;
+    }
+    const jeton = this.jetonRecaptcha;
+    this.jetonRecaptcha = null;
     this.isLoading.set(true);
     // La reponse est la meme que l'adresse ait un compte ou non : on passe a
     // l'etape du code dans tous les cas.
-    this.authService.forgotPassword(email).subscribe({
+    this.authService.forgotPassword(email, jeton).subscribe({
       next: (r) => {
         this.isLoading.set(false);
+        this.recaptcha()?.reinitialiser();
         this.expireDansMinutes.set(r?.expireDansMinutes ?? 15);
         this.codeDeveloppement.set(r?.devCode ?? '');
         this.code.set('');
@@ -119,6 +133,7 @@ export class ForgotPasswordComponent {
       },
       error: (err) => {
         this.isLoading.set(false);
+        this.recaptcha()?.reinitialiser();
         this.toastr.error(this.i18nService.t(messageErreurReset(err)), this.i18nService.t('COMMON.ERROR_TITLE'));
       },
     });

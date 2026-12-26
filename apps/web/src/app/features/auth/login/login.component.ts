@@ -1,5 +1,5 @@
 // features/auth/login/login.component.ts
-import { Component, inject, signal, ViewChildren, ElementRef, QueryList, OnDestroy } from '@angular/core';
+import { Component, inject, signal, viewChild, ViewChildren, ElementRef, QueryList, OnDestroy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -21,6 +21,8 @@ import { accueilDuRole } from '../../../core/navigation/accueil-par-role';
 import { ESPACE_APPLICATION, inscriptionOuverte, roleDansLEspace } from '../../../core/espace/espace-application';
 import { TEXTES_CONNEXION } from '../../../core/espace/textes-connexion';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
+import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
+import { PlateformeService } from '../../../shared/services/plateforme.service';
 
 
 /** S1d : un code de secours, « K7QM-3XPA », avec ou sans tiret. */
@@ -66,7 +68,7 @@ export function messageErreurConnexion(
     MatButtonModule,
     MatFormFieldModule, MatInputModule,
     FormsModule, RouterLink,
-    TranslatePipe, AuthShellComponent
+    TranslatePipe, AuthShellComponent, RecaptchaComponent
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -83,8 +85,14 @@ export class LoginComponent implements OnDestroy {
   /** V2 : le titre et le champ d'identifiant disent dans quel espace on se trouve. */
   readonly textes        = TEXTES_CONNEXION[this.espace];
 
+  private plateforme    = inject(PlateformeService);
+
   // identifiant = téléphone ou email — détection automatique côté backend
   formData: LoginPayload = { identifiant: '', motDePasse: '' };
+
+  /** La case « Je ne suis pas un robot » : son jeton, valable pour un seul envoi. */
+  jetonRecaptcha: string | null = null;
+  private recaptcha = viewChild(RecaptchaComponent);
 
   isLoading    = signal(false);
   showPassword = signal(false);
@@ -136,9 +144,10 @@ export class LoginComponent implements OnDestroy {
       this.toastr.error(this.i18nService.t('AUTH.LOGIN.ERR_FIELDS'), this.i18nService.t('AUTH.LOGIN.ERR_TITLE'));
       return;
     }
+    if (this.caseNonCochee()) return;
     this.isLoading.set(true);
 
-    this.authService.login(this.formData).subscribe({
+    this.authService.login(this.formData, this.jetonUtilise()).subscribe({
       next: (response: LoginResponseData) => {
         this.isLoading.set(false);
         if (response.requiresOtp) {
@@ -159,6 +168,7 @@ export class LoginComponent implements OnDestroy {
       },
       error: (err) => {
         this.isLoading.set(false);
+        this.recaptcha()?.reinitialiser();
         this.toastr.error(
           this.messageErreur(err, 'AUTH.LOGIN.ERR_CREDENTIALS'),
           this.i18nService.t('AUTH.LOGIN.ERR_LOGIN_TITLE')
@@ -225,16 +235,32 @@ export class LoginComponent implements OnDestroy {
     });
   }
 
+  /** Les cles posees, la case doit etre cochee avant l'envoi : on le dit sans appeler le serveur. */
+  private caseNonCochee(): boolean {
+    if (!this.plateforme.recaptchaCleSite() || this.jetonRecaptcha) return false;
+    this.toastr.error(this.i18nService.t('AUTH.RECAPTCHA_COCHER'), this.i18nService.t('AUTH.LOGIN.ERR_TITLE'));
+    return true;
+  }
+
+  /** Un jeton ne sert qu'une fois : il est rendu puis oublie. */
+  private jetonUtilise(): string | null {
+    const jeton = this.jetonRecaptcha;
+    this.jetonRecaptcha = null;
+    return jeton;
+  }
+
   resendOtp() {
     if (this.isLoading()) return;
+    if (this.caseNonCochee()) return;
     this.isLoading.set(true);
     this.clearOtpTimer();
     this.otpCode = '';
     this.otpDigits = ['', '', '', '', '', ''];
 
-    this.authService.login(this.formData).subscribe({
+    this.authService.login(this.formData, this.jetonUtilise()).subscribe({
       next: (response: LoginResponseData) => {
         this.isLoading.set(false);
+        this.recaptcha()?.reinitialiser();
         if (response.requiresOtp) {
           this.startOtpTimer(response.expiresInMinutes ?? 10);
           this.toastr.success(this.i18nService.t('AUTH.LOGIN.OTP_RESENT'), this.i18nService.t('AUTH.LOGIN.OTP_RESENT_TITLE'));
@@ -242,6 +268,7 @@ export class LoginComponent implements OnDestroy {
       },
       error: (err) => {
         this.isLoading.set(false);
+        this.recaptcha()?.reinitialiser();
         this.toastr.error(this.messageErreur(err, 'AUTH.LOGIN.ERR_OTP_RESEND'), this.i18nService.t('AUTH.LOGIN.ERR_TITLE'));
       }
     });

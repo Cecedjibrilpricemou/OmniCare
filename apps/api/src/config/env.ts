@@ -176,6 +176,13 @@ export const envSchema = z.object({
   // verifie.
   ETAT_SAUVEGARDE_DIR: z.string().default('/etat-sauvegarde'),
 
+  // ─── Anti-robot : Google reCAPTCHA v2, la case a cocher ──
+  // Les deux cles se creent sur la console reCAPTCHA de Google (version 2,
+  // « Je ne suis pas un robot »). Absentes : la case ne s'affiche pas et rien
+  // n'est verifie (developpement, tests de parcours).
+  RECAPTCHA_SITE_KEY: videCommeAbsent(z.string().min(20).max(100).optional()),
+  RECAPTCHA_SECRET_KEY: videCommeAbsent(z.string().min(20).max(100).optional()),
+
   // ─── Sentry (optionnel) ─────────────────────────────
   // `.env.example` promet « Vide = desactivee » depuis toujours ; le schema
   // refusait la ligne vide, et l'API ne demarrait pas.

@@ -368,7 +368,8 @@ const corsOptions = {
   origin: env.ALLOWED_ORIGINS,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+  // X-Recaptcha : le jeton de la case « Je ne suis pas un robot ».
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Recaptcha'],
   // Le front tourne sur une autre origine que l'API : sans cette ligne, un
   // `fetch` ne voit **aucun** en-tete hors de la liste sure du navigateur, et
   // un telechargement lance en XHR perd le nom du fichier propose par le

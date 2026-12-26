@@ -7134,6 +7134,8 @@ export interface ParametresPublicsView extends IdentitePlateformeView {
   visuels: ParametresVisuelsView;
   /** Les textes des ecrans changes par le super-admin (2026-12-12). */
   textes: TextesSiteView;
+  /** La cle de site Google reCAPTCHA (publique) ; `null` : pas de case « Je ne suis pas un robot ». */
+  recaptchaCleSite: string | null;
 }
 
 /** Par langue : le nom du texte, et le texte a afficher a la place de celui d'origine. */

@@ -2,7 +2,7 @@
 // Register public — PATIENT uniquement
 // Les autres rôles (ASC, Médecin, Pharmacien) sont créés par l'ADMIN_STRUCTURE
 
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -17,6 +17,8 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-shell.component';
 import { ToastrService } from 'ngx-toastr';
 import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
+import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
+import { PlateformeService } from '../../../shared/services/plateforme.service';
 import { GeographieService } from '../../../core/services/geographie.service';
 import { LONGUEUR_MIN_MOT_DE_PASSE_PATIENT } from '@baobaoheath/shared-types';
 
@@ -33,7 +35,7 @@ function aujourdhui(): string {
     MatButtonModule,
     MatFormFieldModule, MatInputModule, MatSelectModule,
     FormsModule, RouterLink, CommonModule,
-    TranslatePipe, AuthShellComponent, SuggestionsLieuxComponent
+    TranslatePipe, AuthShellComponent, SuggestionsLieuxComponent, RecaptchaComponent
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
@@ -43,6 +45,10 @@ export class RegisterComponent {
   private router = inject(Router);
   private i18nService = inject(I18nService);
   private toastr = inject(ToastrService);
+  private plateforme = inject(PlateformeService);
+  /** La case « Je ne suis pas un robot » : son jeton, valable pour un seul envoi. */
+  jetonRecaptcha: string | null = null;
+  private recaptcha = viewChild(RecaptchaComponent);
   readonly geo = inject(GeographieService);
   /** Pas de naissance dans le futur. */
   readonly dateMax = aujourdhui();
@@ -97,6 +103,12 @@ export class RegisterComponent {
 
   onSubmit() {
     if (!this.validate()) return;
+    if (this.plateforme.recaptchaCleSite() && !this.jetonRecaptcha) {
+      this.toastr.error(this.i18nService.t('AUTH.RECAPTCHA_COCHER'), this.i18nService.t('AUTH.REGISTER.ERR_REGISTER_TITLE'));
+      return;
+    }
+    const jeton = this.jetonRecaptcha;
+    this.jetonRecaptcha = null;
 
     this.isLoading.set(true);
 
@@ -111,7 +123,7 @@ export class RegisterComponent {
       ...(this.formData.email?.trim() ? { email: this.formData.email.trim() } : {})
     };
 
-    this.authService.register(payload).subscribe({
+    this.authService.register(payload, jeton).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.toastr.success(this.i18nService.t('AUTH.REGISTER.SUCCESS'), this.i18nService.t('AUTH.REGISTER.SUCCESS_TITLE'));
@@ -119,6 +131,7 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.isLoading.set(false);
+        this.recaptcha()?.reinitialiser();
         this.toastr.error(
           err?.error?.error ?? err?.error?.message ?? err?.error?.error ?? this.i18nService.t('AUTH.REGISTER.ERR_GENERIC'),
           this.i18nService.t('AUTH.REGISTER.ERR_REGISTER_TITLE')

@@ -38,10 +38,13 @@ import {
   verifyLoginOtpSchema,
 } from '../validators/api.schemas';
 
+import { exigerRecaptcha } from '../middlewares/recaptcha.middleware';
+
 const router = Router();
 
-router.post('/register', validateBody(registerSchema), registerController);
-router.post('/login', validateBody(loginSchema), loginController);
+// La case « Je ne suis pas un robot » d'abord : un robot ne va pas plus loin.
+router.post('/register', exigerRecaptcha, validateBody(registerSchema), registerController);
+router.post('/login', exigerRecaptcha, validateBody(loginSchema), loginController);
 router.post('/verify-otp', validateBody(verifyLoginOtpSchema), verifyLoginOtpController);
 router.post('/refresh', validateBody(refreshSchema), refreshController);
 router.post('/logout', authenticate, logoutController);
@@ -79,7 +82,7 @@ router.post('/code-application/codes-secours', authenticate, backOffice, validat
   const data = await codeApplication.regenererCodesSecours(req.user!.userId, req.body.code as string);
   res.json({ success: true, data, message: 'Nouveaux codes de secours créés' });
 });
-router.post('/forgot-password', validateBody(forgotPasswordSchema), forgotPasswordController);
+router.post('/forgot-password', exigerRecaptcha, validateBody(forgotPasswordSchema), forgotPasswordController);
 router.post('/reset-password', validateBody(resetPasswordSchema), resetPasswordController);
 // Le code recu par courriel ; limite comme /reset-password, dont il partage
 // le prefixe (voir ROUTES_SENSIBLES dans index.ts).

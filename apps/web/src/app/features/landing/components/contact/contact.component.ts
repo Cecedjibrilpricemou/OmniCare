@@ -1,15 +1,16 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import type { EnvoyerMessageContactDto } from '@baobaoheath/shared-types';
 import { ApiService } from '../../../../core/services/api.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { PlateformeService } from '../../../../shared/services/plateforme.service';
+import { RecaptchaComponent } from '../../../../shared/components/recaptcha/recaptcha.component';
 
 @Component({
   selector: 'app-contact',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, RecaptchaComponent],
   templateUrl: './contact.component.html',
   styleUrl: './contact.component.scss'
 })
@@ -19,6 +20,10 @@ export class ContactComponent {
 
   /** `site` est le champ piege : invisible, un humain le laisse vide. */
   formulaire = { nom: '', email: '', sujet: '', message: '', site: '' };
+
+  /** La case « Je ne suis pas un robot » : son jeton, valable pour un seul envoi. */
+  jetonRecaptcha = signal<string | null>(null);
+  private recaptcha = viewChild(RecaptchaComponent);
 
   enCours = signal(false);
   envoye = signal(false);
@@ -42,14 +47,18 @@ export class ContactComponent {
     this.enCours.set(true);
     this.erreur.set(null);
     this.envoye.set(false);
-    this.api.post('/contact', corps).subscribe({
+    const jeton = this.jetonRecaptcha();
+    this.jetonRecaptcha.set(null);
+    this.api.post('/contact', corps, jeton ? { 'X-Recaptcha': jeton } : undefined).subscribe({
       next: () => {
         this.enCours.set(false);
+        this.recaptcha()?.reinitialiser();
         this.envoye.set(true);
         this.formulaire = { nom: '', email: '', sujet: '', message: '', site: '' };
       },
       error: (err: { error?: { error?: string } }) => {
         this.enCours.set(false);
+        this.recaptcha()?.reinitialiser();
         this.erreur.set(err?.error?.error ?? '');
       },
     });
@@ -61,7 +70,8 @@ export class ContactComponent {
     return !this.enCours()
       && f.nom.trim().length >= 2
       && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())
-      && f.message.trim().length >= 10;
+      && f.message.trim().length >= 10
+      && (!this.plateforme.recaptchaCleSite() || !!this.jetonRecaptcha());
   }
 
   /** Le visiteur a commence a ecrire : on peut lui dire ce qui manque. */

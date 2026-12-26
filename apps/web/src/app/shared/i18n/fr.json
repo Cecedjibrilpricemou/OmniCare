@@ -368,7 +368,10 @@
       "ERR_PREFECTURE": "Indiquez où vous habitez.",
       "PASSWORD_HINT": "Évitez 123456, votre nom ou votre numéro : ils sont refusés."
     },
-    "PLATEFORME_SECURISEE": "Plateforme sécurisée"
+    "PLATEFORME_SECURISEE": "Plateforme sécurisée",
+    "RECAPTCHA_COCHER": "Cochez la case « Je ne suis pas un robot », puis recommencez.",
+    "RECAPTCHA_ECHEC": "La case « Je ne suis pas un robot » ne s'est pas chargée (connexion lente ?).",
+    "RECAPTCHA_RECHARGER": "Recharger la page"
   },
   "LANDING": {
     "NAV_HOME": "Accueil",

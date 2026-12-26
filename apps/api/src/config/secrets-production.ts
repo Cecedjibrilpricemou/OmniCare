@@ -18,6 +18,7 @@ export const SECRETS_VERIFIES = [
   'MESSAGERIE_FICHIERS_KEY',
   'TURN_SECRET',
   'BREVO_ENTRANT_SECRET',
+  'RECAPTCHA_SECRET_KEY',
 ] as const;
 
 type Secrets = Partial<Record<(typeof SECRETS_VERIFIES)[number], string>>;
