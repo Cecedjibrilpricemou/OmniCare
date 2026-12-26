@@ -13,7 +13,7 @@ import { ENCRYPTED_FIELDS } from '../config/prisma-encryption.extension';
  * chiffree. La liste vient de celle du chiffrement : un champ qu'on y ajoute
  * est masque ici sans y penser.
  */
-const MODELES_APRES_NETTOYAGE = new Set(['DocumentMedical', 'Grossesse', 'VisitePrenatale']);
+const MODELES_APRES_NETTOYAGE = new Set(['DocumentMedical', 'Grossesse', 'VisitePrenatale', 'CompteReversement']);
 const CHAMPS_CHIFFRES = Object.entries(ENCRYPTED_FIELDS)
   .filter(([modele]) => !MODELES_APRES_NETTOYAGE.has(modele))
   .flatMap(([, f]) => [...f.scalar, ...f.array]);

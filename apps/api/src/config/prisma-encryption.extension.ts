@@ -67,6 +67,8 @@ export const ENCRYPTED_FIELDS: Record<string, FieldMap> = {
   // A4 (2026-12-26) : la maternite.
   Grossesse: { scalar: ['facteursRisque', 'detailFin'], array: [] },
   VisitePrenatale: { scalar: ['observations'], array: [] },
+  // R1 (2026-12-26) : le numero qui recoit l'argent de la structure.
+  CompteReversement: { scalar: ['numeroMobileMoney', 'numeroEnAttente'], array: [] },
 };
 
 /**

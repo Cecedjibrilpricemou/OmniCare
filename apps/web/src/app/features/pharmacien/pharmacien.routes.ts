@@ -131,6 +131,12 @@ export const PHARMACIEN_ROUTES: Routes = [
           import('./agents/agents.component').then(m => m.AgentsComponent)
       },
       {
+        // R1 / R2 (2026-12-26) : le numero de reversement et les releves.
+        path: 'argent',
+        loadComponent: () =>
+          import('../../shared/components/argent-structure/argent-structure.component').then(m => m.ArgentStructureComponent)
+      },
+      {
         path: 'assurances',
         loadComponent: () =>
           import('../admin-structure/assurances/assurances.component').then(m => m.AssurancesComponent)

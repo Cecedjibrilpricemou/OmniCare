@@ -203,7 +203,7 @@ describe('les parametres du directeur', () => {
       NOTIFICATIONS: ['notifications'],
       PUBLIC: ['horaires', 'position', 'conseillees'],
       ORGANISATION: ['equipes', 'services', 'metiers', 'chambres'],
-      ARGENT: ['tarifs', 'regles-caisse', 'assurances'],
+      ARGENT: ['tarifs', 'regles-caisse', 'argent', 'assurances'],
       EN_LIGNE: ['teleconsultation'],
       LABO: ['plateau-technique'],
       SECURITE: ['connexions', 'appareils', 'acces-urgence'],
