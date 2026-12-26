@@ -70,6 +70,9 @@
               <div class="bb-tarifs__acte-nom">
                 <strong>{{ a.libelle }}</strong>
                 <small>{{ libelleSpecialite(a.specialite) }}@if (!a.actif) { · {{ 'ADMIN_STRUCTURE.TARIFS.INACTIF' | translate }} }</small>
+                @if (a.modifiePar) {
+                  <small class="bb-tarifs__auteur" data-role="modifie-par">{{ 'ADMIN_STRUCTURE.TARIFS.MODIFIE_PAR' | translate: { nom: a.modifiePar, date: (a.modifieLe | date: 'dd/MM/yyyy HH:mm') ?? '' } }}</small>
+                }
               </div>
               <label class="bb-tarifs__acte-prix">
                 <span class="bb-sr-only">{{ 'ADMIN_STRUCTURE.TARIFS.PRIX' | translate }}</span>

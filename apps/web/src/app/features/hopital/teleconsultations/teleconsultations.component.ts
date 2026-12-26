@@ -80,6 +80,13 @@ export class TeleconsultationsComponent implements OnInit {
   choix: Record<string, string> = {};
   heures: Record<string, string> = {};
   motifs: Record<string, string> = {};
+  /**
+   * 2026-12-26 : le prix vu par le patient est fige ; l'accueil peut le
+   * baisser (jamais l'augmenter), avec un motif note au journal.
+   */
+  baisseOuverte = signal<string | null>(null);
+  prixBaisses: Record<string, number | null> = {};
+  motifsPrix: Record<string, string> = {};
   /** Lot T4 : la nouvelle heure d'une séance interrompue. */
   nouvellesHeures: Record<string, string> = {};
   /** Lot T6 : la séance qu'on annule, et le motif choisi dans la liste. */
@@ -182,7 +189,22 @@ export class TeleconsultationsComponent implements OnInit {
   }
 
   peutAccepter(d: DemandeRendezVousView): boolean {
-    return !this.enCours() && !!this.choix[d.id] && versIso(this.heures[d.id]) !== null;
+    return !this.enCours() && !!this.choix[d.id] && versIso(this.heures[d.id]) !== null && this.baisseValide(d);
+  }
+
+  basculerBaisse(d: DemandeRendezVousView): void {
+    const ouvre = this.baisseOuverte() !== d.id;
+    this.baisseOuverte.set(ouvre ? d.id : null);
+    if (!ouvre) { delete this.prixBaisses[d.id]; delete this.motifsPrix[d.id]; }
+  }
+
+  /** Fermée : rien à vérifier. Ouverte : un prix plus bas que celui vu, et un motif. */
+  baisseValide(d: DemandeRendezVousView): boolean {
+    if (this.baisseOuverte() !== d.id) return true;
+    const vu = d.consultationEnLigne?.prixGnf;
+    const p = this.prixBaisses[d.id];
+    return vu !== undefined && p !== null && p !== undefined && Number.isInteger(p) && p >= 1 && p < vu
+      && (this.motifsPrix[d.id] ?? '').trim().length >= 3;
   }
 
   accepter(d: DemandeRendezVousView) {
@@ -190,9 +212,13 @@ export class TeleconsultationsComponent implements OnInit {
     const idMedecin = this.choix[d.id];
     if (!this.peutAccepter(d) || !prevuLe || !idMedecin) return;
     this.enCours.set(d.id);
-    this.hopital.accepterEnLigne(d.id, { idMedecin, prevuLe }).subscribe({
+    const baisse = this.baisseOuverte() === d.id
+      ? { prixGnf: this.prixBaisses[d.id]!, motifPrix: (this.motifsPrix[d.id] ?? '').trim() }
+      : {};
+    this.hopital.accepterEnLigne(d.id, { idMedecin, prevuLe, ...baisse }).subscribe({
       next: () => {
         this.enCours.set(null);
+        if (this.baisseOuverte() === d.id) this.baisseOuverte.set(null);
         this.toastr.success(this.i18n.t('HOPITAL.TELE.OK_ACCEPTEE', { patient: `${d.patient.prenom} ${d.patient.nom}` }), this.i18n.t('COMMON.SUCCESS'));
         this.charger();
       },

@@ -236,6 +236,35 @@ describe('accepter une demande en ligne', () => {
     expect(facturerConsultation).toHaveBeenCalledWith(prisma, { id: 'ep-1', idStructure: 'struct-A', idPatient: 'pat-1' }, 'acte-1', 'agent-1', undefined);
   });
 
+  // 2026-12-26 : l'accueil peut faire un geste, jamais monter le prix vu.
+  it('baisse le prix avec un motif : facture au nouveau prix, note au journal', async () => {
+    await accepterEnLigne(agent, 'dr-1', { ...dto(), prixGnf: 80_000, motifPrix: 'Patient demuni' });
+    expect(facturerConsultation).toHaveBeenCalledWith(prisma, expect.anything(), 'acte-2', 'agent-1', 80_000);
+    expect(prisma.journalAudit.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      action: 'PRIX_TELECONSULTATION_BAISSE', idRessource: 'dr-1', idUtilisateur: 'agent-1',
+      metadonnees: expect.objectContaining({ avantGnf: 120_000, apresGnf: 80_000, motif: 'Patient demuni' }),
+    }) });
+  });
+
+  it.each([
+    ['le meme prix', 120_000, 'Geste'],
+    ['plus cher', 150_000, 'Geste'],
+    ['sans motif', 80_000, ' '],
+  ])('refuse %s, et rien n est cree', async (_cas, prixGnf, motifPrix) => {
+    await expect(accepterEnLigne(agent, 'dr-1', { ...dto(), prixGnf, motifPrix })).rejects.toBeInstanceOf(ValidationError);
+    expect(prisma.demandeRendezVous.updateMany).not.toHaveBeenCalled();
+    expect(facturerConsultation).not.toHaveBeenCalled();
+  });
+
+  it('une demande d avant le choix : la baisse se compare au tarif du moment', async () => {
+    prisma.demandeRendezVous.findFirst.mockResolvedValue({ ...DEMANDE, idActeEnLigne: null, prixEnLigneGnf: null });
+    prisma.reglesTeleconsultation.findUnique.mockResolvedValue({ ...REGLES, idActe: 'acte-1' });
+    prisma.acteTarife.findFirst.mockResolvedValue({ prixGnf: 50_000 });
+    await expect(accepterEnLigne(agent, 'dr-1', { ...dto(), prixGnf: 60_000, motifPrix: 'Geste' })).rejects.toBeInstanceOf(ValidationError);
+    await accepterEnLigne(agent, 'dr-1', { ...dto(), prixGnf: 40_000, motifPrix: 'Geste' });
+    expect(facturerConsultation).toHaveBeenCalledWith(prisma, expect.anything(), 'acte-1', 'agent-1', 40_000);
+  });
+
   it('sans choix ni ancien acte : refuser, rien n est cree', async () => {
     prisma.demandeRendezVous.findFirst.mockResolvedValue({ ...DEMANDE, idActeEnLigne: null, prixEnLigneGnf: null });
     await expect(accepterEnLigne(agent, 'dr-1', dto())).rejects.toBeInstanceOf(ValidationError);

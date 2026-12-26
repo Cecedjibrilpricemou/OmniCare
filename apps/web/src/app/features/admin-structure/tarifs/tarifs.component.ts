@@ -4,6 +4,7 @@
 //
 // **C'est l'administrateur qui decide** : le prix de chaque acte. Un acte se desactive, il ne se supprime pas ; son prix sera
 // fige sur chaque facture, le changer ici ne touche pas au passe.
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -41,7 +42,7 @@ type LigneActe = ActeTarifeView & { prixSaisi: number | null };
 @Component({
   selector: 'app-admin-tarifs',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, RouterLink, TranslatePipe],
+  imports: [DatePipe, FormsModule, MatButtonModule, RouterLink, TranslatePipe],
   templateUrl: './tarifs.component.html',
   styleUrl: './tarifs.component.scss',
 })

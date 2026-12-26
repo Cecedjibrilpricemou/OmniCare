@@ -33,6 +33,24 @@
             <i class="pi pi-tag" aria-hidden="true"></i>
             {{ 'PATIENT.RDV.TELE.CONSULTATION_CHOISIE' | translate: { libelle: c.libelle, prix: (c.prixGnf | number) ?? '' } }}
           </p>
+          <p class="bb-htele__muted bb-htele__prix-fige" data-role="prix-fige">
+            {{ 'HOPITAL.TELE.PRIX_FIGE' | translate }}
+            <button matButton type="button" [attr.data-baisser]="d.id" (click)="basculerBaisse(d)" [attr.aria-expanded]="baisseOuverte() === d.id">
+              {{ (baisseOuverte() === d.id ? 'HOPITAL.TELE.GARDER_PRIX' : 'HOPITAL.TELE.BAISSER_PRIX') | translate }}
+            </button>
+          </p>
+          @if (baisseOuverte() === d.id) {
+            <div class="bb-htele__baisse" data-role="baisse-prix">
+              <label>
+                <span>{{ 'HOPITAL.TELE.NOUVEAU_PRIX' | translate: { max: (c.prixGnf | number) ?? '' } }}</span>
+                <input type="number" min="1" step="500" [max]="c.prixGnf - 1" [(ngModel)]="prixBaisses[d.id]" data-role="nouveau-prix" />
+              </label>
+              <label>
+                <span>{{ 'HOPITAL.TELE.MOTIF_PRIX' | translate }}</span>
+                <input type="text" maxlength="300" [(ngModel)]="motifsPrix[d.id]" [placeholder]="'HOPITAL.TELE.MOTIF_PRIX_PH' | translate" data-role="motif-prix" />
+              </label>
+            </div>
+          }
         }
 
         @if (d.preparation; as p) {

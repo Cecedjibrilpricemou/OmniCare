@@ -90,6 +90,28 @@ export async function chevauchement(idMedecin: string, prevuLe: Date, dureeMinut
 }
 
 /**
+ * L'accueil peut baisser le prix vu par le patient (un geste), jamais
+ * l'augmenter : le patient a demande la seance a ce prix-la.
+ */
+async function prixBaisse(
+  idStructure: string,
+  acte: { idActe: string; prixGnf?: number },
+  dto: AccepterTeleconsultationDto,
+): Promise<{ prixGnf: number; avantGnf: number; motif: string } | null> {
+  if (dto.prixGnf === undefined) return null;
+  const avantGnf = acte.prixGnf ?? (await prisma.acteTarife.findFirst({
+    where: { id: acte.idActe, idStructure }, select: { prixGnf: true },
+  }))?.prixGnf;
+  if (avantGnf === undefined) throw new ValidationError('Consultation introuvable dans votre etablissement');
+  if (!Number.isInteger(dto.prixGnf) || dto.prixGnf < 1 || dto.prixGnf >= avantGnf) {
+    throw new ValidationError(`Le prix peut seulement baisser : moins de ${avantGnf} GNF`);
+  }
+  const motif = dto.motifPrix?.trim() ?? '';
+  if (motif.length < 3) throw new ValidationError('Dites pourquoi le prix baisse');
+  return { prixGnf: dto.prixGnf, avantGnf, motif };
+}
+
+/**
  * Accepter : choisir le medecin et l'heure. Un seul gagnant si deux personnes
  * acceptent en meme temps.
  */
@@ -119,6 +141,8 @@ export async function accepterEnLigne(
     select: { id: true, prenom: true, nom: true, role: true },
   });
   if (!medecin) throw new ValidationError('Ce medecin n exerce pas dans votre etablissement');
+
+  const baisse = await prixBaisse(idStructure, acte, dto);
 
   const occupe = await chevauchement(medecin.id, prevuLe, regles.dureeMinutes);
   if (occupe) {
@@ -150,7 +174,16 @@ export async function accepterEnLigne(
     });
     // Lot T7 : la consultation choisie par le patient, au prix qu'il a vu.
     // Une demande d'avant le lot T7 garde l'ancien acte, au prix du moment.
-    await facturerConsultation(tx, { id: visite.idEpisode, idStructure, idPatient: d.idPatient }, acte.idActe, user.userId, acte.prixGnf);
+    await facturerConsultation(tx, { id: visite.idEpisode, idStructure, idPatient: d.idPatient }, acte.idActe, user.userId, baisse?.prixGnf ?? acte.prixGnf);
+    if (baisse) {
+      await tx.journalAudit.create({
+        data: {
+          action: 'PRIX_TELECONSULTATION_BAISSE', ressource: 'demande_rendez_vous', idRessource: idDemande,
+          idUtilisateur: user.userId,
+          metadonnees: { idStructure, avantGnf: baisse.avantGnf, apresGnf: baisse.prixGnf, motif: baisse.motif },
+        },
+      });
+    }
     return visite;
   });
 
