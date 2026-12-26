@@ -410,7 +410,7 @@
     "HOW_STEP2_TITLE": "Get your QR Code",
     "STRUCT_TITLE": "Find a health facility near you",
     "STRUCT_SUB": "Health posts and centres, hospitals, university hospitals and clinics on {{nom}}. Pharmacies and insurers are under “Our partners”.",
-    "STRUCT_SEARCH_PH": "Name, prefecture or address…",
+    "STRUCT_SEARCH_PH": "A product, a facility, a prefecture…",
     "STRUCT_EMPTY": "No facility matches your search.",
     "STRUCT_CARD_BTN": "Join this facility",
     "STRUCT_TYPE_POSTE": "Health post",
@@ -6811,6 +6811,13 @@
       "CONFIRM_TITLE": "Your request has been recorded",
       "CONFIRM_TEXT": "File {{numero}} will be reviewed. You will receive the decision by email.",
       "CONFIRM_NEXT": "Keep this number: it is your file's reference, to quote in any exchange about it."
+    },
+    "SUGG": {
+      "LISTE": "Suggestions",
+      "NB": "{{n}} suggestion(s)",
+      "INTROUVABLE": "“{{q}}” does not exist on {{nom}}. Please check the spelling.",
+      "VOULIEZ": "Did you mean:",
+      "PRODUIT": "Product"
     }
   },
   "AGREMENT": {

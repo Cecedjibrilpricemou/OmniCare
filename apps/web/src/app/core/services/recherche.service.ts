@@ -9,6 +9,8 @@ import type {
   ApiResponse,
   PartenairesView,
   PharmacieDetailView,
+  PorteeSuggestions,
+  SuggestionsRechercheView,
   RechercheProduitsView,
   StructureCarteView,
 } from '@baobaoheath/shared-types';
@@ -29,6 +31,14 @@ export class RechercheService {
     if (p) params['prefecture'] = p;
     if (c) params['commune'] = c;
     return this.api.get<ApiResponse<RechercheProduitsView>>('/recherche/produits', params);
+  }
+
+  /**
+   * Les propositions pendant la frappe (2026-12-26) : les noms qui
+   * correspondent, ou les plus proches apres une faute de frappe.
+   */
+  suggestions(q: string, portee: PorteeSuggestions = 'tout'): Observable<ApiResponse<SuggestionsRechercheView>> {
+    return this.api.get<ApiResponse<SuggestionsRechercheView>>('/recherche/suggestions', { q, portee });
   }
 
   /** Une officine et son rayon ; `q` y cherche un produit precis. */

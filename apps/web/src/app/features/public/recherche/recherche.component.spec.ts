@@ -6,6 +6,7 @@
 // deplient sous le produit sans quitter la liste.
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import type {
   PharmacieProduitView,
@@ -74,7 +75,7 @@ const RESULTAT: RechercheProduitsView = {
   pharmaciesTrouvees: [OFFICINE_TROUVEE],
 };
 
-function monter(recherche: Partial<RechercheService> = {}) {
+function monter(recherche: Partial<RechercheService> = {}, demande: Record<string, string> = {}) {
   const appels: { q: string; prefecture: string; commune?: string }[] = [];
   const geo = {
     chargerConfiguration: () => of(null),
@@ -95,6 +96,7 @@ function monter(recherche: Partial<RechercheService> = {}) {
       provideZonelessChangeDetection(),
       { provide: GeographieService, useValue: geo },
       { provide: RechercheService, useValue: service },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(demande) } } },
       { provide: PlateformeService, useValue: { devise: () => 'GNF' } },
       // On verifie quelle phrase est choisie, pas sa traduction.
       {
@@ -120,6 +122,28 @@ beforeEach(() => {
     // Pas de stockage dans cet environnement : les tests qui en dependent
     // le disent eux-memes.
   }
+});
+
+// 2026-12-26 : un produit choisi dans les propositions de l'accueil arrive
+// avec ?q= ; un produit choisi ici part aussitot.
+describe('recherche publique : arriver avec un produit choisi', () => {
+  it('?q= lance la recherche tout de suite', () => {
+    const { composant, appels } = monter({}, { q: 'Doliprane' });
+    expect(composant.q()).toBe('Doliprane');
+    expect(appels).toEqual([{ q: 'Doliprane', prefecture: '', commune: '' }]);
+  });
+
+  it('sans ?q=, rien ne part', () => {
+    const { appels } = monter();
+    expect(appels).toEqual([]);
+  });
+
+  it('une proposition choisie remplit le champ et cherche', () => {
+    const { composant, appels } = monter();
+    composant.choisirSuggestion({ type: 'PRODUIT', libelle: 'Paracétamol 500 mg', id: null, typeStructure: null, detail: null });
+    expect(composant.q()).toBe('Paracétamol 500 mg');
+    expect(appels.at(-1)?.q).toBe('Paracétamol 500 mg');
+  });
 });
 
 describe('recherche publique : quand peut-on chercher', () => {

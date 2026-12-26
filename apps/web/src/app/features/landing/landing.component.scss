@@ -377,6 +377,11 @@ $rythme: clamp(64px, 9vw, 120px);
     @include apparition(5%, 45%);
   }
 
+  // 2026-12-26 : la liste des propositions deborde du bandeau. Ouverte, le
+  // bandeau ne coupe plus ce qui depasse et passe devant les cartes.
+  &__band--liste { overflow: visible; z-index: 2; }
+  &__search-zone { position: relative; width: min(100%, 560px); margin: 0 auto; }
+
   // ✦ Refonte UI : recherche facon « palette de commandes » : verre clair,
   // liseré de 1px, halo vert au focus.
   &__search {

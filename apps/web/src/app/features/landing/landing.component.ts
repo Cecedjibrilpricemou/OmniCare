@@ -3,10 +3,11 @@
 // structures de sante (carrousel automatique), appel a l'action, contact.
 import { lienConnexionPro } from '../../core/espace/lien-espace-pro';
 import { Component, inject, OnInit, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import type { StructurePubliqueView } from '@baobaoheath/shared-types';
+import type { StructurePubliqueView, SuggestionRechercheView } from '@baobaoheath/shared-types';
+import { SuggestionsRechercheComponent } from '../../shared/components/suggestions-recherche/suggestions-recherche.component';
 import { I18nService } from '../../shared/services/i18n.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { TexteRicheComponent } from '../../shared/components/texte-riche/texte-riche.component';
@@ -37,7 +38,7 @@ const ICONES_TYPE: Record<string, string> = {
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [BrandComponent, PublicNavComponent, RouterLink, CommonModule, FormsModule, TranslatePipe, TexteRicheComponent, HowItWorksComponent, ContactComponent],
+  imports: [BrandComponent, PublicNavComponent, RouterLink, CommonModule, FormsModule, TranslatePipe, TexteRicheComponent, HowItWorksComponent, ContactComponent, SuggestionsRechercheComponent],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.scss'
 })
@@ -47,6 +48,7 @@ export class LandingComponent implements OnInit {
   readonly connexionPro = lienConnexionPro();
   private i18nService  = inject(I18nService);
   private api          = inject(ApiService);
+  private router       = inject(Router);
 
   // ── Chiffres de la plateforme (GET /stats/public) ───────────────────
   private platformStats = signal<PublicStats | null>(null);
@@ -76,6 +78,21 @@ export class LandingComponent implements OnInit {
   structures = signal<StructurePubliqueView[]>([]);
   isLoadingStructures = signal(true);
   recherche = signal('');
+
+  /**
+   * Une proposition choisie (2026-12-26) : un produit ouvre la recherche des
+   * pharmacies qui l'ont, une pharmacie sa page ; une autre structure reste
+   * ici, seule dans la liste des structures.
+   */
+  choisirSuggestion(s: SuggestionRechercheView): void {
+    if (s.type === 'PRODUIT') {
+      void this.router.navigate(['/recherche'], { queryParams: { q: s.libelle } });
+    } else if (s.typeStructure === 'PHARMACIE' && s.id) {
+      void this.router.navigate(['/pharmacie', s.id]);
+    } else {
+      this.recherche.set(s.libelle);
+    }
+  }
 
   /** Filtre client : nom, prefecture, adresse. Vide = toutes. */
   readonly structuresFiltrees = computed(() => {
