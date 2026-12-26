@@ -2557,3 +2557,16 @@ export const quarantaineLotSchema = z.object({
 export const lancerRappelLotSchema = z.object({
   message: z.string().trim().min(10, 'Le message aux patients est trop court').max(1000),
 }).strict();
+
+// ── PH2 (2026-12-26) : l'inventaire ───────────────────────────────────
+export const ouvrirInventaireSchema = z.object({
+  perimetre: z.enum(['TOUT', 'RAYON', 'CATEGORIE']),
+  valeur: z.string().trim().min(1).max(64).optional(),
+}).strict();
+export const compterInventaireSchema = z.object({
+  lignes: z.array(z.object({
+    idLigne: z.string().trim().min(1).max(64),
+    quantiteComptee: z.number().int().min(0).max(1000000).nullable(),
+    motifEcart: z.string().trim().max(300).optional(),
+  }).strict()).min(1).max(5000),
+}).strict();

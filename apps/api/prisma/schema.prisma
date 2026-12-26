@@ -511,6 +511,9 @@ model Utilisateur {
   visitesPrenatales         VisitePrenatale[]        @relation("VisitePrenatalePar")
   lotsMisEnQuarantaine      LotStock[]               @relation("LotQuarantainePar")
   rappelsLot                RappelLot[]              @relation("RappelLotPar")
+  inventairesOuverts        Inventaire[]             @relation("InventaireOuvertPar")
+  inventairesClos           Inventaire[]             @relation("InventaireClosPar")
+  lignesInventaireComptees  LigneInventaire[]        @relation("LigneInventaireComptePar")
   demandesLiberees          DemandeAnalyse[]         @relation("LibereParMedecin")
   /// Lot O1 (2026-12-05) : les demandes confiees a ce laborantin, et l historique.
   demandesConfiees          DemandeAnalyse[]         @relation("LaborantinDemande")
@@ -1121,6 +1124,7 @@ model StructureSante {
   documentsMedicaux DocumentMedical[]
   grossesses        Grossesse[]
   rappelsLot        RappelLot[]
+  inventaires       Inventaire[]
 
   @@index([idStructureParente])
   @@map("structures")
@@ -2715,6 +2719,7 @@ model LotStock {
   idQuarantainePar    String?
   quarantainePar      Utilisateur?       @relation("LotQuarantainePar", fields: [idQuarantainePar], references: [id], onDelete: Restrict)
   rappel              RappelLot?
+  lignesInventaire    LigneInventaire[]
 
   /// Sortie au plus proche de la peremption : cet index sert la regle.
   @@index([idStock, datePeremption])
@@ -5996,4 +6001,58 @@ model RappelLot {
 
   @@index([idStructure, creeLe(sort: Desc)])
   @@map("rappels_lot")
+}
+
+/// PH2 (2026-12-26) : l'inventaire de l'officine.
+enum StatutInventaire {
+  OUVERT
+  VALIDE
+  ANNULE
+}
+
+/// **Une feuille de comptage** : toute l'officine, un rayon ou une categorie.
+/// Les quantites sont figees a l'ouverture et la vente continue ; a la
+/// validation par le titulaire, chaque ecart compte s'applique au lot (le
+/// vendu depuis l'ouverture reste compte). Definitive. Une ligne non comptee
+/// ne change rien.
+model Inventaire {
+  id             String            @id @default(cuid())
+  /// IV-2026-000001.
+  numero         String            @unique
+  idStructure    String
+  structure      StructureSante    @relation(fields: [idStructure], references: [id], onDelete: Restrict)
+  /// TOUT, RAYON ou CATEGORIE.
+  perimetre      String
+  /// L'id du rayon, ou la categorie ; vide pour TOUT.
+  valeur         String?
+  libelle        String
+  statut         StatutInventaire  @default(OUVERT)
+  idOuvertPar    String
+  ouvertPar      Utilisateur       @relation("InventaireOuvertPar", fields: [idOuvertPar], references: [id], onDelete: Restrict)
+  ouvertLe       DateTime          @default(now())
+  idClosPar      String?
+  closPar        Utilisateur?      @relation("InventaireClosPar", fields: [idClosPar], references: [id], onDelete: Restrict)
+  closLe         DateTime?
+  lignes         LigneInventaire[]
+
+  @@index([idStructure, ouvertLe(sort: Desc)])
+  @@map("inventaires")
+}
+
+model LigneInventaire {
+  id               String       @id @default(cuid())
+  idInventaire     String
+  inventaire       Inventaire   @relation(fields: [idInventaire], references: [id], onDelete: Cascade)
+  idLot            String
+  lot              LotStock     @relation(fields: [idLot], references: [id], onDelete: Restrict)
+  /// Ce que le lot comptait a l'ouverture.
+  quantiteFigee    Int
+  quantiteComptee  Int?
+  motifEcart       String?
+  compteLe         DateTime?
+  idComptePar      String?
+  comptePar        Utilisateur? @relation("LigneInventaireComptePar", fields: [idComptePar], references: [id], onDelete: Restrict)
+
+  @@unique([idInventaire, idLot])
+  @@map("lignes_inventaire")
 }

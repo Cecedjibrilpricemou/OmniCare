@@ -8548,3 +8548,52 @@ export interface RappelLotView {
 export interface LancerRappelLotDto {
   message: string;
 }
+
+// ── PH2 (2026-12-26) : l'inventaire de l'officine ─────────────────────
+export type PerimetreInventaire = 'TOUT' | 'RAYON' | 'CATEGORIE';
+export type StatutInventaire = 'OUVERT' | 'VALIDE' | 'ANNULE';
+
+export interface OuvrirInventaireDto {
+  perimetre: PerimetreInventaire;
+  /** L'id du rayon, ou la categorie. */
+  valeur?: string;
+}
+
+export interface LigneInventaireView {
+  id: string;
+  idLot: string;
+  produit: string;
+  numeroLot: string | null;
+  datePeremption: string | null;
+  unite: string;
+  quantiteFigee: number;
+  quantiteComptee: number | null;
+  /** Compte moins fige ; null tant que la ligne n'est pas comptee. */
+  ecart: number | null;
+  motifEcart: string | null;
+  /** L'ecart au prix d'achat du lot. */
+  valeurEcartGnf: number | null;
+}
+
+export interface InventaireResumeView {
+  id: string;
+  numero: string;
+  libelle: string;
+  statut: StatutInventaire;
+  ouvertLe: string;
+  ouvertPar: string;
+  closLe: string | null;
+  closPar: string | null;
+  lignes: number;
+  comptees: number;
+  ecarts: number;
+  valeurEcartsGnf: number;
+}
+
+export interface InventaireView extends InventaireResumeView {
+  detail: LigneInventaireView[];
+}
+
+export interface CompterInventaireDto {
+  lignes: Array<{ idLigne: string; quantiteComptee: number | null; motifEcart?: string }>;
+}
