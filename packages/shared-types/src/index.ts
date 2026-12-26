@@ -8898,3 +8898,126 @@ export interface AjouterRegularisationDto {
   montantGnf: number;
   motif: string;
 }
+
+// ── R5 : l'argent de la pharmacie (2026-12-26) ──────────────────────────────
+
+export type ModeReglement = 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO' | 'VIREMENT' | 'CHEQUE';
+export type CategorieDepense =
+  | 'LOYER' | 'SALAIRES' | 'ELECTRICITE' | 'EAU' | 'INTERNET_TELEPHONE'
+  | 'TRANSPORT' | 'ENTRETIEN' | 'IMPOTS_TAXES' | 'FOURNITURES' | 'AUTRE';
+
+/** Une facture fournisseur pas encore soldee. */
+export interface FactureFournisseurView {
+  idApprovisionnement: string;
+  numero: string;
+  numeroFacture: string | null;
+  dateFacture: HorodatageApi;
+  echeance: HorodatageApi;
+  montantGnf: number;
+  resteGnf: number;
+  echue: boolean;
+}
+
+export interface PaiementFournisseurView {
+  id: string;
+  montantGnf: number;
+  mode: ModeReglement;
+  reference: string | null;
+  payeLe: HorodatageApi;
+  numeroFacture: string | null;
+}
+
+export interface DetteFournisseurView {
+  idFournisseur: string;
+  nom: string;
+  delaiPaiementJours: number;
+  facturesGnf: number;
+  payeGnf: number;
+  retoursGnf: number;
+  /** Ce qui reste du ; negatif : un avoir chez le fournisseur. */
+  soldeGnf: number;
+  echuGnf: number;
+  factures: FactureFournisseurView[];
+  paiements: PaiementFournisseurView[];
+}
+
+export interface DettesFournisseursView {
+  totalGnf: number;
+  echuGnf: number;
+  fournisseurs: DetteFournisseurView[];
+}
+
+export interface PayerFournisseurDto {
+  idFournisseur: string;
+  idApprovisionnement?: string;
+  montantGnf: number;
+  mode: ModeReglement;
+  reference?: string;
+  /** AAAA-MM-JJ ; aujourd'hui si absent. */
+  payeLe?: string;
+}
+
+export interface DepenseView {
+  id: string;
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  dateDepense: HorodatageApi;
+  programmee: boolean;
+  annulee: boolean;
+  motifAnnulation: string | null;
+}
+
+export interface DepenseProgrammeeView {
+  id: string;
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  jourDuMois: number;
+  actif: boolean;
+}
+
+export interface DepensesMoisView {
+  mois: string;
+  cloture: boolean;
+  totalGnf: number;
+  depenses: DepenseView[];
+  programmees: DepenseProgrammeeView[];
+}
+
+export interface CreerDepenseDto {
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  /** AAAA-MM-JJ */
+  dateDepense: string;
+}
+
+export interface EnregistrerDepenseProgrammeeDto {
+  categorie: CategorieDepense;
+  libelle: string;
+  montantGnf: number;
+  jourDuMois: number;
+  actif?: boolean;
+}
+
+export interface ResultatMoisView {
+  mois: string;
+  ventesGnf: number;
+  remboursementsGnf: number;
+  chiffreAffairesGnf: number;
+  /** Ce que les produits vendus avaient coute, au prix d'achat de leur lot. */
+  coutAchatsVendusGnf: number;
+  margeBruteGnf: number;
+  depensesGnf: number;
+  depensesParCategorie: { categorie: CategorieDepense; montantGnf: number }[];
+  resultatGnf: number;
+  /** Pour information : factures recues et reglements du mois. */
+  achatsGnf: number;
+  paiementsFournisseursGnf: number;
+  /** Lots vendus sans prix d'achat connu : le cout est alors sous-estime. */
+  lotsSansPrix: number;
+  cloture: { closLe: HorodatageApi; par: string } | null;
+  derniereReouverture: { le: HorodatageApi; motif: string } | null;
+  peutCloturer: boolean;
+}
