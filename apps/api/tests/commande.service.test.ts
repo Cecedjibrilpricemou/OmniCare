@@ -516,6 +516,42 @@ describe('choisirModeRemise', () => {
 
     await expect(choisirModeRemise(PATIENT, 'cmd-1', 'LIVRAISON' as never)).rejects.toBeInstanceOf(ValidationError);
   });
+
+  // La pharmacie chiffre souvent dans la foulee de « j'ai tout » : le patient
+  // doit encore pouvoir dire comment il veut etre servi, sinon la commande
+  // reste bloquee (« c'est pret » exige un mode).
+  const dePatiente = (etat: Record<string, unknown>) => ({
+    ...commandeRelue(etat),
+    ordonnance: {
+      numero: 'OR-2026-000001', lignes: [],
+      consultation: {
+        patient: { idUtilisateur: 'u-pat', utilisateur: { id: 'u-pat', prenom: 'Maomou', nom: 'Conde' } },
+      },
+    },
+  });
+
+  it.each(['A_PAYER', 'PAYEE', 'EN_PREPARATION'])('accepte le premier choix apres le chiffrage (%s)', async (statut) => {
+    prisma.commande.findUnique.mockResolvedValue(dePatiente({ statut }));
+
+    await choisirModeRemise(PATIENT, 'cmd-1', 'RETRAIT_PHARMACIE' as never);
+
+    expect(prisma.commande.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: { modeRemise: 'RETRAIT_PHARMACIE', livraisonSouhaiteeA: null },
+    }));
+  });
+
+  it('refuse de changer apres le chiffrage un mode deja choisi', async () => {
+    prisma.commande.findUnique.mockResolvedValue(dePatiente({ statut: 'A_PAYER', modeRemise: 'RETRAIT_PHARMACIE' }));
+
+    await expect(choisirModeRemise(PATIENT, 'cmd-1', 'LIVRAISON' as never)).rejects.toThrow(/deja choisi/);
+    expect(prisma.commande.update).not.toHaveBeenCalled();
+  });
+
+  it('refuse une fois le colis pret', async () => {
+    prisma.commande.findUnique.mockResolvedValue(dePatiente({ statut: 'PRETE_POUR_RETRAIT' }));
+
+    await expect(choisirModeRemise(PATIENT, 'cmd-1', 'LIVRAISON' as never)).rejects.toBeInstanceOf(ValidationError);
+  });
 });
 
 // ── File du comptoir ─────────────────────────────────────────────────

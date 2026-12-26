@@ -9,6 +9,8 @@ export const E2E = {
   titulaireAutre: { email: 'titulaire.autre.e2e@baobao.test' },
   adminStructure: { email: 'admin.centre.e2e@baobao.test' },
   accueil: { email: 'accueil.e2e@baobao.test' },
+  livreur: { email: 'livreur.e2e@baobao.test', prenom: 'Alpha', nom: 'Conde' },
+  pharmacie: 'Pharmacie e2e',
   patient: { telephone: '690000010', prenom: 'Awa', nom: 'Diallo', qrCode: 'E2E-QR-AWA-0001' },
   centre: 'Centre de sante e2e',
   /** Nom commercial (liste pharmacie) et DCI (select d'ordonnance : « Paracetamol · 500mg · comprime »). */
@@ -100,4 +102,34 @@ export async function choisirDansListe(page: Page, id: string, texte: string) {
   await champ.click();
   await champ.fill(texte);
   await page.locator(`#${id}-liste [role="option"]`, { hasText: texte }).first().click();
+}
+
+/** Triage complet jusqu'a la creation, puis ouverture de la fiche. Renvoie l'id. */
+export async function creerConsultationParTriage(page: Page): Promise<string> {
+  await page.goto('/asc/triage');
+
+  // Etape 1 : retrouver la patiente
+  await page.locator('.bb-search__input').fill(E2E.patient.prenom);
+  await page.getByRole('button', { name: /rechercher/i }).click();
+  await page.locator('.patient-card.selectable', { hasText: `${E2E.patient.prenom} ${E2E.patient.nom}` }).first().click();
+  await page.getByRole('button', { name: /suivant/i }).click();
+
+  // Etape 2 : symptomes et constantes
+  await page.locator('mat-select#triage-symptomes').click();
+  const options = page.getByRole('option');
+  await options.nth(0).click();
+  await options.nth(1).click();
+  await fermerOverlay(page);
+  await page.locator('#triage-tension').fill('12/8');
+  await page.getByRole('button', { name: /lancer l'analyse|analyse/i }).click();
+
+  // Etape 3 : analyse puis creation
+  await expect(page.locator('.ia-result')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: /créer la consultation/i }).click();
+  await expect(page).toHaveURL(/\/asc\/consultations$/);
+
+  // La liste est triee par date decroissante : la premiere carte est la notre.
+  await page.locator('.consult-card', { hasText: E2E.patient.nom }).first().click();
+  await expect(page).toHaveURL(/\/asc\/consultations\/[\w-]+$/);
+  return page.url().split('/').pop()!;
 }

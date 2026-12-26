@@ -667,6 +667,19 @@ async function produitsSousOrdonnance(idCommande: string): Promise<string[]> {
 }
 
 /**
+ * Ou le premier choix du mode de remise reste ouvert, s'il n'a pas ete fait.
+ *
+ * **Il n'etait accepte qu'en PRISE_EN_CHARGE.** La pharmacie chiffre souvent
+ * dans la foulee de « j'ai tout » : la commande passait a A_PAYER avant que
+ * le patient ait ouvert l'ecran, l'API refusait alors son choix, et la
+ * pharmacie ne pouvait pas dire « c'est pret » sans mode. La commande restait
+ * bloquee (trouve par le parcours e2e de livraison, 2026-12-26).
+ */
+const STATUTS_PREMIER_CHOIX_MODE: StatutCommande[] = [
+  StatutCommande.A_PAYER, StatutCommande.PAYEE, StatutCommande.EN_PREPARATION,
+];
+
+/**
  * Le patient choisit comment il récupère ses produits. Pour une livraison,
  * il choisit aussi l'heure precise (EF-10-09).
  */
@@ -679,8 +692,15 @@ export async function choisirModeRemise(user: JwtPayload, idCommande: string, mo
   if (commande.ordonnance.consultation.patient.idUtilisateur !== user.userId) {
     throw new ForbiddenError('Cette commande ne vous appartient pas');
   }
-  if (commande.statut !== StatutCommande.PRISE_EN_CHARGE) {
-    throw new ValidationError('Aucune pharmacie n a encore pris cette commande');
+  // Apres le chiffrage, seul le premier choix est possible : la pharmacie a
+  // pu s'organiser sur un mode deja dit.
+  const premierChoixApresChiffrage = STATUTS_PREMIER_CHOIX_MODE.includes(commande.statut) && !commande.modeRemise;
+  if (commande.statut !== StatutCommande.PRISE_EN_CHARGE && !premierChoixApresChiffrage) {
+    throw new ValidationError(
+      STATUTS_PREMIER_CHOIX_MODE.includes(commande.statut)
+        ? 'Le mode de remise est deja choisi'
+        : 'Aucune pharmacie n a encore pris cette commande',
+    );
   }
 
   // **Un produit delivre uniquement sur ordonnance ne se livre pas** (decision

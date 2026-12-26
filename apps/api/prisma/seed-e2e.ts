@@ -26,6 +26,12 @@ export const E2E = {
   accueil: { email: 'accueil.e2e@baobao.test', telephone: '690000005', prenom: 'Kadiatou', nom: 'Toure' },
   laborantin2: { email: 'biologiste.e2e@baobao.test', telephone: '690000006', prenom: 'Sekou', nom: 'Camara' },
   patient: { telephone: '690000010', prenom: 'Awa', nom: 'Diallo', qrCode: 'E2E-QR-AWA-0001' },
+  // Livraison (parcours-livraison) : le motard de la commune d'Awa.
+  livreur: { email: 'livreur.e2e@baobao.test', telephone: '690000008', prenom: 'Alpha', nom: 'Conde' },
+  // La zone d'Awa, de la pharmacie e2e et du motard : l'ordonnance signee
+  // n'appelle que les officines de la commune, la course que ses motards.
+  // La pharmacie « autre » n'en a pas : elle ne recoit pas l'appel.
+  zone: { commune: 'Kindia e2e', quartier: 'Quartier e2e' },
   medicament: { libelle: 'Doliprane e2e 500mg', dci: 'Paracetamol', nomCommercial: 'Doliprane e2e', forme: 'comprime', dosage: '500mg', prixUnitaireGnf: 1000, codeAtc: 'N02BE01' },
   // Molecule a laquelle la patiente se declare allergique : elle sert a
   // verifier que l'alerte de prescription (EF-05-05) arrive a l'ecran.
@@ -101,6 +107,7 @@ async function main() {
     E2E.pharmacieAutre.telephone,
     true,
   );
+  await prisma.structureSante.update({ where: { id: pharmacie.id }, data: E2E.zone });
   const laboratoire = await upsertStructure(E2E.laboratoire.nom, TypeStructure.LABORATOIRE, E2E.laboratoire.telephone);
   await seedExamens(prisma);
 
@@ -126,6 +133,15 @@ async function main() {
   // Second laborantin : prelevement, resultats, validation (P2). Le role de
   // biologiste a ete supprime le 2026-09-30 (addendum, point 4).
   await upsertUtilisateur(E2E.laborantin2, Role.TECHNICIEN_LABO, motDePasseHash, laboratoire.id);
+
+  const livreur = await upsertUtilisateur(E2E.livreur, Role.LIVREUR, motDePasseHash, null);
+  // Hors service au depart : le test passe le motard « disponible » lui-meme.
+  const profilLivreur = { prefecture: E2E.prefecture, ...E2E.zone, estActif: true, enService: false };
+  await prisma.livreurProfile.upsert({
+    where: { idUtilisateur: livreur.id },
+    update: profilLivreur,
+    create: { idUtilisateur: livreur.id, ...profilLivreur },
+  });
 
   const pharmacien = await upsertUtilisateur(E2E.pharmacien, Role.PHARMACIEN, motDePasseHash, pharmacie.id);
   await prisma.pharmacienProfile.upsert({
@@ -158,7 +174,7 @@ async function main() {
   await prisma.patientProfile.upsert({
     where: { idUtilisateur: patientUser.id },
     update: {
-      qrCode: E2E.patient.qrCode, prefecture: E2E.prefecture,
+      qrCode: E2E.patient.qrCode, prefecture: E2E.prefecture, ...E2E.zone,
       allergies: [E2E.allergene.dci],
       ...rattachement,
     },
@@ -168,6 +184,7 @@ async function main() {
       dateNaissance: new Date('1990-05-01'),
       sexe: 'F',
       prefecture: E2E.prefecture,
+      ...E2E.zone,
       allergies: [E2E.allergene.dci],
       maladiesChroniques: [],
       ...rattachement,
@@ -203,8 +220,10 @@ async function main() {
   // indelivrable — et c'est ainsi que la delivrance e2e a casse.
   const stockPharmacie = await prisma.stock.upsert({
     where: { idStructure_idMedicament: { idStructure: pharmacie.id, idMedicament: medicament.id } },
-    update: { quantite: 500 },
-    create: { idStructure: pharmacie.id, idMedicament: medicament.id, quantite: 500, unite: 'boite', seuilAlerte: 10 },
+    // La marge porte la boite a 3 500 GNF : le paiement mobile demande au
+    // moins 3 000 GNF (MIN_MONTANT_PASSERELLE_GNF).
+    update: { quantite: 500, margeGnf: 2500 },
+    create: { idStructure: pharmacie.id, idMedicament: medicament.id, quantite: 500, unite: 'boite', seuilAlerte: 10, margeGnf: 2500 },
   });
 
   // Semence rejouable : on repart d'un lot unique plutot que d'en empiler un

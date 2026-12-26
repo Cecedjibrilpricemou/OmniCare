@@ -2682,7 +2682,9 @@
       "ETAT_SANS_PHARMACIE": "Aucune officine ne l’avait",
       "ETAT_CLOTUREE": "Servie",
       "ETAT_ANNULEE": "Annulée",
-      "COURSE_INTROUVABLE": "Aucune course active n’est rattachée à cette commande. Ne remettez pas les produits."
+      "COURSE_INTROUVABLE": "Aucune course active n’est rattachée à cette commande. Ne remettez pas les produits.",
+      "CODE_LIVREUR_LABEL": "Code du livreur, écrit sous son QR code",
+      "CODE_LIVREUR_VALIDER": "Valider la remise"
     },
     "NAV_COMMANDES": "Commandes",
     "NAV_GARDES": "Mes gardes",
