@@ -52,6 +52,29 @@
             {{ 'HOPITAL.DETAIL.ACTION_CLOTURER' | translate }}
           </button>
         </div>
+
+        <!-- 2026-12-26 : ticket pas encore paye ; consulter quand meme, en disant pourquoi. -->
+        @if (paiementManquant(); as message) {
+          <div class="bb-dossier__paiement" role="alert" data-role="paiement-manquant">
+            <strong>{{ 'MEDECIN.DOSSIER.PAIEMENT_TITRE' | translate }}</strong>
+            <p>{{ message }}</p>
+            <p class="bb-dossier__muted">{{ 'MEDECIN.DOSSIER.PAIEMENT_AIDE' | translate }}</p>
+            <label for="dossier-dispense-motif">{{ 'HOPITAL.ADMISSION.DISPENSE_MOTIF' | translate }}</label>
+            <select id="dossier-dispense-motif" class="bb-hop-select" data-role="dispense-motif"
+                    [ngModel]="motifDispense()" (ngModelChange)="motifDispense.set($event)">
+              <option value="" disabled>{{ 'HOPITAL.ADMISSION.DISPENSE_CHOISIR' | translate }}</option>
+              @for (m of motifsDispense; track m) { <option [value]="m">{{ 'HOPITAL.ADMISSION.DISPENSE_' + m | translate }}</option> }
+            </select>
+            <input class="bb-hop-select" data-role="dispense-detail" maxlength="300"
+                   [attr.aria-label]="'HOPITAL.ADMISSION.DISPENSE_DETAIL_PH' | translate"
+                   [placeholder]="'HOPITAL.ADMISSION.DISPENSE_DETAIL_PH' | translate"
+                   [ngModel]="detailDispense()" (ngModelChange)="detailDispense.set($event)" />
+            <button matButton="filled" type="button" data-action="consulter-quand-meme"
+                    (click)="consulterQuandMeme()" [disabled]="ouvre() || !dispensePrete()">
+              {{ 'MEDECIN.DOSSIER.CONSULTER_QUAND_MEME' | translate }}
+            </button>
+          </div>
+        }
       }
     </section>
 

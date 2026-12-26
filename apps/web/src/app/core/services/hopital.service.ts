@@ -3,7 +3,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import type { ActeFacturableView, AjouterActeFactureDto, AnnulerOrientationDto, ChangerMedecinDto, FactureVisiteView, PatientCreeComptoirView, SoinInfirmierView } from '@baobaoheath/shared-types';
+import type { ActeFacturableView, AjouterActeFactureDto, AnnulerOrientationDto, ChangerMedecinDto, FactureVisiteView, OuvrirConsultationEpisodeDto, PatientCreeComptoirView, SoinInfirmierView } from '@baobaoheath/shared-types';
 import { ApiResponse } from '../models/api.model';
 import { environment } from '../../../environments/environment';
 import type {
@@ -192,8 +192,8 @@ export class HopitalService {
    * consultation y est deja ouverte, l'API rend celle-la plutot que d'en
    * creer une seconde.
    */
-  ouvrirConsultation(idEpisode: string): Observable<ApiResponse<{ id: string }>> {
-    return this.api.post<ApiResponse<{ id: string }>>(`/hopital/episodes/${idEpisode}/consultation`, {});
+  ouvrirConsultation(idEpisode: string, dto: OuvrirConsultationEpisodeDto = {}): Observable<ApiResponse<{ id: string }>> {
+    return this.api.post<ApiResponse<{ id: string }>>(`/hopital/episodes/${idEpisode}/consultation`, dto);
   }
 
   creerDemandeAnalyse(idEpisode: string, dto: CreateDemandeAnalyseDto): Observable<ApiResponse<DemandeAnalyseView>> {

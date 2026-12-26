@@ -3283,9 +3283,24 @@ model EpisodeSoins {
   orientations  OrientationEpisode[]
   /// A3 (2026-12-26) : compte rendu de sortie, certificats.
   documentsMedicaux DocumentMedical[]
+  /// Paiement avant consultation (2026-12-26) : le patient voit le medecin
+  /// sans avoir paye son ticket. Le motif, qui l'a decide et quand ; la
+  /// facture reste due.
+  dispensePaiementMotif  MotifDispensePaiement?
+  dispensePaiementDetail String?
+  dispensePaiementLe     DateTime?
+  idDispensePaiementPar  String?
   @@index([idStructure, statut, ouvertLe(sort: Desc)])
   @@index([idPatient, ouvertLe(sort: Desc)])
   @@map("episodes_soins")
+}
+
+/// Pourquoi un patient voit le medecin avant d'avoir paye son ticket.
+enum MotifDispensePaiement {
+  URGENCE
+  ENFANT
+  PERSONNE_AGEE
+  AUTRE
 }
 
 /// Un passage de l'infirmier aupres du patient, pendant une visite.

@@ -1196,8 +1196,21 @@ export const payerCommandeSchema = z.object({
  * ouvrirait la porte a une consultation rattachee a une visite qui parle
  * d'autre chose. Le motif est optionnel et vaut par defaut celui de la visite.
  */
+/**
+ * Paiement avant consultation (2026-12-26) : la dispense et son motif. AUTRE
+ * se justifie en clair ; la facture reste due dans tous les cas.
+ */
+export const dispensePaiementSchema = z.object({
+  motif: z.enum(['URGENCE', 'ENFANT', 'PERSONNE_AGEE', 'AUTRE']),
+  detail: z.string().trim().max(300).optional(),
+}).strict().refine((d) => d.motif !== 'AUTRE' || (d.detail ?? '').length >= 3, {
+  message: 'Dites pourquoi le patient est dispense de payer avant la consultation',
+  path: ['detail'],
+});
+
 export const ouvrirConsultationSchema = z.object({
   motifPrincipal: z.string().trim().min(2).max(500).optional(),
+  dispensePaiement: dispensePaiementSchema.optional(),
 }).strict();
 
 export const createConsultationSchema = z.object({
@@ -1497,6 +1510,8 @@ export const createEpisodeSchema = z.object({
   notes: texteLibre(2000).optional(),
   // Lot 2 de l'argent des cliniques : la consultation facturee des l'admission.
   idActeConsultation: id.optional(),
+  // 2026-12-26 : le patient voit le medecin avant d'avoir paye.
+  dispensePaiement: dispensePaiementSchema.optional(),
 }).strict();
 
 /** Lot 2 : un acte ajoute a la facture de la visite. */

@@ -107,6 +107,24 @@
             </select>
             <p class="bb-hop-hint">{{ 'HOPITAL.ADMISSION.ACTE_AIDE' | translate }}</p>
           </div>
+          <!-- 2026-12-26 : voir le medecin avant de payer, avec un motif. -->
+          <div class="form-field-wrap bb-hop-panel__full" data-role="dispense-paiement">
+            <label class="bb-hop-case">
+              <input type="checkbox" data-role="dispense" [(ngModel)]="dispense.active" />
+              {{ 'HOPITAL.ADMISSION.DISPENSE' | translate }}
+            </label>
+            <p class="bb-hop-hint">{{ 'HOPITAL.ADMISSION.DISPENSE_AIDE' | translate }}</p>
+            @if (dispense.active) {
+              <label class="form-label" for="adm-dispense-motif">{{ 'HOPITAL.ADMISSION.DISPENSE_MOTIF' | translate }} *</label>
+              <select id="adm-dispense-motif" class="bb-hop-select" data-role="dispense-motif" [(ngModel)]="dispense.motif">
+                <option value="" disabled>{{ 'HOPITAL.ADMISSION.DISPENSE_CHOISIR' | translate }}</option>
+                @for (m of motifsDispense; track m) { <option [value]="m">{{ 'HOPITAL.ADMISSION.DISPENSE_' + m | translate }}</option> }
+              </select>
+              <input class="bb-hop-select" data-role="dispense-detail" maxlength="300" [(ngModel)]="dispense.detail"
+                     [attr.aria-label]="'HOPITAL.ADMISSION.DISPENSE_DETAIL_PH' | translate"
+                     [placeholder]="'HOPITAL.ADMISSION.DISPENSE_DETAIL_PH' | translate" />
+            }
+          </div>
         }
         <div class="form-field-wrap bb-hop-panel__full">
           <label class="form-label" for="adm-notes">{{ 'HOPITAL.ADMISSION.NOTES' | translate }}</label>
@@ -117,7 +135,7 @@
       </div>
       <div class="bb-hop-panel__footer">
         <button matButton type="button" (click)="annuler()" [disabled]="isSaving()">{{ 'HOPITAL.ADMISSION.CANCEL' | translate }}</button>
-        <button matButton="filled" type="button" (click)="ouvrir()" [disabled]="isSaving() || formulaire.motif.trim().length < 3">
+        <button matButton="filled" type="button" (click)="ouvrir()" [disabled]="isSaving() || formulaire.motif.trim().length < 3 || dispenseIncomplete()">
           <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i> {{ 'HOPITAL.ADMISSION.SUBMIT' | translate }}
         </button>
       </div>
