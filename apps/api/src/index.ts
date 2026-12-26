@@ -59,6 +59,7 @@ import rapprochementRoutes from './routes/rapprochement.routes';
 import remboursementSeanceRoutes from './routes/remboursement-seance.routes';
 import contactRoutes from './routes/contact.routes';
 import visitesRoutes from './routes/visites.routes';
+import suggestionsRechercheRoutes from './routes/suggestions-recherche.routes';
 import qrRoutes from './routes/qr.routes';
 import stockCliniqueRoutes from './routes/stock-clinique.routes';
 import gardesPharmaciesRoutes from './routes/gardes-pharmacies.routes';
@@ -240,6 +241,24 @@ const visitesLimiter = rateLimit({
   }),
 });
 
+/**
+ * Les propositions pendant la frappe (2026-12-26) : une demande par lettre,
+ * espacees par le site. Leur propre limite, avant celle de l'API, comme les
+ * visites : 90 par minute laissent taper vite, pas aspirer le catalogue.
+ */
+const suggestionsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 90,
+  standardHeaders: true,
+  legacyHeaders: false,
+  ...(redisClient && {
+    store: new RedisStore({
+      prefix: 'rl:suggestions:',
+      sendCommand: async (...args: string[]) => redisClient!.call(args[0], ...args.slice(1)) as any,
+    }),
+  }),
+});
+
 const contactLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
@@ -386,6 +405,7 @@ app.use(
 );
 
 app.use('/api/v1/visites', visitesLimiter, visitesRoutes);
+app.use('/api/v1/recherche/suggestions', suggestionsLimiter, suggestionsRechercheRoutes);
 // S7b : la sante publique, pour la surveillance de disponibilite. Avant le
 // quota general : elle a le sien, et ne consomme pas celui des personnes.
 app.use('/api/v1/sante', santeRoutes);

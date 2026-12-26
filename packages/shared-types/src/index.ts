@@ -9064,3 +9064,30 @@ export interface FixerProduitCouvertureDto {
   tauxPourcent?: number | null;
   motif?: string;
 }
+
+// ── Les propositions de la recherche publique (2026-12-26) ───────────
+//
+// Des la deuxieme lettre, les noms connus qui commencent ou contiennent ce
+// qui est tape. Rien ne correspond (faute de frappe) : les noms les plus
+// proches, et `trouve` a faux pour que l'ecran dise « ce nom n'existe pas ».
+
+export type PorteeSuggestions = 'tout' | 'produits' | 'structures';
+
+export interface SuggestionRechercheView {
+  type: 'PRODUIT' | 'STRUCTURE';
+  /** Le nom a afficher, tel qu'il est enregistre. */
+  libelle: string;
+  /** La structure (pour ouvrir sa page) ; null pour un produit. */
+  id: string | null;
+  /** Le type de structure (PHARMACIE, CLINIQUE...) ; null pour un produit. */
+  typeStructure: string | null;
+  /** La prefecture d'une structure, la molecule d'un produit. */
+  detail: string | null;
+}
+
+export interface SuggestionsRechercheView {
+  /** Au moins un nom correspond a ce qui est tape. */
+  trouve: boolean;
+  /** Les noms qui correspondent, ou a defaut les plus proches. */
+  suggestions: SuggestionRechercheView[];
+}
