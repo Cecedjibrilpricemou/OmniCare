@@ -6098,7 +6098,31 @@
         "RATTACHE": "compte existant",
         "REFUSE": "refusée"
       }
-    }
+    },
+    "PRODUITS_COUVERTS": {
+      "TITRE": "Produits couverts",
+      "AIDE": "Vos règles par catégorie restent la base (par exemple : l'hygiène n'est pas prise). Ici, un produit précis passe avant sa catégorie : vous pouvez l'exclure, ou le prendre malgré une catégorie exclue. Pour une liste fermée, excluez toutes les catégories dans Contrats puis ajoutez ici les produits que vous prenez.",
+      "CHERCHER": "Chercher un produit du catalogue",
+      "PLACEHOLDER": "Nom, DCI ou numéro d'AMM",
+      "AUCUN_RESULTAT": "Aucun produit trouvé.",
+      "EXCLURE": "Exclure",
+      "PRENDRE": "Prendre en charge",
+      "TAUX": "Taux (%)",
+      "TAUX_AIDE": "Vide : le taux de la catégorie ou de la carte.",
+      "MOTIF": "Motif (facultatif)",
+      "MES_REGLES": "Vos règles par produit",
+      "AUCUNE_REGLE": "Aucun produit précis : seules vos règles par catégorie s'appliquent.",
+      "EXCLU": "Exclu",
+      "PRIS": "Pris en charge",
+      "PRIS_A": "Pris à {{taux}} %",
+      "RETIRER": "Suivre sa catégorie",
+      "DEJA_EXCLU": "Déjà exclu",
+      "DEJA_PRIS": "Déjà pris en charge",
+      "ENREGISTRE": "Couverture du produit enregistrée",
+      "RETIRE": "Le produit suit de nouveau sa catégorie",
+      "TAUX_INVALIDE": "Le taux va de 1 à 100 %."
+    },
+    "NAV_PRODUITS": "Produits couverts"
   },
   "EXPORT": {
     "IMPRIMER": "Imprimer",

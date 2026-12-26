@@ -36,6 +36,12 @@ export const ASSUREUR_ROUTES: Routes = [
           import('./contrats/contrats.component').then(m => m.AssureurContratsComponent)
       },
       {
+        // 2026-12-26 : les produits exclus ou pris malgre leur categorie.
+        path: 'produits',
+        loadComponent: () =>
+          import('./produits/produits-couverts.component').then(m => m.ProduitsCouvertsComponent)
+      },
+      {
         path: 'pharmacies',
         loadComponent: () =>
           import('./pharmacies/pharmacies.component').then(m => m.AssureurPharmaciesComponent)

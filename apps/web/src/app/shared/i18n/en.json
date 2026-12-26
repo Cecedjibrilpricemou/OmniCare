@@ -6098,7 +6098,31 @@
         "RATTACHE": "existing account",
         "REFUSE": "refused"
       }
-    }
+    },
+    "PRODUITS_COUVERTS": {
+      "TITRE": "Covered products",
+      "AIDE": "Your category rules stay the base (for example: hygiene is not covered). Here, a specific product comes before its category: you can exclude it, or cover it despite an excluded category. For a closed list, exclude every category in Contracts, then add here the products you cover.",
+      "CHERCHER": "Search a catalogue product",
+      "PLACEHOLDER": "Name, INN or marketing authorisation number",
+      "AUCUN_RESULTAT": "No product found.",
+      "EXCLURE": "Exclude",
+      "PRENDRE": "Cover",
+      "TAUX": "Rate (%)",
+      "TAUX_AIDE": "Empty: the category or card rate.",
+      "MOTIF": "Reason (optional)",
+      "MES_REGLES": "Your product rules",
+      "AUCUNE_REGLE": "No specific product: only your category rules apply.",
+      "EXCLU": "Excluded",
+      "PRIS": "Covered",
+      "PRIS_A": "Covered at {{taux}}%",
+      "RETIRER": "Follow its category",
+      "DEJA_EXCLU": "Already excluded",
+      "DEJA_PRIS": "Already covered",
+      "ENREGISTRE": "Product coverage saved",
+      "RETIRE": "The product follows its category again",
+      "TAUX_INVALIDE": "The rate goes from 1 to 100%."
+    },
+    "NAV_PRODUITS": "Covered products"
   },
   "EXPORT": {
     "IMPRIMER": "Print",
