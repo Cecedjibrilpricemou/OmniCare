@@ -380,9 +380,6 @@
     "HERO_TITLE_B": "made simple.",
     "HERO_DESC": "{{nom}} connects patients, community health workers, doctors, laboratories and pharmacies across Guinea. One trip to the hospital: tests, consultation, prescription and pharmacy all follow from your record, with your QR Code.",
     "HERO_BTN_PATIENT": "Create my patient record",
-    "HERO_BTN_STRUCTURE": "Find a facility",
-    "HERO_BTN_AGENT": "Professional area",
-    "HERO_BTN_HOW": "How it works",
     "HERO_PHOTO_ALT": "Smiling health worker in green scrubs",
     "STAT_PATIENTS": "Registered patients",
     "STAT_CONSULTATIONS": "Consultations done",
@@ -461,7 +458,8 @@
     "FOOTER_TERMS": "Terms of use",
     "FOOTER_CONTACT": "Contact",
     "FOOTER_SECURE": "Secure data",
-    "FOOTER_MADE": "Made in Guinea 🇬🇳"
+    "FOOTER_MADE": "Made in Guinea 🇬🇳",
+    "HERO_LIENS": "Other ways in"
   },
   "PATIENT": {
     "NAV_RUBRIQUE_SOINS": "My care",

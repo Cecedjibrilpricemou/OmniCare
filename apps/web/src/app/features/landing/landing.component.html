@@ -14,6 +14,10 @@
 
       <app-texte-riche class="hero__desc" cle="LANDING.HERO_DESC" [params]="{ nom: plateforme.nom() }" />
 
+      <!-- 2026-12-26 : deux actions en tete, le reste en liens discrets.
+           Neuf boutons de meme poids noyaient l'essentiel, et repoussaient
+           la photo a plus de 1300 px sur un telephone. « Trouver une
+           structure » et « Comment ca marche » sont deja dans le menu. -->
       <div class="hero__actions">
         <a routerLink="/auth/register" class="hero-btn hero-btn--primary">
           <i class="pi pi-user-plus" aria-hidden="true"></i> {{ 'LANDING.HERO_BTN_PATIENT' | translate }}
@@ -21,30 +25,31 @@
         <a routerLink="/recherche" class="hero-btn">
           <i class="pi pi-search" aria-hidden="true"></i> {{ 'PUBLIC.LINK_SEARCH' | translate }}
         </a>
-        <a routerLink="/cliniques-laboratoires" class="hero-btn">
+      </div>
+
+      <nav class="hero__liens" [attr.aria-label]="'LANDING.HERO_LIENS' | translate">
+        <a routerLink="/cliniques-laboratoires">
           <i class="pi pi-map" aria-hidden="true"></i> {{ 'PUBLIC.SOINS.NAV' | translate }}
         </a>
-        <a routerLink="/demande-agrement" class="hero-btn">
+        <a routerLink="/demande-agrement">
           <i class="pi pi-building" aria-hidden="true"></i> {{ 'PUBLIC.LINK_AGREMENT_REQUEST' | translate }}
-        </a>
-        <a routerLink="/devenir-livreur" class="hero-btn">
-          <i class="pi pi-send" aria-hidden="true"></i> {{ 'PUBLIC.LINK_LIVREUR_REQUEST' | translate }}
-        </a>
-        <a href="#structures" class="hero-btn">
-          <i class="pi pi-map-marker" aria-hidden="true"></i> {{ 'LANDING.HERO_BTN_STRUCTURE' | translate }}
-        </a>
-        <a routerLink="/auth/login" class="hero-btn">
-          <i class="pi pi-id-card" aria-hidden="true"></i> {{ 'LANDING.HERO_BTN_AGENT' | translate }}
-        </a>
-        <a href="#how" class="hero-btn">
-          <i class="pi pi-question-circle" aria-hidden="true"></i> {{ 'LANDING.HERO_BTN_HOW' | translate }}
         </a>
         <!-- Le meme formulaire que « Rattacher ma structure », deja regle sur
              une compagnie d'assurance. -->
-        <a routerLink="/demande-agrement" [queryParams]="{ type: 'ASSURANCE' }" class="hero-btn">
+        <a routerLink="/demande-agrement" [queryParams]="{ type: 'ASSURANCE' }">
           <i class="pi pi-shield" aria-hidden="true"></i> {{ 'PUBLIC.LINK_ASSURANCE_REQUEST' | translate }}
         </a>
-      </div>
+        <a routerLink="/devenir-livreur">
+          <i class="pi pi-send" aria-hidden="true"></i> {{ 'PUBLIC.LINK_LIVREUR_REQUEST' | translate }}
+        </a>
+        <!-- L'espace professionnel est sur son propre domaine : la connexion
+             du site public n'ouvre pas les comptes des soignants. -->
+        @if (connexionPro) {
+          <a [href]="connexionPro">
+            <i class="pi pi-id-card" aria-hidden="true"></i> {{ 'PUBLIC.ESPACE_PRO' | translate }}
+          </a>
+        }
+      </nav>
     </div>
 
     <div class="hero__visual">
@@ -144,7 +149,6 @@
         <app-texte-riche class="cta__sub" cle="LANDING.CTA_SUB" />
         <div class="cta__chips">
           <span class="cta__chip"><i class="pi pi-mobile" aria-hidden="true"></i> {{ 'LANDING.TRUST_MOBILE' | translate }}</span>
-          <span class="cta__chip"><i class="pi pi-wifi" aria-hidden="true"></i> {{ 'LANDING.TRUST_OFFLINE' | translate }}</span>
           <span class="cta__chip"><i class="pi pi-globe" aria-hidden="true"></i> {{ 'LANDING.TRUST_MADE' | translate }}</span>
         </div>
       </div>
