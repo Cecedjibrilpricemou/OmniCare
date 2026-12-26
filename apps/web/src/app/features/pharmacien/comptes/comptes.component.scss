@@ -1,0 +1,42 @@
+.bb-comptes { display: grid; gap: 1rem; padding: 1rem; max-width: 64rem; }
+.bb-comptes__entete { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
+.bb-comptes__entete h1 { margin: 0; font-size: 1.35rem; }
+.bb-comptes h2 { font-size: 1rem; margin: .5rem 0 0; }
+.bb-comptes__onglets { display: flex; gap: .25rem; }
+.bb-comptes__onglets button { padding: .4rem .9rem; border: 1px solid #c8c8c8; background: #fff; border-radius: 999px; cursor: pointer; font: inherit; }
+.bb-comptes__onglets button.actif { background: #1f4d3a; border-color: #1f4d3a; color: #fff; }
+.bb-comptes__mois { display: flex; gap: .5rem; align-items: center; font-size: .875rem; }
+.bb-comptes input, .bb-comptes select { padding: .35rem .5rem; border: 1px solid #c8c8c8; border-radius: 6px; font: inherit; }
+.bb-comptes button { padding: .4rem .85rem; border-radius: 6px; border: 1px solid #c8c8c8; background: #fff; cursor: pointer; font: inherit; }
+.bb-comptes button:disabled { opacity: .5; cursor: default; }
+.bb-comptes__principal { background: #1f4d3a !important; border-color: #1f4d3a !important; color: #fff; }
+.bb-comptes__lien { border: 0 !important; background: none !important; color: #1f4d3a; text-decoration: underline; padding: 0 !important; }
+.bb-comptes__totaux { display: flex; flex-wrap: wrap; gap: 2rem; }
+.bb-comptes__totaux div { display: grid; gap: .1rem; }
+.bb-comptes__totaux span { font-size: .8125rem; color: #555; }
+.bb-comptes__totaux strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.bb-comptes__totaux .alerte strong { color: #9b2c1f; }
+.bb-comptes__aide { margin: 0; font-size: .8125rem; color: #555; }
+.bb-comptes__fournisseur { border: 1px solid #e3e3e3; border-radius: 8px; padding: .75rem; display: grid; gap: .5rem; }
+.bb-comptes__fournisseur-tete { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: baseline; }
+.bb-comptes__fournisseur-tete h2 { margin: 0; }
+.bb-comptes__echu { font-size: .8125rem; padding: .1rem .5rem; border-radius: 999px; background: #fbe4df; color: #9b2c1f; }
+.bb-comptes__table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.bb-comptes__table th { text-align: left; font-weight: 600; padding: .35rem; border-bottom: 1px solid #ddd; }
+.bb-comptes__table td { padding: .35rem; border-bottom: 1px solid #eee; }
+.bb-comptes__table .n { text-align: right; font-variant-numeric: tabular-nums; }
+.bb-comptes__table tr.echue td { color: #9b2c1f; }
+.bb-comptes__table tr.annulee td { text-decoration: line-through; color: #888; }
+.bb-comptes__resultat { max-width: 32rem; }
+.bb-comptes__resultat .sous-total td { font-weight: 600; }
+.bb-comptes__resultat .total td { font-weight: 700; font-size: 1rem; border-top: 2px solid #1f4d3a; }
+.bb-comptes__resultat .perte td { color: #9b2c1f; }
+.bb-comptes__form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.bb-comptes__form label { display: grid; gap: .25rem; font-size: .8125rem; }
+.bb-comptes__form .large { flex: 1 1 14rem; }
+.bb-comptes__liste { margin: 0; padding-left: 1.1rem; font-size: .875rem; display: grid; gap: .25rem; }
+.bb-comptes__liste .inactif { opacity: .55; }
+.bb-comptes__actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.bb-comptes__cloture { margin: 0; padding: .5rem .75rem; border-radius: 6px; background: #eef1f0; font-size: .875rem; }
+.bb-comptes__alerte { margin: 0; padding: .5rem .75rem; border-radius: 6px; background: #fff3d6; color: #7a4e00; font-size: .875rem; }
+.bb-comptes__vide { color: #666; font-size: .875rem; }

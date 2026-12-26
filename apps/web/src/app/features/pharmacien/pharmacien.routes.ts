@@ -55,6 +55,12 @@ export const PHARMACIEN_ROUTES: Routes = [
           import('./horaires/horaires.component').then(m => m.HorairesComponent)
       },
       {
+        // R5 (2026-12-26) : dettes fournisseurs, depenses, resultat du mois.
+        path: 'comptes',
+        loadComponent: () =>
+          import('./comptes/comptes.component').then(m => m.ComptesComponent)
+      },
+      {
         // PH4 (2026-12-26) : les achats, et leurs bons a imprimer.
         path: 'achats',
         loadComponent: () =>
