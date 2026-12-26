@@ -26,7 +26,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../src/utils/app
 
 // Lot B des parametres (2026-12-15) : les seuils de l'officine, ceux de la plateforme ici.
 jest.mock('../src/services/seuils-stock-lecture', () => ({
-  seuilsDe: async () => ({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90 }),
+  seuilsDe: async () => ({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90, margeDefautPct: 15 }),
 }));
 jest.mock('../src/config/prisma', () => ({
   prisma: {
@@ -636,7 +636,7 @@ describe('reapprovisionnerStock', () => {
     expect(prisma.stock.create).not.toHaveBeenCalled();
   });
 
-  it('cree une ligne avec la marge par defaut de la plateforme (15 % du prix de reference)', async () => {
+  it('cree une ligne avec la marge par defaut de l officine (15 % du prix de reference)', async () => {
     prisma.stock.findFirst.mockResolvedValue(null);
     prisma.stock.create.mockResolvedValue({ id: 's-new' });
 

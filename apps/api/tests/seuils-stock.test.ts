@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe('les seuils d une structure', () => {
   it('sans reglage : 10, et le delai de la plateforme', async () => {
-    expect(await seuilsDe('ph-1')).toEqual({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90 });
+    expect(await seuilsDe('ph-1')).toEqual({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90, margeDefautPct: 15 });
     process.env['STOCK_PEREMPTION_ALERTE_JOURS'] = '60';
     expect(delaiPeremptionPlateforme()).toBe(60);
     process.env['STOCK_PEREMPTION_ALERTE_JOURS'] = 'n importe quoi';
@@ -48,15 +48,15 @@ describe('les seuils d une structure', () => {
   });
 
   it('avec un reglage : celui de l officine', async () => {
-    prisma.seuilsStock.findUnique.mockResolvedValue({ seuilAlerteDefaut: 5, delaiPeremptionJours: 30 });
-    expect(await seuilsDe('ph-1')).toEqual({ seuilAlerteDefaut: 5, delaiPeremptionJours: 30 });
+    prisma.seuilsStock.findUnique.mockResolvedValue({ seuilAlerteDefaut: 5, delaiPeremptionJours: 30, margeDefautPct: 25 });
+    expect(await seuilsDe('ph-1')).toEqual({ seuilAlerteDefaut: 5, delaiPeremptionJours: 30, margeDefautPct: 25 });
   });
 });
 
 describe('le titulaire fixe ses seuils', () => {
   it('toute l equipe les lit ; seul le titulaire peut les changer', async () => {
     vente.estTitulaire.mockResolvedValue(false);
-    expect(await lireSeuilsOfficine(TITULAIRE)).toEqual({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90, nbProduits: 42, modifiable: false });
+    expect(await lireSeuilsOfficine(TITULAIRE)).toEqual({ seuilAlerteDefaut: 10, delaiPeremptionJours: 90, margeDefautPct: 15, nbProduits: 42, modifiable: false });
     await expect(definirSeuilsOfficine(TITULAIRE, { seuilAlerteDefaut: 5, delaiPeremptionJours: 30 })).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.seuilsStock.upsert).not.toHaveBeenCalled();
   });
@@ -65,13 +65,13 @@ describe('le titulaire fixe ses seuils', () => {
     await definirSeuilsOfficine(TITULAIRE, { seuilAlerteDefaut: 5, delaiPeremptionJours: 30 });
     expect(prisma.seuilsStock.upsert).toHaveBeenCalledWith({
       where: { idStructure: 'ph-1' },
-      create: { idStructure: 'ph-1', seuilAlerteDefaut: 5, delaiPeremptionJours: 30, idModifiePar: 'tit-1' },
-      update: { seuilAlerteDefaut: 5, delaiPeremptionJours: 30, idModifiePar: 'tit-1' },
+      create: { idStructure: 'ph-1', seuilAlerteDefaut: 5, delaiPeremptionJours: 30, margeDefautPct: 15, idModifiePar: 'tit-1' },
+      update: { seuilAlerteDefaut: 5, delaiPeremptionJours: 30, margeDefautPct: 15, idModifiePar: 'tit-1' },
     });
     expect(prisma.stock.updateMany).not.toHaveBeenCalled();
     expect(prisma.journalAudit.create).toHaveBeenCalledWith({ data: expect.objectContaining({
       action: 'SEUILS_STOCK_MODIFIES', idRessource: 'ph-1', idUtilisateur: 'tit-1',
-      metadonnees: { avant: { seuilAlerteDefaut: 10, delaiPeremptionJours: 90 }, apres: { seuilAlerteDefaut: 5, delaiPeremptionJours: 30 }, produitsMisAJour: 0 },
+      metadonnees: { avant: { seuilAlerteDefaut: 10, delaiPeremptionJours: 90, margeDefautPct: 15 }, apres: { seuilAlerteDefaut: 5, delaiPeremptionJours: 30, margeDefautPct: 15 }, produitsMisAJour: 0 },
     }) });
   });
 
@@ -85,6 +85,13 @@ describe('le titulaire fixe ses seuils', () => {
     await definirSeuilsOfficine(TITULAIRE, { seuilAlerteDefaut: 10, delaiPeremptionJours: 90 });
     expect(prisma.seuilsStock.upsert).not.toHaveBeenCalled();
     expect(prisma.journalAudit.create).not.toHaveBeenCalled();
+  });
+
+  // 2026-12-26 : la marge par defaut est celle de l'officine.
+  it('change la marge par defaut seule, et refuse une marge hors bornes', async () => {
+    await definirSeuilsOfficine(TITULAIRE, { seuilAlerteDefaut: 10, delaiPeremptionJours: 90, margeDefautPct: 25 });
+    expect(prisma.seuilsStock.upsert.mock.calls[0][0].update).toMatchObject({ margeDefautPct: 25 });
+    await expect(definirSeuilsOfficine(TITULAIRE, { seuilAlerteDefaut: 10, delaiPeremptionJours: 90, margeDefautPct: 250 })).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('refuse des valeurs hors bornes', async () => {

@@ -20,6 +20,7 @@ import { estTitulaire, officineDe } from './vente.service';
 export const SEUIL_MAX = 100_000;
 export const DELAI_MIN = 7;
 export const DELAI_MAX = 365;
+export const MARGE_MAX_PCT = 200;
 
 export async function lireSeuilsOfficine(user: JwtPayload): Promise<SeuilsStockView> {
   const idStructure = await officineDe(user.userId);
@@ -42,9 +43,14 @@ export async function definirSeuilsOfficine(user: JwtPayload, dto: SeuilsStockDt
     throw new ValidationError(`Le delai de peremption est un nombre de jours entre ${DELAI_MIN} et ${DELAI_MAX}`);
   }
   const avant = await seuilsDe(idStructure);
-  const apres = { seuilAlerteDefaut, delaiPeremptionJours };
+  // 2026-12-26 : la marge par defaut de l'officine ; absente, elle ne change pas.
+  const margeDefautPct = dto.margeDefautPct ?? avant.margeDefautPct;
+  if (!Number.isInteger(margeDefautPct) || margeDefautPct < 0 || margeDefautPct > MARGE_MAX_PCT) {
+    throw new ValidationError(`La marge par defaut est un pourcentage entier entre 0 et ${MARGE_MAX_PCT}`);
+  }
+  const apres = { seuilAlerteDefaut, delaiPeremptionJours, margeDefautPct };
   const appliquer = dto.appliquerAuxProduits === true;
-  if (avant.seuilAlerteDefaut === seuilAlerteDefaut && avant.delaiPeremptionJours === delaiPeremptionJours && !appliquer) {
+  if (avant.seuilAlerteDefaut === seuilAlerteDefaut && avant.delaiPeremptionJours === delaiPeremptionJours && avant.margeDefautPct === margeDefautPct && !appliquer) {
     return lireSeuilsOfficine(user);
   }
 

@@ -53,11 +53,11 @@ export const PARAMETRES_PAR_DEFAUT: ParametresSystemeValeurs = {
     copyright: '',
     devise: 'GNF',
   },
+  // Les passerelles en ligne seulement (2026-12-26) : les especes et la marge
+  // par defaut sont decidees par chaque structure.
   facturation: {
-    paiementEspeces: true,
     paiementOrangeMoney: true,
     paiementMomo: false,
-    margePct: 15,
   },
   securite: {
     consentementDefaut: true,
@@ -170,13 +170,6 @@ export function verifierPrescription(p: ParametresSystemeValeurs['prescription']
     throw new ValidationError(
       "La validite d'une ordonnance a produit reglemente ne peut pas depasser la validite ordinaire",
     );
-  }
-}
-
-/** R11 : sans aucun moyen de paiement actif, plus rien ne pourrait etre paye. */
-export function verifierFacturation(f: ParametresSystemeValeurs['facturation']): void {
-  if (!f.paiementEspeces && !f.paiementOrangeMoney && !f.paiementMomo) {
-    throw new ValidationError('Gardez au moins un moyen de paiement actif : sinon plus rien ne peut etre paye');
   }
 }
 
@@ -400,7 +393,6 @@ export async function modifierParametres(
 
   if (dto.zones) verifierZones(valeurs.zones);
   if (dto.prescription) verifierPrescription(valeurs.prescription);
-  if (dto.facturation) verifierFacturation(valeurs.facturation);
   // Lot T4 : la consultation en ligne ne s'ouvre pas sans relais TURN en
   // service ; sans lui, beaucoup d'appels ne passeraient pas.
   if (valeurs.teleconsultation.ouverte && !actuelles.teleconsultation.ouverte && !relaisDisponible()) {

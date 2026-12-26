@@ -873,13 +873,11 @@ export async function reapprovisionnerStock(pharmacienId: string, dto: {
     });
   }
 
-  // Sans marge saisie, on applique la marge par defaut de la plateforme
-  // (Parametres > Facturation) au prix national de reference du medicament.
-  const { facturation } = await getValeursParametres();
-  const margeParDefautGnf = Math.round(medicament.prixUnitaireGnf * facturation.margePct / 100);
-
-  // Lot B des parametres : le seuil d'un produit nouveau est celui de l'officine.
-  const { seuilAlerteDefaut } = await seuilsDe(pharmacien.idStructure!);
+  // Sans marge saisie, on applique la marge par defaut de l'officine
+  // (Parametres > Stock, 2026-12-26) au prix national de reference du
+  // medicament. Lot B des parametres : son seuil aussi est celui de l'officine.
+  const { seuilAlerteDefaut, margeDefautPct } = await seuilsDe(pharmacien.idStructure!);
+  const margeParDefautGnf = Math.round(medicament.prixUnitaireGnf * margeDefautPct / 100);
   return prisma.$transaction(async (tx) => {
     const cree = await tx.stock.create({
       data: {

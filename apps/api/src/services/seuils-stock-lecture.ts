@@ -14,16 +14,20 @@ export function delaiPeremptionPlateforme(): number {
   return Number.isInteger(n) && n > 0 ? n : 90;
 }
 
+/** 2026-12-26 : la marge d'un produit nouveau, sans reglage de l'officine (ancien defaut de la plateforme). */
+export const MARGE_DEFAUT_PLATEFORME_PCT = 15;
+
 export interface Seuils {
   seuilAlerteDefaut: number;
   delaiPeremptionJours: number;
+  margeDefautPct: number;
 }
 
 /** Les seuils d'une structure : les siens, ou ceux de la plateforme. */
 export async function seuilsDe(idStructure: string): Promise<Seuils> {
   const s = await prisma.seuilsStock.findUnique({
     where: { idStructure },
-    select: { seuilAlerteDefaut: true, delaiPeremptionJours: true },
+    select: { seuilAlerteDefaut: true, delaiPeremptionJours: true, margeDefautPct: true },
   });
-  return s ?? { seuilAlerteDefaut: SEUIL_ALERTE_PLATEFORME, delaiPeremptionJours: delaiPeremptionPlateforme() };
+  return s ?? { seuilAlerteDefaut: SEUIL_ALERTE_PLATEFORME, delaiPeremptionJours: delaiPeremptionPlateforme(), margeDefautPct: MARGE_DEFAUT_PLATEFORME_PCT };
 }

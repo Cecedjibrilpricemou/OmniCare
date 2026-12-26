@@ -33,7 +33,7 @@ jest.mock('../src/services/payment-provider.service', () => ({
 // objet vide le faisait planter sur `facturation.paiementEspeces`.
 jest.mock('../src/services/parametres.service', () => ({
   getValeursParametres: jest.fn().mockResolvedValue({
-    facturation: { paiementEspeces: true, paiementOrangeMoney: true, paiementMomo: true },
+    facturation: { paiementOrangeMoney: true, paiementMomo: true },
   }),
 }));
 jest.mock('../src/services/notification.service', () => ({ notifierSansBloquer: jest.fn() }));
