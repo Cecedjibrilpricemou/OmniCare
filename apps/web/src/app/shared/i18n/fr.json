@@ -613,7 +613,7 @@
     "DOSSIER": {
       "TITLE": "Mon Dossier Médical",
       "SUBTITLE": "Retrouvez ici tout votre historique de consultations et votre carnet vaccinal.",
-      "EXPORT_FHIR": "Exporter FHIR",
+      "EXPORT_FHIR": "Exporter mon dossier",
       "HISTORY_TITLE": "Historique des consultations",
       "HISTORY_EMPTY": "Aucune consultation enregistrée pour le moment.",
       "VACCIN_EMPTY": "Aucune vaccination enregistrée pour le moment.",

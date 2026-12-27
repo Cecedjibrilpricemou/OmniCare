@@ -613,7 +613,7 @@
     "DOSSIER": {
       "TITLE": "My Medical Record",
       "SUBTITLE": "Find your full consultation history and vaccination record here.",
-      "EXPORT_FHIR": "Export FHIR",
+      "EXPORT_FHIR": "Export my record",
       "HISTORY_TITLE": "Consultation history",
       "HISTORY_EMPTY": "No consultation recorded yet.",
       "VACCIN_EMPTY": "No vaccination recorded yet.",

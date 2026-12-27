@@ -2,6 +2,7 @@
 // (access-control.test.ts) ; ici on verifie qu'il est bien invoque.
 import {
   completerIdentite,
+  exportPatientDossier,
   getPatientById,
   getPatients,
   getPatientByQrCode,
@@ -303,5 +304,28 @@ describe('completerIdentite', () => {
   it('profil introuvable', async () => {
     prisma.patientProfile.findUnique.mockResolvedValue(null);
     await expect(completerIdentite('u-1', { dateNaissance: '1988-09-12', sexe: 'F' })).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe('exportPatientDossier', () => {
+  it('404 sans profil patient', async () => {
+    prisma.patientProfile.findUnique.mockResolvedValue(null);
+    await expect(exportPatientDossier('u-1')).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('ne lit que la liste blanche : ni empreinte du PIN, ni QR, ni GPS, ni identifiant interne', async () => {
+    prisma.patientProfile.findUnique.mockResolvedValue({ id: 'p-1' });
+    await exportPatientDossier('u-1');
+    const args = prisma.patientProfile.findUnique.mock.calls[0][0];
+    expect(args.where).toEqual({ idUtilisateur: 'u-1' });
+    // select et non include : un champ ajoute au modele n'entre pas tout seul dans l'export
+    expect(args.include).toBeUndefined();
+    for (const champ of ['pinUssdHash', 'pinUssdEchecs', 'pinUssdBloqueJusqua', 'nomMereEmpreinte', 'qrCode', 'position',
+      'idVerifiePar', 'idFusionneDans', 'idStructurePreferee', 'idAscPrincipal', 'idUtilisateur']) {
+      expect(args.select).not.toHaveProperty(champ);
+    }
+    expect(args.select.utilisateur.select).not.toHaveProperty('motDePasseHash');
+    expect(args.select.utilisateur.select).not.toHaveProperty('twoFaSecret');
+    expect(args.select).toEqual(expect.objectContaining({ dateNaissance: true, allergies: true, consultations: expect.any(Object), vaccinations: true }));
   });
 });
