@@ -13,6 +13,12 @@ export const E2E = {
   pharmacie: 'Pharmacie e2e',
   patient: { telephone: '690000010', prenom: 'Awa', nom: 'Diallo', qrCode: 'E2E-QR-AWA-0001' },
   centre: 'Centre de sante e2e',
+  /** Parcours laboratoire : le laboratoire, son laborantin, une patiente a part, l'examen de son plateau. */
+  laboratoire: 'Laboratoire e2e',
+  laborantin: { email: 'biologiste.e2e@baobao.test' },
+  laborantinNom: 'Sekou Camara',
+  patientLabo: { telephone: '690000011', prenom: 'Binta', nom: 'Sylla' },
+  examenLabo: { libelle: 'Glycemie a jeun' },
   /** Nom commercial (liste pharmacie) et DCI (select d'ordonnance : « Paracetamol · 500mg · comprime »). */
   medicament: 'Doliprane e2e',
   medicamentDci: 'Paracetamol',

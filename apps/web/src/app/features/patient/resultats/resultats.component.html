@@ -32,7 +32,7 @@
         <div>
           <h2 class="bb-card__title" style="margin:0"><i class="pi pi-chart-line" aria-hidden="true"></i> {{ ev.libelle }}@if (ev.unite) { <small class="courbe__unite">{{ ev.unite }}</small> }</h2>
           @if (ev.refMin !== null || ev.refMax !== null) {
-            <p class="courbe__ref"><span class="courbe__swatch" aria-hidden="true"></span> {{ 'PATIENT.RESULTATS.REFERENCE' | translate }} : @if (ev.refMin !== null && ev.refMax !== null) { {{ ev.refMin }} – {{ ev.refMax }} } @else if (ev.refMin !== null) { ≥ {{ ev.refMin }} } @else { ≤ {{ ev.refMax }} } {{ ev.unite ?? '' }}</p>
+            <p class="courbe__ref"><span class="courbe__swatch" aria-hidden="true"></span> {{ 'PATIENT.RESULTATS.REFERENCE' | translate }} : @if (ev.refMin !== null && ev.refMax !== null) { {{ formater(ev.refMin) }} – {{ formater(ev.refMax) }} } @else if (ev.refMin !== null) { ≥ {{ formater(ev.refMin) }} } @else if (ev.refMax !== null) { ≤ {{ formater(ev.refMax) }} } {{ ev.unite ?? '' }}</p>
           }
         </div>
         @if (pointSurvole() ?? dernier(); as p) {

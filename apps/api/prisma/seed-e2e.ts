@@ -36,6 +36,11 @@ export const E2E = {
   // du centre, et un lit pour l'hospitalisation.
   acteConsultation: { libelle: 'Consultation generale e2e', prixGnf: 50000 },
   chambre: { categorie: 'Salle commune e2e', prixNuitGnf: 30000, numero: 'E2E-1', lettre: 'A' },
+  // Parcours laboratoire (parcours-laboratoire) : une patiente a part, pour
+  // que sa visite ne gene pas celles d'Awa, et l'examen que le laboratoire
+  // declare a son plateau, avec son prix.
+  patientLabo: { telephone: '690000011', prenom: 'Binta', nom: 'Sylla', qrCode: 'E2E-QR-BINTA-0001' },
+  examenLabo: { codeLoinc: '1558-6', prixGnf: 20000 },
   medicament: { libelle: 'Doliprane e2e 500mg', dci: 'Paracetamol', nomCommercial: 'Doliprane e2e', forme: 'comprime', dosage: '500mg', prixUnitaireGnf: 1000, codeAtc: 'N02BE01' },
   // Molecule a laquelle la patiente se declare allergique : elle sert a
   // verifier que l'alerte de prescription (EF-05-05) arrive a l'ecran.
@@ -138,6 +143,7 @@ async function main() {
   // Second laborantin : prelevement, resultats, validation (P2). Le role de
   // biologiste a ete supprime le 2026-09-30 (addendum, point 4).
   await upsertUtilisateur(E2E.laborantin2, Role.TECHNICIEN_LABO, motDePasseHash, laboratoire.id);
+  await semerPlateau(laboratoire.id);
 
   const livreur = await upsertUtilisateur(E2E.livreur, Role.LIVREUR, motDePasseHash, null);
   // Hors service au depart : le test passe le motard « disponible » lui-meme.
@@ -196,6 +202,14 @@ async function main() {
     },
   });
 
+  const binta = await upsertUtilisateur(E2E.patientLabo, Role.PATIENT, motDePasseHash, null);
+  const profilBinta = { qrCode: E2E.patientLabo.qrCode, prefecture: E2E.prefecture, ...E2E.zone, idStructurePreferee: centre.id };
+  await prisma.patientProfile.upsert({
+    where: { idUtilisateur: binta.id },
+    update: profilBinta,
+    create: { idUtilisateur: binta.id, dateNaissance: new Date('1985-03-12'), sexe: 'F', allergies: [], maladiesChroniques: [], ...profilBinta },
+  });
+
   let medicament = await prisma.medicament.findFirst({ where: { nomCommercial: E2E.medicament.nomCommercial } });
   if (!medicament) {
     medicament = await prisma.medicament.create({
@@ -250,6 +264,17 @@ async function main() {
 }
 
 /** Le ticket de consultation, une categorie de chambre, une chambre et son lit. */
+/** Le plateau du laboratoire e2e : la glycemie, a son prix. */
+async function semerPlateau(idStructure: string) {
+  const examen = await prisma.examen.findFirst({ where: { codeLoinc: E2E.examenLabo.codeLoinc } });
+  if (!examen) throw new Error(`Examen ${E2E.examenLabo.codeLoinc} absent du referentiel`);
+  await prisma.plateauTechnique.upsert({
+    where: { idStructure_idExamen: { idStructure, idExamen: examen.id } },
+    update: { prixGnf: E2E.examenLabo.prixGnf, actif: true },
+    create: { idStructure, idExamen: examen.id, prixGnf: E2E.examenLabo.prixGnf },
+  });
+}
+
 async function semerClinique(idStructure: string) {
   const { acteConsultation: acte, chambre: ch } = E2E;
   const acteExistant = await prisma.acteTarife.findFirst({ where: { idStructure, libelle: acte.libelle } });
