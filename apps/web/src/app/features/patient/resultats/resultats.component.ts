@@ -123,6 +123,8 @@ export class ResultatsComponent implements OnInit {
 
   formater(v: number): string {
     // Une decimale suffit a l'oeil ; deux quand la valeur est petite (ex. 0,45).
-    return Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 1 ? 2 : 1).replace(/\.?0+$/, '');
+    const s = Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 1 ? 2 : 1).replace(/\.?0+$/, '');
+    // En francais, la virgule : « 5,2 mmol/L », comme le laborantin l'a saisi.
+    return this.i18n.lang() === 'fr' ? s.replace('.', ',') : s;
   }
 }
