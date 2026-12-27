@@ -297,10 +297,35 @@ export async function updateMyProfile(userId: string, dto: UpdatePatientDto) {
   return updated;
 }
 
+/**
+ * Champs de la fiche patient remis dans l'export. Liste blanche : un champ
+ * ajoute plus tard au modele n'y entre pas tout seul.
+ *
+ * **Ce qui reste dehors, et pourquoi.** Le fichier exporte quitte la
+ * plateforme : il est enregistre sur un telephone, partage, envoye. On n'y
+ * met donc rien qui serve a ouvrir le dossier ailleurs :
+ *  - `pinUssdHash` (et ses compteurs) : le PIN n'a que 4 chiffres, son
+ *    empreinte se retrouve en quelques secondes et ouvre l'USSD ;
+ *  - `nomMereEmpreinte` : empreinte de controle, pas une donnee du patient ;
+ *  - `qrCode` : il sert a retrouver le dossier, le patient l'a deja en image ;
+ *  - `position` : coordonnees GPS du domicile, l'adresse ecrite suffit ;
+ *  - identifiants internes (verificateur, fusion, structure, ASC).
+ */
+export const CHAMPS_EXPORT_PATIENT = {
+  id: true,
+  dateNaissance: true, sexe: true, lieuNaissance: true, nomMere: true,
+  groupeSanguin: true, allergies: true, maladiesChroniques: true,
+  prefecture: true, sousPrefecture: true, commune: true, quartier: true, village: true, pointRepere: true,
+  niveauIdentite: true, typePiece: true, numeroPiece: true, identiteVerifieeLe: true,
+  photoUrl: true, urgenceNom: true, urgenceTelephone: true,
+  creeLe: true, modifieLe: true,
+} as const;
+
 export async function exportPatientDossier(userId: string) {
   const patient = await prisma.patientProfile.findUnique({
     where: { idUtilisateur: userId },
-    include: {
+    select: {
+      ...CHAMPS_EXPORT_PATIENT,
       utilisateur: {
         select: {
           id: true, telephone: true, email: true, prenom: true, nom: true,
