@@ -167,8 +167,23 @@ export class PlateformeService {
     // L'onglet est toujours celui de la plateforme, son nom et son logo, pour
     // tous les utilisateurs et dans tous les espaces (icone le 2026-11-30, nom
     // le 2026-12-02) : le nom et le logo d'une structure restent dans la page.
-    this.title.setTitle(i.nom);
+    // Sur une page publique du front-office, le titre de la page porte le nom
+    // (referencement, 2026-12-28) : « Questions frequentes — OmniCare ».
+    this.title.setTitle(this.titrePage ? this.titrePage(i.nom) : i.nom);
     this.appliquerIcones(urlMedia(i.logoUrl));
+  }
+
+  /** Le titre de la page publique ouverte, a partir du nom ; `null` : le nom seul. */
+  private titrePage: ((nom: string) => string) | null = null;
+
+  /**
+   * Le titre d'une page publique (ReferencementService). Il suit le nom : un
+   * changement dans Parametres > Identite le met a jour sans rechargement.
+   */
+  definirTitrePage(titre: ((nom: string) => string) | null): void {
+    this.titrePage = titre;
+    const nom = this.identiteSignal().nom;
+    this.title.setTitle(titre ? titre(nom) : nom);
   }
 
   /**

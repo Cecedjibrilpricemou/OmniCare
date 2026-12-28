@@ -53,7 +53,10 @@ describe('nginx : cache HTTP', () => {
 
   it('revalide index.html, y compris quand il sert de repli aux routes', () => {
     expect(bloc('location / ')).toMatch(/no-cache/);
-    expect(bloc('location / ')).toMatch(/try_files \$uri \$uri\/ \/index\.html/);
+    // Referencement (2026-12-28) : une page publique recoit d'abord sa page
+    // lisible sans JavaScript, puis le repli habituel.
+    expect(bloc('location / ')).toMatch(/try_files \$uri \/pages-publiques\$uri\.html \$uri\/ \/index\.html/);
+    expect(bloc('location = / ')).toMatch(/no-cache/);
   });
 
   it('garde un an les polices et images à empreinte de /media/', () => {

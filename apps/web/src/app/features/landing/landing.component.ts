@@ -2,6 +2,7 @@
 // Page d'accueil publique : hero, chiffres de la plateforme, trois etapes,
 // structures de sante (carrousel automatique), appel a l'action, contact.
 import { lienConnexionPro } from '../../core/espace/lien-espace-pro';
+import { LIEN_EDITEUR } from '../../core/services/referencement.service';
 import { Component, inject, OnInit, computed, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -46,6 +47,7 @@ export class LandingComponent implements OnInit {
   readonly plateforme   = inject(PlateformeService);
   /** Au front-office, la connexion des professionnels est dans leur espace (V2). */
   readonly connexionPro = lienConnexionPro();
+  readonly lienEditeur = LIEN_EDITEUR;
   private i18nService  = inject(I18nService);
   private api          = inject(ApiService);
   private router       = inject(Router);

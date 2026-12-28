@@ -23,6 +23,7 @@ import { AuthService } from './core/services/auth.service';
 import { PlateformeService } from './shared/services/plateforme.service';
 import { MiseAJourApplicationService } from './core/services/mise-a-jour-application.service';
 import { CompteurVisitesService } from './core/services/compteur-visites.service';
+import { ReferencementService } from './core/services/referencement.service';
 
 // Nom, logo et coordonnees de la plateforme : lus avant le premier rendu pour
 // que la marque n'apparaisse jamais avec sa valeur de repli.
@@ -73,6 +74,8 @@ export function configurationApplication(tableDeRoutes: Routes, espace: EspaceAp
     provideAppInitializer(() => inject(MiseAJourApplicationService).demarrer()),
     // Le compteur de visites (2026-12-07) : un nombre par jour, rien d'autre.
     provideAppInitializer(() => inject(CompteurVisitesService).demarrer()),
+    // Le titre et la description de chaque page publique, pour Google (2026-12-28).
+    provideAppInitializer(() => inject(ReferencementService).demarrer()),
     provideToastr({
       positionClass: 'toast-top-right',
       preventDuplicates: true,

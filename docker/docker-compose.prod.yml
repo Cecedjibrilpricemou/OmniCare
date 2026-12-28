@@ -230,9 +230,14 @@ services:
       # V1, l'application unique. **La bascule** : WEB_APPLI=omnicare-front et
       # WEB_ESPACE=front dans Dokploy, puis redeployer. Le retour en arriere :
       # retirer ces deux variables, puis redeployer.
+      # Referencement (2026-12-28) : le nom et l'adresse du site public, pour
+      # Google. Les memes valeurs dans les trois services : leur compilation
+      # commune ne se fait qu'une fois (apps/web/Dockerfile).
       args:
         APPLI: ${WEB_APPLI:-baobaoheath-web}
         ESPACE: ${WEB_ESPACE:-}
+        SITE_NOM: ${SITE_NOM:-OmniCare}
+        SITE_URL: ${FRONTEND_URL:?FRONTEND_URL obligatoire (https://...)}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -265,6 +270,8 @@ services:
       args:
         APPLI: omnicare-pro
         ESPACE: pro
+        SITE_NOM: ${SITE_NOM:-OmniCare}
+        SITE_URL: ${FRONTEND_URL:?FRONTEND_URL obligatoire (https://...)}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -284,6 +291,8 @@ services:
       args:
         APPLI: omnicare-admin
         ESPACE: admin
+        SITE_NOM: ${SITE_NOM:-OmniCare}
+        SITE_URL: ${FRONTEND_URL:?FRONTEND_URL obligatoire (https://...)}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true

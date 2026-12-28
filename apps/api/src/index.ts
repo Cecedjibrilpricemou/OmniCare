@@ -75,6 +75,7 @@ import demandeAgrementRoutes from './routes/demande-agrement.routes';
 import candidatureLivreurRoutes from './routes/candidature-livreur.routes';
 import identiteRoutes from './routes/identite.routes';
 import santeRoutes from './routes/sante.routes';
+import planDuSiteRoutes from './routes/plan-du-site.routes';
 import { setupSwagger } from './config/swagger';
 import { getIdentitePlateforme } from './services/parametres.service';
 import { logger } from './config/logger';
@@ -411,6 +412,9 @@ app.use('/api/v1/recherche/suggestions', suggestionsLimiter, suggestionsRecherch
 // quota general : elle a le sien, et ne consomme pas celui des personnes.
 app.use('/api/v1/sante', santeRoutes);
 app.use('/api/v1', apiLimiter);
+// Le plan du site du front-office (/sitemap.xml, 2026-12-28) : public, garde
+// une heure. Avant le journal : une lecture de Google n'a rien a y faire.
+app.use('/api/v1/plan-du-site', planDuSiteRoutes);
 
 // La sante interne, pour le controle de Docker. Elle n'est pas joignable de
 // l'exterieur (nginx ne relaie que /api/) : la surveillance de disponibilite

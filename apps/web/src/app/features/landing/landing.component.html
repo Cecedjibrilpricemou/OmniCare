@@ -216,7 +216,9 @@
     </div>
 
     <div class="lfooter__bottom">
-      <span class="lfooter__copy">{{ plateforme.copyright() }}</span>
+      <span class="lfooter__copy">{{ plateforme.copyright() }}
+        <a class="lfooter__editeur" [href]="lienEditeur" target="_blank" rel="noopener">{{ 'LANDING.FOOTER_EDITEUR' | translate }}</a>
+      </span>
       <div class="lfooter__badges">
         <span class="lfooter__badge"><i class="pi pi-shield" aria-hidden="true"></i> {{ 'LANDING.FOOTER_SECURE' | translate }}</span>
         <span class="lfooter__badge"><i class="pi pi-globe" aria-hidden="true"></i> {{ 'LANDING.FOOTER_MADE' | translate }}</span>

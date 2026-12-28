@@ -9193,3 +9193,38 @@ export interface SuggestionsRechercheView {
   /** Les noms qui correspondent, ou a defaut les plus proches. */
   suggestions: SuggestionRechercheView[];
 }
+
+// ── Referencement (Google) du front-office, 2026-12-28 ──────────────────────
+
+/**
+ * Une page publique du front-office que les moteurs de recherche doivent
+ * trouver. `chemin` sans barre initiale ('' : l'accueil) ; `cle` : le bloc
+ * SEO.PAGES.<cle> des traductions (titre et description).
+ */
+export interface PagePubliqueReferencee {
+  chemin: string;
+  cle: string;
+}
+
+/**
+ * Les pages publiques, dans l'ordre du plan du site. Une seule liste : l'API
+ * en fait le plan du site (/sitemap.xml), le site en tire le titre de chaque
+ * page et la page HTML lue par les moteurs sans JavaScript.
+ *
+ * Jamais ici : l'espace patient, la connexion, les pages ouvertes par un QR
+ * code ni les formulaires d'ecriture a une structure.
+ */
+export const PAGES_PUBLIQUES_REFERENCEES: readonly PagePubliqueReferencee[] = [
+  { chemin: '', cle: 'ACCUEIL' },
+  { chemin: 'recherche', cle: 'RECHERCHE' },
+  { chemin: 'cliniques-laboratoires', cle: 'CLINIQUES' },
+  { chemin: 'partenaires', cle: 'PARTENAIRES' },
+  { chemin: 'professionnels', cle: 'PROFESSIONNELS' },
+  { chemin: 'a-propos', cle: 'A_PROPOS' },
+  { chemin: 'faq', cle: 'FAQ' },
+  { chemin: 'securite', cle: 'SECURITE' },
+  { chemin: 'demande-agrement', cle: 'AGREMENT' },
+  { chemin: 'devenir-livreur', cle: 'LIVREUR' },
+  { chemin: 'confidentialite', cle: 'CONFIDENTIALITE' },
+  { chemin: 'conditions-utilisation', cle: 'CONDITIONS' },
+];

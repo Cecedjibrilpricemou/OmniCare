@@ -58,7 +58,9 @@ describe('S4 CSP : la politique posee par nginx', () => {
 
   it('les pages du site n ont pas de script en ligne (sinon script-src self les bloquerait)', () => {
     for (const index of ['apps/web/src/index.html', 'apps/web/src/espaces/pro/index.html', 'apps/web/src/espaces/admin/index.html']) {
-      const html = lire(index);
+      // Sauf les donnees structurees pour Google (referencement, 2026-12-28) :
+      // un bloc application/ld+json n'est jamais execute, la CSP ne le vise pas.
+      const html = lire(index).replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
       expect({ index, enLigne: /<script(?![^>]*\bsrc=)[^>]*>/i.test(html) || /\son[a-z]+="/i.test(html) }).toEqual({ index, enLigne: false });
     }
   });

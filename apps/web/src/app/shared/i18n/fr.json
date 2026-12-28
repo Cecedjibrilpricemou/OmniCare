@@ -462,7 +462,8 @@
     "FOOTER_CONTACT": "Contact",
     "FOOTER_SECURE": "Données sécurisées",
     "FOOTER_MADE": "Made in Guinea 🇬🇳",
-    "HERO_LIENS": "Autres accès"
+    "HERO_LIENS": "Autres accès",
+    "FOOTER_EDITEUR": "Une plateforme Pariso Tech"
   },
   "PATIENT": {
     "NAV_RUBRIQUE_SOINS": "Mes soins",
@@ -8031,5 +8032,75 @@
     "CAT_IMPOTS_TAXES": "Impôts et taxes",
     "CAT_FOURNITURES": "Fournitures",
     "CAT_AUTRE": "Autre"
+  },
+  "SEO": {
+    "PAGES": {
+      "ACCUEIL": {
+        "TITRE": "{{nom}} — la santé numérique en Guinée",
+        "DESCRIPTION": "{{nom}} relie patients, médecins, laboratoires et pharmacies en Guinée : dossier médical avec QR Code, consultations, ordonnances et pharmacies proches de chez vous.",
+        "H1": "La santé numérique en Guinée"
+      },
+      "RECHERCHE": {
+        "TITRE": "Trouver un médicament en pharmacie — {{nom}}",
+        "DESCRIPTION": "Cherchez un médicament et voyez les pharmacies de Guinée qui l'ont en rayon, avec leur adresse, leurs horaires et les pharmacies de garde.",
+        "H1": "Trouver un médicament en pharmacie"
+      },
+      "CLINIQUES": {
+        "TITRE": "Hôpitaux, cliniques et laboratoires en Guinée — {{nom}}",
+        "DESCRIPTION": "La carte des hôpitaux, centres de santé, cliniques et laboratoires inscrits sur {{nom}} : appelez-les ou ouvrez l'itinéraire.",
+        "H1": "Hôpitaux, cliniques et laboratoires"
+      },
+      "PARTENAIRES": {
+        "TITRE": "Pharmacies et assurances partenaires — {{nom}}",
+        "DESCRIPTION": "Les pharmacies et les compagnies d'assurance santé inscrites sur {{nom}} en Guinée, avec leurs coordonnées.",
+        "H1": "Nos partenaires"
+      },
+      "PROFESSIONNELS": {
+        "TITRE": "Professionnels de santé — {{nom}}",
+        "DESCRIPTION": "Médecins, infirmiers, agents de santé communautaire, cliniques, laboratoires et pharmacies : ce que {{nom}} apporte à votre travail au quotidien.",
+        "H1": "Professionnels de santé"
+      },
+      "A_PROPOS": {
+        "TITRE": "À propos — {{nom}}",
+        "DESCRIPTION": "Qui nous sommes et pourquoi {{nom}} : une plateforme de santé numérique conçue en Guinée, pour les patients et les soignants.",
+        "H1": "À propos"
+      },
+      "FAQ": {
+        "TITRE": "Questions fréquentes — {{nom}}",
+        "DESCRIPTION": "Les réponses à vos questions sur {{nom}} : inscription, dossier médical, QR Code, consultations, ordonnances et pharmacies.",
+        "H1": "Questions fréquentes"
+      },
+      "SECURITE": {
+        "TITRE": "Sécurité de vos données de santé — {{nom}}",
+        "DESCRIPTION": "Comment {{nom}} protège vos données de santé, et qui peut consulter votre dossier médical.",
+        "H1": "Sécurité de vos données"
+      },
+      "AGREMENT": {
+        "TITRE": "Inscrire votre établissement de santé — {{nom}}",
+        "DESCRIPTION": "Hôpital, clinique, laboratoire ou pharmacie : demandez à rejoindre {{nom}} pour suivre vos patients, vos résultats et votre stock en ligne.",
+        "H1": "Inscrire votre établissement"
+      },
+      "LIVREUR": {
+        "TITRE": "Devenir livreur — {{nom}}",
+        "DESCRIPTION": "Livrez les médicaments des pharmacies inscrites sur {{nom}} : envoyez votre candidature en ligne.",
+        "H1": "Devenir livreur"
+      },
+      "CONFIDENTIALITE": {
+        "TITRE": "Politique de confidentialité — {{nom}}",
+        "DESCRIPTION": "Les données que {{nom}} recueille, pourquoi, combien de temps elles sont gardées et comment exercer vos droits.",
+        "H1": "Politique de confidentialité"
+      },
+      "CONDITIONS": {
+        "TITRE": "Conditions d'utilisation — {{nom}}",
+        "DESCRIPTION": "Les règles d'utilisation de la plateforme {{nom}}.",
+        "H1": "Conditions d'utilisation"
+      }
+    },
+    "PHARMACIE": {
+      "TITRE": "{{pharmacie}}, pharmacie à {{lieu}} — {{nom}}",
+      "TITRE_SANS_LIEU": "{{pharmacie}}, pharmacie — {{nom}}",
+      "DESCRIPTION": "{{pharmacie}} : adresse, téléphone, horaires d'ouverture et médicaments en rayon, sur {{nom}}."
+    },
+    "NAV": "Les pages du site"
   }
 }

@@ -33,10 +33,28 @@ COPY tsconfig.base.json ./
 COPY apps/web apps/web
 COPY packages/shared-types packages/shared-types
 WORKDIR /repo/apps/web
+# Referencement (2026-12-28) : le nom et l'adresse du site public, ecrits dans
+# index.html AVANT la compilation (le service worker garde l'empreinte de
+# chaque fichier : un index.html modifie apres serait refuse). Les trois
+# services passent les memes valeurs (docker-compose.prod.yml) : cette etape
+# reste commune et ne se compile qu'une fois.
+#   SITE_NOM : le nom affiche aux moteurs avant le chargement de l'application
+#              (ensuite, c'est celui de Parametres > Identite) ;
+#   SITE_URL : l'adresse du front-office (FRONTEND_URL), sans barre finale.
+ARG SITE_NOM=OmniCare
+ARG SITE_URL=http://localhost:8080
+RUN url="${SITE_URL%/}" \
+    && case "$SITE_NOM" in ''|*[\|\\\<\>\"\&]*) echo "SITE_NOM invalide : $SITE_NOM" >&2; exit 1 ;; esac \
+    && echo "$url" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?$' || { echo "SITE_URL invalide : $SITE_URL" >&2; exit 1; } \
+    && sed -i "s|__SITE_NOM__|$SITE_NOM|g; s|__SITE_URL__|$url|g" src/index.html \
+    && ! grep -q '__SITE_' src/index.html
 RUN for appli in baobaoheath-web omnicare-front omnicare-pro omnicare-admin; do \
       echo "=== Compilation de $appli ===" \
       && npx ng build "$appli" --configuration=production \
       || exit 1; \
+    done \
+    && for appli in baobaoheath-web omnicare-front; do \
+      SITE_NOM="$SITE_NOM" SITE_URL="${SITE_URL%/}" npx tsx scripts/pages-referencement.ts "dist/$appli/browser" || exit 1; \
     done
 
 FROM nginx:1.27-alpine AS runtime
@@ -49,6 +67,15 @@ COPY apps/web/nginx-securite.conf /etc/nginx/securite.conf
 RUN case "$ESPACE" in ''|front|pro|admin) ;; *) echo "ESPACE inconnu : $ESPACE" >&2; exit 1 ;; esac \
     && sed -i "s/__ESPACE__/$ESPACE/" /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/apps/web/dist/${APPLI}/browser /usr/share/nginx/html
+# Referencement : le front-office (et la V1) propose ses pages et son plan du
+# site ; l'espace professionnel et le back-office, rien.
+ARG SITE_URL=http://localhost:8080
+COPY apps/web/referencement/robots-public.txt apps/web/referencement/robots-prive.txt /tmp/robots/
+RUN case "$ESPACE" in \
+      pro|admin) cp /tmp/robots/robots-prive.txt /usr/share/nginx/html/robots.txt ;; \
+      *) sed "s|__SITE_URL__|${SITE_URL%/}|g" /tmp/robots/robots-public.txt > /usr/share/nginx/html/robots.txt ;; \
+    esac \
+    && rm -rf /tmp/robots
 
 RUN chown -R nginx:nginx /usr/share/nginx/html \
     && chown -R nginx:nginx /var/cache/nginx \
