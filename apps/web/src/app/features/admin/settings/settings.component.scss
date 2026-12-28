@@ -379,3 +379,32 @@
 
   .pi { margin-top: 2px; }
 }
+
+// Le code d'application des admins de structure (2026-12-28)
+.connexion-compte a { margin-left: 4px; font-weight: 600; }
+
+.connexion-confirmer {
+  margin: -4px 0 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--bb-warning-border);
+  border-radius: var(--bb-radius-lg);
+  background: var(--bb-warning-bg);
+
+  &__texte { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--bb-text-primary); }
+
+  &__champs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0 16px;
+    .field { margin-bottom: 12px; }
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+    mat-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
+  }
+}

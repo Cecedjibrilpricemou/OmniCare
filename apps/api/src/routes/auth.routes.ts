@@ -22,7 +22,7 @@ import { getMe } from '../services/auth.service';
 import * as telephone from '../services/telephone.service';
 import * as codeApplication from '../services/code-application.service';
 import { requireRole } from '../middlewares/rbac.middleware';
-import { ROLES_CODE_APPLICATION } from '@baobaoheath/shared-types';
+import { ROLE_CODE_APPLICATION_SUR_DEMANDE, ROLES_CODE_APPLICATION } from '@baobaoheath/shared-types';
 import {
   changePasswordSchema,
   codeApplicationSchema,
@@ -62,12 +62,13 @@ router.post('/telephone/demande', authenticate, validateBody(demanderChangementT
 });
 router.post('/telephone/confirmer', authenticate, validateBody(confirmerChangementTelephoneSchema), async (req: AuthRequest, res: Response) => {
   await telephone.confirmerChangementTelephone(req.user!.userId, req.user!.sessionId, req.body);
-  const data = await getMe(req.user!.userId);
+  const data = await getMe(req.user!.userId, req.user!.sessionId);
   res.status(200).json({ success: true, data, message: 'Numero de telephone change' });
 });
 // S1d : le code d'application du back-office. Ces adresses restent ouvertes
 // au compte qui ne l'a pas encore mis en place (voir auth.middleware).
-const backOffice = requireRole(...ROLES_CODE_APPLICATION);
+// 2026-12-28 : l'admin de structure aussi, quand le super admin l'exige.
+const backOffice = requireRole(...ROLES_CODE_APPLICATION, ROLE_CODE_APPLICATION_SUR_DEMANDE);
 router.get('/code-application', authenticate, backOffice, async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await codeApplication.etatCodeApplication(req.user!.userId) });
 });

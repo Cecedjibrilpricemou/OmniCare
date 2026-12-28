@@ -243,14 +243,81 @@
           <h2>{{ 'ADMIN.SETTINGS.SECURITY_TITLE' | translate }}</h2>
           <p class="panel-desc">{{ 'ADMIN.SETTINGS.SECURITY_DESC' | translate }}</p>
 
-          <!-- L'OTP par email est impose a tous les comptes professionnels par
-               auth.service : ce n'est pas un reglage, on l'indique tel quel. -->
+          <!-- La connexion, telle que l'API l'impose (2026-12-28) : l'application
+               d'authentification pour les admins de la plateforme, toujours ;
+               pour les admins de structure, selon l'interrupteur ; le code par
+               email pour les autres professionnels. -->
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-title">{{ 'ADMIN.SETTINGS.2FA_TITLE' | translate }}</span>
               <span class="setting-sub">{{ 'ADMIN.SETTINGS.2FA_SUB' | translate }}</span>
             </div>
             <span class="bb-badge bb-badge--success"><i class="pi pi-lock" aria-hidden="true"></i> {{ 'ADMIN.SETTINGS.ALWAYS_ON' | translate }}</span>
+          </div>
+
+          <div class="setting-row connexion-structures" data-testid="connexion-structures">
+            <div class="setting-info">
+              <span class="setting-title" id="connexion-structures-label">{{ 'ADMIN.SETTINGS.CONNEXION_STRUCTURES_TITLE' | translate }}</span>
+              <span class="setting-sub">
+                {{ (connexion()?.codeApplicationStructures ? 'ADMIN.SETTINGS.CONNEXION_STRUCTURES_SUB_ON' : 'ADMIN.SETTINGS.CONNEXION_STRUCTURES_SUB_OFF') | translate }}
+              </span>
+              @if (connexion(); as etat) {
+                <span class="setting-sub connexion-compte">
+                  {{ 'ADMIN.SETTINGS.CONNEXION_STRUCTURES_COMPTE' | translate: { configures: etat.structures.configures, total: etat.structures.total } }}
+                  <a routerLink="/admin/comptes">{{ 'ADMIN.SETTINGS.CONNEXION_STRUCTURES_VOIR' | translate }}</a>
+                </span>
+              }
+            </div>
+            <mat-slide-toggle
+              aria-labelledby="connexion-structures-label"
+              [attr.aria-describedby]="connexionVoulue() !== null ? 'connexion-confirmer' : null"
+              [disabled]="!connexion() || connexionEnvoi()"
+              [checked]="connexionVoulue() ?? connexion()?.codeApplicationStructures ?? false"
+              (change)="demanderChangementConnexion($event.checked)"
+            ></mat-slide-toggle>
+          </div>
+
+          @if (connexionVoulue() !== null) {
+            <form class="connexion-confirmer" id="connexion-confirmer" (ngSubmit)="confirmerChangementConnexion()" data-testid="connexion-confirmer">
+              <p class="connexion-confirmer__texte">
+                {{ (connexionVoulue() ? 'ADMIN.SETTINGS.CONNEXION_CONFIRMER_ON' : 'ADMIN.SETTINGS.CONNEXION_CONFIRMER_OFF') | translate }}
+              </p>
+              <div class="connexion-confirmer__champs">
+                <div class="field">
+                  <label for="connexion-mdp">{{ 'ADMIN.SETTINGS.CONNEXION_MOT_DE_PASSE' | translate }}</label>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+                    <input matInput id="connexion-mdp" name="motDePasse" type="password" autocomplete="current-password"
+                           maxlength="128" required [(ngModel)]="connexionMotDePasse" />
+                  </mat-form-field>
+                </div>
+                <div class="field">
+                  <label for="connexion-code">{{ 'ADMIN.SETTINGS.CONNEXION_CODE' | translate }}</label>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+                    <input matInput id="connexion-code" name="code" inputmode="numeric" autocomplete="one-time-code"
+                           maxlength="6" pattern="[0-9]{6}" required [(ngModel)]="connexionCode" />
+                  </mat-form-field>
+                </div>
+              </div>
+              @if (connexionErreur()) {
+                <p class="settings-erreur" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ connexionErreur() }}</p>
+              }
+              <div class="connexion-confirmer__actions">
+                <button mat-button type="button" (click)="annulerChangementConnexion()" [disabled]="connexionEnvoi()">{{ 'COMMON.CANCEL' | translate }}</button>
+                <button mat-flat-button color="primary" type="submit"
+                        [disabled]="connexionEnvoi() || !connexionMotDePasse || !codeConnexionValide()">
+                  @if (connexionEnvoi()) { <mat-spinner diameter="18"></mat-spinner> }
+                  {{ (connexionVoulue() ? 'ADMIN.SETTINGS.CONNEXION_ACTIVER' : 'ADMIN.SETTINGS.CONNEXION_DESACTIVER') | translate }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">{{ 'ADMIN.SETTINGS.AUTRES_PROS_TITLE' | translate }}</span>
+              <span class="setting-sub">{{ 'ADMIN.SETTINGS.AUTRES_PROS_SUB' | translate }}</span>
+            </div>
+            <span class="bb-badge bb-badge--success"><i class="pi pi-envelope" aria-hidden="true"></i> {{ 'ADMIN.SETTINGS.ALWAYS_ON' | translate }}</span>
           </div>
 
           <div class="divider"></div>

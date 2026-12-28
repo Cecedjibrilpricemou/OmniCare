@@ -15,7 +15,7 @@
 //     mise en place a sa connexion suivante.
 import { createHmac, randomInt } from 'crypto';
 import {
-  exigeCodeApplication,
+  peutAvoirCodeApplication,
   type CodesSecoursView, type EtatCodeApplicationView, type PreparationCodeApplicationView,
 } from '@baobaoheath/shared-types';
 import { env } from '../config/env';
@@ -63,7 +63,8 @@ async function compteConcerne(idUtilisateur: string) {
     },
   });
   if (!utilisateur) throw new NotFoundError('Compte introuvable');
-  if (!exigeCodeApplication(utilisateur.role)) {
+  // 2026-12-28 : l'admin de structure aussi, quand le super admin l'exige.
+  if (!peutAvoirCodeApplication(utilisateur.role)) {
     throw new ForbiddenError('Le code d’application est réservé aux comptes du back-office.');
   }
   return utilisateur;

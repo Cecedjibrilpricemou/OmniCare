@@ -4,7 +4,8 @@
 //   - le calcul suit la norme (vecteurs de la RFC 6238), comme Google
 //     Authenticator et Microsoft Authenticator ;
 //   - un code d'une demi-minute avant ou apres passe, pas au-dela ;
-//   - seuls super admin, admin national et admin regional y ont acces ;
+//   - seuls super admin, admin national et admin regional y ont acces,
+//     et l'admin de structure quand le super admin l'exige ;
 //   - la cle est chiffree en base, les codes de secours n'y sont qu'en
 //     empreinte, et ne servent qu'une fois ;
 //   - un code d'application deja accepte ne resert pas ;
@@ -116,12 +117,13 @@ describe('le calcul du code (RFC 6238)', () => {
 });
 
 describe('qui y a acces', () => {
-  it.each(['MEDECIN', 'PHARMACIEN', 'ADMIN_STRUCTURE', 'PATIENT'])('%s : refuse', async (role) => {
+  it.each(['MEDECIN', 'PHARMACIEN', 'PATIENT'])('%s : refuse', async (role) => {
     p.utilisateur.findUnique.mockResolvedValue(compte({ role }));
     await expect(preparerCodeApplication('adm-1')).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it.each(['SUPER_ADMIN', 'ADMIN_NATIONAL', 'ADMIN_REGIONAL'])('%s : accepte', async (role) => {
+  // 2026-12-28 : l'admin de structure, quand le super admin l'exige.
+  it.each(['SUPER_ADMIN', 'ADMIN_NATIONAL', 'ADMIN_REGIONAL', 'ADMIN_STRUCTURE'])('%s : accepte', async (role) => {
     p.utilisateur.findUnique.mockResolvedValue(compte({ role }));
     await expect(etatCodeApplication('adm-1')).resolves.toEqual({ actif: false, activeLe: null, codesSecoursRestants: 0 });
   });

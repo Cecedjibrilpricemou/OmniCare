@@ -90,7 +90,7 @@ export async function refreshController(req: Request, res: Response): Promise<vo
 }
 
 export async function getMeController(req: AuthRequest, res: Response): Promise<void> {
-  const utilisateur = await authService.getMe(req.user!.userId);
+  const utilisateur = await authService.getMe(req.user!.userId, req.user!.sessionId);
   res.status(200).json({ success: true, data: utilisateur });
 }
 
@@ -101,7 +101,7 @@ export async function changerMotDePasseController(req: AuthRequest, res: Respons
 
 export async function updateProfilController(req: AuthRequest, res: Response): Promise<void> {
   await authService.updateProfil(req.user!.userId, req.body);
-  const utilisateur = await authService.getMe(req.user!.userId);
+  const utilisateur = await authService.getMe(req.user!.userId, req.user!.sessionId);
   res.status(200).json({ success: true, data: utilisateur });
 }
 

@@ -808,6 +808,12 @@ export interface UserDto {
    * qui ne l'a pas encore est conduit a sa mise en place, et rien d'autre.
    */
   codeApplicationActif?: boolean;
+  /**
+   * Le compte doit-il passer par le code d'application ? Toujours pour super
+   * admin, admin national et regional ; pour l'admin de structure, quand le
+   * super admin l'exige (Parametres > Securite). Absent : on suit le role.
+   */
+  codeApplicationExige?: boolean;
   /** EF-01-08 : une fois l ordre verifie, le professionnel ne change plus son nom seul. */
   ordreVerifieLe?: string | null;
   /**
@@ -8327,6 +8333,35 @@ export const ROLES_CODE_APPLICATION: readonly Role[] = ['SUPER_ADMIN', 'ADMIN_NA
 
 export function exigeCodeApplication(role: Role | string | null | undefined): boolean {
   return !!role && (ROLES_CODE_APPLICATION as readonly string[]).includes(role);
+}
+
+/**
+ * L'admin de structure (2026-12-28) : le code d'application lui est demande
+ * seulement si le super admin l'exige, dans Parametres > Securite.
+ */
+export const ROLE_CODE_APPLICATION_SUR_DEMANDE: Role = 'ADMIN_STRUCTURE';
+
+/** Le compte peut-il avoir un code d'application (mise en place, reinitialisation) ? */
+export function peutAvoirCodeApplication(role: Role | string | null | undefined): boolean {
+  return exigeCodeApplication(role) || role === ROLE_CODE_APPLICATION_SUR_DEMANDE;
+}
+
+/** GET/PUT /admin-structure/securite-connexion : reserve au super admin. */
+export interface SecuriteConnexionView {
+  /** Les admins de structure doivent-ils utiliser l'application ? */
+  codeApplicationStructures: boolean;
+  /** Depuis quand ; les sessions ouvertes avant restent ouvertes. */
+  depuis: string | null;
+  /** Les admins de structure actifs, et ceux dont l'application est en place. */
+  structures: { total: number; configures: number };
+}
+
+/** PUT /admin-structure/securite-connexion : confirme par le mot de passe et le code du super admin. */
+export interface ModifierSecuriteConnexionDto {
+  codeApplicationStructures: boolean;
+  motDePasse: string;
+  /** Le code de l'application du super admin, ou un code de secours. */
+  code: string;
 }
 
 /** D'ou vient le second code a la connexion. */

@@ -36,6 +36,7 @@ function monter(decoupageFige = false) {
   const vue = () => ({ ...structuredClone(PARAMS), decoupageFige });
   const admin = {
     getParametres: () => of({ success: true, data: vue() }),
+    getSecuriteConnexion: () => of({ success: true, data: null }),
     updateParametres: (dto: UpdateParametresSystemeDto) => { envois.push(dto); return of({ success: true, data: vue() }); },
   };
   TestBed.configureTestingModule({
