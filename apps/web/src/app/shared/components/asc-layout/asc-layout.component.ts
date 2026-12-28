@@ -33,10 +33,11 @@ const ROUTE_LABELS: Record<string, string> = {
 
 import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-messagerie.component';
 
+import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en-place-code-application.component';
 @Component({
   selector: 'app-asc-layout',
   standalone: true,
-  imports: [PastilleMessagerieComponent, BrandComponent, 
+  imports: [MiseEnPlaceCodeApplicationComponent, PastilleMessagerieComponent, BrandComponent, 
     CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -47,6 +48,7 @@ import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-mes
 })
 export class AscLayoutComponent {
   private authService   = inject(AuthService);
+  codeApplicationAMettreEnPlace = this.authService.codeApplicationAMettreEnPlace;
   readonly themeService = inject(ThemeService);
   readonly layout        = inject(LayoutService);
   private i18nService   = inject(I18nService);

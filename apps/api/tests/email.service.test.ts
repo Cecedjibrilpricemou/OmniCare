@@ -18,6 +18,7 @@ jest.mock('../src/services/parametres.service', () => ({
 
 import {
   envoyerAccuseCandidatureLivreur,
+  envoyerAnnonceCodeApplication,
   envoyerAccuseDemandeAgrement,
   envoyerDemandeAccesDossier,
   envoyerRefusCandidatureLivreur,
@@ -170,5 +171,37 @@ describe('courriels : ceux qui partent quel que soit le choix de la personne', (
     await envoyerDemandeAccesDossier({ ...base, medecin: 'Dr Camara', quand: 'demain 10 h' });
     expect(dernier().obligatoire).toBeUndefined();
     expect(dernier().sensible).toBeUndefined();
+  });
+});
+
+// 2026-12-28 : l'application d'authentification devient obligatoire. Le
+// courriel dit qui decide, quoi installer, les etapes, et a qui s'adresser.
+describe('courriels : annonce de l application d authentification', () => {
+  const base = { destinataire: 'a@exemple.gn', prenomNom: 'Mariama Sylla' };
+
+  it('exigee par la structure : son nom, les deux applications, les etapes, le recours au directeur', async () => {
+    await envoyerAnnonceCodeApplication({ ...base, evenement: 'EXIGE', structure: 'Clinique <Ratoma>' });
+    const { sujet, html } = dernierEnvoi();
+    expect(sujet).toBe('Lead Health : l’application d’authentification devient obligatoire');
+    expect(html).toContain('Clinique &lt;Ratoma&gt; exige désormais');
+    expect(html).not.toContain('<Ratoma>');
+    expect(html).toContain('Google Authenticator');
+    expect(html).toContain('Microsoft Authenticator');
+    expect(html).toContain('codes de secours');
+    expect(html).toContain('l’administrateur de Clinique &lt;Ratoma&gt;');
+    expect(html).toContain('https://sante.exemple.gn/auth/login');
+  });
+
+  it('exigee par la plateforme : le recours est le super administrateur', async () => {
+    await envoyerAnnonceCodeApplication({ ...base, evenement: 'EXIGE' });
+    expect(dernierEnvoi().html).toContain('administrateur de structure');
+    expect(dernierEnvoi().html).toContain('le super administrateur');
+  });
+
+  it('levee : retour au code par e-mail ; en anglais pour qui lit l anglais', async () => {
+    await envoyerAnnonceCodeApplication({ ...base, evenement: 'LEVE', structure: 'Labo', langue: 'en' });
+    const { sujet, html } = dernierEnvoi();
+    expect(sujet).toBe('Lead Health: the authenticator app is no longer required');
+    expect(html).toContain('you will again receive a code by email');
   });
 });

@@ -27,10 +27,11 @@ import { BrandComponent } from '../brand/brand.component';
 
 import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-messagerie.component';
 
+import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en-place-code-application.component';
 @Component({
   selector: 'app-infirmier-layout',
   standalone: true,
-  imports: [PastilleMessagerieComponent, 
+  imports: [MiseEnPlaceCodeApplicationComponent, PastilleMessagerieComponent, 
     BrandComponent, CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -41,6 +42,7 @@ import { PastilleMessagerieComponent } from '../pastille-messagerie/pastille-mes
 })
 export class InfirmierLayoutComponent {
   private authService   = inject(AuthService);
+  codeApplicationAMettreEnPlace = this.authService.codeApplicationAMettreEnPlace;
   readonly themeService = inject(ThemeService);
   readonly layout       = inject(LayoutService);
   private i18nService   = inject(I18nService);

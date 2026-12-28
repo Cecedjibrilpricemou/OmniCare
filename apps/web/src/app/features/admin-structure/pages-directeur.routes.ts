@@ -73,6 +73,8 @@ export const PAGES_DIRECTEUR: Routes = [
   { path: 'entete', ...DIRECTEUR, loadComponent: () => import('../../shared/components/entete-documents/entete-documents.component').then(m => m.EnteteDocumentsComponent) },
   { path: 'export', ...DIRECTEUR, loadComponent: () => import('../../shared/components/export-structure/export-structure.component').then(m => m.ExportStructureComponent) },
   { path: 'appareils', ...DIRECTEUR, loadComponent: () => import('../../shared/components/appareils-personnel/appareils-personnel.component').then(m => m.AppareilsPersonnelComponent) },
+  // 2026-12-28 : l'application d'authentification du personnel.
+  { path: 'securite-connexion', ...DIRECTEUR, loadComponent: () => import('../../shared/components/securite-connexion-structure/securite-connexion-structure.component').then(m => m.SecuriteConnexionStructureComponent) },
   { path: 'acces-urgence', ...DIRECTEUR, loadComponent: () => import('../commun/bris-de-glace/bris-de-glace-revue.component').then(m => m.BrisDeGlaceRevueComponent) },
 ];
 

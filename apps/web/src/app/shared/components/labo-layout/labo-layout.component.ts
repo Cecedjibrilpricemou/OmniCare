@@ -78,7 +78,8 @@ export class LaboLayoutComponent {
   readonly entrees = computed(() => [...this.rubriques().flatMap((r) => r.items), ...this.pagesParametres()]);
   /** Les pages des cartes des Parametres : le directeur seul (2026-12-15). */
   readonly pagesParametres = computed(() => (this.estDirecteur()
-    ? entreesParametres(parametresDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true))
+    ? entreesParametres(parametresDirecteur(this.structure()?.type ?? null, this.structure()?.hospitaliere === true,
+      this.authService.currentUser()?.codeApplicationPersonnelDisponible === true))
     : []));
   /** Sur une de ces pages, un lien ramene aux Parametres. */
   readonly routesParametres = computed(() => this.pagesParametres().map((e) => e.route));

@@ -54,6 +54,8 @@ import {
   createStructureSchema,
   updateParametresSystemeSchema,
   modifierSecuriteConnexionSchema,
+  modifierSecuriteConnexionStructureSchema,
+  reinitialiserCodeApplicationSchema,
   publierTexteSiteSchema,
   updateStructureSchema,
   definirPartenariatSchema,
@@ -254,6 +256,23 @@ router.put('/agents/:id/equipe', requireRole('ADMIN_STRUCTURE'), validateBody(eq
 router.post('/agents/:id/mot-de-passe', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
   const data: ReinitialisationMotDePasseView = await service.reinitialiserMotDePasseAgent(req.user!.userId, String(req.params.id));
   res.json({ success: true, data });
+});
+
+// 2026-12-28 : telephone perdu d'un agent ; ses sessions sont fermees, le
+// motif reste au journal. Le super admin le peut aussi, depuis Comptes.
+router.post('/agents/:id/code-application/reinitialiser', requireRole('ADMIN_STRUCTURE'), validateBody(reinitialiserCodeApplicationSchema), async (req: AuthRequest, res: Response) => {
+  await service.reinitialiserCodeApplicationAgent(req.user!.userId, String(req.params.id), req.body.motif as string);
+  res.json({ success: true, message: 'Application d’authentification réinitialisée' });
+});
+
+// 2026-12-28 : le code d'application du personnel, regle par l'administrateur
+// de la structure ; seulement quand le super admin l'a active.
+router.get('/ma-securite-connexion', requireRole('ADMIN_STRUCTURE'), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await securiteConnexion.etatSecuriteStructure(req.user!.userId) });
+});
+
+router.put('/ma-securite-connexion', requireRole('ADMIN_STRUCTURE'), validateBody(modifierSecuriteConnexionStructureSchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await securiteConnexion.modifierSecuriteStructure(req.user!.userId, req.body) });
 });
 
 /** Ce que le menu doit savoir de la structure : son type, sans statistiques. */

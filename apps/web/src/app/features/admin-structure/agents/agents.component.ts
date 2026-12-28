@@ -60,6 +60,12 @@ export class AgentsComponent implements OnInit {
 
   mdpAffiche = signal<MotDePasseAffiche | null>(null);
 
+  // 2026-12-28 : telephone perdu d'un agent ; le motif reste au journal.
+  aReinitialiserCode = signal<AgentStructureView | null>(null);
+  motifCode = signal('');
+  reinitCodeEnCours = signal(false);
+  readonly motifCodeValide = computed(() => this.motifCode().trim().length >= 10);
+
   /** Le type de la structure : il dit quels metiers on y cree. */
   typeStructure = signal<TypeStructure | null>(null);
   readonly metiers = computed(() => metiersPour(this.typeStructure()));
@@ -375,6 +381,34 @@ export class AgentsComponent implements OnInit {
           error: (err) => this.annoncer(err?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'), 'erreur'),
         });
       });
+  }
+
+  ouvrirReinitialisationCode(agent: AgentStructureView) {
+    this.motifCode.set('');
+    this.aReinitialiserCode.set(agent);
+  }
+
+  fermerReinitialisationCode() {
+    if (this.reinitCodeEnCours()) return;
+    this.aReinitialiserCode.set(null);
+  }
+
+  confirmerReinitialisationCode() {
+    const agent = this.aReinitialiserCode();
+    if (!agent || !this.motifCodeValide() || this.reinitCodeEnCours()) return;
+    this.reinitCodeEnCours.set(true);
+    this.api.post<{ success: boolean }>(`/admin-structure/agents/${agent.id}/code-application/reinitialiser`, { motif: this.motifCode().trim() }).subscribe({
+      next: () => {
+        this.reinitCodeEnCours.set(false);
+        this.aReinitialiserCode.set(null);
+        this.annoncer(this.i18n.t('ADMIN_STRUCTURE.AGENTS.CODE_APP_FAIT', { nom: `${agent.prenom} ${agent.nom}` }), 'succes', 8000);
+        this.loadAgents();
+      },
+      error: (err) => {
+        this.reinitCodeEnCours.set(false);
+        this.annoncer(err?.error?.error ?? this.i18n.t('COMMON.ERROR_GENERIC'), 'erreur');
+      },
+    });
   }
 
   formatDate(d: HorodatageApi | null | undefined): string {

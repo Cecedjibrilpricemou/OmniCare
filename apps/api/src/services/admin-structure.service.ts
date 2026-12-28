@@ -590,6 +590,8 @@ export async function getAgentsStructure(adminId: string) {
             id: true, telephone: true, email: true, prenom: true, nom: true, role: true,
             creeLe: true, derniereConnexion: true, estActif: true,
             numeroOrdre: true, ordreVerifieLe: true,
+            // 2026-12-28 : l'application d'authentification, pour la reinitialiser.
+            twoFaActive: true,
             // 2026-12-15 : son equipe, jour ou nuit ; null = les deux.
             equipe: true,
             // Lot metiers : le metier propre a la structure, s'il en a un.
@@ -600,8 +602,9 @@ export async function getAgentsStructure(adminId: string) {
         orderBy: [{ estActif: 'desc' }, { creeLe: 'desc' }],
     });
 
-    return agents.map(({ medecinProfile, ordreVerifieLe, ...a }) => ({
+    return agents.map(({ medecinProfile, ordreVerifieLe, twoFaActive, ...a }) => ({
         ...a,
+        codeApplicationActif: twoFaActive,
         bureau: medecinProfile?.bureau ?? null,
         // Une specialite saisie a la main avant la liste est rendue sous son code.
         specialite: normaliserSpecialite(medecinProfile?.specialite) as SpecialiteMedicale | null,
@@ -862,6 +865,19 @@ export async function modifierProfilAgent(adminId: string, agentId: string, dto:
  * ouvert, il en sort. Envoye par courriel s'il a une adresse, et toujours
  * rendu une fois a l'administrateur : un courriel peut se perdre.
  */
+/**
+ * 2026-12-28 : telephone perdu d'un agent de sa structure. Comme pour le super
+ * admin : l'application et les codes de secours sont retires, les sessions
+ * fermees, l'agent prevenu ; il refait la mise en place a sa connexion.
+ */
+export async function reinitialiserCodeApplicationAgent(adminId: string, agentId: string, motif: string): Promise<void> {
+    await agentDeMaStructure(adminId, agentId);
+    // Charge a la demande : le service du code lit la cle de chiffrement au demarrage.
+    const { reinitialiserCodeApplication } = await import('./code-application.service');
+    await reinitialiserCodeApplication(agentId, { userId: adminId }, motif);
+    logger.info('[AGENTS] code d application reinitialise', { idAgent: agentId, parQui: adminId });
+}
+
 export async function reinitialiserMotDePasseAgent(adminId: string, agentId: string) {
     const { admin, agent } = await agentDeMaStructure(adminId, agentId);
     const motDePasseTemporaire = genererMotDePasseTemp();

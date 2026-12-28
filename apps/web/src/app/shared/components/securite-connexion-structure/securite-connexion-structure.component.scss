@@ -1,0 +1,72 @@
+// L'application d'authentification du personnel (2026-12-28).
+.bb-secu {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+
+  &__bloc {
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 20px;
+    background: var(--bb-surface-card);
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-lg);
+    box-shadow: var(--bb-shadow-sm);
+  }
+
+  &__ligne {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    > :last-child { flex-shrink: 0; }
+    @media (max-width: 600px) { flex-wrap: wrap; align-items: flex-start; }
+  }
+
+  &__info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  &__titre { margin: 0; font-weight: 700; font-size: 15px; color: var(--bb-text-primary); }
+  &__sous { font-size: 13.5px; color: var(--bb-text-secondary); line-height: 1.5; }
+
+  &__note,
+  &__alerte {
+    display: flex; gap: 8px; align-items: flex-start;
+    margin: 0; padding: 10px 12px;
+    font-size: 13.5px; line-height: 1.5;
+    border-radius: var(--bb-radius-sm);
+    border: 1px solid var(--bb-warning-border);
+    background: var(--bb-warning-bg);
+    color: var(--bb-text-primary);
+    .pi { color: var(--bb-warning); margin-top: 2px; }
+  }
+
+  &__confirmer {
+    padding: 16px;
+    border: 1px solid var(--bb-warning-border);
+    border-radius: var(--bb-radius-lg);
+    background: var(--bb-warning-bg);
+  }
+
+  &__texte { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--bb-text-primary); }
+
+  &__champs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0 16px;
+  }
+
+  &__champ {
+    display: flex; flex-direction: column; margin-bottom: 12px;
+    label { font-size: 13px; font-weight: 700; color: var(--bb-text-secondary); margin-bottom: 8px; }
+  }
+
+  &__actions {
+    display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 8px;
+    mat-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
+  }
+
+  &__liste {
+    margin: 0; padding-left: 20px;
+    color: var(--bb-text-primary); font-size: 14px; line-height: 1.6;
+    li { margin-bottom: 6px; }
+    a { margin-left: 4px; font-weight: 600; }
+  }
+
+  &__erreur { display: flex; gap: 8px; margin: 0; color: var(--bb-danger); font-size: 13.5px; }
+}

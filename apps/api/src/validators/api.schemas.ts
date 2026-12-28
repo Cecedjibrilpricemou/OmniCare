@@ -79,6 +79,13 @@ export const modifierSecuriteConnexionSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/, 'Le code doit contenir 6 chiffres'),
 }).strict();
 
+/** 2026-12-28 : l'administrateur de structure, pour son personnel ; memes regles. */
+export const modifierSecuriteConnexionStructureSchema = z.object({
+  actif: z.boolean(),
+  motDePasse: z.string().min(1, 'Tapez votre mot de passe').max(128),
+  code: z.string().trim().regex(/^\d{6}$/, 'Le code doit contenir 6 chiffres'),
+}).strict();
+
 /** S1d : telephone perdu ; le motif reste au journal, comme pour une suspension. */
 export const reinitialiserCodeApplicationSchema = z.object({
   motif: z.string().trim().min(10, 'Expliquez en quelques mots (10 caractères au moins)').max(500),

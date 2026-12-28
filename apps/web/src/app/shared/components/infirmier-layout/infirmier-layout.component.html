@@ -1,4 +1,9 @@
 <!-- shared/components/infirmier-layout/infirmier-layout.component.html -->
+<!-- 2026-12-28 : quand la structure exige le code d'application de son
+     personnel, l'espace laisse la place a sa mise en place. -->
+@if (codeApplicationAMettreEnPlace()) {
+<app-mise-en-place-code-application />
+} @else {
 <mat-sidenav-container class="bb-shell" autosize>
 
     <mat-sidenav
@@ -130,4 +135,4 @@
       (fermer)="showProfil.set(false)"
     />
 }
-
+}

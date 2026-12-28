@@ -814,6 +814,8 @@ export interface UserDto {
    * super admin l'exige (Parametres > Securite). Absent : on suit le role.
    */
   codeApplicationExige?: boolean;
+  /** 2026-12-28 : admin de structure ; la carte « Sécurité de connexion » existe. */
+  codeApplicationPersonnelDisponible?: boolean;
   /** EF-01-08 : une fois l ordre verifie, le professionnel ne change plus son nom seul. */
   ordreVerifieLe?: string | null;
   /**
@@ -2394,6 +2396,8 @@ export interface CreationPharmacieView {
 /** GET /admin-structure/agents — agents actifs rattaches a la structure. */
 export interface AgentStructureView {
   id: string;
+  /** 2026-12-28 : l'application d'authentification est en place ; l'administrateur peut la reinitialiser. */
+  codeApplicationActif?: boolean;
   /** Lot metiers (2026-12-04) : le metier propre a la structure, s'il en a un. */
   metier?: { id: string; nom: string } | null;
   telephone: string;
@@ -8341,9 +8345,40 @@ export function exigeCodeApplication(role: Role | string | null | undefined): bo
  */
 export const ROLE_CODE_APPLICATION_SUR_DEMANDE: Role = 'ADMIN_STRUCTURE';
 
+/**
+ * 2026-12-28 : le personnel d'une structure (hopital, clinique, laboratoire),
+ * quand son administrateur l'exige ; seulement si le super admin l'a deja
+ * exige des administrateurs de structure. Les pharmacies, plus tard.
+ */
+export const ROLES_PERSONNEL_CODE_APPLICATION: readonly Role[] = [
+  'ASC', 'ASC_SUPERVISOR', 'MEDECIN', 'SAGE_FEMME', 'INFIRMIER', 'AGENT_ACCUEIL', 'CAISSIER', 'TECHNICIEN_LABO',
+];
+
+export function estPersonnelCodeApplication(role: Role | string | null | undefined): boolean {
+  return !!role && (ROLES_PERSONNEL_CODE_APPLICATION as readonly string[]).includes(role);
+}
+
 /** Le compte peut-il avoir un code d'application (mise en place, reinitialisation) ? */
 export function peutAvoirCodeApplication(role: Role | string | null | undefined): boolean {
-  return exigeCodeApplication(role) || role === ROLE_CODE_APPLICATION_SUR_DEMANDE;
+  return exigeCodeApplication(role) || role === ROLE_CODE_APPLICATION_SUR_DEMANDE || estPersonnelCodeApplication(role);
+}
+
+/** GET /admin-structure/ma-securite-connexion : l'administrateur de structure. */
+export interface SecuriteConnexionStructureView {
+  /** Le super admin l'exige des administrateurs de structure : sinon, rien a regler. */
+  disponible: boolean;
+  /** Le personnel de la structure doit-il utiliser l'application ? */
+  actif: boolean;
+  depuis: string | null;
+  /** L'administrateur l'a-t-il lui-meme en place ? Il le faut pour l'exiger. */
+  adminAConfigure: boolean;
+  personnel: { total: number; configures: number };
+}
+
+export interface ModifierSecuriteConnexionStructureDto {
+  actif: boolean;
+  motDePasse: string;
+  code: string;
 }
 
 /** GET/PUT /admin-structure/securite-connexion : reserve au super admin. */
@@ -8360,7 +8395,7 @@ export interface SecuriteConnexionView {
 export interface ModifierSecuriteConnexionDto {
   codeApplicationStructures: boolean;
   motDePasse: string;
-  /** Le code de l'application du super admin, ou un code de secours. */
+  /** Le code a 6 chiffres de l'application du super admin (pas un code de secours : le journal garde le corps). */
   code: string;
 }
 

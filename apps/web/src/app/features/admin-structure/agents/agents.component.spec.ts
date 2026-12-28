@@ -239,3 +239,23 @@ describe('l equipe d un agent', () => {
     expect(col.valeur(agent({ equipe: null }))).toBe('EQUIPES_OFFICINE.LES_DEUX');
   });
 });
+
+// 2026-12-28 : telephone perdu d'un agent ; le directeur reinitialise son application.
+describe('mes agents : application d authentification', () => {
+  it('le bouton n existe que pour un agent qui a l application', () => {
+    const { el } = monter([agent(), agent({ id: 'a2', codeApplicationActif: true })]);
+    expect(el.querySelectorAll('.bb-agents__reinit-code')).toHaveLength(1);
+  });
+
+  it('rien ne part sans un motif de 10 caracteres ; ensuite, le motif et l agent vise', () => {
+    const { c, api } = monter([agent({ codeApplicationActif: true })]);
+    c.ouvrirReinitialisationCode(c.agents()[0]);
+    c.motifCode.set('perdu');
+    c.confirmerReinitialisationCode();
+    expect(api.post).not.toHaveBeenCalled();
+    c.motifCode.set('  Téléphone volé hier  ');
+    c.confirmerReinitialisationCode();
+    expect(api.post).toHaveBeenCalledWith('/admin-structure/agents/a1/code-application/reinitialiser', { motif: 'Téléphone volé hier' });
+    expect(c.aReinitialiserCode()).toBeNull();
+  });
+});

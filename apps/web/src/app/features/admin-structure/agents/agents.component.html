@@ -58,6 +58,26 @@
     </div>
   }
 
+  <!-- 2026-12-28 : telephone perdu ; le motif reste au journal -->
+  @if (aReinitialiserCode(); as agent) {
+    <div class="bb-logout-overlay" (click)="fermerReinitialisationCode()">
+      <div class="bb-mdp-modal" role="dialog" aria-modal="true" aria-labelledby="agent-code-title" (click)="$event.stopPropagation()" data-role="reinit-code">
+        <h3 id="agent-code-title" class="bb-mdp-modal__title">{{ 'ADMIN_STRUCTURE.AGENTS.CODE_APP_TITRE' | translate }}</h3>
+        <p class="bb-agents__code-texte">{{ 'ADMIN_STRUCTURE.AGENTS.CODE_APP_TEXTE' | translate: { nom: agent.prenom + ' ' + agent.nom } }}</p>
+        <label class="bb-agents__code-label" for="agent-code-motif">{{ 'ADMIN_STRUCTURE.AGENTS.CODE_APP_MOTIF' | translate }}</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+          <textarea matInput id="agent-code-motif" rows="3" maxlength="500" [ngModel]="motifCode()" (ngModelChange)="motifCode.set($event)"></textarea>
+        </mat-form-field>
+        <div class="bb-agents__code-actions">
+          <button matButton type="button" (click)="fermerReinitialisationCode()" [disabled]="reinitCodeEnCours()">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="button" (click)="confirmerReinitialisationCode()" [disabled]="!motifCodeValide() || reinitCodeEnCours()">
+            {{ 'ADMIN_STRUCTURE.AGENTS.CODE_APP_REINIT' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
   <!-- Formulaire création -->
   @if (showForm()) {
     <div class="bb-agents__form">
@@ -329,6 +349,13 @@
                       [attr.aria-label]="'ADMIN_STRUCTURE.AGENTS.REINIT_ARIA' | translate: { nom: agent.prenom + ' ' + agent.nom }">
                 <i class="pi pi-key" aria-hidden="true"></i>
               </button>
+              @if (agent.codeApplicationActif) {
+                <button class="bb-agents__icon bb-agents__reinit-code" type="button" (click)="ouvrirReinitialisationCode(agent)"
+                        [attr.title]="'ADMIN_STRUCTURE.AGENTS.CODE_APP_REINIT' | translate"
+                        [attr.aria-label]="'ADMIN_STRUCTURE.AGENTS.CODE_APP_REINIT_ARIA' | translate: { nom: agent.prenom + ' ' + agent.nom }">
+                  <i class="pi pi-mobile" aria-hidden="true"></i>
+                </button>
+              }
               <button class="bb-agents__deactivate" type="button" (click)="desactiver(agent)" [attr.title]="'ADMIN_STRUCTURE.AGENTS.DEACTIVATE_TITLE' | translate" [attr.aria-label]="'ADMIN_STRUCTURE.AGENTS.DEACTIVATE_ARIA' | translate: { nom: agent.prenom + ' ' + agent.nom }">
                 <i class="pi pi-ban" aria-hidden="true"></i>
               </button>
