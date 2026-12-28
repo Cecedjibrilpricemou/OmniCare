@@ -1,0 +1,89 @@
+<div class="bb-secu">
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-lock" aria-hidden="true"></i> {{ 'PARAMETRES.TAG' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'PARAMETRES.CARTE_SECURITE_CONNEXION' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'PARAMETRES.DESC_SECURITE_CONNEXION' | translate }}</p>
+    </div>
+  </header>
+
+  @if (erreurChargement()) {
+    <p class="bb-secu__erreur" role="alert">{{ 'COMMON.ERROR_GENERIC' | translate }}</p>
+  } @else if (vue(); as v) {
+    @if (!v.disponible) {
+      <p class="bb-secu__note" role="status" data-role="indisponible">
+        <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PARAMETRES.SECU.INDISPONIBLE' | translate }}
+      </p>
+    } @else {
+      <section class="bb-secu__bloc" data-role="interrupteur">
+        <div class="bb-secu__ligne">
+          <div class="bb-secu__info">
+            <span class="bb-secu__titre" id="secu-personnel-label">{{ 'PARAMETRES.SECU.TITRE' | translate }}</span>
+            <span class="bb-secu__sous">{{ (v.actif ? 'PARAMETRES.SECU.SUB_ON' : 'PARAMETRES.SECU.SUB_OFF') | translate }}</span>
+            <span class="bb-secu__sous" data-role="compte">
+              {{ 'PARAMETRES.SECU.COMPTE' | translate: { configures: v.personnel.configures, total: v.personnel.total } }}
+            </span>
+          </div>
+          <mat-slide-toggle
+            aria-labelledby="secu-personnel-label"
+            [attr.aria-describedby]="voulu() !== null ? 'secu-confirmer' : null"
+            [disabled]="!v.adminAConfigure || envoi()"
+            [checked]="voulu() ?? v.actif"
+            (change)="demander($event.checked)"
+          ></mat-slide-toggle>
+        </div>
+
+        @if (!v.adminAConfigure) {
+          <p class="bb-secu__alerte" role="note" data-role="admin-sans-application">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ 'PARAMETRES.SECU.ADMIN_SANS_APPLICATION' | translate }}
+          </p>
+        }
+
+        @if (voulu() !== null) {
+          <form class="bb-secu__confirmer" id="secu-confirmer" (ngSubmit)="confirmer()" data-role="confirmer">
+            <p class="bb-secu__texte">{{ (voulu() ? 'PARAMETRES.SECU.CONFIRMER_ON' : 'PARAMETRES.SECU.CONFIRMER_OFF') | translate }}</p>
+            <div class="bb-secu__champs">
+              <div class="bb-secu__champ">
+                <label for="secu-mdp">{{ 'ADMIN.SETTINGS.CONNEXION_MOT_DE_PASSE' | translate }}</label>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+                  <input matInput id="secu-mdp" name="motDePasse" type="password" autocomplete="current-password"
+                         maxlength="128" required [(ngModel)]="motDePasse" />
+                </mat-form-field>
+              </div>
+              <div class="bb-secu__champ">
+                <label for="secu-code">{{ 'ADMIN.SETTINGS.CONNEXION_CODE' | translate }}</label>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
+                  <input matInput id="secu-code" name="code" inputmode="numeric" autocomplete="one-time-code"
+                         maxlength="6" pattern="[0-9]{6}" required [(ngModel)]="code" />
+                </mat-form-field>
+              </div>
+            </div>
+            @if (erreur()) {
+              <p class="bb-secu__erreur" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ erreur() }}</p>
+            }
+            <div class="bb-secu__actions">
+              <button matButton type="button" (click)="annuler()" [disabled]="envoi()">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button matButton="filled" type="submit" [disabled]="envoi() || !motDePasse || !codeValide()">
+                @if (envoi()) { <mat-spinner diameter="18"></mat-spinner> }
+                {{ (voulu() ? 'PARAMETRES.SECU.ACTIVER' : 'PARAMETRES.SECU.DESACTIVER') | translate }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+
+      <section class="bb-secu__bloc" data-role="explications">
+        <h2 class="bb-secu__titre">{{ 'PARAMETRES.SECU.CE_QUI_SE_PASSE' | translate }}</h2>
+        <ul class="bb-secu__liste">
+          <li>{{ 'PARAMETRES.SECU.ETAPE_PREVENU' | translate }}</li>
+          <li>{{ 'PARAMETRES.SECU.ETAPE_CONNEXION' | translate }}</li>
+          <li>{{ 'PARAMETRES.SECU.ETAPE_SESSIONS' | translate }}</li>
+          <li>
+            {{ 'PARAMETRES.SECU.ETAPE_TELEPHONE' | translate }}
+            <a routerLink="../agents">{{ 'PARAMETRES.SECU.VOIR_PERSONNEL' | translate }}</a>
+          </li>
+        </ul>
+      </section>
+    }
+  }
+</div>

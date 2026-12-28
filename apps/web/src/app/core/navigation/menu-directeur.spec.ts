@@ -212,6 +212,16 @@ describe('les parametres du directeur', () => {
     });
   });
 
+  // 2026-12-28 : pas de carte tant que le super admin ne l'a pas active.
+  it('la securite de connexion du personnel : seulement quand la plateforme l a activee', () => {
+    const securite = (dispo: boolean) => parametresDirecteur('CLINIQUE', true, dispo)
+      .find((g) => g.id === 'SECURITE')!.cartes.map((c) => c.route);
+    expect(securite(false)).not.toContain('/hopital/securite-connexion');
+    expect(securite(true)).toContain('/hopital/securite-connexion');
+    expect(parametresDirecteur('LABORATOIRE', false, true).find((g) => g.id === 'SECURITE')!.cartes.map((c) => c.route))
+      .toContain('/laboratoire/securite-connexion');
+  });
+
   it('un laboratoire : ses regles de caisse, sans tarifs, ni consultation en ligne, ni conseilles', () => {
     expect(groupes('LABORATOIRE')).toEqual(['IDENTITE', 'NOTIFICATIONS', 'PUBLIC', 'ARGENT', 'LABO', 'SECURITE', 'DONNEES', 'DOSSIER']);
     // A1a (2026-12-16) : il regle sa caisse ; ses prix sont ceux du plateau.

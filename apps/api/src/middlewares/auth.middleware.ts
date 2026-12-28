@@ -53,12 +53,13 @@ async function lireSession(token: string): Promise<{ payload: JwtPayload; codeAp
     throw new UnauthorizedError('Utilisateur désactivé');
   }
 
-  const { role, twoFaActive } = session.utilisateur;
-  // 2026-12-28 : l'admin de structure suit l'interrupteur du super admin ;
+  const { role, twoFaActive, idStructure } = session.utilisateur;
+  // 2026-12-28 : l'admin de structure suit l'interrupteur du super admin, son
+  // personnel celui de la structure ;
   // sa session ouverte avant l'activation n'est pas arretee. Les autres roles
   // ne lisent rien de plus.
   const exige = exigeCodeApplication(role)
-    || (!twoFaActive && (await codeApplicationExige(role, session.ouverteLe)));
+    || (!twoFaActive && (await codeApplicationExige(role, session.ouverteLe, idStructure)));
   return {
     payload: {
       userId: session.utilisateur.id,

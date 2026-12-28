@@ -6,6 +6,7 @@ import {
   getAgentsStructure,
   modifierProfilAgent,
   reactiverAgent,
+  reinitialiserCodeApplicationAgent,
   reinitialiserMotDePasseAgent,
   rolesCreablesPour,
 } from '../src/services/admin-structure.service';
@@ -30,6 +31,7 @@ jest.mock('../src/utils/password.utils', () => ({ hashPassword: jest.fn().mockRe
 jest.mock('../src/services/email.service', () => ({
   envoyerEmailAgent: jest.fn(), envoyerEmailAdminStructure: jest.fn(), envoyerReinitialisationAgent: jest.fn(),
 }));
+jest.mock('../src/services/code-application.service', () => ({ reinitialiserCodeApplication: jest.fn().mockResolvedValue(undefined) }));
 
 type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as {
@@ -255,6 +257,25 @@ describe('reinitialiser un mot de passe', () => {
     lire(ADMIN, agent({ role: 'ADMIN_STRUCTURE' }));
     await expect(reinitialiserMotDePasseAgent('admin', 'ag-1')).rejects.toBeInstanceOf(ForbiddenError);
     expect(prisma.session.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+// 2026-12-28 : telephone perdu d'un agent ; son administrateur reinitialise.
+describe('reinitialiser l application d authentification d un agent', () => {
+  const { reinitialiserCodeApplication } = jest.requireMock('../src/services/code-application.service') as { reinitialiserCodeApplication: M };
+
+  it('un agent de sa structure : reinitialise, au nom de l administrateur, avec le motif', async () => {
+    lire(ADMIN, agent());
+    await reinitialiserCodeApplicationAgent('admin', 'ag-1', 'Téléphone volé hier soir');
+    expect(reinitialiserCodeApplication).toHaveBeenCalledWith('ag-1', { userId: 'admin' }, 'Téléphone volé hier soir');
+  });
+
+  it('ni un agent d ailleurs, ni un autre administrateur', async () => {
+    lire(ADMIN, agent({ idStructure: 'ailleurs' }));
+    await expect(reinitialiserCodeApplicationAgent('admin', 'ag-1', 'Motif assez long')).rejects.toBeInstanceOf(ForbiddenError);
+    lire(ADMIN, agent({ role: 'ADMIN_STRUCTURE' }));
+    await expect(reinitialiserCodeApplicationAgent('admin', 'ag-1', 'Motif assez long')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(reinitialiserCodeApplication).not.toHaveBeenCalled();
   });
 });
 

@@ -56,7 +56,7 @@ const notifications = (base: string): GroupeParametres =>
  * Les parametres du directeur d'un etablissement, selon son type. `type` vaut
  * `null` tant que la structure n'est pas connue : l'essentiel, puis le reste.
  */
-export function parametresDirecteur(type: TypeStructure | null, hospitaliere: boolean): GroupeParametres[] {
+export function parametresDirecteur(type: TypeStructure | null, hospitaliere: boolean, securitePersonnel = false): GroupeParametres[] {
   const R = espaceDuDirecteur(type);
   const accueil = !!type && TYPES_AVEC_ACCUEIL.includes(type);
   const services = !!type && TYPES_AVEC_SERVICES.includes(type);
@@ -130,6 +130,11 @@ export function parametresDirecteur(type: TypeStructure | null, hospitaliere: bo
       // Lot C (2026-12-15) : les appareils ou son personnel est connecte.
       { labelKey: 'PARAMETRES.CARTE_APPAREILS', icon: 'pi-mobile', route: `${R}/appareils`, descKey: 'PARAMETRES.DESC_APPAREILS' },
       { labelKey: 'ADMIN_STRUCTURE.NAV_ACCES_URGENCE', icon: 'pi-unlock', route: `${R}/acces-urgence`, descKey: 'PARAMETRES.DESC_ACCES_URGENCE' },
+      // 2026-12-28 : l'application d'authentification du personnel ; la carte
+      // n'existe que si le super admin l'a deja exigee des directeurs.
+      ...(securitePersonnel
+        ? [{ labelKey: 'PARAMETRES.CARTE_SECURITE_CONNEXION', icon: 'pi-lock', route: `${R}/securite-connexion`, descKey: 'PARAMETRES.DESC_SECURITE_CONNEXION' }]
+        : []),
     ]),
     donnees(R),
     groupe('DOSSIER', 'pi-folder-open', [

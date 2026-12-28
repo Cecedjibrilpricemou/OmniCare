@@ -27,10 +27,11 @@ import { roleDeLEspace } from '../../utils/role-espace';
 import { grouperMenu, PLAN_MEDECIN } from '../../../core/navigation/menu-groupes';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
 
+import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en-place-code-application.component';
 @Component({
   selector: 'app-medecin-layout',
   standalone: true,
-  imports: [BrandComponent, 
+  imports: [MiseEnPlaceCodeApplicationComponent, BrandComponent, 
     CommonModule, RouterOutlet, TranslatePipe,
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
@@ -44,6 +45,7 @@ export class MedecinLayoutComponent {
   /** « Médecin » ou « Sage-femme » : l'etiquette de l'espace suit le metier. */
   readonly roleEspace = roleDeLEspace();
   private authService   = inject(AuthService);
+  codeApplicationAMettreEnPlace = this.authService.codeApplicationAMettreEnPlace;
   readonly themeService = inject(ThemeService);
   readonly layout        = inject(LayoutService);
   private i18nService   = inject(I18nService);

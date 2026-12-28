@@ -192,3 +192,8 @@
     }
   }
 }
+
+// 2026-12-28 : reinitialiser l'application d'authentification d'un agent.
+.bb-agents__code-texte { margin: 0 0 12px; color: var(--bb-text-secondary); font-size: 14px; line-height: 1.5; text-align: left; }
+.bb-agents__code-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--bb-text-secondary); text-align: left; }
+.bb-agents__code-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 12px; }

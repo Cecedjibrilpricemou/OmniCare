@@ -1,5 +1,5 @@
 import { randomBytes, randomInt, randomUUID, createHash, createHmac } from 'crypto';
-import { ROLE_CODE_APPLICATION_SUR_DEMANDE, type EspacePlateforme } from '@baobaoheath/shared-types';
+import { estPersonnelCodeApplication, ROLE_CODE_APPLICATION_SUR_DEMANDE, type EspacePlateforme } from '@baobaoheath/shared-types';
 import { HorsEspaceError, roleDansLEspace, verifierEspace } from '../utils/espace';
 import { Role, TypeEvenementConnexion } from '../config/generated/client/client';
 import { prisma } from '../config/prisma';
@@ -13,7 +13,7 @@ import { envoyerAlerteBlocageCompte, envoyerEmailResetMotDePasse, envoyerOtpConn
 import { notifierSansBloquer } from './notification.service';
 import { reconnaitreAppareil } from './appareils.service';
 import { verifierSecondFacteur } from './code-application.service';
-import { codeApplicationExige } from './securite-connexion.service';
+import { codeApplicationExige, securitePersonnelDisponible } from './securite-connexion.service';
 import { initialiserConsentementsParDefaut } from './privacy.service';
 import { assertNomModifiableParLePatient } from './patient.service';
 import { lireDateNaissance } from './identite.service';
@@ -333,7 +333,7 @@ export async function login(dto: LoginDto, contexte: ContexteConnexion = {}): Pr
   // alors dans le blocage, et rien ne doit l'effacer avant le bon code :
   // sinon, qui connait le mot de passe essaierait des codes sans fin.
   // 2026-12-28 : l'admin de structure, selon l'interrupteur du super admin.
-  const attendCodeApplication = utilisateur.twoFaActive && (await codeApplicationExige(utilisateur.role));
+  const attendCodeApplication = utilisateur.twoFaActive && (await codeApplicationExige(utilisateur.role, undefined, utilisateur.idStructure));
   if (!attendCodeApplication && (utilisateur.echecsConnexion > 0 || utilisateur.niveauBlocage > 0 || utilisateur.bloqueJusquA)) {
     await prisma.utilisateur.update({ where: { id: utilisateur.id }, data: COMPTEURS_BLOCAGE_A_ZERO });
   }
@@ -648,15 +648,16 @@ export async function getMe(userId: string, sessionId?: string) {
       creeLe: true,
       modifieLe: true,
       twoFaActive: true,
+      idStructure: true,
     },
   });
   if (!utilisateur) throw new NotFoundError('Utilisateur non trouve');
-  const { pharmacienProfile, twoFaActive, ...profil } = utilisateur;
+  const { pharmacienProfile, twoFaActive, idStructure, ...profil } = utilisateur;
   // 2026-12-28 : l'ecran suit la meme regle que l'API, pour cette session.
-  const session = sessionId && profil.role === ROLE_CODE_APPLICATION_SUR_DEMANDE
+  const session = sessionId && (profil.role === ROLE_CODE_APPLICATION_SUR_DEMANDE || estPersonnelCodeApplication(profil.role))
     ? await prisma.session.findUnique({ where: { id: sessionId }, select: { ouverteLe: true } })
     : null;
-  const exige = await codeApplicationExige(profil.role, session?.ouverteLe);
+  const exige = await codeApplicationExige(profil.role, session?.ouverteLe, idStructure);
   // Sa structure (nom, logo) et ses couleurs : l'interface les prend des la
   // connexion, a la place de celles de la plateforme.
   const espace = await espaceDeLUtilisateur(userId);
@@ -666,6 +667,7 @@ export async function getMe(userId: string, sessionId?: string) {
     // S1d : le back-office sans code d'application est conduit a sa mise en place.
     codeApplicationActif: twoFaActive,
     codeApplicationExige: exige,
+    codeApplicationPersonnelDisponible: await securitePersonnelDisponible(profil.role),
     paletteStructure: espace.palette,
     structure: espace.structure,
   };

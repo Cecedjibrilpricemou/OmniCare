@@ -1527,6 +1527,98 @@ export async function envoyerAlerteCodeApplication(dto: {
 }
 
 /**
+ * 2026-12-28 : l'application d'authentification devient obligatoire (EXIGE),
+ * ou ne l'est plus (LEVE). `structure` : decide par l'administrateur de la
+ * structure pour son personnel ; absent : decide par la plateforme pour les
+ * administrateurs de structure. Le courriel dit quoi installer, ce qui se
+ * passe a la prochaine connexion, et a qui s'adresser en cas de telephone
+ * perdu. Aucun code ni lien de mise en place : tout se fait apres connexion.
+ */
+export async function envoyerAnnonceCodeApplication(dto: {
+    destinataire: string;
+    prenomNom: string;
+    evenement: 'EXIGE' | 'LEVE';
+    /** Le nom de la structure, si c'est elle qui decide. */
+    structure?: string | null;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const s = dto.structure ? echapperHtml(dto.structure) : null;
+    const n = echapperHtml(nom);
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+    const liste = (lignes: string[]) =>
+        `<ol style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;padding-left:22px;">${lignes.map((l) => `<li style="margin:0 0 8px;">${l}</li>`).join('')}</ol>`;
+    const bouton = (texte: string) => `
+              <div style="text-align:center;margin:8px 0 24px;">
+                <a href="${lienConnexion()}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  ${texte}
+                </a>
+              </div>`;
+    const responsable = s
+        ? (en ? `the administrator of ${s}` : `l’administrateur de ${s}`)
+        : (en ? 'the super administrator' : 'le super administrateur');
+
+    let titre: string;
+    let sujet: string;
+    let corps: string;
+    if (dto.evenement === 'EXIGE') {
+        titre = en ? 'An authenticator app is now required to sign in' : 'L’application d’authentification devient obligatoire';
+        sujet = en ? `${nom}: an authenticator app is now required` : `${nom} : l’application d’authentification devient obligatoire`;
+        corps = paragraphe(s
+            ? (en ? `${s} now requires an authenticator app to sign in to ${n}.` : `${s} exige désormais une application d’authentification pour se connecter à ${n}.`)
+            : (en ? `${n} now requires an authenticator app for facility administrator accounts.` : `${n} exige désormais une application d’authentification pour les comptes d’administrateur de structure.`))
+            + paragraphe(en
+                ? '<strong>What changes:</strong> at your next sign-in, after your password, you will receive a code by email one last time. The screen will then ask you to set up the app. Your current session is not interrupted.'
+                : '<strong>Ce qui change :</strong> à votre prochaine connexion, après votre mot de passe, vous recevrez une dernière fois un code par e-mail. L’écran vous demandera ensuite de mettre en place l’application. Votre session en cours n’est pas coupée.')
+            + paragraphe(en ? '<strong>How to do it (5 minutes):</strong>' : '<strong>Comment faire (5 minutes) :</strong>')
+            + liste(en ? [
+                'On your phone, install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> (free, on Play Store or App Store).',
+                `Sign in to ${n}: your password, then the code received by email.`,
+                'Scan the QR code shown on screen with the app, then type the 6 digits it displays.',
+                'Write down the 10 backup codes and keep them somewhere safe: each one opens your account once if you do not have your phone.',
+            ] : [
+                'Sur votre téléphone, installez <strong>Google Authenticator</strong> ou <strong>Microsoft Authenticator</strong> (gratuites, sur Play Store ou App Store).',
+                `Connectez-vous à ${n} : votre mot de passe, puis le code reçu par e-mail.`,
+                'Scannez avec l’application le QR code affiché à l’écran, puis tapez les 6 chiffres qu’elle montre.',
+                'Notez les 10 codes de secours et gardez-les en lieu sûr : chacun ouvre votre compte une fois si vous n’avez pas votre téléphone.',
+            ])
+            + paragraphe(en
+                ? '<strong>Afterwards, at each sign-in:</strong> your password, then the 6 digits shown by the app. No more email code.'
+                : '<strong>Ensuite, à chaque connexion :</strong> votre mot de passe, puis les 6 chiffres affichés par l’application. Plus de code par e-mail.')
+            + paragraphe(en
+                ? `<strong>Phone lost or changed:</strong> ask ${responsable} to reset your authenticator app.`
+                : `<strong>Téléphone perdu ou changé :</strong> demandez à ${responsable} de réinitialiser votre application.`)
+            + bouton(en ? `Sign in to ${n}` : `Se connecter à ${n}`);
+    } else {
+        titre = en ? 'Back to the email code' : 'Retour au code par e-mail';
+        sujet = en ? `${nom}: the authenticator app is no longer required` : `${nom} : l’application d’authentification n’est plus exigée`;
+        corps = paragraphe(s
+            ? (en ? `${s} no longer requires an authenticator app to sign in to ${n}.` : `${s} n’exige plus d’application d’authentification pour se connecter à ${n}.`)
+            : (en ? `${n} no longer requires an authenticator app for your account.` : `${n} n’exige plus d’application d’authentification pour votre compte.`))
+            + paragraphe(en
+                ? 'At your next sign-in, after your password, you will again receive a code by email. You can keep the app on your phone: it will no longer be asked for.'
+                : 'À votre prochaine connexion, après votre mot de passe, vous recevrez de nouveau un code par e-mail. Vous pouvez garder l’application sur votre téléphone : elle ne sera plus demandée.')
+            + paragraphe(en
+                ? `If you were not aware of this change, tell ${responsable}.`
+                : `Si vous n’êtes pas au courant de ce changement, prévenez ${responsable}.`);
+    }
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre,
+        salutation: en ? `Hello ${echapperHtml(dto.prenomNom)},` : `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        corps,
+        langue: dto.langue,
+    });
+    await envoyerCourriel({ destinataire: dto.destinataire, nomDestinataire: dto.prenomNom, sujet, html, sensible: true });
+}
+
+/**
  * Lot T2 (2026-12-11) : les courriels de la consultation en ligne.
  *
  * - `FIXEE` : l'accueil a accepte, la seance a une heure et un prix.
