@@ -462,7 +462,8 @@
     "FOOTER_CONTACT": "Contact",
     "FOOTER_SECURE": "Secure data",
     "FOOTER_MADE": "Made in Guinea 🇬🇳",
-    "HERO_LIENS": "Other ways in"
+    "HERO_LIENS": "Other ways in",
+    "FOOTER_EDITEUR": "A Pariso Tech platform"
   },
   "PATIENT": {
     "NAV_RUBRIQUE_SOINS": "My care",
@@ -8031,5 +8032,75 @@
     "CAT_IMPOTS_TAXES": "Taxes",
     "CAT_FOURNITURES": "Supplies",
     "CAT_AUTRE": "Other"
+  },
+  "SEO": {
+    "PAGES": {
+      "ACCUEIL": {
+        "TITRE": "{{nom}} — digital health in Guinea",
+        "DESCRIPTION": "{{nom}} connects patients, doctors, laboratories and pharmacies in Guinea: a medical record with a QR Code, consultations, prescriptions and pharmacies near you.",
+        "H1": "Digital health in Guinea"
+      },
+      "RECHERCHE": {
+        "TITRE": "Find a medicine in a pharmacy — {{nom}}",
+        "DESCRIPTION": "Search for a medicine and see the pharmacies in Guinea that have it in stock, with their address, opening hours and on-duty pharmacies.",
+        "H1": "Find a medicine in a pharmacy"
+      },
+      "CLINIQUES": {
+        "TITRE": "Hospitals, clinics and laboratories in Guinea — {{nom}}",
+        "DESCRIPTION": "The map of hospitals, health centres, clinics and laboratories registered on {{nom}}: call them or get directions.",
+        "H1": "Hospitals, clinics and laboratories"
+      },
+      "PARTENAIRES": {
+        "TITRE": "Partner pharmacies and insurers — {{nom}}",
+        "DESCRIPTION": "The pharmacies and health insurance companies registered on {{nom}} in Guinea, with their contact details.",
+        "H1": "Our partners"
+      },
+      "PROFESSIONNELS": {
+        "TITRE": "Health professionals — {{nom}}",
+        "DESCRIPTION": "Doctors, nurses, community health workers, clinics, laboratories and pharmacies: what {{nom}} brings to your daily work.",
+        "H1": "Health professionals"
+      },
+      "A_PROPOS": {
+        "TITRE": "About — {{nom}}",
+        "DESCRIPTION": "Who we are and why {{nom}}: a digital health platform designed in Guinea, for patients and caregivers.",
+        "H1": "About"
+      },
+      "FAQ": {
+        "TITRE": "Frequently asked questions — {{nom}}",
+        "DESCRIPTION": "Answers to your questions about {{nom}}: sign-up, medical record, QR Code, consultations, prescriptions and pharmacies.",
+        "H1": "Frequently asked questions"
+      },
+      "SECURITE": {
+        "TITRE": "Security of your health data — {{nom}}",
+        "DESCRIPTION": "How {{nom}} protects your health data, and who can see your medical record.",
+        "H1": "Security of your data"
+      },
+      "AGREMENT": {
+        "TITRE": "Register your health facility — {{nom}}",
+        "DESCRIPTION": "Hospital, clinic, laboratory or pharmacy: ask to join {{nom}} to follow your patients, results and stock online.",
+        "H1": "Register your facility"
+      },
+      "LIVREUR": {
+        "TITRE": "Become a delivery rider — {{nom}}",
+        "DESCRIPTION": "Deliver medicines from the pharmacies registered on {{nom}}: send your application online.",
+        "H1": "Become a delivery rider"
+      },
+      "CONFIDENTIALITE": {
+        "TITRE": "Privacy policy — {{nom}}",
+        "DESCRIPTION": "The data {{nom}} collects, why, how long it is kept and how to exercise your rights.",
+        "H1": "Privacy policy"
+      },
+      "CONDITIONS": {
+        "TITRE": "Terms of use — {{nom}}",
+        "DESCRIPTION": "The rules for using the {{nom}} platform.",
+        "H1": "Terms of use"
+      }
+    },
+    "PHARMACIE": {
+      "TITRE": "{{pharmacie}}, pharmacy in {{lieu}} — {{nom}}",
+      "TITRE_SANS_LIEU": "{{pharmacie}}, pharmacy — {{nom}}",
+      "DESCRIPTION": "{{pharmacie}}: address, phone number, opening hours and medicines in stock, on {{nom}}."
+    },
+    "NAV": "Site pages"
   }
 }

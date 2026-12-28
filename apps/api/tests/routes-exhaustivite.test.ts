@@ -45,7 +45,7 @@ const FICHIERS = [
   'caisse-clinique', 'candidature-livreur', 'commande', 'compte', 'consentement', 'consultation', 'contact', 'course', 'demande-agrement', 'demande-produit', 'entete-documents', 'envois', 'export-structure',
   'documents-medicaux', 'fhir', 'gardes-pharmacies', 'geographie', 'hopital', 'hospitalisation', 'maternite',
   'identite', 'infirmier', 'journal', 'laboratoire', 'lits', 'medecin', 'metiers', 'medicament', 'notification',
-  'messagerie', 'notifications-structure', 'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'privacy', 'profil-structure', 'qr', 'stock-clinique',
+  'messagerie', 'notifications-structure', 'ordonnance', 'paiement', 'parametres', 'patient', 'pharmacien', 'plan-du-site', 'privacy', 'profil-structure', 'qr', 'stock-clinique',
   'rapprochement', 'recherche', 'referentiel', 'remboursement-seance', 'resultats', 'rgpd', 'sante', 'stats', 'suggestions-recherche', 'sync', 'triage', 'upload',
   'ussd', 'vaccination', 'visites', 'webhook-chapchap',
 ] as const;
@@ -88,6 +88,8 @@ const PUBLIQUES: Record<string, string> = {
   'visites POST /': "compteur de pages vues (2026-12-07) ; ne lit rien, ne rend rien, ne garde aucune adresse ; 60 par minute et par adresse",
   // S7b : la sonde de disponibilite, exterieure, n'a pas de compte.
   'sante GET /': "sante publique pour la surveillance de disponibilite (2026-12-13) ; ne rend que « ok » ou « indisponible », aucun detail ; trente par minute et par adresse",
+  // Le plan du site (2026-12-28) : Google n'a pas de compte.
+  'plan-du-site GET /': "plan du site pour les moteurs : les adresses des pages publiques et des pharmacies ouvertes, deja publiques ; rien d'autre ; 404 pour l'espace pro et le back-office",
   'contact POST /': "formulaire de contact de la page d'accueil ; cinq par heure et par adresse, champs bornes, champ piege anti-robot, aucun compte cree",
   // La page ouverte par un QR code (2026-12-04) : n'importe quel telephone la lit.
   'qr GET /:type/:code': "dit seulement si un code patient, carte, livreur ou structure est authentique et valide ; aucun nom ni donnee medicale ; vingt par minute et par adresse",

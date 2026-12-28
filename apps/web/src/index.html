@@ -2,11 +2,42 @@
 <html lang="fr" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <title>Plateforme</title>
+  <title>__SITE_NOM__ — la santé numérique en Guinée</title>
   <base href="/" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Plateforme de santé numérique — Guinée" />
+  <meta name="description" content="__SITE_NOM__ relie patients, médecins, laboratoires et pharmacies en Guinée : dossier médical avec QR Code, consultations, ordonnances et pharmacies proches de chez vous." />
+  <link rel="canonical" href="__SITE_URL__/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:site_name" content="__SITE_NOM__" />
+  <meta property="og:title" content="__SITE_NOM__ — la santé numérique en Guinée" />
+  <meta property="og:description" content="__SITE_NOM__ relie patients, médecins, laboratoires et pharmacies en Guinée : dossier médical avec QR Code, consultations, ordonnances et pharmacies proches de chez vous." />
+  <meta property="og:url" content="__SITE_URL__/" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "__SITE_URL__/#organisation",
+          "name": "__SITE_NOM__",
+          "url": "__SITE_URL__/",
+          "areaServed": { "@type": "Country", "name": "Guinée" },
+          "parentOrganization": { "@type": "Organization", "name": "Pariso Tech", "url": "https://pariso.tech/" }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "__SITE_URL__/#site",
+          "name": "__SITE_NOM__",
+          "url": "__SITE_URL__/",
+          "inLanguage": "fr",
+          "publisher": { "@id": "__SITE_URL__/#organisation" }
+        }
+      ]
+    }
+  </script>
 </head>
 <body>
   <app-root></app-root>

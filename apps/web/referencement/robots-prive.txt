@@ -1,0 +1,6 @@
+# L'espace professionnel et le back-office (referencement, 2026-12-28) : rien a
+# proposer aux moteurs. Chaque page porte « noindex, nofollow » (index.html).
+# L'exploration reste permise : un moteur doit pouvoir lire ce « noindex » pour
+# retirer ce qu'il aurait deja garde. Pas de plan du site ici.
+User-agent: *
+Disallow:

@@ -45,7 +45,9 @@
     </div>
 
     <div class="pub-footer__bottom">
-      <span>{{ plateforme.copyright() }}</span>
+      <span>{{ plateforme.copyright() }}
+        <a class="pub-footer__editeur" [href]="lienEditeur" target="_blank" rel="noopener">{{ 'LANDING.FOOTER_EDITEUR' | translate }}</a>
+      </span>
       <div class="pub-footer__badges">
         <span class="pub-footer__badge"><i class="pi pi-shield" aria-hidden="true"></i> {{ 'LANDING.FOOTER_SECURE' | translate }}</span>
         <span class="pub-footer__badge"><i class="pi pi-globe" aria-hidden="true"></i> {{ 'LANDING.FOOTER_MADE' | translate }}</span>

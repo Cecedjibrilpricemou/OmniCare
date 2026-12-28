@@ -14,6 +14,7 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { PublicShellComponent } from '../../../shared/components/public-shell/public-shell.component';
 import { CartePharmaciesComponent } from '../../../shared/components/carte-pharmacies/carte-pharmacies.component';
 import { RechercheService } from '../../../core/services/recherche.service';
+import { ReferencementService } from '../../../core/services/referencement.service';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { PlateformeService } from '../../../shared/services/plateforme.service';
 
@@ -28,6 +29,7 @@ export class PharmacieComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly recherche = inject(RechercheService);
   private readonly i18n = inject(I18nService);
+  private readonly referencement = inject(ReferencementService);
   readonly plateforme = inject(PlateformeService);
 
   readonly q = signal('');
@@ -68,11 +70,16 @@ export class PharmacieComponent implements OnInit {
       next: (r) => {
         this.officine.set(r.data ?? null);
         this.chargement.set(false);
+        const o = r.data;
+        // Pour Google : « Pharmacie X, pharmacie a Dixinn — OmniCare ».
+        if (o) this.referencement.definirPharmacie(o.nom, (o.commune || o.prefecture || '').trim());
+        else this.referencement.marquerIntrouvable();
       },
       error: (e: { error?: { message?: string } }) => {
         this.erreur.set(e.error?.message ?? this.i18n.t('PUBLIC.PHARMACY.NOT_FOUND'));
         this.officine.set(null);
         this.chargement.set(false);
+        this.referencement.marquerIntrouvable();
       },
     });
   }

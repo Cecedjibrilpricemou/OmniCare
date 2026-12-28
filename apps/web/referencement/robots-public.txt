@@ -1,0 +1,11 @@
+# Le front-office (referencement, 2026-12-28) : les pages publiques sont faites
+# pour etre trouvees. Pas l'espace patient, les pages ouvertes par un QR code,
+# l'ecriture a une structure ni l'API. La connexion reste lisible : elle porte
+# « noindex » (ReferencementService), que les moteurs doivent pouvoir lire.
+User-agent: *
+Disallow: /api/
+Disallow: /patient
+Disallow: /q/
+Disallow: /structures/
+
+Sitemap: __SITE_URL__/sitemap.xml
