@@ -25,6 +25,8 @@ import type {
   DepotDemandeView,
   IdentitePlateformeView,
   ParametresSystemeView,
+  SecuriteConnexionView,
+  ModifierSecuriteConnexionDto,
   ParametresVisuelsView,
   PublierTexteSiteDto,
   TexteSiteVersionView,
@@ -274,6 +276,15 @@ export class AdminService {
 
   updateParametres(payload: UpdateParametresSystemeDto): Observable<ApiResponse<ParametresSystemeView>> {
     return this.api.put<ApiResponse<ParametresSystemeView>>('/admin-structure/parametres', payload);
+  }
+
+  /** 2026-12-28 : le code d'application des admins de structure (super admin seul). */
+  getSecuriteConnexion(): Observable<ApiResponse<SecuriteConnexionView>> {
+    return this.api.get<ApiResponse<SecuriteConnexionView>>('/admin-structure/securite-connexion');
+  }
+
+  modifierSecuriteConnexion(dto: ModifierSecuriteConnexionDto): Observable<ApiResponse<SecuriteConnexionView>> {
+    return this.api.put<ApiResponse<SecuriteConnexionView>>('/admin-structure/securite-connexion', dto);
   }
 
   /** Televerse le logo de la plateforme (Parametres > Identite) ; renvoie l'identite a jour. */

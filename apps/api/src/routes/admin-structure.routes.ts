@@ -24,6 +24,7 @@ import * as metiers from '../services/metiers.service';
 import { gardeGestion } from '../services/metiers.service';
 import * as suppression from '../services/suppression.service';
 import * as parametresService from '../services/parametres.service';
+import * as securiteConnexion from '../services/securite-connexion.service';
 import * as textesSite from '../services/textes-site.service';
 import { journalConnexionsEtablissement } from '../services/journal-connexions.service';
 import type {
@@ -52,6 +53,7 @@ import {
   demandePharmacieHospitaliereSchema,
   createStructureSchema,
   updateParametresSystemeSchema,
+  modifierSecuriteConnexionSchema,
   publierTexteSiteSchema,
   updateStructureSchema,
   definirPartenariatSchema,
@@ -546,6 +548,16 @@ router.get('/parametres', requireRole('SUPER_ADMIN'), async (_req: AuthRequest, 
 
 router.put('/parametres', requireRole('SUPER_ADMIN'), validateBody(updateParametresSystemeSchema), async (req: AuthRequest, res: Response) => {
   const data: ParametresSystemeView = await parametresService.modifierParametres(req.user!.userId, req.body);
+  res.json({ success: true, data });
+});
+
+// ── Le code d'application des admins de structure (2026-12-28) : le super admin seul ──
+router.get('/securite-connexion', requireRole('SUPER_ADMIN'), async (_req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await securiteConnexion.etatSecuriteConnexion() });
+});
+
+router.put('/securite-connexion', requireRole('SUPER_ADMIN'), validateBody(modifierSecuriteConnexionSchema), async (req: AuthRequest, res: Response) => {
+  const data = await securiteConnexion.modifierSecuriteConnexion(req.user!.userId, req.body);
   res.json({ success: true, data });
 });
 

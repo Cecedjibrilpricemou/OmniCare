@@ -28,6 +28,7 @@ import { espaceDuDirecteur, rubriquesDirecteur, type RubriqueNav } from '../../.
 import { RetourParametresComponent } from '../retour-parametres/retour-parametres.component';
 import { entreesParametres, parametresDirecteur } from '../../../core/navigation/parametres-structure';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en-place-code-application.component';
 import { OfflineQueueService } from '../../../core/services/offline-queue.service';
 
 @Component({
@@ -39,12 +40,14 @@ import { OfflineQueueService } from '../../../core/services/offline-queue.servic
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule, NavRubriquesComponent,
+    MiseEnPlaceCodeApplicationComponent,
   ],
   templateUrl: './labo-layout.component.html',
   styleUrl: './labo-layout.component.scss'
 })
 export class LaboLayoutComponent {
   private authService   = inject(AuthService);
+  codeApplicationAMettreEnPlace = this.authService.codeApplicationAMettreEnPlace;
   readonly themeService = inject(ThemeService);
   readonly layout       = inject(LayoutService);
   private i18nService   = inject(I18nService);

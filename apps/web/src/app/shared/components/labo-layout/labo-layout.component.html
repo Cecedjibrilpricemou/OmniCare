@@ -1,4 +1,9 @@
 <!-- shared/components/labo-layout/labo-layout.component.html -->
+<!-- 2026-12-28 : quand le super admin exige le code d'application des admins
+     de structure, l'espace laisse la place a sa mise en place. -->
+@if (codeApplicationAMettreEnPlace()) {
+<app-mise-en-place-code-application />
+} @else {
 <mat-sidenav-container class="bb-shell" autosize>
 
   <!-- â”€â”€ NAVIGATION LATÃ‰RALE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
@@ -163,4 +168,4 @@
       (fermer)="showProfil.set(false)"
     />
 }
-
+}

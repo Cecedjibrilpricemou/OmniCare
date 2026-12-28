@@ -1,6 +1,7 @@
 import { espaceDeLaDemande, HorsEspaceError, roleDansLEspace } from '../utils/espace';
 import { Request, Response, NextFunction } from 'express';
 import { exigeCodeApplication } from '@baobaoheath/shared-types';
+import { codeApplicationExige } from '../services/securite-connexion.service';
 import { verifyAccessToken } from '../utils/jwt.utils';
 import { JwtPayload } from '../types/auth.types';
 import { prisma } from '../config/prisma';
@@ -52,13 +53,19 @@ async function lireSession(token: string): Promise<{ payload: JwtPayload; codeAp
     throw new UnauthorizedError('Utilisateur désactivé');
   }
 
+  const { role, twoFaActive } = session.utilisateur;
+  // 2026-12-28 : l'admin de structure suit l'interrupteur du super admin ;
+  // sa session ouverte avant l'activation n'est pas arretee. Les autres roles
+  // ne lisent rien de plus.
+  const exige = exigeCodeApplication(role)
+    || (!twoFaActive && (await codeApplicationExige(role, session.ouverteLe)));
   return {
     payload: {
       userId: session.utilisateur.id,
-      role: session.utilisateur.role,
+      role,
       sessionId: session.id,
     },
-    codeApplicationAMettreEnPlace: exigeCodeApplication(session.utilisateur.role) && !session.utilisateur.twoFaActive,
+    codeApplicationAMettreEnPlace: exige && !twoFaActive,
   };
 }
 

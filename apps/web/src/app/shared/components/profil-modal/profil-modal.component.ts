@@ -54,8 +54,14 @@ export class ProfilModalComponent implements OnInit {
   errorMsg    = signal('');
 
   entete = computed(() => ENTETES[this.activeTab()]);
-  /** S1d : l'onglet du code d'application, pour le back-office seul. */
-  avecCodeApplication = computed(() => exigeCodeApplication(this.currentUser()?.role));
+  /**
+   * S1d : l'onglet du code d'application, pour le back-office seul ; et
+   * (2026-12-28) pour l'admin de structure quand c'est exige ou deja en place.
+   */
+  avecCodeApplication = computed(() => {
+    const u = this.currentUser();
+    return exigeCodeApplication(u?.role) || u?.codeApplicationExige === true || u?.codeApplicationActif === true;
+  });
 
   // ── Mes notifications (P9) ────────────────────────────────────────
   //

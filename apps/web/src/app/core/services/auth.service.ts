@@ -55,7 +55,8 @@ export class AuthService {
    */
   codeApplicationAMettreEnPlace = computed(() => {
     const u = this._currentUser();
-    return !!u && exigeCodeApplication(u.role) && u.codeApplicationActif !== true;
+    // 2026-12-28 : l'API dit si c'est exige (admin de structure, selon le super admin).
+    return !!u && (u.codeApplicationExige ?? exigeCodeApplication(u.role)) && u.codeApplicationActif !== true;
   });
 
   login(payload: LoginPayload, jetonRecaptcha?: string | null): Observable<BackendLoginResponse['data']> {

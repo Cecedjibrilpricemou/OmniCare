@@ -4,7 +4,7 @@ import { logger } from '../config/logger';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { deconnecterUtilisateur } from '../realtime/socket.server';
 import type { CompteView, SuspensionView } from '@baobaoheath/shared-types';
-import { exigeCodeApplication } from '@baobaoheath/shared-types';
+import { peutAvoirCodeApplication } from '@baobaoheath/shared-types';
 
 /**
  * Suspendre et reactiver un compte (EF-12-01).
@@ -79,7 +79,7 @@ function enVue(u: {
         }
       : null,
     // S1d : null pour un compte qui n'en a pas besoin.
-    codeApplicationActif: exigeCodeApplication(u.role) ? !!u.twoFaActive : null,
+    codeApplicationActif: peutAvoirCodeApplication(u.role) ? !!u.twoFaActive : null,
   };
 }
 

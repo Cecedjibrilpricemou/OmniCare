@@ -25,6 +25,7 @@ import type {
   ParametresZonesView,
   ParametresTeleconsultationView,
   ParametresVisuelsView,
+  SecuriteConnexionView,
   UpdateParametresSystemeDto,
 } from '@baobaoheath/shared-types';
 import { CategorieProduitPipe } from '../../../shared/pipes/categorie-produit.pipe';
@@ -70,6 +71,17 @@ export class SettingsComponent implements OnInit {
   /** Les images des pages publiques, telles que chargees : l'onglet Images part d'elles. */
   visuelsCharges = signal<ParametresVisuelsView | null>(null);
   modifieLe = signal<string | Date | null>(null);
+
+  // ── Le code d'application des admins de structure (2026-12-28) ──
+  // L'interrupteur ne change rien seul : il ouvre la confirmation (mot de
+  // passe et code du super admin), et l'API seule dit l'etat.
+  connexion = signal<SecuriteConnexionView | null>(null);
+  /** L'etat demande, en attente de confirmation ; null : rien en cours. */
+  connexionVoulue = signal<boolean | null>(null);
+  connexionEnvoi = signal(false);
+  connexionErreur = signal('');
+  connexionMotDePasse = '';
+  connexionCode = '';
 
   get tabs(): { id: Onglet; label: string; icon: string }[] {
     return [
@@ -250,6 +262,59 @@ export class SettingsComponent implements OnInit {
 
   ngOnInit() {
     this.charger();
+    this.chargerSecuriteConnexion();
+  }
+
+  chargerSecuriteConnexion() {
+    this.adminService.getSecuriteConnexion().subscribe({
+      next: res => this.connexion.set(res.data ?? null),
+      error: err => this.toastr.error(err?.error?.error ?? this.i18n.t('ADMIN.SETTINGS.CONNEXION_ERR_LOAD'), this.i18n.t('COMMON.ERROR_TITLE')),
+    });
+  }
+
+  demanderChangementConnexion(voulu: boolean) {
+    this.connexionErreur.set('');
+    this.connexionMotDePasse = '';
+    this.connexionCode = '';
+    this.connexionVoulue.set(voulu === this.connexion()?.codeApplicationStructures ? null : voulu);
+  }
+
+  annulerChangementConnexion() {
+    this.demanderChangementConnexion(this.connexion()?.codeApplicationStructures ?? false);
+  }
+
+  codeConnexionValide(): boolean {
+    return /^\d{6}$/.test(this.connexionCode.trim());
+  }
+
+  confirmerChangementConnexion() {
+    const voulu = this.connexionVoulue();
+    if (voulu === null || this.connexionEnvoi() || !this.connexionMotDePasse || !this.codeConnexionValide()) return;
+    this.connexionEnvoi.set(true);
+    this.connexionErreur.set('');
+    this.adminService.modifierSecuriteConnexion({
+      codeApplicationStructures: voulu,
+      motDePasse: this.connexionMotDePasse,
+      code: this.connexionCode.trim(),
+    }).subscribe({
+      next: res => {
+        this.connexionEnvoi.set(false);
+        if (res.data) this.connexion.set(res.data);
+        this.connexionVoulue.set(null);
+        this.connexionMotDePasse = '';
+        this.connexionCode = '';
+        this.toastr.success(
+          this.i18n.t(voulu ? 'ADMIN.SETTINGS.CONNEXION_ACTIVE_OK' : 'ADMIN.SETTINGS.CONNEXION_DESACTIVE_OK'),
+          this.i18n.t('COMMON.SUCCESS'),
+        );
+      },
+      error: err => {
+        this.connexionEnvoi.set(false);
+        // Un code a 6 chiffres ne resert pas : on le vide, le mot de passe reste.
+        this.connexionCode = '';
+        this.connexionErreur.set(err?.error?.error ?? this.i18n.t('ADMIN.SETTINGS.ERR_SAVE'));
+      },
+    });
   }
 
   setTab(id: Onglet) {

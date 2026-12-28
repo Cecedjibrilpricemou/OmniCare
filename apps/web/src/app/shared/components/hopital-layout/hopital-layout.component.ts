@@ -30,6 +30,7 @@ import { espaceDuDirecteur, rubriquesDirecteur, type RubriqueNav } from '../../.
 import { RetourParametresComponent } from '../retour-parametres/retour-parametres.component';
 import { entreesParametres, parametresDirecteur } from '../../../core/navigation/parametres-structure';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
+import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en-place-code-application.component';
 
 @Component({
   selector: 'app-hopital-layout',
@@ -40,12 +41,14 @@ import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component'
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatTooltipModule, MatDialogModule, NavRubriquesComponent,
+    MiseEnPlaceCodeApplicationComponent,
   ],
   templateUrl: './hopital-layout.component.html',
   styleUrl: './hopital-layout.component.scss'
 })
 export class HopitalLayoutComponent {
   private authService   = inject(AuthService);
+  codeApplicationAMettreEnPlace = this.authService.codeApplicationAMettreEnPlace;
   readonly themeService = inject(ThemeService);
   readonly layout       = inject(LayoutService);
   private i18nService   = inject(I18nService);
