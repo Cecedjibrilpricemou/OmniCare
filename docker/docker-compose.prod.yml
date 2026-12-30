@@ -176,6 +176,11 @@ services:
       # docs/RECAPTCHA.md). Les deux vides : pas de case.
       RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
       RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
+      # La connexion Google des patients (docs/CONNEXION-GOOGLE.md). Les trois
+      # vides : le bouton repond « pas disponible », rien d'autre ne change.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       USSD_HMAC_KEY: ${USSD_HMAC_KEY:-}
       USSD_ALLOWED_IPS: ${USSD_ALLOWED_IPS:-}

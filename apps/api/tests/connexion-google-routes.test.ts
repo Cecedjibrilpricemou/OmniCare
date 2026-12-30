@@ -139,3 +139,16 @@ describe('le retour de Google', () => {
     expect(res.redirect).toHaveBeenCalledWith(302, 'https://omnicare.test/auth/login?google=echec');
   });
 });
+
+describe('la production transmet les variables Google a l API', () => {
+  // Le compose de production liste une a une les variables de l'API : une
+  // variable posee dans Dokploy mais absente de cette liste n'arrive pas. Le
+  // 2026-12-30, le bouton disait « indisponible » en production pour ca.
+  const { readFileSync } = jest.requireActual<typeof import('fs')>('fs');
+  const { join } = jest.requireActual<typeof import('path')>('path');
+  const compose = readFileSync(join(__dirname, '../../../docker/docker-compose.prod.yml'), 'utf8');
+
+  it.each(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'])('le compose transmet %s', (nom) => {
+    expect(compose).toMatch(new RegExp(`^\\s+${nom}: \\$\\{${nom}:-\\}\\r?$`, 'm'));
+  });
+});
