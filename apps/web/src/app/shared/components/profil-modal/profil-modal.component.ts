@@ -48,6 +48,10 @@ export class ProfilModalComponent implements OnInit {
   fermer = output<void>();
 
   currentUser = this.authService.currentUser;
+  /** 2026-12-30 : un patient cree par Google n'a pas d'ancien mot de passe a donner. */
+  premierMotDePasse = computed(() => this.currentUser()?.motDePasseChoisi === false);
+  /** Pas d'ancien mot de passe demande : changement force, ou premier mot de passe. */
+  sansAncien = computed(() => this.forcerChangement() || this.premierMotDePasse());
   activeTab   = signal<Tab>('profil');
   isSaving    = signal(false);
   successMsg  = signal('');
@@ -271,13 +275,13 @@ export class ProfilModalComponent implements OnInit {
     if (this.passwordForm.nouveauMotDePasse !== this.passwordForm.confirmation) {
       this.errorMsg.set(this.i18n.t('PROFIL_MODAL.ERR_PWD_MATCH')); return;
     }
-    if (!this.forcerChangement() && !this.passwordForm.ancienMotDePasse) {
+    if (!this.sansAncien() && !this.passwordForm.ancienMotDePasse) {
       this.errorMsg.set(this.i18n.t('PROFIL_MODAL.ERR_OLD_PWD_REQUIRED')); return;
     }
 
     this.isSaving.set(true); this.errorMsg.set('');
 
-    const dto = this.forcerChangement()
+    const dto = this.sansAncien()
       ? { nouveauMotDePasse: this.passwordForm.nouveauMotDePasse }
       : { ancienMotDePasse: this.passwordForm.ancienMotDePasse, nouveauMotDePasse: this.passwordForm.nouveauMotDePasse };
 

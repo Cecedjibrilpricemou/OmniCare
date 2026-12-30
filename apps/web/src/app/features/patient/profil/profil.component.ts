@@ -15,6 +15,7 @@ import { Patient } from '../../../core/models/patient.model';
 import type { StructureView } from '@baobaoheath/shared-types';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 import { AdressePatientComponent } from './adresse/adresse.component';
+import { CompteGoogleComponent } from './compte-google/compte-google.component';
 import { DemandeCorrectionComponent, IdentiteActuelle } from './demande-correction/demande-correction.component';
 import { CompleterIdentiteComponent } from './completer-identite/completer-identite.component';
 import { ListeRechercheComponent, OptionsDePipe } from '../../../shared/components/liste-recherche/liste-recherche.component';
@@ -31,7 +32,7 @@ const TYPES_PHOTO_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
     MatFormFieldModule, MatInputModule, MatSelectModule,
     CommonModule, FormsModule, RouterLink,
     TranslatePipe, AvatarComponent, AdressePatientComponent, DemandeCorrectionComponent,
-    CompleterIdentiteComponent
+    CompleterIdentiteComponent, CompteGoogleComponent
   ],
   templateUrl: './profil.component.html',
   styleUrl: './profil.component.scss'

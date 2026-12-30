@@ -240,6 +240,17 @@
         <app-adresse-patient />
       </div>
 
+      <!-- ── 2026-12-30 : se connecter avec Google ── -->
+      <div class="profil-card profil-card--full">
+        <div class="profil-card__header">
+          <div class="profil-card__header-icon profil-card__header-icon--blue">
+            <i class="pi pi-google" aria-hidden="true"></i>
+          </div>
+          <h3 class="profil-card__title">{{ 'AUTH.GOOGLE.PROFIL_TITRE' | translate }}</h3>
+        </div>
+        <app-compte-google />
+      </div>
+
       <!-- ── R15 : demander la correction de son identite ── -->
       @if (!identiteACompleter() && identiteActuelle(); as identite) {
       <div class="profil-card profil-card--full">

@@ -2,13 +2,38 @@
 <!-- Register public — PATIENT uniquement -->
 <app-auth-shell titleKey="AUTH.REGISTER.WELCOME_TITLE" textKey="AUTH.REGISTER.WELCOME_SUBTITLE" [large]="true">
 
-  <h1 class="bb-auth__title">{{ 'AUTH.REGISTER.TITLE' | translate }}</h1>
-  <p class="bb-auth__sub">{{ 'AUTH.REGISTER.SUBTITLE' | translate }}</p>
+  @if (google(); as g) {
+    <!-- 2026-12-30 : la fin d'une inscription par Google. -->
+    <h1 class="bb-auth__title">{{ 'AUTH.GOOGLE.INSCRIPTION_TITRE' | translate }}</h1>
+    <p class="bb-auth__sub">{{ 'AUTH.GOOGLE.INSCRIPTION_TEXTE' | translate }}</p>
+    <div class="bb-auth__note" data-test="inscription-google">
+      <i class="pi pi-envelope" aria-hidden="true"></i>
+      <span><strong>{{ 'AUTH.GOOGLE.INSCRIPTION_EMAIL' | translate }}</strong> — {{ g.email }}</span>
+    </div>
+  } @else {
+    <h1 class="bb-auth__title">{{ 'AUTH.REGISTER.TITLE' | translate }}</h1>
+    <p class="bb-auth__sub">{{ 'AUTH.REGISTER.SUBTITLE' | translate }}</p>
 
-  <div class="bb-auth__note">
-    <i class="pi pi-info-circle" aria-hidden="true"></i>
-    <span><strong>{{ 'AUTH.REGISTER.ROLE_PATIENT_BADGE' | translate }}</strong> — {{ 'AUTH.REGISTER.CONTACT_ADMIN_NOTE' | translate }}</span>
-  </div>
+    <div class="bb-auth__note">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span><strong>{{ 'AUTH.REGISTER.ROLE_PATIENT_BADGE' | translate }}</strong> — {{ 'AUTH.REGISTER.CONTACT_ADMIN_NOTE' | translate }}</span>
+    </div>
+
+    @if (googleExpire()) {
+      <p class="bb-auth__google-msg" role="alert" data-test="message-google">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>{{ 'AUTH.GOOGLE.INSCRIPTION_EXPIREE' | translate }}</span>
+      </p>
+    }
+
+    <!-- 2026-12-30 : s'inscrire avec Google, sans mot de passe a choisir. -->
+    <app-bouton-google />
+    <div class="form-separator">
+      <span class="form-separator__line"></span>
+      <span class="form-separator__text">{{ 'COMMON.OR' | translate }}</span>
+      <span class="form-separator__line"></span>
+    </div>
+  }
 
   <form (ngSubmit)="onSubmit()" #registerForm="ngForm" novalidate>
 
@@ -73,9 +98,10 @@
       </div>
     </div>
 
-    <!-- La prefecture : les zones du referentiel sont proposees, le texte libre reste accepte (R9). -->
+    <!-- La prefecture : les zones du referentiel sont proposees, le texte libre reste accepte (R9).
+         2026-12-30 : le patient lit « Ville » ; la donnee reste la prefecture (meme liste). -->
     <div class="form-field-wrap">
-      <label class="form-label" for="prefecture">{{ geo.libelle('elargissement') }}</label>
+      <label class="form-label" for="prefecture">{{ 'AUTH.REGISTER.VILLE' | translate }}</label>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bb-field-full">
         <i matPrefix class="pi pi-map-marker"></i>
         <input matInput id="prefecture" type="text" [(ngModel)]="formData.prefecture" name="prefecture" required
@@ -85,6 +111,8 @@
       </mat-form-field>
       @if (prefectureInput.invalid && (prefectureInput.dirty || prefectureInput.touched)) {
         <small id="prefecture-msg" class="bb-error-text" role="alert">{{ 'AUTH.REGISTER.PREFECTURE_REQUIRED' | translate }}</small>
+      } @else {
+        <small id="prefecture-msg" class="bb-hint-text">{{ 'AUTH.REGISTER.VILLE_AIDE' | translate }}</small>
       }
     </div>
     <app-suggestions-lieux idListe="inscription-liste-zones" role="elargissement" />
@@ -108,7 +136,8 @@
         }
       </div>
 
-      <!-- Email (optionnel) -->
+      <!-- Email (optionnel). Par Google : celui de Google, deja dit plus haut. -->
+      @if (!google()) {
       <div class="form-field-wrap">
         <label class="form-label" for="email">
           {{ 'AUTH.REGISTER.EMAIL' | translate }}
@@ -125,7 +154,15 @@
           <small id="email-msg" class="bb-error-text" role="alert">{{ 'AUTH.REGISTER.EMAIL_INVALID' | translate }}</small>
         }
       </div>
+      }
     </div>
+
+    @if (google()) {
+      <div class="bb-auth__note">
+        <i class="pi pi-lock" aria-hidden="true"></i>
+        <span>{{ 'AUTH.GOOGLE.INSCRIPTION_SANS_MDP' | translate }}</span>
+      </div>
+    } @else {
 
     <div class="form-row">
       <!-- Mot de passe -->
@@ -180,6 +217,7 @@
 
     <!-- La case « Je ne suis pas un robot » : absente tant que les cles ne sont pas posees. -->
     <app-recaptcha (jeton)="jetonRecaptcha = $event" />
+    }
 
     <!-- Bouton submit -->
     <button
@@ -189,7 +227,7 @@
       [disabled]="isLoading()"
     >
       <i [class]="isLoading() ? 'pi pi-spinner pi-spin' : 'pi pi-user-plus'" aria-hidden="true"></i>
-      {{ isLoading() ? ('AUTH.REGISTER.LOADING' | translate) : ('AUTH.REGISTER.SUBMIT' | translate) }}
+      {{ isLoading() ? ('AUTH.REGISTER.LOADING' | translate) : ((google() ? 'AUTH.GOOGLE.INSCRIPTION_VALIDER' : 'AUTH.REGISTER.SUBMIT') | translate) }}
     </button>
 
     <div class="form-separator">
@@ -198,10 +236,17 @@
       <span class="form-separator__line"></span>
     </div>
 
-    <a routerLink="/auth/login" class="bb-auth__alt">
-      <i class="pi pi-sign-in"></i>
-      {{ 'AUTH.REGISTER.LOGIN_LINK' | translate }}
-    </a>
+    @if (google()) {
+      <button type="button" class="bb-auth__alt" (click)="quitterGoogle()" data-test="quitter-google">
+        <i class="pi pi-replay" aria-hidden="true"></i>
+        {{ 'AUTH.GOOGLE.INSCRIPTION_AUTRE' | translate }}
+      </button>
+    } @else {
+      <a routerLink="/auth/login" class="bb-auth__alt">
+        <i class="pi pi-sign-in"></i>
+        {{ 'AUTH.REGISTER.LOGIN_LINK' | translate }}
+      </a>
+    }
 
   </form>
 

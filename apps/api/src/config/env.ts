@@ -183,6 +183,14 @@ export const envSchema = z.object({
   RECAPTCHA_SITE_KEY: videCommeAbsent(z.string().min(20).max(100).optional()),
   RECAPTCHA_SECRET_KEY: videCommeAbsent(z.string().min(20).max(100).optional()),
 
+  // ─── Connexion Google des patients (2026-12-30) ─────
+  // Le client OAuth « Application Web » du projet Google Cloud d'OmniCare.
+  // Absents : le bouton renvoie « indisponible », rien d'autre ne change.
+  // GOOGLE_REDIRECT_URI : https://<site patient>/api/v1/auth/google/retour.
+  GOOGLE_CLIENT_ID: videCommeAbsent(z.string().min(10).max(200).optional()),
+  GOOGLE_CLIENT_SECRET: videCommeAbsent(z.string().min(10).max(200).optional()),
+  GOOGLE_REDIRECT_URI: videCommeAbsent(z.string().url().optional()),
+
   // ─── Sentry (optionnel) ─────────────────────────────
   // `.env.example` promet « Vide = desactivee » depuis toujours ; le schema
   // refusait la ligne vide, et l'API ne demarrait pas.

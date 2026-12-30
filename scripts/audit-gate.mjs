@@ -102,6 +102,200 @@ const EXCEPTIONS = [
       "2026-12-31 : monter alors les outils qui l embarquent.",
   },
   {
+    ghsa: 'GHSA-hjrx-998g-jwmr',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-9pfw-68pj-348w',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-2h56-6pjq-xv8m',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-5vw7-xqq4-x9hg',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-q6pp-gp3x-fc7h',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-qxp6-2fh7-hvwj',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-5mp5-f8vr-fwgg',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-qm2x-gh7j-rqqf',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-8282-h5g3-523j',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-844h-fxvq-x544',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-p4w4-63wp-74wq',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-4fq2-59rh-c7cw',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-q375-c72j-q2hj',
+    paquet: 'tar',
+    reexamen: '2027-01-08',
+    motif:
+      "Archives tar forgees : en-tetes PAX, GNU et ustar lus autrement que par " +
+      "GNU tar, lien symbolique hors du dossier, memoire divulguee, deni de service. " +
+      "Avis apparus dans la CI le 2026-12-30 ; corriges par tar 8.2.1, publie le " +
+      "2026-12-25 : il aura deux semaines le 2027-01-08. tar n arrive que par " +
+      "l outillage de developpement (@capacitor/cli, pacote, node-gyp, override " +
+      "8.0.2), sur des archives du registre npm, jamais recues d un utilisateur ; " +
+      "il n est pas dans l image de production. Le 2027-01-08 : passer l override " +
+      "a 8.2.1 et retirer ces exceptions.",
+  },
+  {
+    ghsa: 'GHSA-p9q2-3w37-w9wr',
+    paquet: 'minimatch',
+    reexamen: '2027-01-08',
+    motif:
+      "Deni de service a la compilation de motifs glob construits expres (mergeRows). " +
+      "Avis apparu dans la CI le 2026-12-30 ; corrige par minimatch 11.0.25, publie " +
+      "le 2026-12-25, qui aura deux semaines le 2027-01-08. Meme exposition que les " +
+      "avis minimatch ci-dessus : outillage de developpement seulement, sur des " +
+      "motifs ecrits par le projet, jamais par un utilisateur ; pas dans l image " +
+      "de production.",
+  },
+  {
     ghsa: 'GHSA-7589-6fvf-x4pw',
     paquet: 'effect',
     reexamen: '2027-01-31',

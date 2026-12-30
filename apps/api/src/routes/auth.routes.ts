@@ -14,6 +14,12 @@ import {
   forgotPasswordController,
   resetPasswordController,
   verifierCodeResetController,
+  redirectionGoogleController,
+  liaisonGoogleController,
+  retourGoogleController,
+  inscriptionGoogleDemandeeController,
+  terminerInscriptionGoogleController,
+  detacherGoogleController,
 } from '../controllers/auth.controller';
 import { Response } from 'express';
 import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
@@ -29,6 +35,7 @@ import {
   confirmerChangementTelephoneSchema,
   demanderChangementTelephoneSchema,
   forgotPasswordSchema,
+  inscriptionGoogleSchema,
   loginSchema,
   refreshSchema,
   registerSchema,
@@ -88,5 +95,15 @@ router.post('/reset-password', validateBody(resetPasswordSchema), resetPasswordC
 // Le code recu par courriel ; limite comme /reset-password, dont il partage
 // le prefixe (voir ROUTES_SENSIBLES dans index.ts).
 router.post('/reset-password/verify-code', validateBody(verifierCodeResetSchema), verifierCodeResetController);
+
+// 2026-12-30 : la connexion Google, patients seulement. Limitee comme
+// /login (prefixe /api/v1/auth/google dans ROUTES_SENSIBLES, index.ts).
+const patient = requireRole('PATIENT');
+router.get('/google/redirection', redirectionGoogleController);
+router.get('/google/retour', retourGoogleController);
+router.get('/google/inscription', inscriptionGoogleDemandeeController);
+router.post('/google/inscription', validateBody(inscriptionGoogleSchema), terminerInscriptionGoogleController);
+router.post('/google/liaison', authenticate, patient, liaisonGoogleController);
+router.delete('/google', authenticate, patient, detacherGoogleController);
 
 export default router;

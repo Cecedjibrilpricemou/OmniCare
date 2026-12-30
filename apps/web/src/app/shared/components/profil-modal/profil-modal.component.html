@@ -271,7 +271,10 @@
       <!-- ── SECTION MOT DE PASSE ───────────────────────────────── -->
       @if (activeTab() === 'password') {
         <div class="bb-profil-modal__body">
-          @if (!forcerChangement()) {
+          @if (premierMotDePasse() && !forcerChangement()) {
+            <p class="bb-profil-modal__note" data-test="premier-mot-de-passe">{{ 'AUTH.GOOGLE.PREMIER_MDP' | translate }}</p>
+          }
+          @if (!sansAncien()) {
             <div class="bb-profil-modal__field">
               <label for="profil-ancien-mdp">{{ 'PROFIL_MODAL.OLD_PASSWORD_LABEL' | translate }}</label>
               <div class="bb-profil-modal__input-wrap">

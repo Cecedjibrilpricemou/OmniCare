@@ -509,6 +509,23 @@
     &:disabled { opacity: .5; background: var(--bb-primary); color: #fff; box-shadow: none; cursor: not-allowed; }
   }
 
+  // 2026-12-30 : ce que dit le retour de Google (annule, expire, compte existant).
+  .bb-auth__google-msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: var(--bb-radius);
+    background: var(--bb-warning-bg);
+    border: 1px solid var(--bb-warning-border);
+    color: var(--bb-text-primary);
+    font-size: 13.5px;
+    line-height: 1.45;
+
+    i { color: var(--bb-warning); margin-top: 2px; }
+  }
+
   // Bouton secondaire (autre parcours : s'inscrire / se connecter).
   // ✦ Refonte UI : verre, liseré de 1px, fleche qui glisse au survol
   .bb-auth__alt {

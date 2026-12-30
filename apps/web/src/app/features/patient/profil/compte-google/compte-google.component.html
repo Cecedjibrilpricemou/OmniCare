@@ -1,0 +1,32 @@
+@if (visible) {
+  <div class="google">
+    <p class="google__etat" data-test="etat-google">
+      @if (lie()) {
+        <i class="pi pi-check-circle google__ok" aria-hidden="true"></i>
+        {{ 'AUTH.GOOGLE.PROFIL_LIE' | translate }}
+      } @else {
+        {{ 'AUTH.GOOGLE.PROFIL_NON_LIE' | translate }}
+      }
+    </p>
+
+    @if (erreur(); as cle) {
+      <p class="google__erreur" role="alert" data-test="erreur-google">{{ cle | translate }}</p>
+    }
+
+    @if (lie()) {
+      @if (avecMotDePasse()) {
+        <button type="button" class="google__bouton" data-test="detacher-google" (click)="detacher()" [disabled]="enCours()">
+          <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-times'" aria-hidden="true"></i>
+          {{ 'AUTH.GOOGLE.PROFIL_DETACHER' | translate }}
+        </button>
+      } @else {
+        <p class="google__aide" data-test="sans-mot-de-passe">{{ 'AUTH.GOOGLE.PROFIL_SANS_MDP' | translate }}</p>
+      }
+    } @else {
+      <button type="button" class="google__bouton" data-test="lier-google" (click)="lier()" [disabled]="enCours()">
+        <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-google'" aria-hidden="true"></i>
+        {{ 'AUTH.GOOGLE.PROFIL_LIER' | translate }}
+      </button>
+    }
+  </div>
+}

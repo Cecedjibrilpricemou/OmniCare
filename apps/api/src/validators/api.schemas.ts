@@ -52,6 +52,14 @@ export const registerSchema = z.object({
   roleOfficine: z.enum(['ADJOINT', 'PREPARATEUR', 'CAISSIER']).default('ADJOINT'),
 }).strict();
 
+/**
+ * 2026-12-30 : la fin d'une inscription par Google. Le reste du formulaire
+ * d'inscription, sans e-mail (celui de Google) ni mot de passe (aucun).
+ */
+export const inscriptionGoogleSchema = registerSchema.pick({
+  telephone: true, prenom: true, nom: true, dateNaissance: true, sexe: true, prefecture: true,
+}).strict();
+
 export const loginSchema = z.object({
   identifiant: z.string().trim().min(3).max(120),
   motDePasse: z.string().min(1).max(128),

@@ -7,10 +7,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../../core/services/auth.service';
+import { AuthService, IdentiteGoogle } from '../../../core/services/auth.service';
 import { RegisterPayload } from '../../../core/models/user.model';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -21,6 +21,7 @@ import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptc
 import { PlateformeService } from '../../../shared/services/plateforme.service';
 import { GeographieService } from '../../../core/services/geographie.service';
 import { LONGUEUR_MIN_MOT_DE_PASSE_PATIENT } from '@baobaoheath/shared-types';
+import { BoutonGoogleComponent } from '../../../shared/components/bouton-google/bouton-google.component';
 
 /** Aujourd'hui en AAAA-MM-JJ, heure locale : la borne du champ date. */
 function aujourdhui(): string {
@@ -35,7 +36,7 @@ function aujourdhui(): string {
     MatButtonModule,
     MatFormFieldModule, MatInputModule, MatSelectModule,
     FormsModule, RouterLink, CommonModule,
-    TranslatePipe, AuthShellComponent, SuggestionsLieuxComponent, RecaptchaComponent
+    TranslatePipe, AuthShellComponent, SuggestionsLieuxComponent, RecaptchaComponent, BoutonGoogleComponent
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
@@ -46,6 +47,7 @@ export class RegisterComponent {
   private i18nService = inject(I18nService);
   private toastr = inject(ToastrService);
   private plateforme = inject(PlateformeService);
+  private route = inject(ActivatedRoute);
   /** La case « Je ne suis pas un robot » : son jeton, valable pour un seul envoi. */
   jetonRecaptcha: string | null = null;
   private recaptcha = viewChild(RecaptchaComponent);
@@ -65,6 +67,35 @@ export class RegisterComponent {
   isLoading = signal(false);
   showPassword = signal(false);
   showConfirmPassword = signal(false);
+
+  /**
+   * 2026-12-30 : la fin d'une inscription par Google. Nom et e-mail viennent
+   * de Google ; il reste ce dont l'accueil a besoin. Pas de mot de passe.
+   */
+  google = signal<IdentiteGoogle | null>(null);
+  /** La demande Google a expire (30 minutes) : le formulaire normal, et la phrase. */
+  googleExpire = signal(false);
+
+  constructor() {
+    if (this.route.snapshot.queryParamMap.get('google') !== '1') return;
+    this.authService.inscriptionGoogleDemandee().subscribe({
+      next: (identite) => {
+        this.google.set(identite);
+        this.formData.prenom = identite.prenom;
+        this.formData.nom = identite.nom;
+        this.formData.email = identite.email;
+      },
+      error: () => this.googleExpire.set(true),
+    });
+  }
+
+  /** « Ce n'est pas mon compte » : retour au formulaire complet, vide. */
+  quitterGoogle() {
+    this.google.set(null);
+    this.formData.prenom = '';
+    this.formData.nom = '';
+    this.formData.email = '';
+  }
 
   togglePassword() { this.showPassword.update(v => !v); }
   toggleConfirmPassword() { this.showConfirmPassword.update(v => !v); }
@@ -89,6 +120,8 @@ export class RegisterComponent {
     if (!this.formData.telephone) {
       this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_PHONE'), errTitle); return false;
     }
+    // Par Google : ni e-mail a saisir, ni mot de passe.
+    if (this.google()) return true;
     if (this.formData.email && !this.formData.email.includes('@')) {
       this.toastr.error(this.i18nService.t('AUTH.REGISTER.ERR_EMAIL'), errTitle); return false;
     }
@@ -103,6 +136,7 @@ export class RegisterComponent {
 
   onSubmit() {
     if (!this.validate()) return;
+    if (this.google()) { this.terminerAvecGoogle(); return; }
     if (this.plateforme.recaptchaCleSite() && !this.jetonRecaptcha) {
       this.toastr.error(this.i18nService.t('AUTH.RECAPTCHA_COCHER'), this.i18nService.t('AUTH.REGISTER.ERR_REGISTER_TITLE'));
       return;
@@ -134,6 +168,32 @@ export class RegisterComponent {
         this.recaptcha()?.reinitialiser();
         this.toastr.error(
           err?.error?.error ?? err?.error?.message ?? err?.error?.error ?? this.i18nService.t('AUTH.REGISTER.ERR_GENERIC'),
+          this.i18nService.t('AUTH.REGISTER.ERR_REGISTER_TITLE')
+        );
+      }
+    });
+  }
+
+  /** Pas de case anti-robot : le passage par Google en tient lieu. */
+  private terminerAvecGoogle() {
+    this.isLoading.set(true);
+    this.authService.terminerInscriptionGoogle({
+      nom: this.formData.nom.trim(),
+      prenom: this.formData.prenom.trim(),
+      telephone: this.formData.telephone.trim(),
+      dateNaissance: this.formData.dateNaissance,
+      sexe: this.formData.sexe as 'M' | 'F',
+      prefecture: this.formData.prefecture.trim(),
+    }).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.toastr.success(this.i18nService.t('AUTH.REGISTER.SUCCESS'), this.i18nService.t('AUTH.REGISTER.SUCCESS_TITLE'));
+        this.router.navigate(['/patient/dashboard']);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.toastr.error(
+          err?.error?.error ?? err?.error?.message ?? this.i18nService.t('AUTH.REGISTER.ERR_GENERIC'),
           this.i18nService.t('AUTH.REGISTER.ERR_REGISTER_TITLE')
         );
       }

@@ -23,6 +23,7 @@ import { TEXTES_CONNEXION } from '../../../core/espace/textes-connexion';
 import { PlateformeSecuriseeComponent } from '../../../shared/components/plateforme-securisee/plateforme-securisee.component';
 import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
 import { PlateformeService } from '../../../shared/services/plateforme.service';
+import { BoutonGoogleComponent, cleMessageGoogle } from '../../../shared/components/bouton-google/bouton-google.component';
 
 
 /** S1d : un code de secours, « K7QM-3XPA », avec ou sans tiret. */
@@ -68,7 +69,7 @@ export function messageErreurConnexion(
     MatButtonModule,
     MatFormFieldModule, MatInputModule,
     FormsModule, RouterLink,
-    TranslatePipe, AuthShellComponent, RecaptchaComponent
+    TranslatePipe, AuthShellComponent, RecaptchaComponent, BoutonGoogleComponent
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -96,6 +97,8 @@ export class LoginComponent implements OnDestroy {
 
   isLoading    = signal(false);
   showPassword = signal(false);
+  /** 2026-12-30 : ce que dit le retour de Google (cle de traduction), ou rien. */
+  messageGoogle = signal<string | null>(null);
 
   requiresOtp  = signal(false);
   otpEmail     = signal('');
@@ -136,6 +139,27 @@ export class LoginComponent implements OnDestroy {
   }
 
   togglePassword() { this.showPassword.update(v => !v); }
+
+  constructor() {
+    // 2026-12-30 : le retour de Google. « connecte » : la session est ouverte
+    // par l'API (cookies) ; il reste a relire le compte, puis a entrer.
+    const google = this.route.snapshot.queryParamMap.get('google');
+    if (google === 'connecte') {
+      this.isLoading.set(true);
+      this.authService.fetchCurrentUser().subscribe({
+        next: (user) => {
+          this.isLoading.set(false);
+          this.redirectAfterLogin(user?.role);
+        },
+        error: () => {
+          this.isLoading.set(false);
+          this.messageGoogle.set('AUTH.GOOGLE.ERR_ECHEC');
+        },
+      });
+    } else {
+      this.messageGoogle.set(cleMessageGoogle(google));
+    }
+  }
 
   ngOnDestroy() { this.clearOtpTimer(); }
 

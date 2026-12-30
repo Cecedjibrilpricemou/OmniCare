@@ -454,6 +454,8 @@ const ROUTES_SENSIBLES = [
   // S1d : les deux routes qui verifient un code d'application.
   '/api/v1/auth/code-application/activer',
   '/api/v1/auth/code-application/codes-secours',
+  // 2026-12-30 : tout le parcours Google (depart, retour, inscription).
+  '/api/v1/auth/google',
   '/api/v1/pharmacien/ventes/:id/annuler',
 ];
 for (const route of ROUTES_SENSIBLES) {
