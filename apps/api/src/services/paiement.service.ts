@@ -8,6 +8,7 @@ import {
 import * as chapchap from './chapchap.service';
 import { initierPaiementSimule } from './payment-provider.service';
 import { getValeursParametres } from './parametres.service';
+import { paiementsDemoActifs } from './paiement-demo.service';
 import { JwtPayload } from '../types/auth.types';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/app-error';
 import { logger } from '../config/logger';
@@ -103,11 +104,18 @@ async function assertModePaiementActif(modePaiement: InitierPaiementDto['modePai
  * configure : le patient a choisi Orange Money ou MTN et son numero, il
  * confirme par le menu de son operateur. A defaut, le lien de paiement
  * E-Commerce, comme avant.
+ *
+ * **En mode demo** (2026-12-30), rien ne part : l'operation nait payee, sans
+ * debit. A l'appelant de la confirmer tout de suite.
  */
 export async function ouvrirPaiementMobile(dto: {
   montantGnf: number; modePaiement: string; numero: string; nomClient: string;
   orderId: string; description: string;
 }): Promise<chapchap.OperationChapChap> {
+  if (await paiementsDemoActifs()) {
+    logger.info('[PAIEMENT] mode demo : aucun debit', { orderId: dto.orderId });
+    return chapchap.operationDemo(dto.montantGnf, dto.modePaiement, dto.orderId);
+  }
   if (chapchap.pullEstConfigure()) {
     return chapchap.demanderPaiementDirect({
       montantGnf: dto.montantGnf, modePaiement: dto.modePaiement, numero: dto.numero,
@@ -165,7 +173,7 @@ export async function initierPaiement(userId: string, dto: InitierPaiementDto) {
 
   // Les especes ne passent par aucune passerelle : l'agent encaisse au
   // guichet et confirme la facture.
-  if (dto.modePaiement === 'ESPECES' || !chapchap.chapchapEstConfigure()) {
+  if (dto.modePaiement === 'ESPECES' || (!chapchap.chapchapEstConfigure() && !(await paiementsDemoActifs()))) {
     if (dto.modePaiement !== 'ESPECES') {
       logger.warn('[PAIEMENT] passerelle non configuree : repli sur la simulation');
     }
@@ -199,19 +207,7 @@ export async function initierPaiement(userId: string, dto: InitierPaiementDto) {
     description: `Consultation du ${consultation.creeLe.toLocaleDateString('fr-FR')}`,
   });
 
-  return prisma.facture.update({
-    where: { id: facture.id },
-    data: {
-      referenceOperateur: operation.operationId,
-      // La cle stable, jamais reecrite : le rapprochement relit par elle.
-      idOperation: operation.operationId,
-      // Vide pour un paiement direct : rien a ouvrir, le client confirme sur
-      // son telephone.
-      urlPaiement: operation.urlPaiement || null,
-      statutOperateur: operation.statut ?? 'new',
-    },
-    include: inclusions,
-  });
+  return enregistrerOperation(facture.id, operation);
 }
 
 /**
@@ -306,7 +302,7 @@ export async function initierPaiementCommande(
 
   // Les especes ne passent par aucune passerelle : le pharmacien encaisse au
   // comptoir et confirme la facture.
-  if (dto.modePaiement === 'ESPECES' || !chapchap.chapchapEstConfigure()) {
+  if (dto.modePaiement === 'ESPECES' || (!chapchap.chapchapEstConfigure() && !(await paiementsDemoActifs()))) {
     if (dto.modePaiement !== 'ESPECES') {
       logger.warn('[PAIEMENT] passerelle non configuree : repli sur la simulation');
     }
@@ -338,8 +334,22 @@ export async function initierPaiementCommande(
     description: `Pharmacie — ordonnance ${commande.ordonnance.numero}`,
   });
 
-  return prisma.facture.update({
-    where: { id: facture.id },
+  return enregistrerOperation(facture.id, operation);
+}
+
+/**
+ * Range l'operation sur la facture. Une operation deja payee (le mode demo)
+ * est confirmee aussitot, par le point unique de decision.
+ */
+const INCLUSIONS_OPERATION = {
+  patient: { include: { utilisateur: { select: { prenom: true, nom: true, telephone: true } } } },
+  consultation: true,
+} as const;
+
+async function enregistrerOperation(idFacture: string, operation: chapchap.OperationChapChap) {
+  const inclusions = INCLUSIONS_OPERATION;
+  const facture = await prisma.facture.update({
+    where: { id: idFacture },
     data: {
       referenceOperateur: operation.operationId,
       // La cle stable, jamais reecrite : le rapprochement relit par elle.
@@ -351,6 +361,12 @@ export async function initierPaiementCommande(
     },
     include: inclusions,
   });
+  if (!chapchap.estPaye(operation.statut)) return facture;
+  await appliquerStatutPasserelle(idFacture, operation.statut!, {
+    referenceTransaction: operation.referenceTransaction ?? null,
+    moyenPaiement: operation.moyenPaiement ?? null,
+  });
+  return prisma.facture.findUniqueOrThrow({ where: { id: idFacture }, include: inclusions });
 }
 
 /**
@@ -443,7 +459,7 @@ export async function verifierStatutPaiement(userId: string, idFacture: string) 
   // `idOperation` est la cle stable ; `referenceOperateur` la remplacait pour
   // les factures plus anciennes.
   const cle = facture.idOperation ?? facture.referenceOperateur;
-  if (facture.statut !== 'PAYEE' && cle && chapchap.chapchapEstConfigure()) {
+  if (facture.statut !== 'PAYEE' && cle && (chapchap.chapchapEstConfigure() || chapchap.estOperationDemo(cle))) {
     try {
       const operation = await chapchap.relireOperation(cle);
       if (operation.statut && operation.statut !== facture.statutOperateur) {

@@ -1459,6 +1459,7 @@ export const updateParametresSystemeSchema = z.object({
   facturation: z.object({
     paiementOrangeMoney: z.boolean(),
     paiementMomo: z.boolean(),
+    modeDemo: z.boolean(),
   }).partial().strict().optional(),
   securite: z.object({
     consentementDefaut: z.boolean(),

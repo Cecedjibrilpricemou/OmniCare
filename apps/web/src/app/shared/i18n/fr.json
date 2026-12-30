@@ -1149,7 +1149,8 @@
       "MODE_MTN_MOMO": "MTN MoMo",
       "MODE_ESPECES": "Espèces au guichet",
       "ESPECES_AIDE": "Présentez-vous au guichet avec le montant. L'agent confirmera le règlement.",
-      "ESPECES_GUICHET": "Réglez au guichet : l'agent confirmera votre paiement."
+      "ESPECES_GUICHET": "Réglez au guichet : l'agent confirmera votre paiement.",
+      "PAIEMENT_EFFECTUE": "Paiement effectué. Merci."
     },
     "FACTURES_VISITE": {
       "TITRE": "Mes factures de visite",
@@ -1169,7 +1170,7 @@
       "LIEN_OUVERT": "La page de paiement s’est ouverte dans un nouvel onglet. Une fois payé, revenez ici.",
       "ROUVRIR": "Rouvrir la page de paiement",
       "J_AI_PAYE": "J’ai payé",
-      "PAYE_OK": "Paiement confirmé. Merci.",
+      "PAYE_OK": "Paiement effectué. Merci.",
       "ECHEC": "Le paiement n’a pas abouti. Vous pouvez recommencer.",
       "ENCORE_EN_ATTENTE": "Pas encore confirmé par l’opérateur. Réessayez dans un instant.",
       "PART_ASSUREUR": "Pris par votre assurance {{assureur}}",
@@ -3211,6 +3212,8 @@
       "PAY_OM_SUB": "Intégration directe de l'API Orange Money Guinée.",
       "PAY_MOMO_TITLE": "Paiement par MTN MoMo",
       "PAY_MOMO_SUB": "Intégration directe de l'API MTN Mobile Money.",
+      "PAY_DEMO_TITLE": "Paiements en mode démo",
+      "PAY_DEMO_SUB": "Aucun paiement mobile n'est débité : il est confirmé tout de suite, pour vos tests. Éteignez-le dès que les tests sont finis.",
       "SECURITY_TITLE": "Sécurité & Accès",
       "SECURITY_DESC": "Gouvernance des accès et protection des données.",
       "2FA_TITLE": "Administrateurs de la plateforme",
@@ -4235,7 +4238,11 @@
       "JUSQU_A": "jusqu’à {{heure}}",
       "SANS_GARDE": "Sans garde ce soir-là : {{liste}}"
     },
-    "NAV_ARGENT": "Commission et relevés"
+    "NAV_ARGENT": "Commission et relevés",
+    "PAIEMENTS_DEMO": {
+      "BANDEAU": "Mode démo : aucun paiement n'est débité.",
+      "LIEN": "Gérer dans Paramètres"
+    }
   },
   "ADMIN_STRUCTURE": {
     "NAV_HOSPITALISATIONS": "Hospitalisations",

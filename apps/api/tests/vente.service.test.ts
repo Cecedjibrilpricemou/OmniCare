@@ -903,3 +903,39 @@ describe('schema de creation de vente', () => {
     expect(creerVenteSchema.safeParse({ ...minimal, remiseGnf: 100 }).success).toBe(false);
   });
 });
+
+// Les paiements en mode demo (2026-12-30) : la vente mobile est reglee tout de
+// suite, sans que la passerelle soit appelee ni meme configuree.
+describe('creerVente en mode demo', () => {
+  let fetchEspion: jest.SpyInstance;
+  beforeEach(() => {
+    delete process.env['CHAPCHAP_API_KEY'];
+    fetchEspion = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('aucun appel reseau attendu'));
+    getValeursParametres.mockResolvedValue({ ...PARAMETRES, facturation: { paiementOrangeMoney: true, paiementMomo: true, modeDemo: true } });
+    prisma.stock.findMany.mockResolvedValue([STOCK_LAIT]);
+    prisma.venteComptoir.findUnique.mockImplementation(async () => ({
+      id: 've-1', statut: 'EN_ATTENTE', statutOperateur: 'success',
+      idOperation: prisma.venteComptoir.create.mock.calls[0]![0].data.idOperation,
+    }));
+    prisma.venteComptoir.updateMany.mockResolvedValue({ count: 1 });
+  });
+  afterEach(() => fetchEspion.mockRestore());
+
+  it('ouvre une operation demo et regle la vente aussitot, reference DEMO-', async () => {
+    await creerVente(pharmacien, {
+      lignes: [{ idMedicament: 'm-lait', quantite: 1 }], modePaiement: 'MTN_MOMO', numeroOperateur: '660000001',
+    });
+    const cree = prisma.venteComptoir.create.mock.calls[0]![0].data;
+    expect(cree.statut).toBe('EN_ATTENTE');
+    expect(String(cree.idOperation).startsWith('demo:')).toBe(true);
+    const regle = prisma.venteComptoir.updateMany.mock.calls.map((c) => c[0]).find((a) => a.data?.statut === 'PAYEE');
+    expect(regle.where).toEqual({ id: 've-1', statut: 'EN_ATTENTE' });
+    expect(regle.data.referenceTransaction).toMatch(/^DEMO-/);
+    expect(fetchEspion).not.toHaveBeenCalled();
+  });
+
+  it('les especes ne changent pas', async () => {
+    await creerVente(pharmacien, { lignes: [{ idMedicament: 'm-lait', quantite: 1 }], modePaiement: 'ESPECES' });
+    expect(prisma.venteComptoir.create.mock.calls[0]![0].data).toMatchObject({ statut: 'PAYEE', idOperation: null });
+  });
+});

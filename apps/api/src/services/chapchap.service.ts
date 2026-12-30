@@ -20,9 +20,10 @@
 //    peuvent se succeder pour une meme operation, dans n'importe quel ordre —
 //    la documentation donne l'exemple d'un `canceled` suivi d'un `success`.
 //    Rien ne doit redescendre un paiement acquis.
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import { logger } from '../config/logger';
 import { AppError, ValidationError } from '../utils/app-error';
+import { PREFIXE_REFERENCE_DEMO } from '../utils/reference-demo.util';
 
 /** Les statuts que ChapChap peut rendre, pour une operation E-Commerce. */
 export type StatutChapChap =
@@ -393,7 +394,44 @@ export async function lireDemandePull(idDemande: string): Promise<OperationChapC
  * rapprochement passent tous par ici.
  */
 export async function relireOperation(idOperation: string): Promise<OperationChapChap> {
+  if (estOperationDemo(idOperation)) return relireOperationDemo(idOperation);
   return estDemandePull(idOperation)
     ? lireDemandePull(idOperation.slice(PREFIXE_PULL.length))
     : lireOperation(idOperation);
+}
+
+// ── Les paiements de demonstration (2026-12-30) ───────────────────────────
+//
+// Le super admin peut mettre tous les paiements mobiles en mode demo, pour
+// tester sans debiter personne (Parametres > Facturation). Une operation demo
+// ne quitte jamais le serveur : elle nait payee, avec un identifiant prefixe
+// de `demo:` et une reference `DEMO-`, et se relit payee, meme une fois le
+// mode eteint. C'est ce prefixe qui la tient a l'ecart du rapprochement.
+
+export const PREFIXE_DEMO = 'demo:';
+
+export function estOperationDemo(idOperation: string | null | undefined): boolean {
+  return !!idOperation && idOperation.startsWith(PREFIXE_DEMO);
+}
+
+function referenceDemo(idOperation: string): string {
+  return PREFIXE_REFERENCE_DEMO + idOperation.slice(PREFIXE_DEMO.length).replace(/-/g, '').slice(0, 12).toUpperCase();
+}
+
+/** Une operation payee d'emblee, sans appel a Chap Chap Pay. */
+export function operationDemo(montantGnf: number, modePaiement: string, orderId?: string): OperationChapChap {
+  const operationId = PREFIXE_DEMO + randomUUID();
+  return {
+    operationId,
+    orderId: orderId ?? null,
+    montantGnf,
+    urlPaiement: '',
+    statut: 'success',
+    moyenPaiement: canalDe(modePaiement),
+    referenceTransaction: referenceDemo(operationId),
+  };
+}
+
+function relireOperationDemo(idOperation: string): OperationChapChap {
+  return { operationId: idOperation, montantGnf: 0, urlPaiement: '', statut: 'success', referenceTransaction: referenceDemo(idOperation) };
 }

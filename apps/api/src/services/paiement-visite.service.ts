@@ -17,6 +17,7 @@ import * as chapchap from './chapchap.service';
 import { PREFIXE_COMMANDE_VISITE, appliquerStatutEncaissement } from './caisse-clinique.service';
 import { prochainNumero } from './numero.service';
 import { MIN_MONTANT_PASSERELLE_GNF, ouvrirPaiementMobile } from './paiement.service';
+import { paiementsDemoActifs } from './paiement-demo.service';
 import { lireReglesDeLaStructure } from './tarifs-clinique.service';
 import { resteAPayer as reste } from './part-assureur';
 import { actualiserNuits } from './facture-visite.service';
@@ -72,7 +73,9 @@ function seanceEnLigne(
 }
 
 export async function payerFactureVisite(idUtilisateur: string, idFacture: string, dto: PayerFactureVisiteDto): Promise<PaiementVisiteLanceView> {
-  if (!chapchap.chapchapEstConfigure()) throw new ConflictError('Le paiement en ligne n est pas encore active : payez a la caisse');
+  if (!chapchap.chapchapEstConfigure() && !(await paiementsDemoActifs())) {
+    throw new ConflictError('Le paiement en ligne n est pas encore active : payez a la caisse');
+  }
   const f = await prisma.factureVisite.findFirst({
     where: { id: idFacture, patient: { idUtilisateur } },
     select: {
@@ -101,18 +104,24 @@ export async function payerFactureVisite(idUtilisateur: string, idFacture: strin
     },
     select: { id: true },
   }));
+  let op: chapchap.OperationChapChap;
   try {
-    const op = await ouvrirPaiementMobile({
+    op = await ouvrirPaiementMobile({
       montantGnf: montant, modePaiement: dto.modePaiement, numero,
       nomClient: `${f.patient.utilisateur.prenom} ${f.patient.utilisateur.nom}`,
       orderId: PREFIXE_COMMANDE_VISITE + enc.id, description: 'Facture de visite',
     });
     await prisma.encaissementVisite.update({ where: { id: enc.id }, data: { idOperation: op.operationId, urlPaiement: op.urlPaiement || null } });
-    return { idEncaissement: enc.id, urlPaiement: op.urlPaiement || null, statut: 'EN_ATTENTE' };
   } catch (e) {
     await prisma.encaissementVisite.update({ where: { id: enc.id }, data: { statut: 'ECHOUE' } });
     throw e;
   }
+  // Deja payee (le mode demo) : confirmee tout de suite, par la decision unique.
+  if (chapchap.estPaye(op.statut)) {
+    await appliquerStatutEncaissement(enc.id, op.statut!, { referenceTransaction: op.referenceTransaction ?? null });
+    return { idEncaissement: enc.id, urlPaiement: null, statut: 'CONFIRME' };
+  }
+  return { idEncaissement: enc.id, urlPaiement: op.urlPaiement || null, statut: 'EN_ATTENTE' };
 }
 
 /** Le patient revient de son paiement : on relit l'etat chez l'operateur. */

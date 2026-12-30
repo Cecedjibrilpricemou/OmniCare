@@ -327,7 +327,10 @@ export class PatientCommandesComponent implements OnInit {
         this.enCours.set(null);
         this.cible.set(null);
         const url = r.data?.urlPaiement;
-        if (!url && this.modePaiement() !== 'ESPECES') {
+        if (r.data?.statut === 'PAYEE') {
+          // Confirme d'emblee (le mode demo, 2026-12-30) : rien a attendre.
+          this.toastr.success(this.i18n.t('PATIENT.PAIEMENTS.PAIEMENT_EFFECTUE'));
+        } else if (!url && this.modePaiement() !== 'ESPECES') {
           // La demande est partie sur son telephone : il confirme avec son
           // code secret, par le menu de son operateur.
           this.toastr.info(this.i18n.t('PATIENT.COMMANDES.PAIEMENT_TELEPHONE', { numero }), '', { timeOut: 12000 });

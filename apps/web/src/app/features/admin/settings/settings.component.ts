@@ -33,6 +33,7 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { I18nService } from '../../../shared/services/i18n.service';
 import { AdminService } from '../../../core/services/admin.service';
 import { PlateformeService } from '../../../shared/services/plateforme.service';
+import { PaiementsDemoService } from '../../../shared/services/paiements-demo.service';
 import { urlMedia } from '../../../shared/utils/url-media';
 import { VisuelsComponent } from './visuels/visuels.component';
 
@@ -59,6 +60,7 @@ export class SettingsComponent implements OnInit {
   private adminService = inject(AdminService);
   private toastr = inject(ToastrService);
   private plateforme = inject(PlateformeService);
+  private paiementsDemo = inject(PaiementsDemoService);
   /** L'apercu du logo : son chemin (/uploads/logos/...) resolu chez l'API. */
   readonly urlMedia = urlMedia;
 
@@ -110,6 +112,7 @@ export class SettingsComponent implements OnInit {
   facturation: ParametresFacturationView = {
     paiementOrangeMoney: true,
     paiementMomo: false,
+    modeDemo: false,
   };
 
   securite: ParametresSecuriteView = {
@@ -402,6 +405,8 @@ export class SettingsComponent implements OnInit {
     this.identite    = { ...vue.identite };
     this.plateforme.appliquer(vue.identite);
     this.facturation = { ...vue.facturation };
+    // Le bandeau de l'espace admin suit l'interrupteur enregistre.
+    this.paiementsDemo.actif.set(vue.facturation.modeDemo === true);
     this.securite    = { ...vue.securite };
     this.alertes     = { ...vue.alertes };
     this.sync        = { ...vue.sync };

@@ -25,6 +25,7 @@ import { BrandComponent } from '../brand/brand.component';
 import { grouperMenu, PLAN_ADMIN } from '../../../core/navigation/menu-groupes';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
 import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en-place-code-application.component';
+import { BandeauPaiementsDemoComponent } from '../bandeau-paiements-demo/bandeau-paiements-demo.component';
 
 @Component({
   selector: 'app-admin-layout',
@@ -34,7 +35,7 @@ import { MiseEnPlaceCodeApplicationComponent } from '../code-application/mise-en
     ProfilModalComponent, AvatarComponent, NotificationBellComponent, TopbarCrumbComponent,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule,
     MatButtonModule, MatMenuModule, MatBadgeModule, MatTooltipModule, MatDialogModule,
-    NavRubriquesComponent, MiseEnPlaceCodeApplicationComponent,
+    NavRubriquesComponent, MiseEnPlaceCodeApplicationComponent, BandeauPaiementsDemoComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'

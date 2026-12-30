@@ -26,6 +26,7 @@ import { prochainNumero } from './numero.service';
 import { motifDeRefus, renouvellementsRestants } from './ordonnance.service';
 import { enregistrerMouvementStock } from './mouvement-stock.service';
 import { getValeursParametres } from './parametres.service';
+import { paiementsDemoActifs } from './paiement-demo.service';
 import { chiffresDesGardes } from './chiffre-equipes.service';
 import { verifyPassword } from '../utils/password.utils';
 import { DELAI_VENTE_EN_ATTENTE_MINUTES } from '@baobaoheath/shared-types';
@@ -247,8 +248,11 @@ export async function creerVente(user: JwtPayload, dto: CreerVenteDto): Promise<
    * configuree non plus — on retombe alors sur l'ancien comportement, qui
    * vaut mieux qu'une caisse bloquee.
    */
+  // Les paiements en mode demo (2026-12-30) : la vente mobile est reglee tout
+  // de suite, sans debit, meme sans passerelle configuree.
+  const demo = dto.modePaiement !== 'ESPECES' && !parQrMarchand && (await paiementsDemoActifs());
   const passeParLaPasserelle =
-    dto.modePaiement !== 'ESPECES' && !parQrMarchand && chapchap.chapchapEstConfigure();
+    dto.modePaiement !== 'ESPECES' && !parQrMarchand && (demo || chapchap.chapchapEstConfigure());
 
   // Le stock de cette officine pour chaque produit du panier. Un produit
   // absent du stock n'est pas vendable ici, meme s'il existe au catalogue.
@@ -394,7 +398,9 @@ export async function creerVente(user: JwtPayload, dto: CreerVenteDto): Promise<
     // configure (2026-11-30) : le pharmacien a choisi l'operateur et saisi le
     // numero, le client confirme par le menu d'Orange ou de MTN. A defaut,
     // le lien de paiement en QR, comme avant.
-    operation = chapchap.pullEstConfigure()
+    operation = demo
+      ? chapchap.operationDemo(montantPatientGnf, dto.modePaiement, orderId)
+      : chapchap.pullEstConfigure()
       ? await chapchap.demanderPaiementDirect({
           // Ce que le client paie vraiment : la part de l'assureur ne passe
           // pas par son telephone.
@@ -496,6 +502,10 @@ export async function creerVente(user: JwtPayload, dto: CreerVenteDto): Promise<
     return vente.id;
   });
 
+  // Deja payee (le mode demo) : reglee tout de suite, par le point unique.
+  if (operation && chapchap.estPaye(operation.statut)) {
+    await appliquerPaiementVente(cree, operation.statut!, { referenceTransaction: operation.referenceTransaction ?? null });
+  }
 
   const vente = await prisma.venteComptoir.findUniqueOrThrow({ where: { id: cree }, include: VENTE_INCLUDE });
   return versVue(vente);

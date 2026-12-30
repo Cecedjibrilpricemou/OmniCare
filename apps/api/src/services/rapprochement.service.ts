@@ -95,12 +95,13 @@ export async function rapprocherJour(jourDemande: Date, forcer = false): Promise
 
   const comparerMontant = chapchap.configurationChapChap().fraisPortesPar === 'deduct';
   const [factures, ventes] = await Promise.all([
+    // Les paiements demo (2026-12-30) n'ont rien encaisse : rien a rapprocher.
     prisma.facture.findMany({
-      where: { idOperation: { not: null }, creeLe: { gte: jour, lt: lendemain } },
+      where: { idOperation: { not: null }, NOT: { idOperation: { startsWith: chapchap.PREFIXE_DEMO } }, creeLe: { gte: jour, lt: lendemain } },
       select: { id: true, idOperation: true, statut: true, montantGnf: true, commande: { select: { idPharmacie: true } } },
     }),
     prisma.venteComptoir.findMany({
-      where: { idOperation: { not: null }, creeLe: { gte: jour, lt: lendemain } },
+      where: { idOperation: { not: null }, NOT: { idOperation: { startsWith: chapchap.PREFIXE_DEMO } }, creeLe: { gte: jour, lt: lendemain } },
       select: { id: true, idOperation: true, statut: true, montantPatientGnf: true, idStructure: true },
     }),
   ]);

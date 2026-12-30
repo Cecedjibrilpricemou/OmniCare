@@ -67,6 +67,18 @@ describe('recu de paiement', () => {
     expect(html).toContain('Ce re&ccedil;u atteste du paiement.');
   });
 
+  // Les paiements en mode demo (2026-12-30) : le recu dit qu'il n'y a eu aucun debit.
+  it('un paiement demo le dit sur le recu', async () => {
+    prisma.facture.findUnique.mockResolvedValue(facture({ referenceOperateur: 'DEMO-ABC123ABC123' }));
+    const html = await documentRecu(PATIENT, 'fac-1');
+    expect(html).toContain('Paiement de d&eacute;monstration : aucun d&eacute;bit');
+  });
+
+  it('un vrai paiement ne porte pas la mention demo', async () => {
+    const html = await documentRecu(PATIENT, 'fac-1');
+    expect(html).not.toContain('d&eacute;monstration');
+  });
+
   it('refuse une facture non payee', async () => {
     prisma.facture.findUnique.mockResolvedValue(facture({ statut: 'EN_ATTENTE' }));
 

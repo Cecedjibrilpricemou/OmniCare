@@ -141,7 +141,9 @@ export class PatientPaiementsComponent implements OnInit {
         this.choix.set(null);
         this.charger();
         const url = r.data?.urlPaiement;
-        if (url) this.ouvrirPage(url);
+        // Confirme d'emblee (le mode demo, 2026-12-30) : rien a attendre.
+        if (r.data?.statut === 'PAYEE') this.toastr.success(this.i18n.t('PATIENT.PAIEMENTS.PAIEMENT_EFFECTUE'));
+        else if (url) this.ouvrirPage(url);
         else if (this.modePaiement !== 'ESPECES') {
           // La demande est partie sur son telephone (2026-11-30).
           this.toastr.info(this.i18n.t('PATIENT.PAIEMENTS.PAIEMENT_TELEPHONE', { numero: this.numeroOperateur.trim() }), '', { timeOut: 12000 });

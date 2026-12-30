@@ -221,6 +221,16 @@
             <mat-slide-toggle aria-labelledby="setting-momo-label" [ngModel]="facturation.paiementMomo" (ngModelChange)="basculerPaiement('paiementMomo', $event)"></mat-slide-toggle>
           </div>
 
+          <!-- Les paiements en mode demo (2026-12-30) : rien n'est debite. -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title" id="setting-demo-label">{{ 'ADMIN.SETTINGS.PAY_DEMO_TITLE' | translate }}</span>
+              <span class="setting-sub" id="setting-demo-sub">{{ 'ADMIN.SETTINGS.PAY_DEMO_SUB' | translate }}</span>
+            </div>
+            <mat-slide-toggle data-test="paiements-demo" aria-labelledby="setting-demo-label" aria-describedby="setting-demo-sub"
+                              [ngModel]="facturation.modeDemo" (ngModelChange)="facturation.modeDemo = $event"></mat-slide-toggle>
+          </div>
+
           <!-- 2026-12-26 : les especes et la marge par defaut sont decidees par
                chaque structure, plus par la plateforme. -->
           <p class="settings-fige" id="paiement-structures" role="note">

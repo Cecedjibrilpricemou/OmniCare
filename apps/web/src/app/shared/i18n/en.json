@@ -1149,7 +1149,8 @@
       "MODE_MTN_MOMO": "MTN MoMo",
       "MODE_ESPECES": "Cash at the desk",
       "ESPECES_AIDE": "Come to the desk with the amount. The agent will confirm the payment.",
-      "ESPECES_GUICHET": "Pay at the desk: the agent will confirm your payment."
+      "ESPECES_GUICHET": "Pay at the desk: the agent will confirm your payment.",
+      "PAIEMENT_EFFECTUE": "Payment completed. Thank you."
     },
     "FACTURES_VISITE": {
       "TITRE": "My visit invoices",
@@ -1169,7 +1170,7 @@
       "LIEN_OUVERT": "The payment page opened in a new tab. Once paid, come back here.",
       "ROUVRIR": "Reopen the payment page",
       "J_AI_PAYE": "I have paid",
-      "PAYE_OK": "Payment confirmed. Thank you.",
+      "PAYE_OK": "Payment completed. Thank you.",
       "ECHEC": "The payment did not go through. You can try again.",
       "ENCORE_EN_ATTENTE": "Not confirmed by the operator yet. Try again in a moment.",
       "PART_ASSUREUR": "Covered by your insurer {{assureur}}",
@@ -2198,6 +2199,8 @@
       "PAY_OM_SUB": "Direct integration with the Orange Money Guinea API.",
       "PAY_MOMO_TITLE": "MTN MoMo Payment",
       "PAY_MOMO_SUB": "Direct integration with the MTN Mobile Money API.",
+      "PAY_DEMO_TITLE": "Demo payments",
+      "PAY_DEMO_SUB": "No mobile payment is charged: it is confirmed right away, for your tests. Turn it off as soon as testing is done.",
       "SECURITY_TITLE": "Security & Access",
       "SECURITY_DESC": "Access governance and data protection.",
       "2FA_TITLE": "Platform administrators",
@@ -3222,7 +3225,11 @@
       "JUSQU_A": "until {{heure}}",
       "SANS_GARDE": "No shift that night: {{liste}}"
     },
-    "NAV_ARGENT": "Commission and statements"
+    "NAV_ARGENT": "Commission and statements",
+    "PAIEMENTS_DEMO": {
+      "BANDEAU": "Demo mode: no payment is charged.",
+      "LIEN": "Manage in Settings"
+    }
   },
   "PHARMACIEN": {
     "NAV_RUBRIQUE_VENTES": "Sales",

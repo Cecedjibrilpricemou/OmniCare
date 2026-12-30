@@ -98,7 +98,7 @@ describe('fusionnerParametres', () => {
   // plateforme ; une ancienne valeur gardee en base est ignoree.
   it('oublie les anciens reglages especes et marge', () => {
     const fusion = fusionnerParametres(PARAMETRES_PAR_DEFAUT, { facturation: { paiementEspeces: false, margePct: 0 } });
-    expect(fusion.facturation).toEqual({ paiementOrangeMoney: true, paiementMomo: false });
+    expect(fusion.facturation).toEqual({ paiementOrangeMoney: true, paiementMomo: false, modeDemo: false });
   });
 });
 
