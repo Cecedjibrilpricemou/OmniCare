@@ -76,6 +76,14 @@ export class FacturesVisitePatientComponent implements OnInit {
       next: (r) => {
         this.enCours.set(false);
         const lance = r.data ?? null;
+        // Confirme d'emblee (le mode demo, 2026-12-30) : rien a attendre.
+        if (lance?.statut === 'CONFIRME') {
+          this.toastr.success(this.i18n.t('PATIENT.FACTURES_VISITE.PAYE_OK'));
+          this.aPayer.set(null);
+          this.lance.set(null);
+          this.charger();
+          return;
+        }
         this.lance.set(lance);
         // Un lien de paiement : il s'ouvre ; sinon, la demande est sur le telephone.
         if (lance?.urlPaiement) window.open(lance.urlPaiement, '_blank', 'noopener');

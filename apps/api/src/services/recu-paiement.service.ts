@@ -2,6 +2,7 @@ import { prisma } from '../config/prisma';
 import { JwtPayload } from '../types/auth.types';
 import { NotFoundError, ValidationError } from '../utils/app-error';
 import { echapper } from './hopital.service';
+import { estReferenceDemo } from '../utils/reference-demo.util';
 import { identiteDocument, structureDeConsultation } from './document-emetteur.service';
 
 /** Le mode lisible par le patient, pas le code de l'enumeration. */
@@ -85,6 +86,8 @@ export async function documentRecu(user: JwtPayload, idFacture: string): Promise
     '<table><tbody>',
     '<tr><th>Mode de paiement</th><td>', facture.modePaiement ? (LIBELLE_MODE[facture.modePaiement] ?? echapper(facture.modePaiement)) : '&mdash;', '</td></tr>',
     '<tr><th>R&eacute;f&eacute;rence de l\'op&eacute;rateur</th><td>', facture.referenceOperateur ? echapper(facture.referenceOperateur) : '&mdash;', '</td></tr>',
+    // Mode demo (2026-12-30) : aucun argent n'a bouge, le recu le dit.
+    estReferenceDemo(facture.referenceOperateur) ? '<tr><th>Attention</th><td>Paiement de d&eacute;monstration : aucun d&eacute;bit</td></tr>' : '',
     '</tbody></table>',
     '<p class="mention">Ce re&ccedil;u atteste du paiement. Il ne remplace pas une facture d&eacute;taill&eacute;e.</p>',
     '<footer><span>', echapper(identite.copyright), '</span><span>', coordonnees, '</span></footer>',

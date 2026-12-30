@@ -189,6 +189,19 @@ describe('la caisse de l etablissement', () => {
       expect(c.disponibleGnf()).toBe(0);
     });
 
+    // Les paiements en mode demo (2026-12-30) : rien n'attend, c'est encaisse.
+    it('confirme d emblee : « paiement encaisse », pas « demande envoyee »', () => {
+      const { c, caisse } = monter(SESSION, AVEC_TELEPHONE);
+      caisse.demanderTelephone.mockReturnValue(of({ success: true, data: { ...AVEC_TELEPHONE, payeGnf: 100000, resteGnf: 0, encaissements: [{ ...EN_ATTENTE, statut: 'CONFIRME' }] } }));
+      const toastr = TestBed.inject(ToastrService) as unknown as { success: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
+      c.choisir('fv-1');
+      c.mode.set('ORANGE_MONEY');
+      c.numeroPayeur.set('620000099');
+      c.encaisser();
+      expect(toastr.success).toHaveBeenCalledWith('HOPITAL.CAISSE.ENCAISSE_OK');
+      expect(toastr.info).not.toHaveBeenCalledWith('HOPITAL.CAISSE.DEMANDE_ENVOYEE');
+    });
+
     it('il a deja paye : on revient a la reference du SMS', () => {
       const { c, caisse } = monter(SESSION, AVEC_TELEPHONE);
       c.choisir('fv-1');

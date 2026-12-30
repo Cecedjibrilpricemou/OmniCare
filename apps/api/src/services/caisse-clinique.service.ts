@@ -41,6 +41,8 @@ import type { JwtPayload } from '../types/auth.types';
 import { identiteDocument } from './document-emetteur.service';
 import * as chapchap from './chapchap.service';
 import { MIN_MONTANT_PASSERELLE_GNF, ouvrirPaiementMobile } from './paiement.service';
+import { paiementsDemoActifs } from './paiement-demo.service';
+import { estReferenceDemo } from '../utils/reference-demo.util';
 import { logger } from '../config/logger';
 import { SELECTION_FACTURE, actualiserNuits, versVue } from './facture-visite.service';
 import {
@@ -320,7 +322,7 @@ export async function lireFactureCaisse(user: JwtPayload, idFacture: string): Pr
     encaissements: await vueEncaissements(f.encaissements),
     plafondRemisePourcent: regles.plafondRemisePourcent,
     modesAcceptes: regles.modesAcceptes,
-    paiementTelephone: chapchap.pullEstConfigure(),
+    paiementTelephone: chapchap.pullEstConfigure() || (await paiementsDemoActifs()),
   };
 }
 
@@ -487,6 +489,7 @@ ${f.assurance && f.partAssureurGnf > 0 ? `<tr><td>Pris par ${echapper(f.assuranc
 <tr class="t"><td>${e.estCaution ? 'Caution versee ce jour' : 'Paye ce jour'}</td><td class="m">${gnf(e.montantGnf)} GNF</td></tr>
 <tr><td>Mode</td><td class="m">${LIBELLE_MODE[e.modePaiement as ModePaiement]}</td></tr>
 ${e.referenceTransaction ? `<tr><td>Reference</td><td class="m">${echapper(e.referenceTransaction)}</td></tr>` : ''}
+${estReferenceDemo(e.referenceTransaction) ? '<tr><td colspan="2">Paiement de demonstration : aucun debit</td></tr>' : ''}
 <tr><td>Deja paye au total</td><td class="m">${gnf(f.payeGnf)} GNF</td></tr>
 <tr class="t"><td>Reste a payer</td><td class="m">${gnf(f.resteGnf)} GNF</td></tr>
 ${f.avanceGnf > 0 ? `<tr><td>Avance sur les nuits</td><td class="m">${gnf(f.avanceGnf)} GNF</td></tr>` : ''}
@@ -572,7 +575,9 @@ export const PREFIXE_COMMANDE_VISITE = 'FVI-';
 export async function demanderSurTelephone(user: JwtPayload, idFacture: string, dto: DemanderPaiementTelephoneDto): Promise<FactureCaisseView> {
   const idStructure = await caisseDe(user);
   const idSession = await sessionOuverte(idStructure, user.userId);
-  if (!chapchap.pullEstConfigure()) throw new ConflictError('Le paiement sur le telephone n est pas encore active pour la plateforme');
+  if (!chapchap.pullEstConfigure() && !(await paiementsDemoActifs())) {
+    throw new ConflictError('Le paiement sur le telephone n est pas encore active pour la plateforme');
+  }
   const regles = await lireReglesDeLaStructure(idStructure);
   if (!regles.modesAcceptes.includes(dto.modePaiement)) throw new ValidationError('Ce mode de paiement n est pas accepte dans votre etablissement');
   const montant = entierValide(dto.montantGnf, MIN_MONTANT_PASSERELLE_GNF, `Le paiement sur le telephone demande au moins ${MIN_MONTANT_PASSERELLE_GNF} GNF`);
@@ -598,17 +603,21 @@ export async function demanderSurTelephone(user: JwtPayload, idFacture: string, 
     return { id: cree.id, nomClient: `${f.patient.utilisateur.prenom} ${f.patient.utilisateur.nom}` };
   });
 
+  let paye: { statut: string; referenceTransaction: string | null } | null = null;
   try {
     const operation = await ouvrirPaiementMobile({
       montantGnf: montant, modePaiement: dto.modePaiement, numero, nomClient: enc.nomClient,
       orderId: PREFIXE_COMMANDE_VISITE + enc.id, description: 'Facture de visite',
     });
     await prisma.encaissementVisite.update({ where: { id: enc.id }, data: { idOperation: operation.operationId, urlPaiement: operation.urlPaiement || null } });
+    paye = chapchap.estPaye(operation.statut) ? { statut: operation.statut!, referenceTransaction: operation.referenceTransaction ?? null } : null;
   } catch (e) {
     // Refusee d'emblee (numero inconnu, compte bloque) : rien n'attend plus.
     await prisma.encaissementVisite.update({ where: { id: enc.id }, data: { statut: 'ECHOUE' } });
     throw e;
   }
+  // Deja payee (le mode demo) : confirmee tout de suite, par la decision unique.
+  if (paye) await appliquerStatutEncaissement(enc.id, paye.statut, { referenceTransaction: paye.referenceTransaction });
   return lireFactureCaisse(user, idFacture);
 }
 

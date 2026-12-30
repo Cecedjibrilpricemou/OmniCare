@@ -227,7 +227,14 @@ export class CaisseComponent implements OnInit {
         modePaiement: this.mode() as 'ORANGE_MONEY' | 'MTN_MOMO',
         numero: this.numeroPayeur().replace(/\s+/g, ''),
       }).subscribe({
-        next: (r) => { this.enCours.set(false); this.afficher(r.data ?? null); this.toastr.info(this.i18n.t('HOPITAL.CAISSE.DEMANDE_ENVOYEE')); },
+        next: (r) => {
+          this.enCours.set(false);
+          this.afficher(r.data ?? null);
+          // Rien n'attend l'operateur (le mode demo, 2026-12-30) : c'est encaisse.
+          const attend = (r.data?.encaissements ?? []).some((e) => e.statut === 'EN_ATTENTE');
+          if (attend) this.toastr.info(this.i18n.t('HOPITAL.CAISSE.DEMANDE_ENVOYEE'));
+          else this.toastr.success(this.i18n.t('HOPITAL.CAISSE.ENCAISSE_OK'));
+        },
         error: (e) => this.erreur(e),
       });
       return;

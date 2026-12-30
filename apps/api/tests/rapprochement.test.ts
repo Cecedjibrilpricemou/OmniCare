@@ -30,6 +30,7 @@ jest.mock('../src/services/chapchap.service', () => {
     lireOperation,
     relireOperation: (id: string) => lireOperation(id),
     estPaye: (s: string | undefined) => s === 'success',
+    PREFIXE_DEMO: 'demo:',
   };
 });
 jest.mock('../src/services/paiement.service', () => ({ appliquerStatutPasserelle: jest.fn() }));
@@ -103,6 +104,13 @@ describe('rapprocher un jour', () => {
     expect(ou.idOperation).toEqual({ not: null });
     expect(ou.creeLe).toEqual({ gte: JOUR, lt: new Date('2026-11-29T00:00:00.000Z') });
     expect(prisma.venteComptoir.findMany.mock.calls[0][0].where.creeLe).toEqual(ou.creeLe);
+  });
+
+  // Mode demo (2026-12-30) : rien n'a ete encaisse, il n'y a rien a rapprocher.
+  it('laisse de cote les paiements demo, factures et ventes', async () => {
+    await rapprocherJour(new Date('2026-11-28T15:30:00Z'));
+    expect(prisma.facture.findMany.mock.calls[0][0].where.NOT).toEqual({ idOperation: { startsWith: 'demo:' } });
+    expect(prisma.venteComptoir.findMany.mock.calls[0][0].where.NOT).toEqual({ idOperation: { startsWith: 'demo:' } });
   });
 
   it('rattrape un paiement non enregistre, par le chemin ordinaire, sans le mettre « a traiter »', async () => {

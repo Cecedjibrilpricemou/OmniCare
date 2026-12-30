@@ -31,6 +31,7 @@ jest.mock('../src/services/chapchap.service', () => ({
   relireOperation: jest.fn(),
 }));
 jest.mock('../src/services/paiement.service', () => ({ MIN_MONTANT_PASSERELLE_GNF: 3000, ouvrirPaiementMobile: jest.fn() }));
+jest.mock('../src/services/paiement-demo.service', () => ({ paiementsDemoActifs: jest.fn(async () => false) }));
 jest.mock('../src/services/document-emetteur.service', () => ({ identiteDocument: jest.fn() }));
 jest.mock('../src/services/annulations-teleconsultation.service', () => ({
   traiterPaiementTardif: jest.fn(async () => null), prevenirPaiementTardif: jest.fn(),
@@ -40,6 +41,7 @@ type M = jest.Mock;
 const { prisma } = jest.requireMock('../src/config/prisma') as { prisma: Record<string, Record<string, M>> & { $transaction: M } };
 const chapchap = jest.requireMock('../src/services/chapchap.service') as Record<string, M>;
 const { ouvrirPaiementMobile } = jest.requireMock('../src/services/paiement.service') as { ouvrirPaiementMobile: M };
+const { paiementsDemoActifs } = jest.requireMock('../src/services/paiement-demo.service') as { paiementsDemoActifs: M };
 const tardif = jest.requireMock('../src/services/annulations-teleconsultation.service') as { traiterPaiementTardif: M; prevenirPaiementTardif: M };
 
 import { appliquerStatutEncaissement, cloturerCaisse, demanderSurTelephone } from '../src/services/caisse-clinique.service';
@@ -167,5 +169,45 @@ describe('le patient paie en ligne', () => {
     await expect(payerFactureVisite('u-autre', 'fv-1', { modePaiement: 'ORANGE_MONEY' })).rejects.toBeInstanceOf(NotFoundError);
     prisma.encaissementVisite.aggregate.mockResolvedValue({ _sum: { montantGnf: 100000 } });
     await expect(payerFactureVisite('u-pat', 'fv-1', { modePaiement: 'ORANGE_MONEY' })).rejects.toBeInstanceOf(ConflictError);
+  });
+});
+
+// Les paiements en mode demo (2026-12-30) : rien n'est debite, le paiement
+// compte tout de suite, par la meme decision unique.
+describe('en mode demo', () => {
+  const DEMO = { operationId: 'demo:abc', urlPaiement: '', montantGnf: 100000, statut: 'success', referenceTransaction: 'DEMO-ABC123ABC123' };
+
+  beforeEach(() => {
+    paiementsDemoActifs.mockResolvedValue(true);
+    ouvrirPaiementMobile.mockResolvedValue(DEMO);
+    prisma.encaissementVisite.findUnique.mockResolvedValue({ id: 'e-9', statut: 'EN_ATTENTE', idFacture: 'fv-1', montantGnf: 100000 });
+  });
+  afterEach(() => {
+    paiementsDemoActifs.mockResolvedValue(false);
+    chapchap['chapchapEstConfigure']!.mockReturnValue(true);
+    chapchap['pullEstConfigure']!.mockReturnValue(true);
+  });
+
+  it('le patient paie sans passerelle configuree : confirme aussitot, avec la reference DEMO-', async () => {
+    chapchap['chapchapEstConfigure']!.mockReturnValue(false);
+    const lance = await payerFactureVisite('u-pat', 'fv-1', { modePaiement: 'MTN_MOMO' });
+    expect(lance).toEqual({ idEncaissement: 'e-9', urlPaiement: null, statut: 'CONFIRME' });
+    expect(prisma.encaissementVisite.updateMany).toHaveBeenCalledWith({
+      where: { id: 'e-9', statut: { in: ['EN_ATTENTE', 'ECHOUE'] } }, data: { statut: 'CONFIRME', referenceTransaction: 'DEMO-ABC123ABC123' },
+    });
+    expect(prisma.factureVisite.update).toHaveBeenCalledWith({ where: { id: 'fv-1' }, data: { payeGnf: { increment: 100000 } } });
+  });
+
+  it('la caisse demande sur le telephone meme sans la permission Pull', async () => {
+    chapchap['pullEstConfigure']!.mockReturnValue(false);
+    await demanderSurTelephone(CAISSIER, 'fv-1', { montantGnf: 100000, modePaiement: 'ORANGE_MONEY', numero: '620000099' });
+    expect(prisma.encaissementVisite.update).toHaveBeenCalledWith({ where: { id: 'e-9' }, data: { idOperation: 'demo:abc', urlPaiement: null } });
+    expect(prisma.factureVisite.update).toHaveBeenCalledWith({ where: { id: 'fv-1' }, data: { payeGnf: { increment: 100000 } } });
+  });
+
+  it('hors demo, sans passerelle, le patient est toujours renvoye a la caisse', async () => {
+    paiementsDemoActifs.mockResolvedValue(false);
+    chapchap['chapchapEstConfigure']!.mockReturnValue(false);
+    await expect(payerFactureVisite('u-pat', 'fv-1', { modePaiement: 'MTN_MOMO' })).rejects.toBeInstanceOf(ConflictError);
   });
 });

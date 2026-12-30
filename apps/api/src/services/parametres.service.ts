@@ -59,6 +59,8 @@ export const PARAMETRES_PAR_DEFAUT: ParametresSystemeValeurs = {
   facturation: {
     paiementOrangeMoney: true,
     paiementMomo: false,
+    // Eteint par defaut : allume, plus aucun paiement mobile n'est debite.
+    modeDemo: false,
   },
   securite: {
     consentementDefaut: true,
@@ -438,6 +440,20 @@ export async function modifierParametres(
   });
 
   await cacheDel(CACHE_KEY);
+
+  // Les paiements en mode demo (2026-12-30) : qui les a allumes ou eteints, et
+  // quand. Tant qu'ils sont allumes, aucun paiement mobile n'est debite.
+  if (valeurs.facturation.modeDemo !== actuelles.facturation.modeDemo) {
+    await prisma.journalAudit.create({
+      data: {
+        action: valeurs.facturation.modeDemo ? 'PAIEMENTS_DEMO_ACTIVES' : 'PAIEMENTS_DEMO_DESACTIVES',
+        ressource: 'parametres_systeme',
+        idRessource: ID_GLOBAL,
+        idUtilisateur: userId,
+        metadonnees: { avant: actuelles.facturation.modeDemo, apres: valeurs.facturation.modeDemo },
+      },
+    });
+  }
 
   return {
     ...valeurs,

@@ -25,13 +25,13 @@ const A_PAYER: FactureVisitePatientView = {
 const EN_ATTENTE: FactureVisitePatientView = { ...A_PAYER, id: 'fv-2', numero: 'FV-2026-000002', enAttente: { idEncaissement: 'e-7', montantGnf: 60000, urlPaiement: null } };
 const SOLDEE: FactureVisitePatientView = { ...A_PAYER, id: 'fv-3', numero: 'FV-2026-000003', payeGnf: 100000, resteGnf: 0 };
 
-function monter(factures: FactureVisitePatientView[], statutVerifie = 'CONFIRME') {
+function monter(factures: FactureVisitePatientView[], statutVerifie = 'CONFIRME', statutPaye = 'EN_ATTENTE') {
   const api = {
     get: vi.fn(() => of({ success: true, data: factures })),
     post: vi.fn((url: string) => of({
       success: true,
       data: url.endsWith('/payer')
-        ? { idEncaissement: 'e-9', urlPaiement: null, statut: 'EN_ATTENTE' }
+        ? { idEncaissement: 'e-9', urlPaiement: null, statut: statutPaye }
         : { idEncaissement: 'e-9', urlPaiement: null, statut: statutVerifie },
     })),
   };
@@ -52,6 +52,17 @@ function monter(factures: FactureVisitePatientView[], statutVerifie = 'CONFIRME'
 }
 
 describe('les factures de visite du patient', () => {
+  // Les paiements en mode demo (2026-12-30) : l'API confirme tout de suite.
+  it('un paiement confirme d emblee : « paiement effectue », la fenetre se ferme', () => {
+    const { c, api, toastr } = monter([A_PAYER], 'CONFIRME', 'CONFIRME');
+    c.ouvrir(A_PAYER);
+    c.payer();
+    expect(toastr.success).toHaveBeenCalledWith('PATIENT.FACTURES_VISITE.PAYE_OK');
+    expect(c.aPayer()).toBeNull();
+    expect(c.lance()).toBeNull();
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
   it('rien a montrer : la section n apparait pas', () => {
     const { el } = monter([]);
     expect(el.querySelector('.bb-fvp')).toBeNull();

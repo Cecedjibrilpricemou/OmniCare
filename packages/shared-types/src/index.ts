@@ -2877,6 +2877,12 @@ export type NotificationTempsReel = NotificationView;
 export interface ParametresFacturationView {
   paiementOrangeMoney: boolean;
   paiementMomo: boolean;
+  /**
+   * Paiements en mode demo (2026-12-30) : allume, aucun paiement mobile ne
+   * passe par la passerelle ; il est confirme tout de suite, sans debit, avec
+   * une reference `DEMO-`. Pour les tests seulement.
+   */
+  modeDemo: boolean;
 }
 
 export interface ParametresSecuriteView {

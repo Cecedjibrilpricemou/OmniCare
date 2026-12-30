@@ -13,10 +13,11 @@ import type { ParametresSystemeView, UpdateParametresSystemeDto } from '@baobaoh
 import { SettingsComponent } from './settings.component';
 import { AdminService } from '../../../core/services/admin.service';
 import { PlateformeService } from '../../../shared/services/plateforme.service';
+import { PaiementsDemoService } from '../../../shared/services/paiements-demo.service';
 
 const PARAMS = {
   identite: { nom: 'KÈNÈYA', pays: 'Guinée', devise: 'GNF', slogan: '' },
-  facturation: { paiementOrangeMoney: true, paiementMomo: false },
+  facturation: { paiementOrangeMoney: true, paiementMomo: false, modeDemo: false },
   securite: {}, alertes: {}, sync: {},
   prescription: { dureeValiditeJours: 90, dureeValiditeReglementeJours: 28, longueurCodeVerification: 6, renouvellementsMax: 6, signatureObligatoire: false },
   pharmacie: { categoriesExigeantOrdonnance: [] },
@@ -71,7 +72,7 @@ describe('parametres : reglages coherents (R10-R14)', () => {
     const { c, erreurs } = monter();
     c.basculerPaiement('paiementOrangeMoney', false);
     c.basculerPaiement('paiementMomo', false);
-    expect(c.facturation).toEqual({ paiementOrangeMoney: false, paiementMomo: false });
+    expect(c.facturation).toEqual({ paiementOrangeMoney: false, paiementMomo: false, modeDemo: false });
     expect(erreurs).toHaveLength(0);
   });
 
@@ -83,7 +84,22 @@ describe('parametres : reglages coherents (R10-R14)', () => {
     expect(el.querySelector('#paiement-structures')).not.toBeNull();
     expect(el.querySelector('#paiement-dernier')).toBeNull();
     c.enregistrer('facturation');
-    expect(envois[0]!.facturation).toEqual({ paiementOrangeMoney: true, paiementMomo: false });
+    expect(envois[0]!.facturation).toEqual({ paiementOrangeMoney: true, paiementMomo: false, modeDemo: false });
+  });
+
+  // Les paiements en mode demo (2026-12-30) : un interrupteur, eteint par defaut.
+  it('l interrupteur des paiements demo part avec la facturation, et le bandeau le suit', () => {
+    const { c, el, rendre, envois } = monter();
+    c.setTab('facturation');
+    rendre();
+    const interrupteur = el.querySelector('[data-test="paiements-demo"]');
+    expect(interrupteur).not.toBeNull();
+    expect(interrupteur!.getAttribute('aria-describedby')).toBe('setting-demo-sub');
+    expect(TestBed.inject(PaiementsDemoService).actif()).toBe(false);
+
+    c.facturation.modeDemo = true;
+    c.enregistrer('facturation');
+    expect(envois[0]!.facturation).toMatchObject({ modeDemo: true });
   });
 
   // R10 : le produit le plus controle ne doit pas rester valable le plus longtemps.
