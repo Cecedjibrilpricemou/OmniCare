@@ -1,0 +1,24 @@
+// Les memes boutons que l'adresse du profil (adresse.component.scss).
+.google { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.google__etat { margin: 0; color: var(--bb-text-primary); line-height: 1.5; }
+.google__ok { color: var(--bb-success, var(--bb-primary)); margin-right: 4px; }
+.google__erreur { margin: 0; color: var(--bb-danger); }
+.google__aide { margin: 0; color: var(--bb-text-secondary); }
+
+.google__bouton {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-sm);
+  background: transparent;
+  color: var(--bb-text-primary);
+  cursor: pointer;
+  font: inherit;
+
+  &:hover:not(:disabled) { background: var(--bb-surface-1); }
+  &:disabled { opacity: .6; cursor: default; }
+  &:focus-visible { outline: none; box-shadow: var(--bb-focus-ring); }
+}

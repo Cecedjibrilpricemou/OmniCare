@@ -381,6 +381,12 @@ model Utilisateur {
   /// S1d : le dernier pas de 30 s accepte. Un code deja utilise ne resert pas.
   twoFaDernierPas       Int?
   doitChangerMotDePasse Boolean   @default(false)
+  /// 2026-12-30 : la connexion Google, patients seulement. L identifiant
+  /// stable du compte Google (sub), jamais son e-mail. Vide : pas de Google.
+  googleSub             String?   @unique
+  /// Faux pour un patient cree par Google : il n a pas encore de mot de
+  /// passe a lui, il peut en choisir un sans donner d ancien.
+  motDePasseChoisi      Boolean   @default(true)
   derniereConnexion     DateTime?
   /// Securite S1b (2026-12-06) : le blocage progressif apres des essais
   /// rates. Apres 5 echecs, le compte refuse tout mot de passe pendant

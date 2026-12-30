@@ -176,7 +176,8 @@ function canUseDevOtpFallback(): boolean {
   return peutRenvoyerOtpEnClair();
 }
 
-async function createSessionTokens(
+/** Exportee pour la connexion Google (connexion-google.service). */
+export async function createSessionTokens(
   utilisateur: { id: string; role: Role; idStructure?: string | null },
   contexte: ContexteConnexion = {},
 ): Promise<TokenPair> {
@@ -649,10 +650,13 @@ export async function getMe(userId: string, sessionId?: string) {
       modifieLe: true,
       twoFaActive: true,
       idStructure: true,
+      // 2026-12-30 : la connexion Google des patients.
+      googleSub: true,
+      motDePasseChoisi: true,
     },
   });
   if (!utilisateur) throw new NotFoundError('Utilisateur non trouve');
-  const { pharmacienProfile, twoFaActive, idStructure, ...profil } = utilisateur;
+  const { pharmacienProfile, twoFaActive, idStructure, googleSub, ...profil } = utilisateur;
   // 2026-12-28 : l'ecran suit la meme regle que l'API, pour cette session.
   const session = sessionId && (profil.role === ROLE_CODE_APPLICATION_SUR_DEMANDE || estPersonnelCodeApplication(profil.role))
     ? await prisma.session.findUnique({ where: { id: sessionId }, select: { ouverteLe: true } })
@@ -666,6 +670,8 @@ export async function getMe(userId: string, sessionId?: string) {
     roleOfficine: pharmacienProfile?.roleOfficine ?? null,
     // S1d : le back-office sans code d'application est conduit a sa mise en place.
     codeApplicationActif: twoFaActive,
+    // Lie ou non, jamais l'identifiant Google lui-meme.
+    googleLie: googleSub !== null,
     codeApplicationExige: exige,
     codeApplicationPersonnelDisponible: await securitePersonnelDisponible(profil.role),
     paletteStructure: espace.palette,
@@ -686,7 +692,9 @@ export async function changerMotDePasse(userId: string, dto: {
   const utilisateur = await prisma.utilisateur.findUnique({ where: { id: userId } });
   if (!utilisateur) throw new NotFoundError('Utilisateur non trouve');
 
-  if (!utilisateur.doitChangerMotDePasse) {
+  // 2026-12-30 : un patient cree par Google n'a pas d'ancien mot de passe a
+  // donner ; il choisit le premier.
+  if (!utilisateur.doitChangerMotDePasse && utilisateur.motDePasseChoisi !== false) {
     if (!dto.ancienMotDePasse) throw new ValidationError("L'ancien mot de passe est obligatoire");
     const valid = await verifyPassword(dto.ancienMotDePasse, utilisateur.motDePasseHash);
     if (!valid) throw new UnauthorizedError('Ancien mot de passe incorrect');
@@ -698,7 +706,7 @@ export async function changerMotDePasse(userId: string, dto: {
   await prisma.$transaction(async (tx) => {
     await tx.utilisateur.update({
       where: { id: userId },
-      data: { motDePasseHash, doitChangerMotDePasse: false, ...COMPTEURS_BLOCAGE_A_ZERO },
+      data: { motDePasseHash, doitChangerMotDePasse: false, motDePasseChoisi: true, ...COMPTEURS_BLOCAGE_A_ZERO },
     });
     await tx.session.deleteMany({
       where: { idUtilisateur: userId, ...(sessionCourante ? { id: { not: sessionCourante } } : {}) },
@@ -878,7 +886,7 @@ export async function reinitialiserMotDePasse(dto: ResetPasswordDto): Promise<vo
     // S1b : « mot de passe oublie » leve aussi un blocage en cours.
     await tx.utilisateur.update({
       where: { id: resetRecord.idUtilisateur },
-      data: { motDePasseHash, doitChangerMotDePasse: false, ...COMPTEURS_BLOCAGE_A_ZERO },
+      data: { motDePasseHash, doitChangerMotDePasse: false, motDePasseChoisi: true, ...COMPTEURS_BLOCAGE_A_ZERO },
     });
 
     await tx.motDePasseReset.update({

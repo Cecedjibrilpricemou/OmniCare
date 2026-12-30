@@ -33,6 +33,12 @@
   }
 
   @if (!requiresOtp()) {
+    @if (messageGoogle(); as cle) {
+      <p class="bb-auth__google-msg" role="alert" data-test="message-google">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>{{ cle | translate }}</span>
+      </p>
+    }
     <form (ngSubmit)="onSubmit()" #loginForm="ngForm" novalidate>
 
       <!-- Téléphone OU Email — détection automatique -->
@@ -124,6 +130,9 @@
           <span class="form-separator__text">{{ 'COMMON.OR' | translate }}</span>
           <span class="form-separator__line"></span>
         </div>
+
+        <!-- 2026-12-30 : patients seulement, comme l'inscription. -->
+        <app-bouton-google />
 
         <a routerLink="/auth/register" class="bb-auth__alt">
           <i class="pi pi-user-plus"></i>

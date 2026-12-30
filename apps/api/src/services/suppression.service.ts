@@ -69,7 +69,7 @@ export function refusSuppression(
   return null;
 }
 
-/** Ce qu'on efface d'un compte supprime : les deux identifiants et la double authentification. */
+/** Ce qu'on efface d'un compte supprime : les identifiants (Google compris) et la double authentification. */
 function donneesSuppression(id: string, auteur: Auteur, motif: string, le: Date) {
   return {
     estActif: false,
@@ -78,6 +78,8 @@ function donneesSuppression(id: string, auteur: Auteur, motif: string, le: Date)
     idSupprimePar: auteur.userId,
     email: null,
     telephone: telephoneLibere(id),
+    // Le compte Google redevient libre, comme l e-mail.
+    googleSub: null,
     twoFaActive: false,
     twoFaSecret: null,
     twoFaActiveLe: null,

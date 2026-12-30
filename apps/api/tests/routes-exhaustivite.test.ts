@@ -66,6 +66,11 @@ const PUBLIQUES: Record<string, string> = {
   'auth POST /forgot-password': 'par définition hors session',
   'auth POST /reset-password': 'vaut par le jeton obtenu avec le code reçu par courriel, pas par la session',
   'auth POST /reset-password/verify-code': 'vaut par le code reçu par courriel ; 5 essais par code, quota anti-force brute',
+  // 2026-12-30 : la connexion Google des patients.
+  'auth GET /google/redirection': 'part vers Google ; ne cree ni ne lit aucun compte, pose seulement le cookie chiffre de la demande',
+  'auth GET /google/retour': "vaut par le cookie chiffre de la demande, compare au state rendu par Google, puis par le code echange de serveur a serveur ; n'ouvre qu'un compte patient deja lie",
+  'auth GET /google/inscription': "rend prenom, nom et e-mail tires du cookie chiffre, SameSite=Strict, pose par le retour de Google ; rien sans lui",
+  'auth POST /google/inscription': "cree un compte patient seulement, et seulement avec le cookie chiffre de l'identite Google (SameSite=Strict, 30 minutes)",
 
   // ── Ce qu'une page d'accueil doit pouvoir afficher avant toute connexion.
   // A1 : chercher un produit en pharmacie avant meme d'avoir un compte.

@@ -816,6 +816,10 @@ export interface UserDto {
   codeApplicationExige?: boolean;
   /** 2026-12-28 : admin de structure ; la carte « Sécurité de connexion » existe. */
   codeApplicationPersonnelDisponible?: boolean;
+  /** 2026-12-30 : patient, son compte Google est lie (jamais l identifiant Google). */
+  googleLie?: boolean;
+  /** 2026-12-30 : faux pour un patient cree par Google, tant qu il n a pas choisi de mot de passe. */
+  motDePasseChoisi?: boolean;
   /** EF-01-08 : une fois l ordre verifie, le professionnel ne change plus son nom seul. */
   ordreVerifieLe?: string | null;
   /**

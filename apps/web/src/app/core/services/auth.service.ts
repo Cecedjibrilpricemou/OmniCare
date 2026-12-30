@@ -18,6 +18,17 @@ interface BackendAckResponse {
   data: { authenticated: boolean; };
 }
 
+export interface IdentiteGoogle { prenom: string; nom: string; email: string; }
+
+export interface InscriptionGooglePayload {
+  telephone: string;
+  prenom: string;
+  nom: string;
+  dateNaissance: string;
+  sexe: 'M' | 'F';
+  prefecture: string;
+}
+
 interface BackendMeResponse {
   success: boolean;
   data: User;
@@ -115,6 +126,26 @@ export class AuthService {
         }
       })
     );
+  }
+
+  // ── Connexion Google des patients (2026-12-30) ─────────────────────
+  /** Ce que Google a donne, pour finir l'inscription (cookie de l'API, 30 minutes). */
+  inscriptionGoogleDemandee(): Observable<IdentiteGoogle> {
+    return this.api.get<ApiResponse<IdentiteGoogle>>('/auth/google/inscription').pipe(map((r) => r.data as IdentiteGoogle));
+  }
+
+  /** Cree le compte patient lie a Google ; la session est ouverte par l'API. */
+  terminerInscriptionGoogle(dto: InscriptionGooglePayload): Observable<User> {
+    return this.api.post<BackendAckResponse>('/auth/google/inscription', dto).pipe(switchMap(() => this.fetchCurrentUser()));
+  }
+
+  /** L'adresse de Google pour lier le compte du patient connecte. */
+  lierGoogle(): Observable<string> {
+    return this.api.post<ApiResponse<{ url: string }>>('/auth/google/liaison', {}).pipe(map((r) => r.data?.url ?? ''));
+  }
+
+  detacherGoogle(): Observable<User> {
+    return this.api.delete<unknown>('/auth/google').pipe(switchMap(() => this.fetchCurrentUser()));
   }
 
   changerMotDePasse(dto: { ancienMotDePasse?: string; nouveauMotDePasse: string; }): Observable<unknown> {
