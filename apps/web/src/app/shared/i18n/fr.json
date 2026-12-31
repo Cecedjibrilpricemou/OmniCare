@@ -4243,7 +4243,8 @@
       "BANDEAU": "Mode démo : aucun paiement n'est débité.",
       "LIEN": "Gérer dans Paramètres"
     },
-    "NAV_DEMANDES_NOM": "Demandes de changement de nom"
+    "NAV_DEMANDES_NOM": "Demandes de changement de nom",
+    "NAV_BILANS": "Bilans des structures"
   },
   "ADMIN_STRUCTURE": {
     "NAV_HOSPITALISATIONS": "Hospitalisations",
@@ -6341,7 +6342,17 @@
       "VERIFIEE_LE": "Vérifiée le",
       "VERSE_GNF": "Versé (GNF)",
       "ENTREPRISE": "Entreprise",
-      "NUMERO_ADHERENT": "N° adhérent"
+      "NUMERO_ADHERENT": "N° adhérent",
+      "ENCAISSE_GNF": "Encaissé (GNF)",
+      "REMBOURSE_GNF": "Remboursé (GNF)",
+      "COMMISSION_GNF": "Commission (GNF)",
+      "REGULARISATION_GNF": "Régularisations (GNF)",
+      "A_REVERSER_GNF": "À reverser (GNF)",
+      "NOMBRE_PAIEMENTS": "Paiements",
+      "NUMERO_REVERSEMENT": "Numéro de reversement",
+      "MOIS": "Mois",
+      "JOUR": "Jour",
+      "ORIGINE": "Origine"
     },
     "DOC": {
       "RAPPORT_ACTIVITE": "Rapport d’activité",
@@ -6371,7 +6382,9 @@
       "RESULTATS_A_LIBERER": "Résultats à libérer",
       "SITUATION_OFFICINES": "Situation par officine",
       "STRUCTURES": "Structures de santé",
-      "VENTES_COMPTOIR": "Ventes du comptoir"
+      "VENTES_COMPTOIR": "Ventes du comptoir",
+      "BILAN_STRUCTURES": "Bilan des structures",
+      "BILAN_STRUCTURE": "Bilan d'une structure"
     },
     "SOUS": {
       "COMPTES_FILTRE": "État : {{etat}} · {{affiches}} sur {{total}}",
@@ -8188,5 +8201,54 @@
       "RENOMMEE": "Nom changé.",
       "ERR": "L'opération n'a pas abouti. Réessayez."
     }
+  },
+  "BILANS": {
+    "TITRE": "Bilans des structures",
+    "SOUS_TITRE": "Ce que chaque structure a encaissé par paiement mobile sur la plateforme, et ce qu'on lui reverse.",
+    "PERIODE": "Période",
+    "MOIS": "Mois",
+    "TRIMESTRE": "Trimestre",
+    "ANNEE": "Année",
+    "TOUTES": "Toutes les structures",
+    "PROVISOIRE": "Provisoire : un mois de la période n'est pas fini ou pas encore arrêté. Les chiffres peuvent encore bouger.",
+    "PROVISOIRE_COURT": "provisoire",
+    "VIDE": "Aucun paiement mobile sur cette période.",
+    "CHARGEMENT_ERR": "Le bilan n'a pas pu être calculé. Réessayez.",
+    "PAIEMENTS": "Paiements",
+    "ENCAISSE": "Encaissé",
+    "REMBOURSE": "Remboursé",
+    "COMMISSION": "Commission",
+    "REGULARISATION": "Régularisations",
+    "A_REVERSER": "À reverser",
+    "STRUCTURE": "Structure",
+    "NUMERO": "Numéro de reversement",
+    "NUMERO_OUI": "Renseigné",
+    "SANS_NUMERO": "Pas de numéro",
+    "DETAIL": "Détail de la structure",
+    "PAR_SOURCE": "Par origine du paiement",
+    "PAR_MOIS": "Par mois",
+    "PAR_JOUR": "Par jour",
+    "SOURCE_VENTE": "Ventes au comptoir",
+    "SOURCE_VISITE": "Consultations et visites",
+    "SOURCE_COMMANDE": "Commandes en ligne",
+    "FERMER": "Fermer",
+    "EXCLUS": "Montants en GNF. N'y entrent pas : les espèces au guichet, le QR marchand (l'argent va directement à la structure) et les paiements de démonstration.",
+    "LECTURE_SEULE": "Cette page calcule, elle ne verse rien.",
+    "MOIS_1": "janvier",
+    "MOIS_2": "février",
+    "MOIS_3": "mars",
+    "MOIS_4": "avril",
+    "MOIS_5": "mai",
+    "MOIS_6": "juin",
+    "MOIS_7": "juillet",
+    "MOIS_8": "août",
+    "MOIS_9": "septembre",
+    "MOIS_10": "octobre",
+    "MOIS_11": "novembre",
+    "MOIS_12": "décembre",
+    "TRIMESTRE_1": "T1 (janvier à mars)",
+    "TRIMESTRE_2": "T2 (avril à juin)",
+    "TRIMESTRE_3": "T3 (juillet à septembre)",
+    "TRIMESTRE_4": "T4 (octobre à décembre)"
   }
 }

@@ -39,6 +39,7 @@ import { verifyPassword } from '../utils/password.utils';
 import { estTitulaire } from './vente.service';
 import { envoyerAvisStructure } from './email.service';
 import { notifierSansBloquer } from './notification.service';
+import { PREFIXE_DEMO } from './chapchap.service';
 
 export const DELAI_NOUVEAU_NUMERO_MS = 48 * 3_600_000;
 /** Les types qui recoivent de l'argent par la plateforme. */
@@ -62,7 +63,7 @@ export function tauxA(historique: LigneHistorique[], idStructure: string, type: 
 
 export const commissionDe = (montantGnf: number, tauxBp: number) => Math.round((montantGnf * tauxBp) / 10_000);
 
-async function historiqueComplet(): Promise<LigneHistorique[]> {
+export async function historiqueComplet(): Promise<LigneHistorique[]> {
   return prisma.historiqueCommission.findMany({ select: { typeStructure: true, idStructure: true, tauxBp: true, creeLe: true }, orderBy: { creeLe: 'asc' } });
 }
 
@@ -229,23 +230,34 @@ export function bornesMois(mois: string): { debut: Date; fin: Date } {
 
 export const moisDe = (d: Date) => d.toISOString().slice(0, 7);
 
-type Paiement = { idStructure: string; source: SourcePaiementEnLigne; idSource: string; jour: Date; montantGnf: number; rembourseGnf: number };
+export type Paiement = { idStructure: string; source: SourcePaiementEnLigne; idSource: string; jour: Date; montantGnf: number; rembourseGnf: number };
+
+/**
+ * Les paiements de demonstration (interrupteur du super admin) ne sont pas de
+ * l'argent recu : ni au releve, ni au bilan.
+ */
+const SANS_DEMO = { NOT: { idOperation: { startsWith: PREFIXE_DEMO } } } as const;
 
 /** Les paiements en ligne recus dans le mois, par structure, pas encore arretes. */
 export async function paiementsDuMois(mois: string, idStructure?: string): Promise<Paiement[]> {
   const { debut, fin } = bornesMois(mois);
+  return paiementsEntre(debut, fin, idStructure);
+}
+
+/** Les paiements en ligne recus entre deux dates, par structure, pas encore arretes. */
+export async function paiementsEntre(debut: Date, fin: Date, idStructure?: string): Promise<Paiement[]> {
   const periode = { gte: debut, lt: fin };
   const [ventes, visites, factures] = await Promise.all([
     prisma.venteComptoir.findMany({
-      where: { ...(idStructure ? { idStructure } : {}), statut: 'PAYEE', idOperation: { not: null }, encaisseParQrMarchand: false, creeLe: periode },
+      where: { ...(idStructure ? { idStructure } : {}), statut: 'PAYEE', idOperation: { not: null }, ...SANS_DEMO, encaisseParQrMarchand: false, creeLe: periode },
       select: { id: true, idStructure: true, montantPatientGnf: true, creeLe: true, remboursements: { select: { montantGnf: true, modePaiement: true } } },
     }),
     prisma.encaissementVisite.findMany({
-      where: { ...(idStructure ? { idStructure } : {}), statut: 'CONFIRME', canal: { not: 'GUICHET' }, idOperation: { not: null }, creeLe: periode },
+      where: { ...(idStructure ? { idStructure } : {}), statut: 'CONFIRME', canal: { not: 'GUICHET' }, idOperation: { not: null }, ...SANS_DEMO, creeLe: periode },
       select: { id: true, idStructure: true, montantGnf: true, creeLe: true, remboursementSeance: { select: { montantGnf: true } } },
     }),
     prisma.facture.findMany({
-      where: { statut: { in: ['PAYEE', 'REMBOURSEE'] }, idOperation: { not: null }, idCommande: { not: null }, payeeLe: periode, commande: idStructure ? { idPharmacie: idStructure } : { idPharmacie: { not: null } } },
+      where: { statut: { in: ['PAYEE', 'REMBOURSEE'] }, idOperation: { not: null }, ...SANS_DEMO, idCommande: { not: null }, payeeLe: periode, commande: idStructure ? { idPharmacie: idStructure } : { idPharmacie: { not: null } } },
       select: { id: true, montantGnf: true, payeeLe: true, statut: true, commande: { select: { idPharmacie: true } } },
     }),
   ]);
@@ -272,14 +284,14 @@ export async function paiementsDuMois(mois: string, idStructure?: string): Promi
   return tous.filter((p) => !pris.has(`${p.source}:${p.idSource}`));
 }
 
-function lignesAvecCommission(paiements: Paiement[], historique: LigneHistorique[], type: TypeStructure): LigneReleveView[] {
+export function lignesAvecCommission(paiements: Paiement[], historique: LigneHistorique[], type: TypeStructure): LigneReleveView[] {
   return paiements.map((p) => {
     const tauxBp = tauxA(historique, p.idStructure, type, p.jour);
     return { source: p.source, idSource: p.idSource, jour: p.jour.toISOString(), montantGnf: p.montantGnf, rembourseGnf: Math.min(p.rembourseGnf, p.montantGnf), tauxBp, commissionGnf: commissionDe(p.montantGnf, tauxBp) };
   });
 }
 
-function parJour(lignes: LigneReleveView[]): JourReleveView[] {
+export function parJour(lignes: LigneReleveView[]): JourReleveView[] {
   const jours = new Map<string, JourReleveView>();
   for (const l of lignes) {
     const j = String(l.jour).slice(0, 10);

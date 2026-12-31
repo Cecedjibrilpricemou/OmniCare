@@ -323,6 +323,10 @@ export const changerCompteReversementSchema = z.object({
 export const moisQuerySchema = z.object({
   mois: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
 }).strict();
+/** Les bilans (2026-12-31) : un mois, un trimestre ou une annee. */
+export const periodeBilanQuerySchema = z.object({
+  periode: z.string().regex(/^\d{4}(-(0[1-9]|1[0-2])|-T[1-4])?$/),
+}).strict();
 export const ajouterRegularisationSchema = z.object({
   idStructure: z.string().trim().min(1).max(64),
   montantGnf: z.number().int().min(-2_000_000_000).max(2_000_000_000).refine((v) => v !== 0),

@@ -9069,6 +9069,71 @@ export interface AjouterRegularisationDto {
   motif: string;
 }
 
+// ── Les bilans des structures (2026-12-31) ──────────────────────────────────
+// Ce que chaque structure a encaisse par paiement mobile sur la plateforme,
+// sur un mois, un trimestre ou une annee : la base des reversements. Les
+// paiements demo, les especes au guichet et le QR marchand n'y entrent pas.
+
+export type TypePeriodeBilan = 'MOIS' | 'TRIMESTRE' | 'ANNEE';
+
+export interface ChiffresBilanView {
+  paiements: number;
+  encaisseGnf: number;
+  rembourseGnf: number;
+  commissionGnf: number;
+  regularisationGnf: number;
+  aReverserGnf: number;
+}
+
+export interface BilanTypeView extends ChiffresBilanView {
+  typeStructure: TypeStructure;
+  structures: number;
+}
+
+export interface BilanLigneStructureView extends ChiffresBilanView {
+  idStructure: string;
+  nomStructure: string;
+  typeStructure: TypeStructure;
+  compteRenseigne: boolean;
+  /** Un mois de la periode n'est pas fini ou pas arrete : les chiffres peuvent bouger. */
+  provisoire: boolean;
+}
+
+export interface BilanStructuresView {
+  /** AAAA-MM, AAAA-T1 a AAAA-T4, ou AAAA. */
+  periode: string;
+  type: TypePeriodeBilan;
+  mois: string[];
+  provisoire: boolean;
+  total: ChiffresBilanView;
+  parType: BilanTypeView[];
+  structures: BilanLigneStructureView[];
+}
+
+export interface BilanSourceView {
+  source: SourcePaiementEnLigne;
+  paiements: number;
+  encaisseGnf: number;
+  rembourseGnf: number;
+  commissionGnf: number;
+}
+
+export interface BilanMoisView extends ChiffresBilanView {
+  mois: string;
+  provisoire: boolean;
+}
+
+export interface BilanStructureView {
+  periode: string;
+  type: TypePeriodeBilan;
+  mois: string[];
+  structure: BilanLigneStructureView;
+  parSource: BilanSourceView[];
+  parMois: BilanMoisView[];
+  /** Pour un mois seulement : vide pour un trimestre ou une annee. */
+  parJour: JourReleveView[];
+}
+
 // ── R5 : l'argent de la pharmacie (2026-12-26) ──────────────────────────────
 
 export type ModeReglement = 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO' | 'VIREMENT' | 'CHEQUE';
