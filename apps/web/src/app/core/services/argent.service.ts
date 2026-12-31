@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../models/api.model';
 import type {
-  AjouterRegularisationDto, ChangerCompteReversementDto, CommissionsView, CompteReversementView, FixerCommissionDto,
+  AjouterRegularisationDto, BilanStructureView, BilanStructuresView, ChangerCompteReversementDto, CommissionsView, CompteReversementView, FixerCommissionDto,
   MesRelevesView, ReleveAdminView, ReleveMensuelView,
 } from '@baobaoheath/shared-types';
 import { ApiService } from './api.service';
@@ -43,5 +43,13 @@ export class ArgentService {
   }
   ajouterRegularisation(dto: AjouterRegularisationDto): Observable<ApiResponse<{ id: string }>> {
     return this.api.post<ApiResponse<{ id: string }>>('/argent/admin/regularisations', dto);
+  }
+
+  /** Les bilans (2026-12-31) : periode AAAA-MM, AAAA-T1 a AAAA-T4, ou AAAA. */
+  bilans(periode: string): Observable<ApiResponse<BilanStructuresView>> {
+    return this.api.get<ApiResponse<BilanStructuresView>>('/argent/admin/bilans', { periode });
+  }
+  bilanStructure(idStructure: string, periode: string): Observable<ApiResponse<BilanStructureView>> {
+    return this.api.get<ApiResponse<BilanStructureView>>(`/argent/admin/bilans/${encodeURIComponent(idStructure)}`, { periode });
   }
 }

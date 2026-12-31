@@ -1,0 +1,187 @@
+// Bilans des structures : une barre de periode, des onglets par type, un
+// tableau de chiffres alignes a droite, le detail sous la liste.
+:host {
+  display: block;
+  --bil-accent: var(--bb-primary);
+}
+
+:host-context([data-theme="dark"]) {
+  --bil-accent: var(--bb-bright);
+}
+
+.bil-periode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.bil-segments {
+  display: inline-flex;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-sm);
+  overflow: hidden;
+}
+
+.bil-segment {
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: var(--bb-surface-1);
+  color: var(--bb-text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  & + & { border-left: 1px solid var(--bb-border-light); }
+  &--actif { background: var(--bil-accent); color: #fff; font-weight: 600; }
+  &:focus-visible { outline: 2px solid var(--bil-accent); outline-offset: -2px; }
+}
+
+.bil-selecteurs {
+  display: flex;
+  gap: 0.75rem;
+
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--bb-text-muted); }
+  select {
+    font: inherit;
+    font-size: 14px;
+    padding: 6px 10px;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-sm);
+    background: var(--bb-surface-1);
+    color: var(--bb-text-primary);
+    &:focus-visible { outline: 2px solid var(--bil-accent); outline-offset: 1px; }
+  }
+}
+
+.bil-note { margin: 0 0 1rem; font-size: 0.8125rem; color: var(--bb-text-muted); max-width: 72ch; line-height: 1.5; }
+
+.bil-erreur, .bil-provisoire {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--bb-radius-sm);
+  font-size: 0.8125rem;
+}
+.bil-erreur { background: color-mix(in srgb, var(--bb-danger) 10%, transparent); color: var(--bb-danger); }
+.bil-provisoire { background: color-mix(in srgb, var(--bb-warning, #b7791f) 12%, transparent); color: var(--bb-text-primary); }
+
+.bil-vide { padding: 2rem 1rem; text-align: center; color: var(--bb-text-muted); font-size: 0.875rem; }
+
+.bil-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.bil-type {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 0.75rem;
+  min-width: 170px;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-surface-1);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+
+  &__nom { font-size: 13px; font-weight: 600; color: var(--bb-text-primary); }
+  &__compte { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 12px; color: var(--bb-text-muted); }
+  &__montant { font-size: 12.5px; color: var(--bb-text-secondary); font-variant-numeric: tabular-nums; }
+  &--actif { border-color: var(--bil-accent); box-shadow: inset 0 0 0 1px var(--bil-accent); }
+  &:focus-visible { outline: 2px solid var(--bil-accent); outline-offset: 2px; }
+}
+
+.bil-totaux {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+
+  div { padding: 0.6rem 0.8rem; border-radius: var(--bb-radius-sm); background: var(--bb-surface-1); }
+  dt { font-size: 12px; color: var(--bb-text-muted); }
+  dd { margin: 2px 0 0; font-size: 1rem; font-weight: 600; color: var(--bb-text-primary); font-variant-numeric: tabular-nums; }
+  small { font-size: 12px; font-weight: 400; color: var(--bb-text-muted); }
+
+  .bil-totaux__fort {
+    grid-column: span 2;
+    background: color-mix(in srgb, var(--bil-accent) 10%, var(--bb-surface-1));
+    dd { font-size: 1.5rem; font-weight: 800; color: var(--bil-accent); }
+  }
+}
+
+.bil-table-zone { overflow-x: auto; margin-top: 0.5rem; }
+
+.bil-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th, td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--bb-border-light); text-align: left; vertical-align: top; }
+  thead th { font-size: 12px; font-weight: 600; color: var(--bb-text-muted); white-space: nowrap; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tbody tr[data-structure] { cursor: pointer; }
+  tbody tr[data-structure]:hover, .bil-ligne--ouverte { background: var(--bb-surface-1); }
+  tbody tr[data-structure]:focus-visible { outline: 2px solid var(--bil-accent); outline-offset: -2px; }
+  tbody th { font-weight: 400; }
+
+  &--petit { margin-bottom: 1rem; }
+}
+
+.bil-nom { display: block; font-weight: 600; color: var(--bb-text-primary); }
+.bil-type-ligne { display: block; font-size: 12px; color: var(--bb-text-muted); }
+.bil-fort { font-weight: 700; color: var(--bb-text-primary); }
+.bil-ok { color: var(--bil-accent); }
+.bil-manque { color: var(--bb-danger); font-size: 12px; white-space: nowrap; }
+
+.bil-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--bb-warning, #b7791f) 16%, transparent);
+  color: var(--bb-text-primary);
+}
+
+.bil-detail {
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--bb-border-light);
+  border-left: 4px solid var(--bil-accent);
+  border-radius: var(--bb-radius-sm);
+  background: var(--bb-surface-card);
+
+  &__tete {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    h2 { margin: 0; font-family: var(--bb-font-display); font-size: 1.1rem; font-weight: 800; }
+    p { margin: 2px 0 0; font-size: 13px; color: var(--bb-text-muted); }
+  }
+  &__total { margin: 0.75rem 0 1rem; font-size: 14px; }
+  h3 { margin: 0.5rem 0; font-size: 0.9rem; font-weight: 700; }
+}
+
+.bil-fermer {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--bb-border-light);
+  border-radius: var(--bb-radius-sm);
+  background: transparent;
+  color: var(--bb-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  &:focus-visible { outline: 2px solid var(--bil-accent); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pi-spin { animation: none; }
+}

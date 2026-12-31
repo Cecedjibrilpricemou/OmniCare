@@ -3230,7 +3230,8 @@
       "BANDEAU": "Demo mode: no payment is charged.",
       "LIEN": "Manage in Settings"
     },
-    "NAV_DEMANDES_NOM": "Name change requests"
+    "NAV_DEMANDES_NOM": "Name change requests",
+    "NAV_BILANS": "Facility statements"
   },
   "PHARMACIEN": {
     "NAV_RUBRIQUE_VENTES": "Sales",
@@ -6341,7 +6342,17 @@
       "VERIFIEE_LE": "Verified on",
       "VERSE_GNF": "Paid (GNF)",
       "ENTREPRISE": "Company",
-      "NUMERO_ADHERENT": "Member no."
+      "NUMERO_ADHERENT": "Member no.",
+      "ENCAISSE_GNF": "Collected (GNF)",
+      "REMBOURSE_GNF": "Refunded (GNF)",
+      "COMMISSION_GNF": "Commission (GNF)",
+      "REGULARISATION_GNF": "Adjustments (GNF)",
+      "A_REVERSER_GNF": "To pay back (GNF)",
+      "NOMBRE_PAIEMENTS": "Payments",
+      "NUMERO_REVERSEMENT": "Payout number",
+      "MOIS": "Month",
+      "JOUR": "Day",
+      "ORIGINE": "Origin"
     },
     "DOC": {
       "RAPPORT_ACTIVITE": "Activity report",
@@ -6371,7 +6382,9 @@
       "RESULTATS_A_LIBERER": "Results to release",
       "SITUATION_OFFICINES": "Balance by pharmacy",
       "STRUCTURES": "Health facilities",
-      "VENTES_COMPTOIR": "Counter sales"
+      "VENTES_COMPTOIR": "Counter sales",
+      "BILAN_STRUCTURES": "Facility statements",
+      "BILAN_STRUCTURE": "Facility statement"
     },
     "SOUS": {
       "COMPTES_FILTRE": "State: {{etat}} · {{affiches}} of {{total}}",
@@ -8188,5 +8201,54 @@
       "RENOMMEE": "Name changed.",
       "ERR": "The operation failed. Try again."
     }
+  },
+  "BILANS": {
+    "TITRE": "Facility statements",
+    "SOUS_TITRE": "What each facility collected through mobile payments on the platform, and what we pay back to it.",
+    "PERIODE": "Period",
+    "MOIS": "Month",
+    "TRIMESTRE": "Quarter",
+    "ANNEE": "Year",
+    "TOUTES": "All facilities",
+    "PROVISOIRE": "Provisional: a month in this period is not over or not closed yet. Figures may still change.",
+    "PROVISOIRE_COURT": "provisional",
+    "VIDE": "No mobile payments in this period.",
+    "CHARGEMENT_ERR": "The statement could not be calculated. Try again.",
+    "PAIEMENTS": "Payments",
+    "ENCAISSE": "Collected",
+    "REMBOURSE": "Refunded",
+    "COMMISSION": "Commission",
+    "REGULARISATION": "Adjustments",
+    "A_REVERSER": "To pay back",
+    "STRUCTURE": "Facility",
+    "NUMERO": "Payout number",
+    "NUMERO_OUI": "Provided",
+    "SANS_NUMERO": "No number",
+    "DETAIL": "Facility details",
+    "PAR_SOURCE": "By payment origin",
+    "PAR_MOIS": "By month",
+    "PAR_JOUR": "By day",
+    "SOURCE_VENTE": "Counter sales",
+    "SOURCE_VISITE": "Consultations and visits",
+    "SOURCE_COMMANDE": "Online orders",
+    "FERMER": "Close",
+    "EXCLUS": "Amounts in GNF. Not included: cash at the desk, merchant QR (the money goes straight to the facility) and demo payments.",
+    "LECTURE_SEULE": "This page calculates, it pays nothing.",
+    "MOIS_1": "January",
+    "MOIS_2": "February",
+    "MOIS_3": "March",
+    "MOIS_4": "April",
+    "MOIS_5": "May",
+    "MOIS_6": "June",
+    "MOIS_7": "July",
+    "MOIS_8": "August",
+    "MOIS_9": "September",
+    "MOIS_10": "October",
+    "MOIS_11": "November",
+    "MOIS_12": "December",
+    "TRIMESTRE_1": "Q1 (January to March)",
+    "TRIMESTRE_2": "Q2 (April to June)",
+    "TRIMESTRE_3": "Q3 (July to September)",
+    "TRIMESTRE_4": "Q4 (October to December)"
   }
 }

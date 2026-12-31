@@ -1,0 +1,256 @@
+<div class="bb-bilans">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-chart-bar" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'BILANS.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'BILANS.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <section class="bil-periode" [attr.aria-label]="'BILANS.PERIODE' | translate">
+    <div class="bil-segments" role="tablist">
+      @for (t of typesPeriode; track t) {
+        <button type="button" role="tab" class="bil-segment" [class.bil-segment--actif]="choix().type === t"
+                [attr.aria-selected]="choix().type === t" [attr.data-periode]="t" (click)="choisirType(t)">
+          {{ 'BILANS.' + t | translate }}
+        </button>
+      }
+    </div>
+    <div class="bil-selecteurs">
+      @if (choix().type === 'MOIS') {
+        <label>
+          <span>{{ 'BILANS.MOIS' | translate }}</span>
+          <select data-champ="mois" [value]="choix().mois" (change)="choisirMois($any($event.target).value)">
+            @for (m of moisListe; track m) {
+              <option [value]="m" [selected]="m === choix().mois">{{ 'BILANS.MOIS_' + m | translate }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (choix().type === 'TRIMESTRE') {
+        <label>
+          <span>{{ 'BILANS.TRIMESTRE' | translate }}</span>
+          <select data-champ="trimestre" [value]="choix().trimestre" (change)="choisirTrimestre($any($event.target).value)">
+            @for (t of trimestres; track t) {
+              <option [value]="t" [selected]="t === choix().trimestre">{{ 'BILANS.TRIMESTRE_' + t | translate }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label>
+        <span>{{ 'BILANS.ANNEE' | translate }}</span>
+        <select data-champ="annee" [value]="choix().annee" (change)="choisirAnnee($any($event.target).value)">
+          @for (a of annees; track a) {
+            <option [value]="a" [selected]="a === choix().annee">{{ a }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <p class="bil-note">{{ 'BILANS.EXCLUS' | translate }} {{ 'BILANS.LECTURE_SEULE' | translate }}</p>
+
+  @if (erreur()) {
+    <p class="bil-erreur" role="alert"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ erreur() }}</p>
+  }
+
+  @if (chargement()) {
+    <p class="bil-vide" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'COMMON.LOADING' | translate }}</p>
+  } @else if (bilan(); as b) {
+    @if (b.provisoire) {
+      <p class="bil-provisoire" data-role="provisoire"><i class="pi pi-clock" aria-hidden="true"></i> {{ 'BILANS.PROVISOIRE' | translate }}</p>
+    }
+
+    <div class="bil-types" role="tablist">
+      <button type="button" role="tab" class="bil-type" data-type="TOUTES" [class.bil-type--actif]="!filtreType()"
+              [attr.aria-selected]="!filtreType()" (click)="filtrer(null)">
+        <span class="bil-type__nom">{{ 'BILANS.TOUTES' | translate }}</span>
+        <span class="bil-type__montant">{{ b.total.aReverserGnf | number:'1.0-0' }} GNF</span>
+        <span class="bil-type__compte">{{ b.structures.length }}</span>
+      </button>
+      @for (t of b.parType; track t.typeStructure) {
+        <button type="button" role="tab" class="bil-type" [attr.data-type]="t.typeStructure" [class.bil-type--actif]="filtreType() === t.typeStructure"
+                [attr.aria-selected]="filtreType() === t.typeStructure" (click)="filtrer(t.typeStructure)">
+          <span class="bil-type__nom">{{ 'ADMIN.STRUCTURES.TYPE_' + t.typeStructure | translate }}</span>
+          <span class="bil-type__montant">{{ t.aReverserGnf | number:'1.0-0' }} GNF</span>
+          <span class="bil-type__compte">{{ t.structures }}</span>
+        </button>
+      }
+    </div>
+
+    @if (totalAffiche(); as tot) {
+      <dl class="bil-totaux">
+        <div class="bil-totaux__fort"><dt>{{ 'BILANS.A_REVERSER' | translate }}</dt><dd>{{ tot.aReverserGnf | number:'1.0-0' }} <small>GNF</small></dd></div>
+        <div><dt>{{ 'BILANS.ENCAISSE' | translate }}</dt><dd>{{ tot.encaisseGnf | number:'1.0-0' }}</dd></div>
+        <div><dt>{{ 'BILANS.REMBOURSE' | translate }}</dt><dd>{{ tot.rembourseGnf | number:'1.0-0' }}</dd></div>
+        <div><dt>{{ 'BILANS.COMMISSION' | translate }}</dt><dd>{{ tot.commissionGnf | number:'1.0-0' }}</dd></div>
+        <div><dt>{{ 'BILANS.REGULARISATION' | translate }}</dt><dd>{{ tot.regularisationGnf | number:'1.0-0' }}</dd></div>
+        <div><dt>{{ 'BILANS.PAIEMENTS' | translate }}</dt><dd>{{ tot.paiements }}</dd></div>
+      </dl>
+    }
+
+    @if (structuresAffichees().length === 0) {
+      <p class="bil-vide">{{ 'BILANS.VIDE' | translate }}</p>
+    } @else {
+      <app-export-liste
+        [titre]="'EXPORT.DOC.BILAN_STRUCTURES'"
+        [sousTitre]="('BILANS.PERIODE' | translate) + ' ' + periode()"
+        [colonnes]="colonnesListe"
+        [lignes]="structuresAffichees()"
+        [nomFichier]="'bilan-' + periode()" />
+
+      <div class="bil-table-zone">
+        <table class="bil-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'BILANS.STRUCTURE' | translate }}</th>
+              <th scope="col" class="n">{{ 'BILANS.PAIEMENTS' | translate }}</th>
+              <th scope="col" class="n">{{ 'BILANS.ENCAISSE' | translate }}</th>
+              <th scope="col" class="n">{{ 'BILANS.REMBOURSE' | translate }}</th>
+              <th scope="col" class="n">{{ 'BILANS.COMMISSION' | translate }}</th>
+              <th scope="col" class="n">{{ 'BILANS.REGULARISATION' | translate }}</th>
+              <th scope="col" class="n">{{ 'BILANS.A_REVERSER' | translate }}</th>
+              <th scope="col">{{ 'BILANS.NUMERO' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of structuresAffichees(); track s.idStructure) {
+              <tr [attr.data-structure]="s.idStructure" [class.bil-ligne--ouverte]="ouverte() === s.idStructure"
+                  tabindex="0" (click)="ouvrir(s)" (keydown.enter)="ouvrir(s)">
+                <th scope="row">
+                  <span class="bil-nom">{{ s.nomStructure }}</span>
+                  <span class="bil-type-ligne">{{ 'ADMIN.STRUCTURES.TYPE_' + s.typeStructure | translate }}@if (s.provisoire) { · {{ 'BILANS.PROVISOIRE_COURT' | translate }} }</span>
+                </th>
+                <td class="n">{{ s.paiements }}</td>
+                <td class="n">{{ s.encaisseGnf | number:'1.0-0' }}</td>
+                <td class="n">{{ s.rembourseGnf | number:'1.0-0' }}</td>
+                <td class="n">{{ s.commissionGnf | number:'1.0-0' }}</td>
+                <td class="n">{{ s.regularisationGnf | number:'1.0-0' }}</td>
+                <td class="n bil-fort">{{ s.aReverserGnf | number:'1.0-0' }}</td>
+                <td>
+                  @if (s.compteRenseigne) {
+                    <i class="pi pi-check bil-ok" [attr.aria-label]="'BILANS.NUMERO_OUI' | translate"></i>
+                  } @else {
+                    <span class="bil-manque" data-role="sans-numero"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ 'BILANS.SANS_NUMERO' | translate }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (ouverte()) {
+      <section class="bil-detail" [attr.aria-label]="'BILANS.DETAIL' | translate">
+        @if (detail(); as d) {
+          <header class="bil-detail__tete">
+            <div>
+              <h2>{{ d.structure.nomStructure }}</h2>
+              <p>{{ 'ADMIN.STRUCTURES.TYPE_' + d.structure.typeStructure | translate }} · {{ periode() }}</p>
+            </div>
+            <button type="button" class="bil-fermer" (click)="fermerDetail()">{{ 'BILANS.FERMER' | translate }}</button>
+          </header>
+
+          <p class="bil-detail__total">
+            {{ 'BILANS.A_REVERSER' | translate }} : <strong>{{ d.structure.aReverserGnf | number:'1.0-0' }} GNF</strong>
+            @if (d.structure.provisoire) { <span class="bil-badge">{{ 'BILANS.PROVISOIRE_COURT' | translate }}</span> }
+          </p>
+
+          <h3>{{ 'BILANS.PAR_SOURCE' | translate }}</h3>
+          <table class="bil-table bil-table--petit" data-role="par-source">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'EXPORT.COL.ORIGINE' | translate }}</th>
+                <th scope="col" class="n">{{ 'BILANS.PAIEMENTS' | translate }}</th>
+                <th scope="col" class="n">{{ 'BILANS.ENCAISSE' | translate }}</th>
+                <th scope="col" class="n">{{ 'BILANS.REMBOURSE' | translate }}</th>
+                <th scope="col" class="n">{{ 'BILANS.COMMISSION' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of d.parSource; track s.source) {
+                <tr>
+                  <th scope="row">{{ libelleSource(s) }}</th>
+                  <td class="n">{{ s.paiements }}</td>
+                  <td class="n">{{ s.encaisseGnf | number:'1.0-0' }}</td>
+                  <td class="n">{{ s.rembourseGnf | number:'1.0-0' }}</td>
+                  <td class="n">{{ s.commissionGnf | number:'1.0-0' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5">{{ 'BILANS.VIDE' | translate }}</td></tr>
+              }
+            </tbody>
+          </table>
+
+          @if (d.type === 'MOIS') {
+            <h3>{{ 'BILANS.PAR_JOUR' | translate }}</h3>
+            <app-export-liste
+              [titre]="'EXPORT.DOC.BILAN_STRUCTURE'"
+              [sousTitre]="d.structure.nomStructure + ' · ' + periode()"
+              [colonnes]="colonnesJour"
+              [lignes]="d.parJour"
+              [nomFichier]="'bilan-' + periode() + '-jours'" />
+            <table class="bil-table bil-table--petit" data-role="par-jour">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'EXPORT.COL.JOUR' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.PAIEMENTS' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.ENCAISSE' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.REMBOURSE' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.COMMISSION' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (j of d.parJour; track j.jour) {
+                  <tr>
+                    <th scope="row">{{ j.jour }}</th>
+                    <td class="n">{{ j.paiements }}</td>
+                    <td class="n">{{ j.encaisseGnf | number:'1.0-0' }}</td>
+                    <td class="n">{{ j.rembourseGnf | number:'1.0-0' }}</td>
+                    <td class="n">{{ j.commissionGnf | number:'1.0-0' }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5">{{ 'BILANS.VIDE' | translate }}</td></tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <h3>{{ 'BILANS.PAR_MOIS' | translate }}</h3>
+            <app-export-liste
+              [titre]="'EXPORT.DOC.BILAN_STRUCTURE'"
+              [sousTitre]="d.structure.nomStructure + ' · ' + periode()"
+              [colonnes]="colonnesMois"
+              [lignes]="d.parMois"
+              [nomFichier]="'bilan-' + periode() + '-mois'" />
+            <table class="bil-table bil-table--petit" data-role="par-mois">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'EXPORT.COL.MOIS' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.PAIEMENTS' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.ENCAISSE' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.COMMISSION' | translate }}</th>
+                  <th scope="col" class="n">{{ 'BILANS.A_REVERSER' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of d.parMois; track m.mois) {
+                  <tr>
+                    <th scope="row">{{ m.mois }}@if (m.provisoire) { <span class="bil-badge">{{ 'BILANS.PROVISOIRE_COURT' | translate }}</span> }</th>
+                    <td class="n">{{ m.paiements }}</td>
+                    <td class="n">{{ m.encaisseGnf | number:'1.0-0' }}</td>
+                    <td class="n">{{ m.commissionGnf | number:'1.0-0' }}</td>
+                    <td class="n bil-fort">{{ m.aReverserGnf | number:'1.0-0' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        } @else {
+          <p class="bil-vide" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> {{ 'COMMON.LOADING' | translate }}</p>
+        }
+      </section>
+    }
+  }
+</div>

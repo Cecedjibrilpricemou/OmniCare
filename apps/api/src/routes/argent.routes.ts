@@ -8,8 +8,10 @@ import {
   changerCompteReversementSchema,
   fixerCommissionSchema,
   moisQuerySchema,
+  periodeBilanQuerySchema,
 } from '../validators/api.schemas';
 import * as argent from '../services/argent.service';
+import * as bilans from '../services/bilan-argent.service';
 
 const router = Router();
 router.use(authenticate);
@@ -45,6 +47,13 @@ router.get('/admin/releves/:mois/:idStructure', superAdmin, async (req: AuthRequ
 });
 router.post('/admin/releves/:mois/arreter', superAdmin, async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await argent.arreterMois(req.user!, String(req.params['mois'])), message: 'Releves arretes' });
+});
+// Les bilans (2026-12-31) : lecture seule, un mois, un trimestre ou une annee.
+router.get('/admin/bilans', superAdmin, validateQuery(periodeBilanQuerySchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await bilans.bilanStructures(String(req.query['periode'])) });
+});
+router.get('/admin/bilans/:idStructure', superAdmin, validateQuery(periodeBilanQuerySchema), async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await bilans.bilanStructure(String(req.params['idStructure']), String(req.query['periode'])) });
 });
 router.post('/admin/regularisations', superAdmin, validateBody(ajouterRegularisationSchema), async (req: AuthRequest, res: Response) => {
   res.status(201).json({ success: true, data: await argent.ajouterRegularisation(req.user!, req.body), message: 'Regularisation enregistree' });

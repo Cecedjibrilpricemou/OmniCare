@@ -132,6 +132,14 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./argent/argent-admin.component').then(m => m.ArgentAdminComponent)
       },
+      // Les bilans des structures (2026-12-31) : mois, trimestre, annee.
+      {
+        path: 'bilans',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./bilans/bilans-admin.component').then(m => m.BilansAdminComponent)
+      },
       // Lot T6 : les remboursements des seances en ligne. L'argent est sur le
       // compte Chap Chap Pay de la plateforme : super administrateur seul.
       {
