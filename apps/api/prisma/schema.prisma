@@ -342,6 +342,8 @@ enum TypeNotification {
   SUIVI_GROSSESSE // A4 : une visite prenatale notee, ou l'accouchement
   RAPPEL_LOT // PH1 : un medicament vendu au patient est rappele
   SORTIE_CAISSE // PH3 : une sortie d especes attend l accord du titulaire
+  DEMANDE_NOM // une structure demande a changer de nom (2026-12-31)
+  DEMANDE_NOM_TRAITEE // le super admin a accepte ou refuse ce changement
 }
 
 enum UssdSessionStatus {
@@ -584,6 +586,8 @@ model Utilisateur {
   autorisationsAccesMedecin AutorisationAccesDossier[] @relation("AutorisationsAccesMedecin")
   demandesProduit         DemandeProduit[] @relation("DemandesProduitDemandeur")
   demandesProduitTraitees DemandeProduit[] @relation("DemandesProduitTraitees")
+  demandesNom             DemandeChangementNom[] @relation("DemandesNomDemandeur")
+  demandesNomTraitees     DemandeChangementNom[] @relation("DemandesNomTraitees")
   usagesAssistant         UsageAssistant[]
 
   @@map("utilisateurs")
@@ -1131,6 +1135,7 @@ model StructureSante {
   /// Lot 7 (2026-12-04) : les hospitalisations de l etablissement.
   sejours           Sejour[]
   demandesProduit DemandeProduit[] @relation("DemandesProduitStructure")
+  demandesNom     DemandeChangementNom[] @relation("DemandesNomStructure")
   /// Messagerie interne (2026-12-05) : les conversations de son equipe.
   conversations Conversation[]
   /// Boite de la structure (2026-12-05) : ce que le public lui ecrit.
@@ -4987,6 +4992,54 @@ model DemandeProduit {
   @@index([statut, creeLe])
   @@index([idStructure, creeLe])
   @@map("demandes_produit")
+}
+
+/// Pourquoi une structure veut changer de nom (2026-12-31).
+enum ObjectifChangementNom {
+  PHASE_TEST
+  ERREUR_NOM
+  CHANGEMENT_OFFICIEL
+  AUTRE
+}
+
+/// `DIRECTE` : le super admin a renomme lui-meme, sans demande.
+enum StatutDemandeNom {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  DIRECTE
+}
+
+/// Un changement de nom de structure (2026-12-31).
+///
+/// Le nom porte l'agrement et s'imprime sur les ordonnances : la structure ne
+/// le change pas elle-meme. Son responsable le demande, avec un objectif et
+/// une explication ; le super admin lit, corrige au besoin, accepte ou refuse.
+/// Il peut aussi renommer directement (`DIRECTE`), par exemple pour remplacer
+/// les vrais noms par des noms fictifs pendant les tests.
+model DemandeChangementNom {
+  id          String                @id @default(cuid())
+  ancienNom   String
+  nomDemande  String
+  /// Le nom donne a la structure : celui demande, corrige au besoin.
+  nomRetenu   String?
+  objectif    ObjectifChangementNom
+  explication String
+  statut      StatutDemandeNom      @default(EN_ATTENTE)
+  motifRefus  String?
+  creeLe      DateTime              @default(now())
+  traiteeLe   DateTime?
+
+  idStructure String
+  structure   StructureSante @relation("DemandesNomStructure", fields: [idStructure], references: [id], onDelete: Cascade)
+  idDemandeur String
+  demandeur   Utilisateur    @relation("DemandesNomDemandeur", fields: [idDemandeur], references: [id], onDelete: Restrict)
+  idTraitePar String?
+  traitePar   Utilisateur?   @relation("DemandesNomTraitees", fields: [idTraitePar], references: [id], onDelete: SetNull)
+
+  @@index([statut, creeLe])
+  @@index([idStructure, creeLe])
+  @@map("demandes_changement_nom")
 }
 
 // Une question posee a l'assistant IA (decision du 2026-11-22). **Ni la

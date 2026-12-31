@@ -172,7 +172,9 @@ export type TypeNotification =
   | 'RAPPEL_GARDE'
   | 'SUIVI_GROSSESSE'
   | 'RAPPEL_LOT'
-  | 'SORTIE_CAISSE';
+  | 'SORTIE_CAISSE'
+  | 'DEMANDE_NOM'
+  | 'DEMANDE_NOM_TRAITEE';
 
 /** Statut d'une commande pharmacie (EF-07). */
 // ═══════════════════════════════════════════════════════════════════
@@ -7529,6 +7531,51 @@ export interface SuggestionProduitView {
   ressemblance: number;
   /** Le meme numero d'AMM : c'est le meme produit. */
   memeAmm: boolean;
+}
+
+// ─── Changement de nom d'une structure (2026-12-31) ──────────────────────────
+
+/** Pourquoi la structure veut changer de nom. */
+export type ObjectifChangementNom = 'PHASE_TEST' | 'ERREUR_NOM' | 'CHANGEMENT_OFFICIEL' | 'AUTRE';
+export const OBJECTIFS_CHANGEMENT_NOM: readonly ObjectifChangementNom[] = ['PHASE_TEST', 'ERREUR_NOM', 'CHANGEMENT_OFFICIEL', 'AUTRE'];
+
+/** `DIRECTE` : le super admin a renomme lui-meme, sans demande. */
+export type StatutDemandeNom = 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE' | 'DIRECTE';
+
+export interface DemandeNomView {
+  id: string;
+  ancienNom: string;
+  nomDemande: string;
+  /** Le nom donne a la structure : celui demande, corrige au besoin. */
+  nomRetenu: string | null;
+  objectif: ObjectifChangementNom;
+  explication: string;
+  statut: StatutDemandeNom;
+  motifRefus: string | null;
+  creeLe: string;
+  traiteeLe: string | null;
+  /** Pour le super admin seulement. */
+  structure?: { id: string; nom: string; type: string };
+  demandeur?: { prenom: string; nom: string };
+  traitePar?: { prenom: string; nom: string } | null;
+}
+
+export interface CreerDemandeNomDto {
+  nomDemande: string;
+  objectif: ObjectifChangementNom;
+  explication: string;
+}
+
+/** Valider, en corrigeant au besoin le nom demande. */
+export interface AccepterDemandeNomDto {
+  nomRetenu?: string;
+}
+
+/** Le super admin renomme directement une structure. */
+export interface RenommerStructureDto {
+  nom: string;
+  objectif: ObjectifChangementNom;
+  explication: string;
 }
 
 export interface DemandeProduitView {

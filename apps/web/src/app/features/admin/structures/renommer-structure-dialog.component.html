@@ -1,0 +1,36 @@
+<div class="bb-logout-overlay" (click)="fermer.emit()">
+  <form class="bb-logout-modal bb-renommer" role="dialog" aria-modal="true" aria-labelledby="struct-renommer-titre"
+        (click)="$event.stopPropagation()" (submit)="$event.preventDefault(); envoyer()">
+    <h3 id="struct-renommer-titre" class="bb-logout-modal__title">{{ 'NOM_STRUCTURE.ADMIN.RENOMMER_TITRE' | translate }}</h3>
+    <p class="bb-logout-modal__text">{{ 'NOM_STRUCTURE.NOM_ACTUEL' | translate: { nom: structure().nom } }}</p>
+
+    <label class="bb-renommer__champ">
+      <span>{{ 'NOM_STRUCTURE.CHAMP_NOM' | translate }}</span>
+      <input type="text" name="nom" data-champ="nom" maxlength="160" autocomplete="off"
+             [value]="nom()" (input)="nom.set(champ($event))" />
+    </label>
+
+    <label class="bb-renommer__champ">
+      <span>{{ 'NOM_STRUCTURE.CHAMP_OBJECTIF' | translate }}</span>
+      <select name="objectif" data-champ="objectif" [value]="objectif()" (change)="choisirObjectif($event)">
+        @for (o of objectifs; track o) {
+          <option [value]="o" [selected]="o === objectif()">{{ 'NOM_STRUCTURE.OBJECTIF_' + o | translate }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="bb-renommer__champ">
+      <span>{{ 'NOM_STRUCTURE.CHAMP_EXPLICATION' | translate }}</span>
+      <textarea name="explication" data-champ="explication" rows="3" maxlength="500"
+                [value]="explication()" (input)="explication.set(champ($event))"></textarea>
+      <small>{{ 'NOM_STRUCTURE.EXPLICATION_AIDE' | translate }}</small>
+    </label>
+
+    <div class="bb-logout-modal__actions">
+      <button type="button" class="bb-logout-modal__btn bb-logout-modal__btn--cancel" (click)="fermer.emit()">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button type="submit" class="bb-logout-modal__btn bb-logout-modal__btn--confirm" data-action="renommer-confirmer" [disabled]="!peutEnvoyer()">
+        <i [class]="enCours() ? 'pi pi-spinner pi-spin' : 'pi pi-pencil'" aria-hidden="true"></i> {{ 'NOM_STRUCTURE.ADMIN.RENOMMER' | translate }}
+      </button>
+    </div>
+  </form>
+</div>

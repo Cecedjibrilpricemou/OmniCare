@@ -19,6 +19,7 @@ import { ListeRechercheComponent, OptionsDePipe } from '../../../shared/componen
 import { GeographieService } from '../../../core/services/geographie.service';
 import { SuggestionsLieuxComponent } from '../../../shared/components/suggestions-lieux/suggestions-lieux.component';
 import { SituerStructureDialogComponent } from './situer-structure-dialog.component';
+import { RenommerStructureDialogComponent } from './renommer-structure-dialog.component';
 import { messageDErreur } from '../../../shared/utils/erreur-http';
 import { ErreurChargementComponent } from '../../../shared/components/erreur-chargement/erreur-chargement.component';
 
@@ -60,7 +61,7 @@ function normaliser(v: string): string {
   imports: [ListeRechercheComponent, OptionsDePipe, 
     MatFormFieldModule, MatInputModule, MatSelectModule,CommonModule, FormsModule, TranslatePipe,
     ExportListeComponent, PiecesAgrementComponent, DossierAgrementComponent, SuggestionsLieuxComponent,
-    SituerStructureDialogComponent, ErreurChargementComponent],
+    SituerStructureDialogComponent, RenommerStructureDialogComponent, ErreurChargementComponent],
   templateUrl: './structures.component.html',
   styleUrl: './structures.component.scss'
 })
@@ -98,6 +99,8 @@ export class StructuresComponent implements OnInit {
   isToggling        = signal<string | null>(null); // id de la structure en cours de toggle
   confirmDesactiver = signal<StructureAdminView | null>(null); // modal confirmation
   structureASituer = signal<StructureAdminView | null>(null);
+  /** Le changement de nom direct, reserve au super admin (2026-12-31). */
+  structureARenommer = signal<StructureAdminView | null>(null);
 
   mdpAffiche = signal<MotDePasseAffiche | null>(null);
 
@@ -632,6 +635,18 @@ export class StructuresComponent implements OnInit {
 
   fermerDialoguePosition() {
     this.structureASituer.set(null);
+  }
+
+  renommerStructure(s: StructureAdminView) {
+    this.menuOuvert.set(null);
+    this.structureARenommer.set(s);
+  }
+
+  appliquerNouveauNom(changement: { id: string; nom: string }) {
+    this.structureARenommer.set(null);
+    this.structures.update((structures) =>
+      structures.map((structure) => structure.id === changement.id ? { ...structure, nom: changement.nom } : structure),
+    );
   }
 
   appliquerPositionStructure(position: { id: string; latitude: number; longitude: number }) {

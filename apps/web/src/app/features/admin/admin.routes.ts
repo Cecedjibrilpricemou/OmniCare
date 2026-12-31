@@ -176,6 +176,14 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./demandes-produits/demandes-produits.component').then(m => m.DemandesProduitsAdminComponent)
       },
+      // Les demandes de changement de nom des structures (2026-12-31).
+      {
+        path: 'demandes-nom',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        loadComponent: () =>
+          import('./demandes-nom/demandes-nom.component').then(m => m.DemandesNomAdminComponent)
+      },
       // M1 : le referentiel geographique vaut pour toute l'installation ;
       // l'API ne l'ouvre en ecriture qu'a l'administration nationale.
       {

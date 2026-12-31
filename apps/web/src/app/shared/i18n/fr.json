@@ -4242,7 +4242,8 @@
     "PAIEMENTS_DEMO": {
       "BANDEAU": "Mode démo : aucun paiement n'est débité.",
       "LIEN": "Gérer dans Paramètres"
-    }
+    },
+    "NAV_DEMANDES_NOM": "Demandes de changement de nom"
   },
   "ADMIN_STRUCTURE": {
     "NAV_HOSPITALISATIONS": "Hospitalisations",
@@ -7163,7 +7164,7 @@
     "SUB": "Le nom, le logo et les coordonnées de votre structure, et votre mot de passe.",
     "REFUSEE": "Seul le responsable de la structure voit et change son profil.",
     "IDENTITE": "Identité de la structure",
-    "NOM_VERROUILLE": "Le nom figure sur votre agrément : pour le changer, contactez la plateforme.",
+    "NOM_VERROUILLE": "Le nom figure sur votre agrément : pour le changer, faites une demande à la plateforme.",
     "COORDONNEES": "Coordonnées",
     "COORDONNEES_AIDE": "Affichées sur la carte publique et en bas de vos documents imprimés. Un champ vide efface la valeur.",
     "CHAMP_telephone": "Téléphone principal",
@@ -8139,5 +8140,53 @@
       "DESCRIPTION": "{{pharmacie}} : adresse, téléphone, horaires d'ouverture et médicaments en rayon, sur {{nom}}."
     },
     "NAV": "Les pages du site"
+  },
+  "NOM_STRUCTURE": {
+    "DEMANDER": "Demander un changement de nom",
+    "CHAMP_NOM": "Nouveau nom",
+    "NOM_ACTUEL": "Nom actuel : {{nom}}",
+    "CHAMP_OBJECTIF": "Objectif du changement",
+    "CHAMP_EXPLICATION": "Explication",
+    "EXPLICATION_AIDE": "Dites pourquoi, en 10 caractères au moins.",
+    "ENVOYER": "Envoyer la demande",
+    "ENVOYEE": "Demande envoyée. La plateforme vous répondra ici.",
+    "ERR": "La demande n'a pas pu être envoyée. Réessayez.",
+    "ETAT_EN_ATTENTE": "Demande en attente : « {{nom}} », envoyée le {{date}}.",
+    "ETAT_ACCEPTEE": "Changement accepté : la structure s'appelle désormais « {{nom}} ».",
+    "ETAT_REFUSEE": "Changement vers « {{nom}} » refusé : {{motif}}",
+    "OBJECTIF_PHASE_TEST": "Phase de test",
+    "OBJECTIF_ERREUR_NOM": "Erreur dans le nom",
+    "OBJECTIF_CHANGEMENT_OFFICIEL": "Changement officiel",
+    "OBJECTIF_AUTRE": "Autre",
+    "ADMIN": {
+      "TITRE": "Demandes de changement de nom",
+      "SOUS_TITRE": "Lisez l'objectif et l'explication, puis validez ou refusez. Les changements faits par le super admin figurent aussi ici.",
+      "FILTRE_EN_ATTENTE": "En attente",
+      "FILTRE_ACCEPTEE": "Acceptées",
+      "FILTRE_REFUSEE": "Refusées",
+      "FILTRE_DIRECTE": "Changés par le super admin",
+      "FILTRE_TOUTES": "Toutes",
+      "VIDE": "Aucune demande ici.",
+      "CHOISIR": "Choisissez une demande dans la liste.",
+      "NOM_ACTUEL": "Nom actuel",
+      "ANCIEN_NOM": "Nom au moment de la demande",
+      "NOM_DEMANDE": "Nom demandé",
+      "OBJECTIF": "Objectif",
+      "EXPLICATION": "Explication",
+      "DEMANDEUR": "Demandé par",
+      "NOM_RETENU": "Nom à donner (corrigez au besoin)",
+      "VALIDER": "Valider le changement",
+      "VALIDEE": "Nom changé. Le responsable est prévenu.",
+      "MOTIF": "Motif du refus (5 caractères au moins)",
+      "REFUSER": "Refuser",
+      "REFUSEE": "Demande refusée. Le responsable est prévenu.",
+      "DECISION_ACCEPTEE": "Acceptée : « {{nom}} »",
+      "DECISION_REFUSEE": "Refusée : {{motif}}",
+      "DECISION_DIRECTE": "Changé par le super admin : « {{nom}} »",
+      "RENOMMER": "Modifier le nom",
+      "RENOMMER_TITRE": "Modifier le nom de la structure",
+      "RENOMMEE": "Nom changé.",
+      "ERR": "L'opération n'a pas abouti. Réessayez."
+    }
   }
 }

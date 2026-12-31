@@ -1,0 +1,20 @@
+// Le changement de nom, dans le profil de la structure (2026-12-31).
+:host { display: block; margin-top: 10px; }
+
+.bb-dnom {
+  display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+
+  &__etat {
+    margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--bb-text-secondary);
+    i { margin-right: 6px; }
+    &--attente { color: var(--bb-warning); }
+    &--refusee { color: var(--bb-danger); }
+  }
+
+  &__form {
+    display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px;
+    mat-form-field { width: 100%; }
+  }
+
+  &__actions { display: flex; gap: 10px; justify-content: flex-end; }
+}

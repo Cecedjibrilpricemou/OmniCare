@@ -8,7 +8,8 @@ import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 import { requireRole } from '../middlewares/rbac.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
 import * as profil from '../services/profil-structure.service';
-import { modifierProfilStructureSchema } from '../validators/api.schemas';
+import * as demandesNom from '../services/demande-nom.service';
+import { creerDemandeNomSchema, modifierProfilStructureSchema } from '../validators/api.schemas';
 
 const router = Router();
 
@@ -20,6 +21,16 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
 router.put('/', validateBody(modifierProfilStructureSchema), async (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: await profil.modifierProfilStructure(req.user!, req.body) });
+});
+
+// Le changement de nom (2026-12-31) : le responsable le demande, la
+// plateforme decide. Sa derniere demande, pour en suivre l'etat.
+router.get('/demande-nom', async (req: AuthRequest, res: Response) => {
+  res.json({ success: true, data: await demandesNom.maDemandeNom(req.user!) });
+});
+
+router.post('/demande-nom', validateBody(creerDemandeNomSchema), async (req: AuthRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await demandesNom.demanderChangementNom(req.user!, req.body) });
 });
 
 export default router;

@@ -139,6 +139,6 @@ describe('une seule porte pour creer une assurance', () => {
   // Les assurances existantes restent modifiables : seule leur creation a
   // quitte cette route.
   it('laisse modifier une assurance existante', () => {
-    expect(updateStructureSchema.safeParse({ type: 'ASSURANCE', nom: 'Sunu Assurances SA' }).success).toBe(true);
+    expect(updateStructureSchema.safeParse({ type: 'ASSURANCE' }).success).toBe(true);
   });
 });

@@ -4,7 +4,7 @@
 // jour la barre laterale.
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { ModifierProfilStructureDto, ProfilStructureView } from '@baobaoheath/shared-types';
+import type { CreerDemandeNomDto, DemandeNomView, ModifierProfilStructureDto, ProfilStructureView } from '@baobaoheath/shared-types';
 
 import { ApiService } from '../../core/services/api.service';
 import { ApiResponse } from '../../core/models/api.model';
@@ -19,5 +19,14 @@ export class ProfilStructureService {
 
   modifier(dto: ModifierProfilStructureDto): Observable<ApiResponse<ProfilStructureView>> {
     return this.api.put<ApiResponse<ProfilStructureView>>('/profil-structure', dto);
+  }
+
+  /** Le changement de nom (2026-12-31) : sa derniere demande, ou rien. */
+  maDemandeNom(): Observable<ApiResponse<DemandeNomView | null>> {
+    return this.api.get<ApiResponse<DemandeNomView | null>>('/profil-structure/demande-nom');
+  }
+
+  demanderChangementNom(dto: CreerDemandeNomDto): Observable<ApiResponse<DemandeNomView>> {
+    return this.api.post<ApiResponse<DemandeNomView>>('/profil-structure/demande-nom', dto);
   }
 }

@@ -141,6 +141,8 @@ export class AdminLayoutComponent {
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_DEMANDES_PRODUIT', icon: 'pi-plus-circle', route: '/admin/demandes-produits',
       roles: ['SUPER_ADMIN'] },
+    { labelKey: 'ADMIN.NAV_DEMANDES_NOM', icon: 'pi-pencil', route: '/admin/demandes-nom',
+      roles: ['SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_PRESCRIPTION_DISTANCE', icon: 'pi-video', route: '/admin/prescription-distance',
       roles: ['ADMIN_NATIONAL', 'SUPER_ADMIN'] },
     { labelKey: 'ADMIN.NAV_GEO',       icon: 'pi-map',       route: '/admin/geographie',

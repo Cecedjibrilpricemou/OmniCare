@@ -28,6 +28,7 @@ import { ProfilStructureService } from '../../services/profil-structure.service'
 import { I18nService } from '../../services/i18n.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { ChangerMotDePasseComponent } from '../changer-mot-de-passe/changer-mot-de-passe.component';
+import { DemandeNomStructureComponent } from './demande-nom/demande-nom.component';
 
 /** Les champs que le responsable change, dans l'ordre du formulaire. */
 export const CHAMPS_PROFIL = ['telephone', 'telephone2', 'telephoneUrgence', 'email', 'adresse', 'quartier', 'commune'] as const;
@@ -40,7 +41,7 @@ const TELEPHONES: readonly Champ[] = ['telephone', 'telephone2', 'telephoneUrgen
 @Component({
   selector: 'app-profil-structure',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslatePipe, ChangerMotDePasseComponent],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslatePipe, ChangerMotDePasseComponent, DemandeNomStructureComponent],
   templateUrl: './profil-structure.component.html',
   styleUrl: './profil-structure.component.scss',
 })

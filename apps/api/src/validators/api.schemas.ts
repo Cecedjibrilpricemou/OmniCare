@@ -859,8 +859,10 @@ export const rechercheColleguesQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
 }).strict();
 
+// Le nom n'y est plus (2026-12-31) : il a son propre circuit, garde au
+// journal (demande de la structure, ou renommage direct du super admin).
 export const updateStructureSchema = structureBase
-  .omit({ admin: true })
+  .omit({ admin: true, nom: true })
   .partial()
   .extend({ estActive: z.boolean().optional() })
   .strict()
@@ -2299,6 +2301,30 @@ export const questionAssistantSchema = z.object({
       message: 'Les questions et les reponses alternent',
     }),
   langue: z.enum(['fr', 'en']).optional(),
+}).strict();
+
+// ── Changement de nom d'une structure (2026-12-31) ──
+const nomStructure = z.string().trim().min(2).max(160);
+const objectifChangementNom = z.enum(['PHASE_TEST', 'ERREUR_NOM', 'CHANGEMENT_OFFICIEL', 'AUTRE']);
+const explicationNom = z.string().trim().min(10).max(500);
+export const creerDemandeNomSchema = z.object({
+  nomDemande: nomStructure,
+  objectif: objectifChangementNom,
+  explication: explicationNom,
+}).strict();
+export const accepterDemandeNomSchema = z.object({
+  nomRetenu: nomStructure.optional(),
+}).strict();
+export const refuserDemandeNomSchema = z.object({
+  motif: z.string().trim().min(5).max(500),
+}).strict();
+export const renommerStructureSchema = z.object({
+  nom: nomStructure,
+  objectif: objectifChangementNom,
+  explication: explicationNom,
+}).strict();
+export const filtreDemandesNomSchema = z.object({
+  statut: z.enum(['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE', 'DIRECTE']).optional(),
 }).strict();
 
 export const filtreDemandesProduitSchema = z.object({

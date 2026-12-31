@@ -3229,7 +3229,8 @@
     "PAIEMENTS_DEMO": {
       "BANDEAU": "Demo mode: no payment is charged.",
       "LIEN": "Manage in Settings"
-    }
+    },
+    "NAV_DEMANDES_NOM": "Name change requests"
   },
   "PHARMACIEN": {
     "NAV_RUBRIQUE_VENTES": "Sales",
@@ -7163,7 +7164,7 @@
     "SUB": "Your facility's name, logo and contact details, and your password.",
     "REFUSEE": "Only the facility's manager can see and change its profile.",
     "IDENTITE": "Facility identity",
-    "NOM_VERROUILLE": "The name appears on your licence: to change it, contact the platform.",
+    "NOM_VERROUILLE": "The name appears on your licence: to change it, send a request to the platform.",
     "COORDONNEES": "Contact details",
     "COORDONNEES_AIDE": "Shown on the public map and at the bottom of your printed documents. An empty field clears the value.",
     "CHAMP_telephone": "Main phone",
@@ -8139,5 +8140,53 @@
       "DESCRIPTION": "{{pharmacie}}: address, phone number, opening hours and medicines in stock, on {{nom}}."
     },
     "NAV": "Site pages"
+  },
+  "NOM_STRUCTURE": {
+    "DEMANDER": "Request a name change",
+    "CHAMP_NOM": "New name",
+    "NOM_ACTUEL": "Current name: {{nom}}",
+    "CHAMP_OBJECTIF": "Purpose of the change",
+    "CHAMP_EXPLICATION": "Explanation",
+    "EXPLICATION_AIDE": "Say why, in at least 10 characters.",
+    "ENVOYER": "Send the request",
+    "ENVOYEE": "Request sent. The platform will answer here.",
+    "ERR": "The request could not be sent. Try again.",
+    "ETAT_EN_ATTENTE": "Request pending: “{{nom}}”, sent on {{date}}.",
+    "ETAT_ACCEPTEE": "Change accepted: the facility is now called “{{nom}}”.",
+    "ETAT_REFUSEE": "Change to “{{nom}}” refused: {{motif}}",
+    "OBJECTIF_PHASE_TEST": "Test phase",
+    "OBJECTIF_ERREUR_NOM": "Mistake in the name",
+    "OBJECTIF_CHANGEMENT_OFFICIEL": "Official change",
+    "OBJECTIF_AUTRE": "Other",
+    "ADMIN": {
+      "TITRE": "Name change requests",
+      "SOUS_TITRE": "Read the purpose and the explanation, then approve or refuse. Changes made by the super admin are listed here too.",
+      "FILTRE_EN_ATTENTE": "Pending",
+      "FILTRE_ACCEPTEE": "Accepted",
+      "FILTRE_REFUSEE": "Refused",
+      "FILTRE_DIRECTE": "Changed by the super admin",
+      "FILTRE_TOUTES": "All",
+      "VIDE": "No requests here.",
+      "CHOISIR": "Pick a request from the list.",
+      "NOM_ACTUEL": "Current name",
+      "ANCIEN_NOM": "Name when requested",
+      "NOM_DEMANDE": "Requested name",
+      "OBJECTIF": "Purpose",
+      "EXPLICATION": "Explanation",
+      "DEMANDEUR": "Requested by",
+      "NOM_RETENU": "Name to give (correct it if needed)",
+      "VALIDER": "Approve the change",
+      "VALIDEE": "Name changed. The manager has been told.",
+      "MOTIF": "Reason for refusal (at least 5 characters)",
+      "REFUSER": "Refuse",
+      "REFUSEE": "Request refused. The manager has been told.",
+      "DECISION_ACCEPTEE": "Accepted: “{{nom}}”",
+      "DECISION_REFUSEE": "Refused: {{motif}}",
+      "DECISION_DIRECTE": "Changed by the super admin: “{{nom}}”",
+      "RENOMMER": "Change the name",
+      "RENOMMER_TITRE": "Change the facility's name",
+      "RENOMMEE": "Name changed.",
+      "ERR": "The operation failed. Try again."
+    }
   }
 }
