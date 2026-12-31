@@ -42,7 +42,7 @@ function monter(lecture = of({ success: true, data: FICHE })) {
     providers: [
       provideZonelessChangeDetection(),
       provideNoopAnimations(),
-      { provide: ProfilStructureService, useValue: { lire: () => lecture, modifier } },
+      { provide: ProfilStructureService, useValue: { lire: () => lecture, modifier, maDemandeNom: () => of({ success: true, data: null }) } },
       { provide: PaletteStructureService, useValue: { televerserLogo, retirerLogo: vi.fn(() => of({ success: true, data: {} })) } },
       { provide: AuthService, useValue: { currentUser: signal({ role: 'ADMIN_STRUCTURE' }), changerMotDePasse: vi.fn() } },
       { provide: I18nService, useClass: I18nMaquette },

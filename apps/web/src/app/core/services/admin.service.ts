@@ -4,6 +4,7 @@ import { HttpResponse } from '@angular/common/http';
 import type {
   EtatCatalogueView, ProduitPrescriptionDistanceView, RapportImportView,
   AccepterDemandeProduitDto, DemandeProduitView, StatutDemandeProduit,
+  AccepterDemandeNomDto, DemandeNomView, RenommerStructureDto, StatutDemandeNom,
   AnomalieView, AudienceView, ChiffresPlateformeView, CompteView, FiltreMessagesContact, MessageContactView, ModifierMessageContactDto, PageMessagesContactView, RapprochementJourView, RapprochementsView, RemboursementSeanceView, StatutRemboursementSeance, EnvoiSortantView, FiltreEnvoisDto, PageEnvoisView, CorrigerNomCompteDto, DemandeRgpdView, FileDemandesView, FiltreJournalDto,
   PageJournalView, PeriodeFinances, Role, SeuilsAnomalies,
   FiltreAlertesDto, FiltreConnexionsDto, PageAlertesView, PageConnexionsView, StatutDemandeRgpd, SuppressionCompteView, SuppressionStructureView, SuspensionView,
@@ -407,6 +408,29 @@ export class AdminService {
 
   refuserDemandeProduit(id: string, motif: string): Observable<ApiResponse<DemandeProduitView>> {
     return this.api.post<ApiResponse<DemandeProduitView>>(`/demandes-produits/${encodeURIComponent(id)}/refuser`, { motif });
+  }
+
+  /** Les demandes de changement de nom des structures (toutes si pas de statut). */
+  demandesNom(statut?: StatutDemandeNom): Observable<ApiResponse<DemandeNomView[]>> {
+    return this.api.get<ApiResponse<DemandeNomView[]>>('/demandes-nom', statut ? { statut } : {});
+  }
+
+  nombreDemandesNom(): Observable<ApiResponse<{ nombre: number }>> {
+    return this.api.get<ApiResponse<{ nombre: number }>>('/demandes-nom/en-attente');
+  }
+
+  /** Valide la demande, avec le nom corrige au besoin. */
+  accepterDemandeNom(id: string, dto: AccepterDemandeNomDto): Observable<ApiResponse<DemandeNomView>> {
+    return this.api.post<ApiResponse<DemandeNomView>>(`/demandes-nom/${encodeURIComponent(id)}/accepter`, dto);
+  }
+
+  refuserDemandeNom(id: string, motif: string): Observable<ApiResponse<DemandeNomView>> {
+    return this.api.post<ApiResponse<DemandeNomView>>(`/demandes-nom/${encodeURIComponent(id)}/refuser`, { motif });
+  }
+
+  /** Le super admin renomme lui-meme une structure, avec objectif et explication. */
+  renommerStructure(id: string, dto: RenommerStructureDto): Observable<ApiResponse<DemandeNomView>> {
+    return this.api.post<ApiResponse<DemandeNomView>>(`/admin-structure/structures/${encodeURIComponent(id)}/nom`, dto);
   }
 
   /** L'etat du catalogue national des medicaments. */

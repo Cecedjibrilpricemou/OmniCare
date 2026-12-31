@@ -22,6 +22,8 @@
         <h2 class="bb-pst__nom">{{ v.nom }}</h2>
         <p class="bb-pst__type">{{ 'PROFIL_STRUCTURE.TYPE_' + v.type | translate }} · {{ v.prefecture }}</p>
         <p class="bb-pst__aide"><i class="pi pi-lock" aria-hidden="true"></i> {{ 'PROFIL_STRUCTURE.NOM_VERROUILLE' | translate }}</p>
+        <!-- 2026-12-31 : la demande a la plateforme, et son etat. -->
+        <app-demande-nom-structure [nomActuel]="v.nom" />
         <div class="bb-pst__logo-actions">
           <input #champLogo type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="choisirLogo($event)" />
           <button matButton="outlined" type="button" data-role="logo-envoyer" [disabled]="envoiLogo()" (click)="champLogo.click()">

@@ -1,0 +1,163 @@
+// Demandes de changement de nom - meme vocabulaire visuel que les demandes
+// d'ajout au catalogue : une liste, la demande ouverte a cote.
+:host {
+  display: block;
+  --dna-accent: var(--bb-primary);
+}
+
+:host-context([data-theme="dark"]) {
+  --dna-accent: var(--bb-bright);
+}
+
+.dna-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.dna-filtre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--bb-radius-sm);
+  border: 1px solid var(--bb-border-light);
+  background: var(--bb-surface-1);
+  color: var(--bb-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &--actif { color: var(--bb-text-primary); border-color: var(--dna-accent); box-shadow: inset 0 0 0 1px var(--dna-accent); }
+
+  &__nombre {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--dna-accent);
+    color: #fff;
+  }
+}
+
+.dna-erreur {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.8125rem;
+  border-radius: var(--bb-radius-sm);
+  background: color-mix(in srgb, var(--bb-danger) 10%, transparent);
+  color: var(--bb-danger);
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
+}
+
+.dna-grille {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) 3fr;
+  gap: 1rem;
+  align-items: start;
+
+  @media (max-width: 860px) { grid-template-columns: 1fr; }
+}
+
+.dna-liste {
+  padding: 0.4rem 0;
+  overflow: hidden;
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li + li { border-top: 1px solid var(--bb-border-light); }
+}
+
+.dna-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: var(--bb-text-secondary);
+  cursor: pointer;
+
+  &:hover { background: var(--bb-surface-1); }
+  &--ouvert { background: var(--bb-surface-1); border-left-color: var(--dna-accent); }
+
+  &__tete { display: flex; justify-content: space-between; gap: 0.6rem; }
+  &__nom { font-size: 13px; font-weight: 700; color: var(--bb-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__date { font-size: 11.5px; color: var(--bb-text-muted); white-space: nowrap; }
+  &__objectif { font-size: 11.5px; color: var(--dna-accent); font-weight: 600; }
+  &__extrait { font-size: 12px; color: var(--bb-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.dna-detail {
+  padding: 1.1rem 1.25rem 1.25rem;
+
+  &__tete {
+    padding-bottom: 0.8rem;
+    margin-bottom: 0.9rem;
+    border-bottom: 1px solid var(--bb-border-light);
+
+    h2 {
+      margin: 0 0 0.35rem; font-size: 1.05rem;
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--bb-font-display); font-weight: 800; letter-spacing: -.2px;
+      overflow-wrap: anywhere;
+      &::before { content: ''; width: 4px; height: 18px; border-radius: 4px; background: var(--dna-accent); flex-shrink: 0; }
+    }
+  }
+
+  &__de { margin: 0; font-size: 13px; color: var(--bb-text-secondary); overflow-wrap: anywhere; }
+  &__date { margin: 2px 0 0; font-size: 12px; color: var(--bb-text-muted); }
+}
+
+.dna-fiche {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 1rem;
+  margin: 0 0 1rem;
+  font-size: 13px;
+
+  dt { color: var(--bb-text-muted); }
+  dd { margin: 0; color: var(--bb-text-primary); overflow-wrap: anywhere; }
+  &__texte { white-space: pre-wrap; }
+}
+
+.dna-decision { margin: 0; font-size: 13px; color: var(--dna-accent); font-weight: 600; }
+.dna-decision--refus { color: var(--bb-danger); }
+
+.dna-bloc {
+  padding-top: 0.9rem;
+  margin-top: 0.9rem;
+  border-top: 1px solid var(--bb-border-light);
+
+  h3 { margin: 0 0 0.4rem; font-size: 0.9rem; font-weight: 700; color: var(--bb-text-primary); }
+}
+
+.dna-champ { width: 100%; margin-bottom: 0.75rem; }
+
+.dna-actions {
+  display: flex;
+  justify-content: flex-end;
+  mat-spinner { display: inline-block; margin-right: 6px; }
+}
+
+.bb-empty {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  color: var(--bb-text-muted);
+
+  mat-icon { font-size: 26px; width: 26px; height: 26px; opacity: 0.45; }
+  p { font-size: 0.8125rem; margin: 0; }
+}

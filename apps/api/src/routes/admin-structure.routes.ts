@@ -14,6 +14,7 @@ import { ValidationError } from '../utils/app-error';
 import * as plateau from '../services/plateau-technique.service';
 import type { PeriodeFinances, PharmacieRattacheeView, StructureConseilleeView, StructureRefView } from '@baobaoheath/shared-types';
 import * as service from '../services/admin-structure.service';
+import * as demandesNom from '../services/demande-nom.service';
 import * as carte from '../services/structures-carte.service';
 import * as tarifs from '../services/tarifs-clinique.service';
 import * as reglesTele from '../services/regles-teleconsultation.service';
@@ -58,6 +59,7 @@ import {
   reinitialiserCodeApplicationSchema,
   publierTexteSiteSchema,
   updateStructureSchema,
+  renommerStructureSchema,
   definirPartenariatSchema,
   decrireVisuelSchema,
   modifierProfilAgentSchema,
@@ -521,6 +523,13 @@ router.post('/pharmacies', requireRole('SUPER_ADMIN'), recevoirPiecesAgrement, c
   const fichiers = (req.files ?? []) as piecesAgrement.FichierRecu[];
   const data: CreationPharmacieView = await service.creerPharmacieAvecPharmacien(req.user!, req.body, fichiers);
   res.status(201).json({ success: true, data });
+});
+
+// Le renommage direct (2026-12-31) : garde parmi les demandes de changement
+// de nom, et au journal, avec l'objectif et l'explication.
+router.post('/structures/:id/nom', requireRole('SUPER_ADMIN'), validateBody(renommerStructureSchema), async (req: AuthRequest, res: Response) => {
+  const data = await demandesNom.renommerStructure(req.user!, String(req.params.id), req.body);
+  res.json({ success: true, data, message: 'Nom changé' });
 });
 
 router.put('/structures/:id', requireRole('SUPER_ADMIN'), validateBody(updateStructureSchema), async (req: AuthRequest, res: Response) => {

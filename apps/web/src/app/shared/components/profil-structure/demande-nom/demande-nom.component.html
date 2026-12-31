@@ -1,0 +1,64 @@
+<div class="bb-dnom" data-test="demande-nom">
+  @if (derniere(); as d) {
+    @switch (d.statut) {
+      @case ('EN_ATTENTE') {
+        <p class="bb-dnom__etat bb-dnom__etat--attente" role="status" data-etat="EN_ATTENTE">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          {{ 'NOM_STRUCTURE.ETAT_EN_ATTENTE' | translate: { nom: d.nomDemande, date: (d.creeLe | date: 'dd/MM/yyyy') ?? '' } }}
+        </p>
+      }
+      @case ('ACCEPTEE') {
+        <p class="bb-dnom__etat" data-etat="ACCEPTEE">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>
+          {{ 'NOM_STRUCTURE.ETAT_ACCEPTEE' | translate: { nom: d.nomRetenu ?? d.nomDemande } }}
+        </p>
+      }
+      @case ('REFUSEE') {
+        <p class="bb-dnom__etat bb-dnom__etat--refusee" data-etat="REFUSEE">
+          <i class="pi pi-times-circle" aria-hidden="true"></i>
+          {{ 'NOM_STRUCTURE.ETAT_REFUSEE' | translate: { nom: d.nomDemande, motif: d.motifRefus ?? '' } }}
+        </p>
+      }
+    }
+  }
+
+  @if (!enAttente()) {
+    @if (!ouvert()) {
+      <button matButton="outlined" type="button" data-action="demander-nom" (click)="ouvrir()">
+        <i class="pi pi-pencil" aria-hidden="true"></i> {{ 'NOM_STRUCTURE.DEMANDER' | translate }}
+      </button>
+    } @else {
+      <form class="bb-dnom__form" (ngSubmit)="envoyer()" [attr.aria-label]="'NOM_STRUCTURE.DEMANDER' | translate">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'NOM_STRUCTURE.CHAMP_NOM' | translate }}</mat-label>
+          <input matInput name="nomDemande" data-champ="nom" maxlength="160" autocomplete="off"
+                 [value]="nom()" (input)="nom.set($any($event.target).value)" />
+          <mat-hint>{{ 'NOM_STRUCTURE.NOM_ACTUEL' | translate: { nom: nomActuel() } }}</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'NOM_STRUCTURE.CHAMP_OBJECTIF' | translate }}</mat-label>
+          <select matNativeControl name="objectif" data-champ="objectif" [ngModel]="objectif()" (ngModelChange)="objectif.set($event)">
+            @for (o of objectifs; track o) {
+              <option [value]="o">{{ 'NOM_STRUCTURE.OBJECTIF_' + o | translate }}</option>
+            }
+          </select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'NOM_STRUCTURE.CHAMP_EXPLICATION' | translate }}</mat-label>
+          <textarea matInput name="explication" data-champ="explication" rows="3" maxlength="500"
+                    [value]="explication()" (input)="explication.set($any($event.target).value)"></textarea>
+          <mat-hint>{{ 'NOM_STRUCTURE.EXPLICATION_AIDE' | translate }}</mat-hint>
+        </mat-form-field>
+
+        <div class="bb-dnom__actions">
+          <button matButton type="button" (click)="ouvert.set(false)">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button matButton="filled" type="submit" data-action="envoyer-nom" [disabled]="!peutEnvoyer()">
+            {{ 'NOM_STRUCTURE.ENVOYER' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>

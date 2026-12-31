@@ -1,0 +1,132 @@
+<div class="bb-dn-admin">
+
+  <header class="bb-page-head">
+    <div class="bb-page-head__text">
+      <span class="bb-page-head__tag"><i class="pi pi-pencil" aria-hidden="true"></i> {{ 'ADMIN.ROLE' | translate }}</span>
+      <h1 class="bb-page-head__title">{{ 'NOM_STRUCTURE.ADMIN.TITRE' | translate }}</h1>
+      <p class="bb-page-head__sub">{{ 'NOM_STRUCTURE.ADMIN.SOUS_TITRE' | translate }}</p>
+    </div>
+  </header>
+
+  <div class="dna-filtres" role="tablist">
+    @for (f of filtres; track f) {
+      <button type="button" role="tab" class="dna-filtre" [class.dna-filtre--actif]="filtre() === f"
+              [attr.aria-selected]="filtre() === f" [attr.data-filtre]="f ?? 'TOUTES'" (click)="choisirFiltre(f)">
+        {{ cleFiltre(f) | translate }}
+        @if (f === 'EN_ATTENTE' && filtre() === f && demandes().length > 0) {
+          <span class="dna-filtre__nombre">{{ demandes().length }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  @if (erreur()) {
+    <div class="dna-erreur" role="alert">
+      <mat-icon fontSet="pi" fontIcon="pi-exclamation-triangle" aria-hidden="true"></mat-icon>
+      <span>{{ erreur() }}</span>
+    </div>
+  }
+
+  <div class="dna-grille">
+    <mat-card class="dna-liste">
+      @if (chargement()) {
+        <div class="bb-empty" role="status">
+          <mat-spinner diameter="28"></mat-spinner>
+          <p>{{ 'COMMON.LOADING' | translate }}</p>
+        </div>
+      } @else if (demandes().length === 0) {
+        <div class="bb-empty">
+          <mat-icon fontSet="pi" fontIcon="pi-inbox" aria-hidden="true"></mat-icon>
+          <p>{{ 'NOM_STRUCTURE.ADMIN.VIDE' | translate }}</p>
+        </div>
+      } @else {
+        <ul>
+          @for (d of demandes(); track d.id) {
+            <li>
+              <button type="button" class="dna-item" [class.dna-item--ouvert]="ouverte()?.id === d.id" (click)="ouvrir(d)">
+                <span class="dna-item__tete">
+                  <span class="dna-item__nom">{{ d.nomRetenu ?? d.nomDemande }}</span>
+                  <span class="dna-item__date">{{ d.creeLe | date:'short' }}</span>
+                </span>
+                <span class="dna-item__extrait">{{ d.ancienNom }}</span>
+                <span class="dna-item__objectif">{{ 'NOM_STRUCTURE.OBJECTIF_' + d.objectif | translate }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </mat-card>
+
+    <mat-card class="dna-detail">
+      @if (ouverte(); as d) {
+        <div class="dna-detail__tete">
+          <h2>{{ d.nomDemande }}</h2>
+          <p class="dna-detail__date">{{ d.creeLe | date:'medium' }}</p>
+        </div>
+
+        <dl class="dna-fiche">
+          @if (d.structure) {
+            <dt>{{ 'NOM_STRUCTURE.ADMIN.NOM_ACTUEL' | translate }}</dt><dd>{{ d.structure.nom }}</dd>
+          }
+          <dt>{{ 'NOM_STRUCTURE.ADMIN.ANCIEN_NOM' | translate }}</dt><dd>{{ d.ancienNom }}</dd>
+          <dt>{{ 'NOM_STRUCTURE.ADMIN.NOM_DEMANDE' | translate }}</dt><dd>{{ d.nomDemande }}</dd>
+          <dt>{{ 'NOM_STRUCTURE.ADMIN.OBJECTIF' | translate }}</dt><dd>{{ 'NOM_STRUCTURE.OBJECTIF_' + d.objectif | translate }}</dd>
+          <dt>{{ 'NOM_STRUCTURE.ADMIN.EXPLICATION' | translate }}</dt><dd class="dna-fiche__texte">{{ d.explication }}</dd>
+          @if (d.demandeur) {
+            <dt>{{ 'NOM_STRUCTURE.ADMIN.DEMANDEUR' | translate }}</dt><dd>{{ d.demandeur.prenom }} {{ d.demandeur.nom }}</dd>
+          }
+        </dl>
+
+        @if (d.statut === 'ACCEPTEE') {
+          <p class="dna-decision" data-etat="ACCEPTEE">
+            {{ 'NOM_STRUCTURE.ADMIN.DECISION_ACCEPTEE' | translate: { nom: d.nomRetenu ?? d.nomDemande } }}
+            @if (d.traitePar) { · {{ d.traitePar.prenom }} {{ d.traitePar.nom }} }
+            @if (d.traiteeLe) { · {{ d.traiteeLe | date:'short' }} }
+          </p>
+        } @else if (d.statut === 'REFUSEE') {
+          <p class="dna-decision dna-decision--refus" data-etat="REFUSEE">
+            {{ 'NOM_STRUCTURE.ADMIN.DECISION_REFUSEE' | translate: { motif: d.motifRefus ?? '' } }}
+            @if (d.traitePar) { · {{ d.traitePar.prenom }} {{ d.traitePar.nom }} }
+            @if (d.traiteeLe) { · {{ d.traiteeLe | date:'short' }} }
+          </p>
+        } @else if (d.statut === 'DIRECTE') {
+          <p class="dna-decision" data-etat="DIRECTE">
+            {{ 'NOM_STRUCTURE.ADMIN.DECISION_DIRECTE' | translate: { nom: d.nomRetenu ?? d.nomDemande } }}
+            @if (d.traitePar) { · {{ d.traitePar.prenom }} {{ d.traitePar.nom }} }
+            @if (d.traiteeLe) { · {{ d.traiteeLe | date:'short' }} }
+          </p>
+        } @else {
+          <section class="dna-bloc">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dna-champ">
+              <mat-label>{{ 'NOM_STRUCTURE.ADMIN.NOM_RETENU' | translate }}</mat-label>
+              <input matInput name="nomRetenu" maxlength="160" [(ngModel)]="nomRetenu" />
+            </mat-form-field>
+            <div class="dna-actions">
+              <button mat-flat-button color="primary" type="button" data-action="valider-nom" [disabled]="!peutValider()" (click)="valider()">
+                @if (enCours()) { <mat-spinner diameter="16"></mat-spinner> }
+                {{ 'NOM_STRUCTURE.ADMIN.VALIDER' | translate }}
+              </button>
+            </div>
+          </section>
+
+          <section class="dna-bloc">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dna-champ">
+              <mat-label>{{ 'NOM_STRUCTURE.ADMIN.MOTIF' | translate }}</mat-label>
+              <textarea matInput name="motif" rows="2" maxlength="500" [(ngModel)]="motif"></textarea>
+            </mat-form-field>
+            <div class="dna-actions">
+              <button mat-stroked-button type="button" data-action="refuser-nom" [disabled]="!peutRefuser()" (click)="refuser()">
+                {{ 'NOM_STRUCTURE.ADMIN.REFUSER' | translate }}
+              </button>
+            </div>
+          </section>
+        }
+      } @else {
+        <div class="bb-empty">
+          <mat-icon fontSet="pi" fontIcon="pi-pencil" aria-hidden="true"></mat-icon>
+          <p>{{ 'NOM_STRUCTURE.ADMIN.CHOISIR' | translate }}</p>
+        </div>
+      }
+    </mat-card>
+  </div>
+</div>

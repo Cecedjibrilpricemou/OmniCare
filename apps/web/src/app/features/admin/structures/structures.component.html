@@ -121,6 +121,14 @@
     />
   }
 
+  @if (structureARenommer(); as structure) {
+    <app-renommer-structure-dialog
+      [structure]="structure"
+      (fermer)="structureARenommer.set(null)"
+      (renommee)="appliquerNouveauNom($event)"
+    />
+  }
+
   @if (showForm()) {
     <div class="bb-struct__form">
       <h3>{{ 'ADMIN.STRUCTURES.NEW_BTN' | translate }}</h3>
@@ -482,6 +490,13 @@
                             (click)="situerStructure(s)">
                       <i class="pi pi-map-marker" aria-hidden="true"></i> {{ 'ADMIN.STRUCTURES.SITUER_BTN' | translate }}
                     </button>
+                    @if (peutSupprimer()) {
+                      <button type="button" role="menuitem" data-action="renommer"
+                              class="bb-struct__menu-item"
+                              (click)="renommerStructure(s)">
+                        <i class="pi pi-pencil" aria-hidden="true"></i> {{ 'NOM_STRUCTURE.ADMIN.RENOMMER' | translate }}
+                      </button>
+                    }
                     <!-- Le partenariat decide qui recoit les appels de
                          commande du quartier. Il ne concerne que les
                          officines : elles seules sont sollicitees. -->

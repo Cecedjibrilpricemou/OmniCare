@@ -1,0 +1,30 @@
+// Le formulaire tient dans la fenetre de confirmation habituelle.
+.bb-renommer {
+  text-align: left;
+  width: min(480px, calc(100vw - 28px));
+}
+
+.bb-renommer__champ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--bb-text-secondary);
+
+  input, select, textarea {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--bb-border-light);
+    border-radius: var(--bb-radius-sm);
+    background: var(--bb-surface-1);
+    color: var(--bb-text-primary);
+    &:focus-visible { outline: 2px solid var(--bb-primary); outline-offset: 1px; }
+  }
+
+  textarea { resize: vertical; }
+  small { color: var(--bb-text-muted); font-size: 12px; }
+}
+
+.bb-logout-modal__btn:disabled { opacity: .5; cursor: not-allowed; }

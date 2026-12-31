@@ -2254,3 +2254,78 @@ export async function envoyerAvisNumeroChange(dto: {
         obligatoire: true,
     });
 }
+
+/**
+ * Le changement de nom d'une structure (2026-12-31).
+ *
+ * - `DEMANDEE` : au super admin, une structure demande a changer de nom.
+ * - `ACCEPTEE` / `REFUSEE` : au responsable de la structure, la decision.
+ *
+ * Le detail (objectif, explication) reste dans l'application : le courriel
+ * dit ce qui se passe et ou aller.
+ */
+export async function envoyerCourrielChangementNom(dto: {
+    destinataire: string;
+    prenomNom: string;
+    evenement: 'DEMANDEE' | 'ACCEPTEE' | 'REFUSEE';
+    ancienNom: string;
+    nouveauNom: string;
+    motif?: string | null;
+    langue?: Langue;
+}): Promise<void> {
+    const identite = await getIdentitePlateforme();
+    const nom = identite.nom;
+    const en = dto.langue === 'en';
+    const ancien = echapperHtml(dto.ancienNom);
+    const nouveau = echapperHtml(dto.nouveauNom);
+    const paragraphe = (texte: string) =>
+        `<p style="color:#444;font-size:15px;line-height:1.6;margin:0 0 16px;">${texte}</p>`;
+    const bouton = (texte: string) => `
+              <div style="text-align:center;margin:8px 0 24px;">
+                <a href="${lienConnexion()}"
+                   style="background:#1B5E35;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:700;display:inline-block;">
+                  ${texte}
+                </a>
+              </div>`;
+
+    let titre: string;
+    let sujet: string;
+    let corps: string;
+    if (dto.evenement === 'DEMANDEE') {
+        titre = en ? 'A facility asks to change its name' : 'Une structure demande à changer de nom';
+        sujet = en ? `${nom}: name change request` : `${nom} : demande de changement de nom`;
+        corps = paragraphe(en
+            ? `<strong>${ancien}</strong> asks to be renamed <strong>${nouveau}</strong>.`
+            : `<strong>${ancien}</strong> demande à s’appeler <strong>${nouveau}</strong>.`)
+            + paragraphe(en
+                ? 'The purpose and the explanation are in the administration, under “Name change requests”.'
+                : 'L’objectif et l’explication sont dans l’administration, rubrique « Demandes de changement de nom ».')
+            + bouton(en ? 'Review the request' : 'Examiner la demande');
+    } else if (dto.evenement === 'ACCEPTEE') {
+        titre = en ? 'Your new name is in place' : 'Votre nouveau nom est en place';
+        sujet = en ? `${nom}: name change accepted` : `${nom} : changement de nom accepté`;
+        corps = paragraphe(en
+            ? `Your facility is now called <strong>${nouveau}</strong> (formerly ${ancien}). The new name appears everywhere from now on; documents already printed keep the old one.`
+            : `Votre structure s’appelle désormais <strong>${nouveau}</strong> (auparavant ${ancien}). Le nouveau nom s’affiche partout dès maintenant ; les documents déjà imprimés gardent l’ancien.`);
+    } else {
+        titre = en ? 'Name change declined' : 'Changement de nom refusé';
+        sujet = en ? `${nom}: name change declined` : `${nom} : changement de nom refusé`;
+        corps = paragraphe(en
+            ? `Your request to rename ${ancien} as <strong>${nouveau}</strong> was declined.`
+            : `Votre demande pour renommer ${ancien} en <strong>${nouveau}</strong> a été refusée.`)
+            + (dto.motif ? paragraphe(`<strong>${en ? 'Reason' : 'Raison'} :</strong> ${echapperHtml(dto.motif)}`) : '')
+            + paragraphe(en
+                ? 'You can send a new request from your facility profile.'
+                : 'Vous pouvez faire une nouvelle demande depuis le profil de votre structure.');
+    }
+
+    const html = gabaritAgrement({
+        nom,
+        slogan: identite.slogan,
+        titre,
+        salutation: en ? `Hello ${echapperHtml(dto.prenomNom)},` : `Bonjour ${echapperHtml(dto.prenomNom)},`,
+        corps,
+        langue: dto.langue,
+    });
+    await envoyerCourriel({ destinataire: dto.destinataire, nomDestinataire: dto.prenomNom, sujet, html });
+}
