@@ -30,25 +30,9 @@ const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  */
 const EXCEPTIONS = [
   {
-    ghsa: 'GHSA-37g9-w4hg-h9qr',
-    paquet: 'ws',
-    reexamen: '2026-12-31',
-    motif:
-      "Deni de service par epuisement memoire : des pings en rafale font " +
-      "accumuler les reponses pong. Avis apparu dans la CI le 2026-12-01, " +
-      "corrige par ws 8.23.0. Le serveur est corrige depuis le 2026-12-04 " +
-      "(engine.io 6.6.13, socket.io-adapter 2.5.9, ws 8.23.0). Reste une " +
-      "copie ws 8.21.0 sous engine.io-client (client web) : aucune version " +
-      "d engine.io-client ne passe encore a ws ^8.23.0 (6.6.8, la derniere, " +
-      "reste en ~8.21.0). Elle n est pas dans le site : pour le navigateur, " +
-      "engine.io-client remplace son transport ws par le WebSocket natif " +
-      "(champ browser de son package.json). A monter des qu une version " +
-      "corrigee d engine.io-client a deux semaines.",
-  },
-  {
     ghsa: 'GHSA-g3hv-75wg-m249',
     paquet: 'minimatch',
-    reexamen: '2026-12-31',
+    reexamen: '2027-01-31',
     motif:
       "Deni de service et correspondances fausses sur des motifs glob construits " +
       "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
@@ -56,13 +40,15 @@ const EXCEPTIONS = [
       "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
       "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
       "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
-      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
-      "2026-12-31 : monter alors les outils qui l embarquent.",
+      "utilisateur ; il n est pas dans l image de production. Reexamine le " +
+      "2026-12-31 : minimatch 10.2.6 reste la derniere 10, glob 13 et test-exclude " +
+      "8 restent en ^10.2.2 ; seules les nouvelles majeures d ignore-walk et " +
+      "@tufjs/models passent a la 11, et elles arrivent par l outillage npm.",
   },
   {
     ghsa: 'GHSA-cf2h-pxjq-68xw',
     paquet: 'minimatch',
-    reexamen: '2026-12-31',
+    reexamen: '2027-01-31',
     motif:
       "Deni de service et correspondances fausses sur des motifs glob construits " +
       "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
@@ -70,13 +56,15 @@ const EXCEPTIONS = [
       "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
       "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
       "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
-      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
-      "2026-12-31 : monter alors les outils qui l embarquent.",
+      "utilisateur ; il n est pas dans l image de production. Reexamine le " +
+      "2026-12-31 : minimatch 10.2.6 reste la derniere 10, glob 13 et test-exclude " +
+      "8 restent en ^10.2.2 ; seules les nouvelles majeures d ignore-walk et " +
+      "@tufjs/models passent a la 11, et elles arrivent par l outillage npm.",
   },
   {
     ghsa: 'GHSA-c859-jr93-m5j4',
     paquet: 'minimatch',
-    reexamen: '2026-12-31',
+    reexamen: '2027-01-31',
     motif:
       "Deni de service et correspondances fausses sur des motifs glob construits " +
       "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
@@ -84,13 +72,15 @@ const EXCEPTIONS = [
       "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
       "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
       "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
-      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
-      "2026-12-31 : monter alors les outils qui l embarquent.",
+      "utilisateur ; il n est pas dans l image de production. Reexamine le " +
+      "2026-12-31 : minimatch 10.2.6 reste la derniere 10, glob 13 et test-exclude " +
+      "8 restent en ^10.2.2 ; seules les nouvelles majeures d ignore-walk et " +
+      "@tufjs/models passent a la 11, et elles arrivent par l outillage npm.",
   },
   {
     ghsa: 'GHSA-hqmv-qgp3-jx75',
     paquet: 'minimatch',
-    reexamen: '2026-12-31',
+    reexamen: '2027-01-31',
     motif:
       "Deni de service et correspondances fausses sur des motifs glob construits " +
       "expres. Avis apparus dans la CI le 2026-12-01 ; corrige seulement par minimatch " +
@@ -98,8 +88,10 @@ const EXCEPTIONS = [
       "epinglent les majeures 9 et 10 : forcer la 11 changerait leur majeure sans " +
       "garantie. minimatch ne sert qu a l outillage de developpement (Angular CLI, " +
       "Jest, rimraf), sur des motifs ecrits par le projet, jamais par un " +
-      "utilisateur ; il n est pas dans l image de production. A reexaminer le " +
-      "2026-12-31 : monter alors les outils qui l embarquent.",
+      "utilisateur ; il n est pas dans l image de production. Reexamine le " +
+      "2026-12-31 : minimatch 10.2.6 reste la derniere 10, glob 13 et test-exclude " +
+      "8 restent en ^10.2.2 ; seules les nouvelles majeures d ignore-walk et " +
+      "@tufjs/models passent a la 11, et elles arrivent par l outillage npm.",
   },
   {
     ghsa: 'GHSA-hjrx-998g-jwmr',
@@ -296,6 +288,54 @@ const EXCEPTIONS = [
       "de production.",
   },
   {
+    ghsa: 'GHSA-49wm-jrhm-7jr8',
+    paquet: 'minimatch',
+    reexamen: '2027-01-08',
+    motif:
+      "Cache de motifs empoisonne par des options null, NaN ou Infinity. Avis " +
+      "apparu dans la CI le 2026-12-31 ; ne touche que la copie minimatch 11.0.4 " +
+      "de rimraf. Corrige en 11.0.12, mais l avis GHSA-69rp-mmxg-f33g sur la meme " +
+      "copie demande 11.0.23, publie le 2026-12-25 : les deux seront fermes " +
+      "ensemble le 2027-01-08 (minimatch 11.0.25 ou plus). Outillage de " +
+      "developpement seulement, sur des motifs ecrits par le projet ; pas dans " +
+      "l image de production.",
+  },
+  {
+    ghsa: 'GHSA-69rp-mmxg-f33g',
+    paquet: 'minimatch',
+    reexamen: '2027-01-08',
+    motif:
+      "Memoire retenue par le cache DFA avec des motifs fixes. Avis apparu dans " +
+      "la CI le 2026-12-31 ; touche la copie minimatch 11.0.4 de rimraf et " +
+      "@isaacs/nonrecursive-glob-match 1.0.3 qu elle embarque. Corrige par " +
+      "minimatch 11.0.23 et nonrecursive-glob-match 1.1.11, publies le " +
+      "2026-12-25 : deux semaines le 2027-01-08. Outillage de developpement " +
+      "seulement (rimraf), pas dans l image de production.",
+  },
+  {
+    ghsa: 'GHSA-8862-65x6-997w',
+    paquet: 'ws',
+    reexamen: '2027-01-01',
+    motif:
+      "Deni de service : decompression non interrompue apres la limite de taille. " +
+      "Avis apparu dans la CI le 2026-12-31. Ici le serveur EST concerne (ws de " +
+      "socket.io). Corrige seulement par ws 8.23.4, publie le 2026-12-18 : deux " +
+      "semaines le 2027-01-01. ws est deja monte a 8.23.3 (override) pour fermer " +
+      "GHSA-rx28-c24h-x234 et GHSA-w7p6-25gg-jppr. Le 2027-01-01 : passer " +
+      "l override a 8.23.4 et retirer cette exception.",
+  },
+  {
+    ghsa: 'GHSA-25qv-j4h4-x525',
+    paquet: 'ws',
+    reexamen: '2027-01-01',
+    motif:
+      "Deni de service : boucle d evenements bloquee par des trames forgees. " +
+      "Avis apparu dans la CI le 2026-12-31. Le serveur EST concerne (ws de " +
+      "socket.io). Corrige seulement par ws 8.23.4, publie le 2026-12-18 : deux " +
+      "semaines le 2027-01-01. Le 2027-01-01 : passer l override a 8.23.4 et " +
+      "retirer cette exception.",
+  },
+  {
     ghsa: 'GHSA-7589-6fvf-x4pw',
     paquet: 'effect',
     reexamen: '2027-01-31',
@@ -466,6 +506,11 @@ const EXCEPTIONS = [
   // corrigees : les exceptions ont ete retirees (le portillon les signalait
   // comme obsoletes). GHSA-vfj7-8cjw-p6xm (braces, via jest 29), tolere
   // sur develop depuis le 03/10, disparait avec le passage a jest 30.
+  //
+  // Le 31/12/2026, l exception ws GHSA-37g9-w4hg-h9qr est retiree :
+  // engine.io-client 6.6.9 passe a ws ^8.23.0 et l override force ws 8.23.3
+  // partout, client compris. js-yaml monte a 4.3.3 et 3.15.3
+  // (GHSA-2xrw-5p2q-h55j), outillage de developpement seulement.
   // Le mecanisme reste pour la prochaine faille sans
   // correctif amont : ghsa, paquet, date de reexamen et motif.
 ];
