@@ -1111,6 +1111,29 @@
         "REMBOURSE": "Remboursé : {{montant}} GNF le {{quand}}, sur le numéro qui a payé.",
         "PAIEMENT_TARDIF": "Un paiement est arrivé alors que la séance ne pouvait plus avoir lieu : il vous est rendu en entier.",
         "MEDECIN_RETARD": "Le médecin a du retard. Restez dans la salle : il peut vous appeler jusqu’à {{heure}}. Sinon, la clinique vous proposera une nouvelle heure, sans nouveau paiement."
+      },
+      "SECONDE": {
+        "TITRE": "Vous pouvez refaire votre consultation",
+        "AIDE": "Votre consultation était payée : vous pouvez la refaire une fois, sans payer. Donnez 1 à 3 disponibilités avant le {{quand}} ; la clinique fixera l’heure.",
+        "JOUR": "Jour",
+        "MOMENT": "Moment de la journée",
+        "MATIN": "Matin",
+        "APRES_MIDI": "Après-midi",
+        "SOIR": "Soir",
+        "AJOUTER": "Ajouter une disponibilité",
+        "RETIRER": "Retirer",
+        "ENVOYER": "Envoyer mes disponibilités",
+        "DOUBLON": "Deux disponibilités sont identiques : changez le jour ou le moment.",
+        "OK": "Disponibilités envoyées : la clinique va fixer la nouvelle heure.",
+        "ERR": "Impossible d’envoyer vos disponibilités.",
+        "ENVOYEES": "Disponibilités envoyées. La clinique va fixer la nouvelle heure, sans nouveau paiement :",
+        "EXPIREE": "Le délai pour donner vos disponibilités est passé : la règle de la clinique s’applique.",
+        "UTILISEE": "Nouvelle heure de votre seconde chance, sans nouveau paiement. Si vous la manquez, la règle de la clinique s’applique.",
+        "REGLE": "Si vous manquez la séance, vous pouvez la refaire une fois, sans payer.",
+        "FENETRE_TITRE": "Consultation manquée : vous pouvez la refaire",
+        "FENETRE_TEXTE": "Vous n’êtes pas entré dans la salle d’attente à temps. Votre consultation était payée : vous pouvez la refaire une fois, sans payer. Donnez vos disponibilités avant le {{quand}}.",
+        "FENETRE_CHOISIR": "Choisir mes disponibilités",
+        "FENETRE_PLUS_TARD": "Plus tard"
       }
     },
     "PAIEMENTS": {
@@ -5436,7 +5459,10 @@
       "CHOIX_ATTENDU": "Choix du patient attendu",
       "ABSENT": "Absent : pas entré dans la salle à temps",
       "REMBOURSEMENT_A_FAIRE": "Remboursement de {{montant}} GNF à faire par la plateforme",
-      "REMBOURSEMENT_REMBOURSE": "Remboursé : {{montant}} GNF"
+      "REMBOURSEMENT_REMBOURSE": "Remboursé : {{montant}} GNF",
+      "SECONDE_CHANCE": "Absent, seconde chance : le patient a donné ses disponibilités",
+      "SECONDE_CHANCE_ATTENTE": "Seconde chance : disponibilités attendues jusqu’au {{quand}}",
+      "CRENEAUX_PATIENT": "Disponibilités du patient :"
     },
     "IDENTITES": {
       "ALL_LEVELS": "Toutes",

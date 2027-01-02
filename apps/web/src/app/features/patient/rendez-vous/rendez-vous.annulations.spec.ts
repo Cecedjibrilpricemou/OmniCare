@@ -36,7 +36,7 @@ const seance = (o: Partial<SeanceTeleconsultationView> = {}): SeanceTeleconsulta
   salleOuvreLe: iso(HEURE - 5 * 60_000), salleFermeLe: iso(HEURE + 15 * 60_000),
   seanceDebutLe: null, seanceFinLe: null, relanceJusquA: iso(HEURE + 30 * 60_000), interrompueLe: null, raisonInterruption: null,
   regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 30 }, limiteAnnulationLe: iso(HEURE - 2 * 3_600_000),
-  annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null,
+  annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, secondeChance: null,
   remboursements: [],
   ...o,
 });
@@ -212,5 +212,41 @@ describe('la carte de la séance (lot T6)', () => {
     }));
     await rendre();
     expect(el.querySelector('[data-salle="retard"]')!.textContent).toContain('Le médecin a du retard');
+  });
+
+  it('seconde chance : dite avant de payer, tant qu elle n a pas servi', async () => {
+    const { el, rendre } = monter(seance({ payee: false, resteGnf: 150000 }));
+    await rendre();
+    expect(el.querySelector('[data-role="regle-seconde-chance"]')!.textContent).toContain('vous pouvez la refaire une fois, sans payer');
+  });
+
+  it('absent avec une seconde chance ouverte : le formulaire des disponibilites', async () => {
+    const t = Date.now();
+    const { el, rendre } = monter(seance({
+      statut: 'ABSENT', absentLe: iso(t - 60_000),
+      secondeChance: { jusquA: iso(t + 7 * 86_400_000), ouverte: true, demandeeLe: null, creneaux: [], vueLe: null, utiliseeLe: null, expireeLe: null },
+    }));
+    await rendre();
+    expect(el.querySelector('[data-salle="absent"]')).not.toBeNull();
+    expect(el.querySelector('app-seconde-chance [data-action="envoyer"]')).not.toBeNull();
+    expect(el.querySelector('[data-role="regle-seconde-chance"]')).toBeNull();
+  });
+
+  it('absent sans seconde chance (non payee) : pas de formulaire', async () => {
+    const { el, rendre } = monter(seance({ statut: 'ABSENT', payee: false }));
+    await rendre();
+    expect(el.querySelector('app-seconde-chance')).toBeNull();
+  });
+
+  it('la nouvelle heure de la seconde chance le dit', async () => {
+    const t = Date.now();
+    const { el, rendre } = monter(seance({
+      prevuLe: iso(t + 3 * 86_400_000), limiteAnnulationLe: iso(t + 3 * 86_400_000 - 2 * 3_600_000),
+      salleOuvreLe: iso(t + 3 * 86_400_000 - 5 * 60_000), salleFermeLe: iso(t + 3 * 86_400_000 + 15 * 60_000),
+      secondeChance: { jusquA: iso(t - 86_400_000), ouverte: false, demandeeLe: iso(t - 2 * 86_400_000), creneaux: [], vueLe: iso(t - 2 * 86_400_000), utiliseeLe: iso(t - 86_400_000), expireeLe: null },
+    }));
+    await rendre();
+    expect(el.querySelector('[data-role="seconde-chance-utilisee"]')!.textContent).toContain('seconde chance');
+    expect(el.querySelector('[data-role="regle-seconde-chance"]')).toBeNull();
   });
 });

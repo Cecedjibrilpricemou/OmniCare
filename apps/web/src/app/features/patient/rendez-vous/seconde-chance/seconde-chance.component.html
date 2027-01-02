@@ -1,0 +1,60 @@
+@if (chance(); as c) {
+  <section class="bb-sc" data-role="seconde-chance">
+    @if (c.ouverte) {
+      <h4 class="bb-sc__titre"><i class="pi pi-replay" aria-hidden="true"></i> {{ 'PATIENT.RDV.SECONDE.TITRE' | translate }}</h4>
+      <p class="bb-sc__aide" data-role="limite">
+        {{ 'PATIENT.RDV.SECONDE.AIDE' | translate: { quand: (c.jusquA | date:'medium') ?? '' } }}
+      </p>
+      <ol class="bb-sc__liste">
+        @for (l of lignes(); track $index; let i = $index) {
+          <li class="bb-sc__creneau" data-role="creneau">
+            <label class="bb-sc__jour">
+              <span>{{ 'PATIENT.RDV.SECONDE.JOUR' | translate }}</span>
+              <input type="date" [min]="jourMin()" [max]="jourMax()" [value]="l.date"
+                     (input)="changerJour(i, $any($event.target).value)">
+            </label>
+            <div class="bb-sc__moments" role="group" [attr.aria-label]="'PATIENT.RDV.SECONDE.MOMENT' | translate">
+              @for (m of moments; track m) {
+                <button type="button" class="bb-sc__moment" [class.bb-sc__moment--actif]="l.moment === m"
+                        [attr.aria-pressed]="l.moment === m" [attr.data-moment]="m" (click)="changerMoment(i, m)">
+                  {{ ('PATIENT.RDV.SECONDE.' + m) | translate }}
+                </button>
+              }
+            </div>
+            @if (lignes().length > 1) {
+              <button matButton type="button" class="bb-sc__retirer" data-action="retirer" (click)="retirer(i)">
+                {{ 'PATIENT.RDV.SECONDE.RETIRER' | translate }}
+              </button>
+            }
+          </li>
+        }
+      </ol>
+      @if (doublon()) {
+        <p class="bb-sc__alerte" data-role="doublon" role="alert">{{ 'PATIENT.RDV.SECONDE.DOUBLON' | translate }}</p>
+      }
+      <div class="bb-sc__actions">
+        @if (lignes().length < max) {
+          <button matButton="outlined" type="button" data-action="ajouter" (click)="ajouter()">
+            <i class="pi pi-plus" aria-hidden="true"></i> {{ 'PATIENT.RDV.SECONDE.AJOUTER' | translate }}
+          </button>
+        }
+        <button matButton="filled" type="button" data-action="envoyer" [disabled]="!pret() || envoi()" (click)="envoyer()">
+          {{ 'PATIENT.RDV.SECONDE.ENVOYER' | translate }}
+        </button>
+      </div>
+    } @else if (c.expireeLe) {
+      <p class="bb-sc__info" data-role="expiree">
+        <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.SECONDE.EXPIREE' | translate }}
+      </p>
+    } @else if (c.demandeeLe && !c.utiliseeLe) {
+      <div class="bb-sc__info" data-role="envoyees">
+        <p><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.SECONDE.ENVOYEES' | translate }}</p>
+        <ul class="bb-sc__envoyes">
+          @for (cr of c.creneaux; track cr.date + cr.moment) {
+            <li data-role="creneau-envoye">{{ jour(cr.date) | date:'fullDate':'UTC' }}, {{ ('PATIENT.RDV.SECONDE.' + cr.moment) | translate }}</li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+}

@@ -20,6 +20,7 @@ import { AvatarComponent } from '../avatar/avatar.component';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 import { TopbarCrumbComponent } from '../topbar-crumb/topbar-crumb.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
+import { SecondeChanceFenetreService } from '../../services/seconde-chance-fenetre.service';
 
 import { grouperMenu, PLAN_PATIENT } from '../../../core/navigation/menu-groupes';
 import { NavRubriquesComponent } from '../nav-rubriques/nav-rubriques.component';
@@ -52,6 +53,9 @@ export class PatientLayoutComponent {
     // PrimeIcons est déjà embarqué localement : on l'expose comme font set
     // Material plutôt que d'ajouter Material Symbols (plusieurs Mo).
     iconRegistry.registerFontClassAlias('pi', 'pi');
+    // Seconde chance : la fenetre s'ouvre une seule fois apres une absence,
+    // pas tant qu'un nouveau mot de passe est a choisir.
+    if (!this.doitChangerMotDePasse()) inject(SecondeChanceFenetreService).verifier();
   }
 
   /**

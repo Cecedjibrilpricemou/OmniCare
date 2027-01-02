@@ -2345,6 +2345,19 @@ model RendezVous {
   autreHeureDemandeeLe DateTime?
   /// Lot T6 : absent a H+15 sans etre entre dans la salle.
   absentLe      DateTime?
+  /// Seconde chance (2026-12-31) : une seance payee, manquee une premiere
+  /// fois, se refait une fois sans payer. Le patient donne ses disponibilites
+  /// avant `secondeChanceJusquA` ; l'accueil reprogramme. Offerte une seule
+  /// fois par seance : non nul, elle ne se propose plus.
+  secondeChanceJusquA     DateTime?
+  secondeChanceDemandeeLe DateTime?
+  /// 1 a 3 creneaux { date: AAAA-MM-JJ, moment: MATIN | APRES_MIDI | SOIR }.
+  creneauxSecondeChance   Json?
+  /// La fenetre de l'espace patient s'ouvre une seule fois.
+  secondeChanceVueLe      DateTime?
+  secondeChanceUtiliseeLe DateTime?
+  /// Sans disponibilites a temps : la regle d'absence de la clinique s'applique.
+  secondeChanceExpireeLe  DateTime?
   remboursements RemboursementSeance[]
   creeLe    DateTime         @default(now())
   modifieLe DateTime         @updatedAt

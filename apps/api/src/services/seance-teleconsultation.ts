@@ -8,7 +8,7 @@ import {
   fenetreSalle, limiteAnnulation, limiteRelance, type RaisonInterruption,
   type ChoixApresAnnulation, type EtatRemboursementSeance, type MotifAnnulationSeance, type OrigineAnnulationSeance,
   type RaisonRemboursementSeance, type RegleAnnulationSeance, type StatutRemboursementSeance, type Role, type SeanceTeleconsultationView, type StatutRendezVous,
-  type DeclarationsPatientSeance, type SeancePatientView,
+  type DeclarationsPatientSeance, type SeancePatientView, type CreneauSecondeChance, type SecondeChanceView,
 } from '@baobaoheath/shared-types';
 import { resteAPayer } from './part-assureur';
 
@@ -32,6 +32,9 @@ export const CHAMPS_SEANCE = {
   delaiAnnulationHeures: true, remboursementTardifPourcent: true,
   annuleeLe: true, origineAnnulation: true, motifAnnulation: true, choixPatient: true, choixLe: true,
   autreHeureDemandeeLe: true, absentLe: true,
+  // Seconde chance (2026-12-31).
+  secondeChanceJusquA: true, secondeChanceDemandeeLe: true, creneauxSecondeChance: true,
+  secondeChanceVueLe: true, secondeChanceUtiliseeLe: true, secondeChanceExpireeLe: true,
   remboursements: {
     select: { numero: true, raison: true, montantGnf: true, statut: true, rembourseLe: true },
     orderBy: { creeLe: 'asc' },
@@ -52,6 +55,8 @@ export type RendezVousSeance = {
   delaiAnnulationHeures: number | null; remboursementTardifPourcent: number | null;
   annuleeLe: Date | null; origineAnnulation: string | null; motifAnnulation: string | null; choixPatient: string | null;
   autreHeureDemandeeLe: Date | null; absentLe: Date | null;
+  secondeChanceJusquA?: Date | null; secondeChanceDemandeeLe?: Date | null; creneauxSecondeChance?: unknown;
+  secondeChanceVueLe?: Date | null; secondeChanceUtiliseeLe?: Date | null; secondeChanceExpireeLe?: Date | null;
   remboursements: { numero: string; raison: string; montantGnf: number; statut: string; rembourseLe: Date | null }[];
   medecin: { id: string; prenom: string; nom: string; role: string };
 };
@@ -80,7 +85,31 @@ export function argentSeance(f: FactureSeance): { montantGnf: number; resteGnf: 
   return { montantGnf: f.totalGnf, resteGnf: resteAPayer(f), idFacture: f.id };
 }
 
-export function vueSeance(rdv: RendezVousSeance, f: FactureSeance): SeanceTeleconsultationView {
+/** Les creneaux enregistres, tels que le patient les a donnes. */
+function creneauxDe(valeur: unknown): CreneauSecondeChance[] {
+  return Array.isArray(valeur) ? (valeur as CreneauSecondeChance[]) : [];
+}
+
+/**
+ * Seconde chance (2026-12-31) : nulle tant qu'elle n'a jamais ete offerte.
+ * Ouverte tant que le patient, absent, peut encore donner ses creneaux.
+ */
+export function vueSecondeChance(rdv: RendezVousSeance, maintenant = new Date()): SecondeChanceView | null {
+  if (!rdv.secondeChanceJusquA) return null;
+  const ouverte = rdv.statut === 'ABSENT' && !rdv.secondeChanceDemandeeLe && !rdv.secondeChanceExpireeLe
+    && maintenant.getTime() <= rdv.secondeChanceJusquA.getTime();
+  return {
+    jusquA: rdv.secondeChanceJusquA.toISOString(),
+    ouverte,
+    demandeeLe: rdv.secondeChanceDemandeeLe?.toISOString() ?? null,
+    creneaux: creneauxDe(rdv.creneauxSecondeChance),
+    vueLe: rdv.secondeChanceVueLe?.toISOString() ?? null,
+    utiliseeLe: rdv.secondeChanceUtiliseeLe?.toISOString() ?? null,
+    expireeLe: rdv.secondeChanceExpireeLe?.toISOString() ?? null,
+  };
+}
+
+export function vueSeance(rdv: RendezVousSeance, f: FactureSeance, maintenant = new Date()): SeanceTeleconsultationView {
   const argent = argentSeance(f);
   const { ouvre, ferme } = fenetreSalle(rdv.prevuLe);
   const regle = regleDeLaSeance(rdv);
@@ -111,6 +140,7 @@ export function vueSeance(rdv: RendezVousSeance, f: FactureSeance): SeanceTeleco
     choixPatient: (rdv.choixPatient as ChoixApresAnnulation | null) ?? null,
     autreHeureDemandeeLe: rdv.autreHeureDemandeeLe?.toISOString() ?? null,
     absentLe: rdv.absentLe?.toISOString() ?? null,
+    secondeChance: vueSecondeChance(rdv, maintenant),
     remboursements: (rdv.remboursements ?? []).map(etatRemboursement),
   };
 }

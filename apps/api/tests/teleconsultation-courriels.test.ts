@@ -80,6 +80,19 @@ it('lot T6 : annulee par la clinique, le delai de 7 jours est dit ; sans choix, 
   expect(html).not.toMatch(/GNF|To pay/);
 });
 
+it('seconde chance : la refaire une fois sans payer, 7 jours pour les disponibilites, sans montant ni medecin', async () => {
+  await envoyerCourrielTeleconsultation({ destinataire: 'a@exemple.gn', prenomNom: 'Aissatou Bah', type: 'SECONDE_CHANCE', resteGnf: 5000 });
+  const { html, sujet } = envoye();
+  expect(sujet).toContain('vous pouvez la refaire');
+  expect(html).toContain('une fois, sans payer');
+  expect(html).toContain('sous 7 jours');
+  expect(html).toContain('/patient/rendez-vous');
+  expect(html).not.toMatch(/GNF|À payer|Dr /);
+  envoyerCourriel.mockReset();
+  await envoyerCourrielTeleconsultation({ destinataire: 'a@exemple.gn', prenomNom: 'Aissatou Bah', type: 'SECONDE_CHANCE', langue: 'en' });
+  expect(envoye().sujet).toContain('you can do it again');
+});
+
 it('lot T6 : paiement arrive trop tard, rendu en entier, sans montant ni medecin', async () => {
   await envoyerCourrielTeleconsultation({ destinataire: 'a@exemple.gn', prenomNom: 'Aissatou Bah', type: 'PAIEMENT_TARDIF', resteGnf: 5000 });
   const { html, sujet } = envoye();

@@ -3481,6 +3481,8 @@ export interface SeanceTeleconsultationView {
   /** Lot T6 : le patient a demande une autre heure ; l'accueil reprogramme. */
   autreHeureDemandeeLe: HorodatageApi | null;
   absentLe: HorodatageApi | null;
+  /** Seconde chance (2026-12-31) : nulle tant qu'elle n'a jamais ete offerte. */
+  secondeChance: SecondeChanceView | null;
   /**
    * Lot T6 : l'etat des remboursements, sans rien d'autre. Au plus un
    * d'annulation ou d'absence, plus un par paiement confirme trop tard.
@@ -3524,6 +3526,52 @@ export const DELAI_CHOIX_APRES_ANNULATION_JOURS = 7;
 /** Lot T6 : la date a laquelle le remboursement entier devient automatique. */
 export function limiteChoixApresAnnulation(annuleeLe: Date): Date {
   return new Date(annuleeLe.getTime() + DELAI_CHOIX_APRES_ANNULATION_JOURS * 86_400_000);
+}
+
+/**
+ * Seconde chance (2026-12-31) : une seance en ligne payee et manquee une
+ * premiere fois se refait une fois, sans payer. Le patient a 7 jours pour
+ * donner ses disponibilites ; l'accueil fixe l'heure. Sans reponse, ou
+ * manquee une seconde fois, la regle d'absence de la clinique s'applique.
+ */
+export const DELAI_SECONDE_CHANCE_JOURS = 7;
+/** Les creneaux proposes tombent dans les 30 jours qui suivent. */
+export const HORIZON_CRENEAUX_SECONDE_CHANCE_JOURS = 30;
+export const MAX_CRENEAUX_SECONDE_CHANCE = 3;
+
+export type MomentCreneau = 'MATIN' | 'APRES_MIDI' | 'SOIR';
+export const MOMENTS_CRENEAU: readonly MomentCreneau[] = ['MATIN', 'APRES_MIDI', 'SOIR'];
+
+/** Un creneau propose par le patient : un jour et un moment, jamais de texte libre. */
+export interface CreneauSecondeChance {
+  /** AAAA-MM-JJ. */
+  date: string;
+  moment: MomentCreneau;
+}
+
+export interface SecondeChanceView {
+  /** Jusqu'a quand le patient peut donner ses disponibilites. */
+  jusquA: HorodatageApi;
+  /** Le patient peut encore envoyer ses creneaux. */
+  ouverte: boolean;
+  demandeeLe: HorodatageApi | null;
+  creneaux: CreneauSecondeChance[];
+  /** La fenetre de l'espace patient a ete vue (elle ne s'ouvre qu'une fois). */
+  vueLe: HorodatageApi | null;
+  /** L'accueil a fixe la nouvelle heure. */
+  utiliseeLe: HorodatageApi | null;
+  /** Pas de disponibilites a temps. */
+  expireeLe: HorodatageApi | null;
+}
+
+/** La date jusqu'a laquelle le patient absent peut donner ses disponibilites. */
+export function limiteSecondeChance(absentLe: Date): Date {
+  return new Date(absentLe.getTime() + DELAI_SECONDE_CHANCE_JOURS * 86_400_000);
+}
+
+/** POST /patients/me/teleconsultations/:id/seconde-chance. */
+export interface SecondeChanceDto {
+  creneaux: CreneauSecondeChance[];
 }
 
 /** Lot T6 : POST /hopital/teleconsultations/seances/:id/annuler. */

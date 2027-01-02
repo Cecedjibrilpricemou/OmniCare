@@ -553,6 +553,17 @@ export const choixApresAnnulationSchema = z.object({
   choix: z.enum(['REMBOURSEMENT', 'REPROGRAMMATION']),
 }).strict();
 
+/**
+ * Seconde chance (2026-12-31) : 1 a 3 creneaux, un jour et un moment de la
+ * liste. Pas de texte libre : le patient n'y ecrit rien de medical.
+ */
+export const secondeChanceSchema = z.object({
+  creneaux: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    moment: z.enum(['MATIN', 'APRES_MIDI', 'SOIR']),
+  }).strict()).min(1).max(3),
+}).strict();
+
 /** Lot T6 : l'administration de la plateforme marque un remboursement fait. */
 export const marquerRembourseSchema = z.object({
   referenceRemboursement: z.string().trim().min(3).max(100),

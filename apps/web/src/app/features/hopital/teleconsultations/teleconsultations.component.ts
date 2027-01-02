@@ -42,8 +42,11 @@ export function versIso(valeur: string | null | undefined): string | null {
  * Lot T6 : pourquoi l'accueil reprogramme cette séance, ou null. Toujours sans
  * nouvelle facture.
  */
-export function raisonAReprogrammer(s: SeanceTeleconsultationView): 'INTERROMPUE' | 'AUTRE_HEURE' | 'REPORT_CHOISI' | null {
+export function raisonAReprogrammer(s: SeanceTeleconsultationView): 'INTERROMPUE' | 'AUTRE_HEURE' | 'REPORT_CHOISI' | 'SECONDE_CHANCE' | null {
   if (s.statut === 'INTERROMPU') return 'INTERROMPUE';
+  // Seconde chance : absent a une seance payee, le patient a donne ses disponibilites.
+  const c = s.secondeChance;
+  if (s.statut === 'ABSENT' && c?.demandeeLe && !c.utiliseeLe && !c.expireeLe) return 'SECONDE_CHANCE';
   if (s.statut === 'PLANIFIE' && s.autreHeureDemandeeLe) return 'AUTRE_HEURE';
   if (s.statut === 'ANNULE' && s.origineAnnulation === 'CLINIQUE' && s.choixPatient === 'REPROGRAMMATION') return 'REPORT_CHOISI';
   return null;
@@ -150,6 +153,11 @@ export class TeleconsultationsComponent implements OnInit {
    */
   peutReprogrammer(s: SeanceAccueilView): boolean {
     return raisonAReprogrammer(s) !== null && !this.enCours() && versIso(this.nouvellesHeures[s.idRendezVous]) !== null;
+  }
+
+  /** Seconde chance : le jour d'un creneau du patient, pour la date. */
+  jourCreneau(date: string): Date {
+    return new Date(`${date}T12:00:00Z`);
   }
 
   reprogrammer(s: SeanceAccueilView) {

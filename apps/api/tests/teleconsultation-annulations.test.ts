@@ -310,7 +310,8 @@ describe('absent a H+15 sans etre entre dans la salle', () => {
   beforeEach(() => prisma.rendezVous.findMany.mockResolvedValue([{ id: 'rdv-1' }]));
 
   it('passe Absent, avec le pourcentage fige ; le patient et l accueil sont prevenus', async () => {
-    prisma.rendezVous.findUnique.mockResolvedValue(seance({ pourcent: 20 }));
+    // Seconde chance deja offerte une fois : la regle d'absence s'applique.
+    prisma.rendezVous.findUnique.mockResolvedValue({ ...seance({ pourcent: 20 }), secondeChanceJusquA: avant(60) });
     expect(await marquerAbsents(apres(16))).toBe(1);
     expect(prisma.rendezVous.findMany.mock.calls[0][0].where).toEqual({
       mode: 'EN_LIGNE', statut: 'PLANIFIE', entreSalleLe: null, prevuLe: { lt: apres(1) },

@@ -1111,6 +1111,29 @@
         "REMBOURSE": "Refunded: {{montant}} GNF on {{quand}}, to the number you paid with.",
         "PAIEMENT_TARDIF": "A payment arrived when the session could no longer take place: it is refunded to you in full.",
         "MEDECIN_RETARD": "The doctor is running late. Stay in the room: they can call you until {{heure}}. Otherwise, the clinic will offer you a new time, at no extra cost."
+      },
+      "SECONDE": {
+        "TITRE": "You can do your consultation again",
+        "AIDE": "Your consultation was paid: you can do it once more, without paying. Give 1 to 3 times you are available before {{quand}}; the clinic will set the time.",
+        "JOUR": "Day",
+        "MOMENT": "Time of day",
+        "MATIN": "Morning",
+        "APRES_MIDI": "Afternoon",
+        "SOIR": "Evening",
+        "AJOUTER": "Add a time",
+        "RETIRER": "Remove",
+        "ENVOYER": "Send my availability",
+        "DOUBLON": "Two times are the same: change the day or the time of day.",
+        "OK": "Availability sent: the clinic will set the new time.",
+        "ERR": "Your availability could not be sent.",
+        "ENVOYEES": "Availability sent. The clinic will set the new time, at no extra cost:",
+        "EXPIREE": "The time to give your availability has passed: the clinic’s rule applies.",
+        "UTILISEE": "New time for your second chance, at no extra cost. If you miss it, the clinic’s rule applies.",
+        "REGLE": "If you miss the session, you can do it once more, without paying.",
+        "FENETRE_TITRE": "Missed consultation: you can do it again",
+        "FENETRE_TEXTE": "You did not enter the waiting room in time. Your consultation was paid: you can do it once more, without paying. Give your availability before {{quand}}.",
+        "FENETRE_CHOISIR": "Choose my availability",
+        "FENETRE_PLUS_TARD": "Later"
       }
     },
     "PAIEMENTS": {
@@ -5436,7 +5459,10 @@
       "CHOIX_ATTENDU": "Waiting for the patient’s choice",
       "ABSENT": "No-show: did not enter the waiting room in time",
       "REMBOURSEMENT_A_FAIRE": "Refund of {{montant}} GNF to be made by the platform",
-      "REMBOURSEMENT_REMBOURSE": "Refunded: {{montant}} GNF"
+      "REMBOURSEMENT_REMBOURSE": "Refunded: {{montant}} GNF",
+      "SECONDE_CHANCE": "Missed, second chance: the patient gave their availability",
+      "SECONDE_CHANCE_ATTENTE": "Second chance: availability expected until {{quand}}",
+      "CRENEAUX_PATIENT": "Patient availability:"
     },
     "IDENTITES": {
       "ALL_LEVELS": "All",
