@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type {
-  ChoixApresAnnulation, SeanceTeleconsultationView,
+  ChoixApresAnnulation, SeanceTeleconsultationView, SecondeChanceDto,
   AdressePatientView,
   DefinirAdresseDto,
   DemandeCorrectionIdentiteView,
@@ -80,6 +80,16 @@ export class PatientService {
   /** Lot T6 : après une annulation par la clinique, remboursement ou nouvelle heure. */
   choisirApresAnnulation(idRendezVous: string, choix: ChoixApresAnnulation): Observable<ApiResponse<SeanceTeleconsultationView>> {
     return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/choix`, { choix });
+  }
+
+  /** Seconde chance : absent a une seance payee, le patient donne ses disponibilites. */
+  envoyerSecondeChance(idRendezVous: string, dto: SecondeChanceDto): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/seconde-chance`, dto);
+  }
+
+  /** Seconde chance : la fenetre de l'espace patient a ete vue (une seule fois). */
+  secondeChanceVue(idRendezVous: string): Observable<ApiResponse<SeanceTeleconsultationView>> {
+    return this.api.post<ApiResponse<SeanceTeleconsultationView>>(`/patients/me/teleconsultations/${idRendezVous}/seconde-chance/vue`, {});
   }
 
   /** Lot T1 : les serveurs du relais, pour le test de l'appareil. */

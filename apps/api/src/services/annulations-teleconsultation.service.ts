@@ -15,6 +15,10 @@
 // - Absent a H+15 sans etre entre dans la salle : « Absent » automatique, et
 //   le pourcentage de la clinique. Pas tant qu'un paiement attend l'operateur :
 //   la seance attend le passage suivant du job.
+// - Seconde chance (2026-12-31) : payee et manquee une premiere fois, la
+//   seance passe « Absent » sans remboursement tout de suite. Le patient a
+//   7 jours pour donner 1 a 3 creneaux ; l'accueil fixe l'heure, sans nouveau
+//   paiement. Sans reponse, ou manquee une seconde fois : le pourcentage.
 // - Le medecin en retard : pas de regle ici. Celle du lot T4 tient (relance
 //   jusqu'a la fin prevue + 10 min, puis « interrompue »).
 //
@@ -33,7 +37,9 @@
 // en entier : PAIEMENT_TARDIF. Le patient n'y est pour rien : c'est
 // l'operateur qui a tarde. Le journal d'audit ne garde aucun texte medical.
 import {
-  DELAI_CHOIX_APRES_ANNULATION_JOURS, MOTIFS_ANNULATION_SEANCE, fenetreSalle, limiteAnnulation, limiteChoixApresAnnulation,
+  DELAI_CHOIX_APRES_ANNULATION_JOURS, HORIZON_CRENEAUX_SECONDE_CHANCE_JOURS, MAX_CRENEAUX_SECONDE_CHANCE, MOMENTS_CRENEAU,
+  MOTIFS_ANNULATION_SEANCE, fenetreSalle, limiteAnnulation, limiteChoixApresAnnulation, limiteSecondeChance,
+  type CreneauSecondeChance, type MomentCreneau, type SecondeChanceDto,
   type ChoixApresAnnulation, type MotifAnnulationSeance, type RaisonRemboursementSeance,
   type RemboursementSeanceView, type SeanceTeleconsultationView, type StatutRemboursementSeance,
 } from '@baobaoheath/shared-types';
@@ -419,14 +425,18 @@ async function marquerAbsent(idRendezVous: string, maintenant: Date): Promise<bo
   if (maintenant.getTime() <= fenetreSalle(s.prevuLe).ferme.getTime()) return false;
   if (paiementEnAttente(s)) return false;
   const pourcentage = regleDeLaSeance(s).remboursementTardifPourcent;
+  // Seconde chance : payee, et jamais offerte pour cette seance.
+  const secondeChanceJusquA = paye(s) > 0 && !s.secondeChanceJusquA ? limiteSecondeChance(maintenant) : null;
 
   const resultat = await prisma.$transaction(async (tx) => {
     const prise = await tx.rendezVous.updateMany({
       where: { id: idRendezVous, statut: 'PLANIFIE', entreSalleLe: null },
-      data: { statut: 'ABSENT', absentLe: maintenant, dansLaSalle: false },
+      data: { statut: 'ABSENT', absentLe: maintenant, dansLaSalle: false, ...(secondeChanceJusquA ? { secondeChanceJusquA } : {}) },
     });
     if (prise.count === 0) return null;
-    const r = await creerRemboursement(tx, s, 'ABSENCE', pourcentage);
+    // Avec une seconde chance, le remboursement attend sa fin : jamais
+    // rembourse ET consulte.
+    const r = secondeChanceJusquA ? null : await creerRemboursement(tx, s, 'ABSENCE', pourcentage);
     await annulerFactureImpayee(tx, s);
     await tx.journalAudit.create({
       data: {
@@ -435,6 +445,7 @@ async function marquerAbsent(idRendezVous: string, maintenant: Date): Promise<bo
         metadonnees: {
           automatique: true, absentLe: maintenant.toISOString(), prevuLe: s.prevuLe.toISOString(),
           pourcentage, payeGnf: paye(s), remboursement: r ? { numero: r.numero, montantGnf: r.montantGnf } : null,
+          secondeChanceJusquA: secondeChanceJusquA?.toISOString() ?? null,
         },
       },
     });
@@ -442,12 +453,182 @@ async function marquerAbsent(idRendezVous: string, maintenant: Date): Promise<bo
   });
   if (!resultat) return false;
 
-  await prevenirPatient(s, 'Consultation en ligne manquee',
-    `Vous n'etes pas entre dans la salle d'attente a temps pour la seance du ${formaterQuand(s.prevuLe)} : elle est notee « absent ».${paye(s) > 0 ? phraseRemboursement(resultat.r) : ''}`);
-  await courriel('ABSENT', s.patient.utilisateur, {});
-  await prevenirAccueil(s.episode?.idStructure, 'Patient absent',
-    `${s.patient.utilisateur.prenom} ${s.patient.utilisateur.nom} n'est pas entre dans la salle pour la seance du ${formaterQuand(s.prevuLe)}${s.medecin ? ` avec ${nomDuPraticien(s.medecin)}` : ''}.`,
+  const nom = `${s.patient.utilisateur.prenom} ${s.patient.utilisateur.nom}`;
+  const avecQui = s.medecin ? ` avec ${nomDuPraticien(s.medecin)}` : '';
+  if (secondeChanceJusquA) {
+    await prevenirPatient(s, 'Consultation en ligne manquee : seconde chance',
+      `Vous n'etes pas entre dans la salle d'attente a temps pour la seance du ${formaterQuand(s.prevuLe)}. Vous pouvez la refaire une fois, sans payer : donnez vos disponibilites avant le ${formaterQuand(secondeChanceJusquA)}.`);
+    await courriel('SECONDE_CHANCE', s.patient.utilisateur, {});
+    await prevenirAccueil(s.episode?.idStructure, 'Patient absent : seconde chance',
+      `${nom} n'est pas entre dans la salle pour la seance du ${formaterQuand(s.prevuLe)}${avecQui}. La seance etait payee : il a une seconde chance, ses disponibilites arriveront ici.`,
+      idRendezVous);
+  } else {
+    await prevenirPatient(s, 'Consultation en ligne manquee',
+      `Vous n'etes pas entre dans la salle d'attente a temps pour la seance du ${formaterQuand(s.prevuLe)} : elle est notee « absent ».${paye(s) > 0 ? phraseRemboursement(resultat.r) : ''}`);
+    await courriel('ABSENT', s.patient.utilisateur, {});
+    await prevenirAccueil(s.episode?.idStructure, 'Patient absent',
+      `${nom} n'est pas entre dans la salle pour la seance du ${formaterQuand(s.prevuLe)}${avecQui}.`,
+      idRendezVous);
+  }
+  await diffuserRendezVous(idRendezVous);
+  return true;
+}
+
+// ── La seconde chance ────────────────────────────────────────────────
+
+const LIBELLES_MOMENT: Record<MomentCreneau, string> = { MATIN: 'matin', APRES_MIDI: 'apres-midi', SOIR: 'soir' };
+
+/** « mardi 23 decembre, matin » : pour la notification de l'accueil. */
+function libelleCreneau(c: CreneauSecondeChance): string {
+  const jour = new Date(`${c.date}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return `${jour}, ${LIBELLES_MOMENT[c.moment]}`;
+}
+
+/** Le jour AAAA-MM-JJ d'une date (heure de Conakry = UTC). */
+function jourDe(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * 1 a 3 creneaux distincts, des jours qui existent, du jour meme aux 30
+ * jours suivants. Rendus dans l'ordre des jours.
+ */
+function creneauxValides(creneaux: CreneauSecondeChance[] | undefined, maintenant: Date): CreneauSecondeChance[] {
+  if (!Array.isArray(creneaux) || creneaux.length < 1 || creneaux.length > MAX_CRENEAUX_SECONDE_CHANCE) {
+    throw new ValidationError(`Donnez de 1 a ${MAX_CRENEAUX_SECONDE_CHANCE} disponibilites`);
+  }
+  const premier = jourDe(maintenant);
+  const dernier = jourDe(new Date(maintenant.getTime() + HORIZON_CRENEAUX_SECONDE_CHANCE_JOURS * 86_400_000));
+  const vus = new Set<string>();
+  for (const c of creneaux) {
+    const d = new Date(`${c.date}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || Number.isNaN(d.getTime()) || jourDe(d) !== c.date) {
+      throw new ValidationError('Une des dates est invalide');
+    }
+    if (!MOMENTS_CRENEAU.includes(c.moment)) throw new ValidationError('Choisissez matin, apres-midi ou soir');
+    if (c.date < premier || c.date > dernier) {
+      throw new ValidationError(`Choisissez des jours entre aujourd'hui et les ${HORIZON_CRENEAUX_SECONDE_CHANCE_JOURS} prochains jours`);
+    }
+    const cle = `${c.date}|${c.moment}`;
+    if (vus.has(cle)) throw new ValidationError('Deux disponibilites sont identiques');
+    vus.add(cle);
+  }
+  return creneaux
+    .map((c) => ({ date: c.date, moment: c.moment }))
+    .sort((a, b) => (a.date === b.date ? MOMENTS_CRENEAU.indexOf(a.moment) - MOMENTS_CRENEAU.indexOf(b.moment) : a.date < b.date ? -1 : 1));
+}
+
+/**
+ * Le patient absent donne ses disponibilites, une seule fois, avant la
+ * limite. L'accueil fixe l'heure, sans nouveau paiement.
+ */
+export async function demanderSecondeChance(
+  idUtilisateur: string,
+  idRendezVous: string,
+  dto: SecondeChanceDto,
+  maintenant = new Date(),
+): Promise<SeanceTeleconsultationView> {
+  const s = await seanceDuPatient(idUtilisateur, idRendezVous);
+  if (s.statut !== 'ABSENT' || !s.secondeChanceJusquA) throw new ConflictError("Cette seance n'a pas de seconde chance");
+  if (s.secondeChanceDemandeeLe) throw new ConflictError('Vos disponibilites sont deja envoyees : la clinique va vous proposer une heure');
+  if (s.secondeChanceExpireeLe || maintenant.getTime() > s.secondeChanceJusquA.getTime()) {
+    throw new ConflictError('Le delai pour donner vos disponibilites est passe');
+  }
+  const creneaux = creneauxValides(dto.creneaux, maintenant);
+  // Un objet simple, pour la colonne JSON et le journal.
+  const enJson = creneaux.map((c) => ({ date: c.date, moment: c.moment }));
+
+  await prisma.$transaction(async (tx) => {
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: idRendezVous, statut: 'ABSENT', secondeChanceDemandeeLe: null, secondeChanceExpireeLe: null, secondeChanceJusquA: { gte: maintenant } },
+      data: { secondeChanceDemandeeLe: maintenant, creneauxSecondeChance: enJson, secondeChanceVueLe: s.secondeChanceVueLe ?? maintenant },
+    });
+    if (prise.count === 0) throw new ConflictError('La seance vient de changer : rechargez');
+    await tx.journalAudit.create({
+      data: {
+        action: 'TELECONSULTATION_SECONDE_CHANCE_DEMANDEE', ressource: 'rendez_vous', idRessource: idRendezVous, idUtilisateur,
+        metadonnees: { demandeeLe: maintenant.toISOString(), prevuLe: s.prevuLe.toISOString(), creneaux: enJson },
+      },
+    });
+  });
+  await prevenirAccueil(s.episode?.idStructure, 'Seconde chance : disponibilites recues',
+    `${s.patient.utilisateur.prenom} ${s.patient.utilisateur.nom}, absent a la seance du ${formaterQuand(s.prevuLe)}, est disponible : ${creneaux.map(libelleCreneau).join(' ; ')}. Reprogrammez la seance, sans nouveau paiement.`,
     idRendezVous);
+  await diffuserRendezVous(idRendezVous);
+  return vue(idRendezVous);
+}
+
+/** La fenetre de l'espace patient s'ouvre une seule fois : elle est notee vue. */
+export async function marquerSecondeChanceVue(
+  idUtilisateur: string,
+  idRendezVous: string,
+  maintenant = new Date(),
+): Promise<SeanceTeleconsultationView> {
+  const s = await seanceDuPatient(idUtilisateur, idRendezVous);
+  if (s.secondeChanceJusquA && !s.secondeChanceVueLe) {
+    await prisma.rendezVous.updateMany({
+      where: { id: idRendezVous, secondeChanceJusquA: { not: null }, secondeChanceVueLe: null },
+      data: { secondeChanceVueLe: maintenant },
+    });
+  }
+  return vue(idRendezVous);
+}
+
+/**
+ * Pas de disponibilites avant la limite : la seconde chance expire et la
+ * regle d'absence de la clinique s'applique (son pourcentage, fige).
+ */
+export async function expirerSecondesChances(maintenant = new Date()): Promise<number> {
+  const candidates = await prisma.rendezVous.findMany({
+    where: {
+      mode: 'EN_LIGNE', statut: 'ABSENT', secondeChanceJusquA: { lt: maintenant },
+      secondeChanceDemandeeLe: null, secondeChanceExpireeLe: null,
+    },
+    select: { id: true },
+    orderBy: { secondeChanceJusquA: 'asc' },
+    take: 200,
+  });
+  let n = 0;
+  for (const c of candidates) {
+    try {
+      if (await expirerUneSecondeChance(c.id, maintenant)) n++;
+    } catch (e) {
+      logger.error('[TELECONSULTATION] seconde chance expiree', { idRendezVous: c.id, erreur: (e as Error).message });
+    }
+  }
+  return n;
+}
+
+async function expirerUneSecondeChance(idRendezVous: string, maintenant: Date): Promise<boolean> {
+  const s = await lire(idRendezVous);
+  if (!s || s.statut !== 'ABSENT' || !s.secondeChanceJusquA || s.secondeChanceDemandeeLe || s.secondeChanceExpireeLe) return false;
+  if (maintenant.getTime() <= s.secondeChanceJusquA.getTime()) return false;
+  const pourcentage = regleDeLaSeance(s).remboursementTardifPourcent;
+
+  const resultat = await prisma.$transaction(async (tx) => {
+    // Le meme verrou que l'envoi des creneaux : un seul gagnant.
+    const prise = await tx.rendezVous.updateMany({
+      where: { id: idRendezVous, statut: 'ABSENT', secondeChanceDemandeeLe: null, secondeChanceExpireeLe: null },
+      data: { secondeChanceExpireeLe: maintenant },
+    });
+    if (prise.count === 0) return null;
+    const r = aUnRemboursementDeSeance(s) ? null : await creerRemboursement(tx, s, 'ABSENCE', pourcentage);
+    await tx.journalAudit.create({
+      data: {
+        action: 'TELECONSULTATION_SECONDE_CHANCE_EXPIREE', ressource: 'rendez_vous', idRessource: idRendezVous,
+        idUtilisateur: s.idMedecin ?? s.patient.utilisateur.id,
+        metadonnees: {
+          automatique: true, expireeLe: maintenant.toISOString(), jusquA: s.secondeChanceJusquA!.toISOString(),
+          pourcentage, payeGnf: paye(s), remboursement: r ? { numero: r.numero, montantGnf: r.montantGnf } : null,
+        },
+      },
+    });
+    return { r };
+  });
+  if (!resultat) return false;
+
+  await prevenirPatient(s, 'Seconde chance terminee',
+    `Vous n'avez pas donne vos disponibilites a temps pour refaire la seance du ${formaterQuand(s.prevuLe)}.${phraseRemboursement(resultat.r)}`);
   await diffuserRendezVous(idRendezVous);
   return true;
 }

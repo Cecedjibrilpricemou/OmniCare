@@ -474,6 +474,10 @@
                   <p class="bb-rdvp__salle-info" data-salle="absent">
                     <i class="pi pi-info-circle" aria-hidden="true"></i> {{ 'PATIENT.RDV.ANNUL.ABSENT' | translate }}
                   </p>
+                  <!-- Seconde chance : payée et manquée une première fois, la refaire une fois. -->
+                  @if (s.secondeChance) {
+                    <app-seconde-chance [seance]="s" [maintenant]="maintenant()" (envoye)="recharger()" />
+                  }
                 }
               }
               <!-- Lot T6 : l'état des remboursements, faits par la plateforme. -->
@@ -490,6 +494,11 @@
                   } @else {
                     {{ 'PATIENT.RDV.ANNUL.REMBOURSEMENT_A_FAIRE' | translate: { montant: (r.montantGnf | number) ?? '' } }}
                   }
+                </p>
+              }
+              @if (s.secondeChance?.utiliseeLe && s.statut === 'PLANIFIE') {
+                <p class="bb-rdvp__salle-info" data-role="seconde-chance-utilisee">
+                  <i class="pi pi-replay" aria-hidden="true"></i> {{ 'PATIENT.RDV.SECONDE.UTILISEE' | translate }}
                 </p>
               }
               @if (s.autreHeureDemandeeLe && s.statut === 'PLANIFIE') {
@@ -513,6 +522,12 @@
                       limite: (s.limiteAnnulationLe | date:'medium') ?? '',
                       pourcent: s.regleAnnulation.remboursementTardifPourcent } }}
                   </p>
+                  <!-- Seconde chance : dite avant de payer, tant qu'elle n'a pas servi. -->
+                  @if (!s.secondeChance) {
+                    <p class="bb-rdvp__regle" data-role="regle-seconde-chance">
+                      <i class="pi pi-replay" aria-hidden="true"></i> {{ 'PATIENT.RDV.SECONDE.REGLE' | translate }}
+                    </p>
+                  }
                 }
                 @if (!s.payee) {
                   <a matButton="filled" routerLink="/patient/paiements">{{ 'PATIENT.RDV.TELE.PAYER' | translate }}</a>

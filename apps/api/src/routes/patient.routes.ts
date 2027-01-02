@@ -22,7 +22,7 @@ import { serveursAppel } from '../services/appels.service';
 import type {
   DemandeRendezVousView, PartieDossier, ServeursAppelView, TeleconsultationInfoView,
 } from '@baobaoheath/shared-types';
-import { choixApresAnnulationSchema, creerDemandeRendezVousSchema, declarerConstantesSchema, partiesDossierSchema } from '../validators/api.schemas';
+import { choixApresAnnulationSchema, secondeChanceSchema, creerDemandeRendezVousSchema, declarerConstantesSchema, partiesDossierSchema } from '../validators/api.schemas';
 import * as annulations from '../services/annulations-teleconsultation.service';
 import * as seanceVideo from '../services/seance-video.service';
 import { authenticate } from '../middlewares/auth.middleware';
@@ -161,6 +161,16 @@ router.post('/me/teleconsultations/:id/autre-heure', authenticate, requireRole('
 });
 router.post('/me/teleconsultations/:id/choix', authenticate, requireRole('PATIENT'), validateBody(choixApresAnnulationSchema), async (req: AuthRequest, res: Response) => {
   const data: SeanceTeleconsultationView = await annulations.choisirApresAnnulation(req.user!.userId, req.params['id'] as string, req.body.choix);
+  res.json({ success: true, data });
+});
+// Seconde chance : absent a une seance payee, le patient donne ses
+// disponibilites ; la fenetre de son espace s'ouvre une seule fois.
+router.post('/me/teleconsultations/:id/seconde-chance', authenticate, requireRole('PATIENT'), validateBody(secondeChanceSchema), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await annulations.demanderSecondeChance(req.user!.userId, req.params['id'] as string, req.body);
+  res.json({ success: true, data, message: 'Disponibilites envoyees : la clinique va fixer la nouvelle heure' });
+});
+router.post('/me/teleconsultations/:id/seconde-chance/vue', authenticate, requireRole('PATIENT'), async (req: AuthRequest, res: Response) => {
+  const data: SeanceTeleconsultationView = await annulations.marquerSecondeChanceVue(req.user!.userId, req.params['id'] as string);
   res.json({ success: true, data });
 });
 router.get('/me/consultations', authenticate, requireRole('PATIENT'), getMesConsultationsController);

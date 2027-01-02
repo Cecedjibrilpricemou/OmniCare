@@ -55,6 +55,8 @@ const PATIENT_AVEC_IDENTIFIANT: Record<string, string> = {
   // Lot T6 : annuler, demander une autre heure, choisir apres une annulation.
   'patient POST /me/teleconsultations/:id/annuler': 'annulerParPatient : rendez-vous du patient connecte',
   'patient POST /me/teleconsultations/:id/autre-heure': 'demanderAutreHeure : rendez-vous du patient connecte',
+  'patient POST /me/teleconsultations/:id/seconde-chance': 'demanderSecondeChance : rendez-vous du patient connecte',
+  'patient POST /me/teleconsultations/:id/seconde-chance/vue': 'marquerSecondeChanceVue : rendez-vous du patient connecte',
   'patient POST /me/teleconsultations/:id/choix': 'choisirApresAnnulation : rendez-vous du patient connecte',
   'commande POST /:id/reponse-partielle': 'repondrePropositionPartielle : patient de la commande',
   'commande POST /:id/mode-remise': 'choisirModeRemise : patient de la commande',

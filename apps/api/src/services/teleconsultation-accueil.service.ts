@@ -276,6 +276,8 @@ export async function seancesAVenir(user: JwtPayload): Promise<SeanceAccueilView
         // Lot T6 : les seances annulees ou manquees du mois, pour leur suite
         // (choix du patient, reprogrammation, etat du remboursement).
         { statut: { in: ['ANNULE', 'ABSENT'] }, prevuLe: { gte: new Date(Date.now() - 30 * UN_JOUR) } },
+        // Seconde chance : des disponibilites recues restent a reprogrammer.
+        { statut: 'ABSENT', secondeChanceDemandeeLe: { not: null }, secondeChanceUtiliseeLe: null, secondeChanceExpireeLe: null },
       ],
     },
     select: SEANCE_SELECT,
@@ -396,7 +398,7 @@ export async function reprogrammerSeance(
   const s = await seanceDeLaStructure(user, idRendezVous);
   const pourquoi = raisonDeReprogrammer(s);
   if (!pourquoi) {
-    throw new ConflictError('Seule une seance interrompue, une autre heure demandee ou un report choisi par le patient se reprogramme ici');
+    throw new ConflictError('Seule une seance interrompue, une autre heure demandee, un report choisi par le patient ou une seconde chance se reprogramme ici');
   }
   const prevuLe = new Date(dto.prevuLe);
   if (Number.isNaN(prevuLe.getTime())) throw new ValidationError('Date de seance invalide');
@@ -410,7 +412,7 @@ export async function reprogrammerSeance(
   const maintenant = new Date();
   await prisma.$transaction(async (tx) => {
     const prise = await tx.rendezVous.updateMany({
-      where: { id: idRendezVous, statut: s.statut as 'INTERROMPU' | 'PLANIFIE' | 'ANNULE', modifieLe: s.modifieLe },
+      where: { id: idRendezVous, statut: s.statut as 'INTERROMPU' | 'PLANIFIE' | 'ANNULE' | 'ABSENT', modifieLe: s.modifieLe },
       data: {
         statut: 'PLANIFIE', prevuLe,
         arriveeLe: null, entreSalleLe: null, dansLaSalle: false, presenceConfirmeeLe: null, idPresenceConfirmeePar: null,
@@ -419,6 +421,9 @@ export async function reprogrammerSeance(
         // Lot T6 : la demande ou l'annulation est traitee.
         autreHeureDemandeeLe: null, annuleeLe: null, idAnnuleePar: null, origineAnnulation: null,
         motifAnnulation: null, choixPatient: null, choixLe: null,
+        // Seconde chance : l'absence est effacee, la chance est utilisee (une seule).
+        absentLe: null,
+        ...(pourquoi === 'SECONDE_CHANCE' ? { secondeChanceUtiliseeLe: maintenant } : {}),
       },
     });
     if (prise.count === 0) throw new ConflictError('La seance vient d etre reprogrammee par quelqu un d autre');
@@ -451,8 +456,9 @@ export async function reprogrammerSeance(
  * Lot T6 : pourquoi une seance peut etre reprogrammee par l'accueil, ou
  * `null` si elle ne le peut pas.
  */
-function raisonDeReprogrammer(s: Pick<SeanceRow, 'statut' | 'raisonInterruption' | 'autreHeureDemandeeLe' | 'origineAnnulation' | 'choixPatient'>): string | null {
+function raisonDeReprogrammer(s: Pick<SeanceRow, 'statut' | 'raisonInterruption' | 'autreHeureDemandeeLe' | 'origineAnnulation' | 'choixPatient' | 'secondeChanceDemandeeLe' | 'secondeChanceUtiliseeLe' | 'secondeChanceExpireeLe'>): string | null {
   if (s.statut === 'INTERROMPU') return s.raisonInterruption ?? 'INTERROMPUE';
+  if (s.statut === 'ABSENT' && s.secondeChanceDemandeeLe && !s.secondeChanceUtiliseeLe && !s.secondeChanceExpireeLe) return 'SECONDE_CHANCE';
   if (s.statut === 'PLANIFIE' && s.autreHeureDemandeeLe) return 'AUTRE_HEURE_DEMANDEE';
   if (s.statut === 'ANNULE' && s.origineAnnulation === 'CLINIQUE' && s.choixPatient === 'REPROGRAMMATION') return 'ANNULATION_CLINIQUE';
   return null;

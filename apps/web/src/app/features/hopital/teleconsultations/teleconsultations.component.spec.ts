@@ -31,7 +31,7 @@ const SEANCE = (payee: boolean, salle: Partial<SeanceAccueilView> = {}): SeanceA
   presenceConfirmeeLe: null, entreSalleLe: null, dansLaSalle: false,
   salleOuvreLe: '2026-12-20T09:55:00Z', salleFermeLe: '2026-12-20T10:15:00Z',
   seanceDebutLe: null, seanceFinLe: null, relanceJusquA: '2026-12-20T10:30:00Z', interrompueLe: null, raisonInterruption: null,
-  regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, remboursements: [],
+  regleAnnulation: { delaiHeures: 2, remboursementTardifPourcent: 0 }, limiteAnnulationLe: '2026-12-20T08:00:00Z', annuleeLe: null, origineAnnulation: null, motifAnnulation: null, choixPatient: null, autreHeureDemandeeLe: null, absentLe: null, secondeChance: null, remboursements: [],
   medecin: { id: 'm', prenom: 'Mamadou', nom: 'Diallo', role: 'MEDECIN' },
   patient: { id: 'p', prenom: 'Aissatou', nom: 'Bah' },
   montantGnf: 150000, resteGnf: payee ? 0 : 150000, idFacture: 'fv', payee,
@@ -271,5 +271,25 @@ describe('annulations et reports (lot T6)', () => {
     const badges = el.querySelectorAll('[data-role="remboursement"]');
     expect(badges.length).toBe(2);
     expect(badges[1].getAttribute('data-raison')).toBe('PAIEMENT_TARDIF');
+  });
+
+  it('seconde chance : en attente des disponibilites, puis a reprogrammer avec les creneaux du patient', () => {
+    const base = { jusquA: '2026-12-27T10:16:00Z', vueLe: null, utiliseeLe: null, expireeLe: null };
+    const attente = SEANCE(true, { statut: 'ABSENT', secondeChance: { ...base, ouverte: true, demandeeLe: null, creneaux: [] } });
+    const recue = SEANCE(true, {
+      idRendezVous: 'r-3', statut: 'ABSENT',
+      secondeChance: { ...base, ouverte: false, demandeeLe: '2026-12-21T10:00:00Z', creneaux: [{ date: '2026-12-23', moment: 'MATIN' }, { date: '2026-12-24', moment: 'SOIR' }] },
+    });
+    expect(raisonAReprogrammer(attente)).toBeNull();
+    expect(raisonAReprogrammer(recue)).toBe('SECONDE_CHANCE');
+    expect(raisonAReprogrammer({ ...recue, secondeChance: { ...recue.secondeChance!, expireeLe: '2026-12-28T00:00:00Z' } })).toBeNull();
+
+    const { el, c, hopital } = monter([attente, recue]);
+    expect(el.querySelector('[data-role="seconde-chance-attente"]')).not.toBeNull();
+    const bloc = el.querySelector('[data-role="interrompue"][data-raison="SECONDE_CHANCE"]')!;
+    expect(bloc.querySelectorAll('[data-role="creneau-patient"]').length).toBe(2);
+    c.nouvellesHeures['r-3'] = '2026-12-23T09:00';
+    c.reprogrammer(recue);
+    expect(hopital.reprogrammerSeanceEnLigne).toHaveBeenCalledWith('r-3', { prevuLe: new Date('2026-12-23T09:00').toISOString() });
   });
 });

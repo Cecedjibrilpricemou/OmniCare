@@ -36,6 +36,7 @@ import { TestAppareilComponent } from '../../../shared/components/test-appareil/
 import { SocketService } from '../../../core/services/socket.service';
 import { AppelService } from '../../../shared/services/appel.service';
 import { SECOURS_MS, suivreRendezVousEnDirect } from '../../../shared/utils/rendez-vous-en-direct';
+import { SecondeChanceComponent } from './seconde-chance/seconde-chance.component';
 
 /**
  * Lot T3 : ou en est la salle d'attente d'une seance, vue du patient.
@@ -120,7 +121,7 @@ export type EtapeDemande = 'formulaire' | 'urgence' | 'urgence_stop' | 'question
   standalone: true,
   imports: [
     NomPraticienPipe, DicteeComponent, ListeRechercheComponent, DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe,
-    ExportListeComponent, TestAppareilComponent, RouterLink,
+    ExportListeComponent, TestAppareilComponent, RouterLink, SecondeChanceComponent,
   ],
   templateUrl: './rendez-vous.component.html',
   styleUrl: './rendez-vous.component.scss',
@@ -464,6 +465,11 @@ export class RendezVousComponent implements OnInit {
     this.testAppareil.set('NON_FAIT');
     this.accepte.set(false);
     this.idActeEnLigne.set(null);
+  }
+
+  /** Seconde chance : les disponibilites sont parties, la seance se recharge. */
+  recharger() {
+    this.charger(false);
   }
 
   private charger(avecChargement = true) {

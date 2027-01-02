@@ -1634,14 +1634,15 @@ export async function envoyerAnnonceCodeApplication(dto: {
 // Lot T6 : ANNULEE (le patient a annule), ANNULEE_CLINIQUE (la clinique a
 // annule : le patient choisit), ABSENT, REMBOURSEE, REMBOURSEMENT_AUTOMATIQUE
 // (pas de choix en 7 jours : remboursement entier demande), PAIEMENT_TARDIF
-// (paiement confirme quand la seance ne pouvait plus avoir lieu). Sans montant ni motif :
+// (paiement confirme quand la seance ne pouvait plus avoir lieu), SECONDE_CHANCE
+// (payee et manquee une premiere fois : la refaire une fois). Sans montant ni motif :
 // le detail est dans l'espace du patient.
 export type CourrielTeleconsultation =
     | 'FIXEE' | 'RAPPEL_VEILLE' | 'RAPPEL_1H' | 'REFUSEE' | 'INTERROMPUE'
-    | 'ANNULEE' | 'ANNULEE_CLINIQUE' | 'ABSENT' | 'REMBOURSEE' | 'REMBOURSEMENT_AUTOMATIQUE' | 'PAIEMENT_TARDIF';
+    | 'ANNULEE' | 'ANNULEE_CLINIQUE' | 'ABSENT' | 'REMBOURSEE' | 'REMBOURSEMENT_AUTOMATIQUE' | 'PAIEMENT_TARDIF' | 'SECONDE_CHANCE';
 
 /** Les courriels sans heure ni somme a payer. */
-const COURRIELS_SANS_PAIEMENT: CourrielTeleconsultation[] = ['REFUSEE', 'INTERROMPUE', 'ANNULEE', 'ANNULEE_CLINIQUE', 'ABSENT', 'REMBOURSEE', 'REMBOURSEMENT_AUTOMATIQUE', 'PAIEMENT_TARDIF'];
+const COURRIELS_SANS_PAIEMENT: CourrielTeleconsultation[] = ['REFUSEE', 'INTERROMPUE', 'ANNULEE', 'ANNULEE_CLINIQUE', 'ABSENT', 'REMBOURSEE', 'REMBOURSEMENT_AUTOMATIQUE', 'PAIEMENT_TARDIF', 'SECONDE_CHANCE'];
 
 export async function envoyerCourrielTeleconsultation(dto: {
     type: CourrielTeleconsultation;
@@ -1709,6 +1710,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 titre: 'You missed your online consultation',
                 p1: 'You did not enter the waiting room in time: your online consultation is marked as missed. The clinic’s rule, shown before payment, applies.',
             },
+            SECONDE_CHANCE: {
+                sujet: `${nom}: you missed your online consultation, you can do it again`,
+                titre: 'You can do your consultation again, at no cost',
+                p1: 'You did not enter the waiting room in time. Your consultation was paid: you can do it once more, without paying again. In your space, give your availability within 7 days; the clinic will then set the new time.',
+            },
             REMBOURSEE: {
                 sujet: `${nom}: your refund has been made`,
                 titre: 'Your refund has been made',
@@ -1768,6 +1774,11 @@ export async function envoyerCourrielTeleconsultation(dto: {
                 sujet: `${nom} : consultation en ligne manquée`,
                 titre: 'Consultation en ligne manquée',
                 p1: 'Vous n’êtes pas entré dans la salle d’attente à temps : votre consultation en ligne est notée « absent ». La règle de la clinique, montrée avant le paiement, s’applique.',
+            },
+            SECONDE_CHANCE: {
+                sujet: `${nom} : consultation manquée, vous pouvez la refaire`,
+                titre: 'Vous pouvez refaire votre consultation, sans payer',
+                p1: 'Vous n’êtes pas entré dans la salle d’attente à temps. Votre consultation était payée : vous pouvez la refaire une fois, sans payer de nouveau. Dans votre espace, donnez vos disponibilités sous 7 jours ; la clinique fixera ensuite la nouvelle heure.',
             },
             REMBOURSEE: {
                 sujet: `${nom} : votre remboursement est fait`,

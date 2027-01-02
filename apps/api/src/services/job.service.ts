@@ -10,7 +10,7 @@ import { purgerEnvois, relancerEnvois } from './relance-envois.service';
 import { rapprocherJoursManquants } from './rapprochement.service';
 import { envoyerRappelsTeleconsultation } from './teleconsultation-accueil.service';
 import { interrompreSeancesNonFaites } from './seance-video.service';
-import { marquerAbsents, rembourserSansChoix } from './annulations-teleconsultation.service';
+import { expirerSecondesChances, marquerAbsents, rembourserSansChoix } from './annulations-teleconsultation.service';
 import { verifierSurveillance } from './alertes-surveillance.service';
 import { expirerVentesEnAttente } from './vente.service';
 import { envoyerResumesStock } from './notifications-structure.service';
@@ -214,6 +214,9 @@ export function startBackgroundJobs() {
       // Lot T6 : annulee par la clinique, payee, sans choix en 7 jours : remboursement entier.
       const sansChoix = await rembourserSansChoix();
       if (sansChoix > 0 || isVerboseJobsEnabled()) logger.info('[JOB] remboursements sans choix du patient', { sansChoix });
+      // Seconde chance : pas de disponibilites en 7 jours, la regle d'absence s'applique.
+      const expirees = await expirerSecondesChances();
+      if (expirees > 0 || isVerboseJobsEnabled()) logger.info('[JOB] secondes chances expirees', { expirees });
     }).catch((error: unknown) => logger.error('[JOB] rappels de teleconsultation failed', { error }));
   };
   setInterval(runRappelsTeleconsultation, 5 * 60 * 1000).unref();
