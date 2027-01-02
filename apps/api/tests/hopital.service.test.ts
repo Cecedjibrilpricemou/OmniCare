@@ -139,7 +139,7 @@ describe('creerEpisode (EF-03-02)', () => {
     const vue = await creerEpisode(agent, { idPatient: 'pat-1', motif: 'Douleurs abdominales' });
 
     const data = prisma.episodeSoins.create.mock.calls[0][0].data;
-    expect(data.numero).toBe('EP-2026-000007');
+    expect(data.numero).toBe(`EP-${new Date().getFullYear()}-000007`);
     expect(data.idStructure).toBe('struct-A');
     expect(data.idOuvertPar).toBe('agent-1');
     expect(vue.patient.nom).toBe('Diallo');
@@ -377,7 +377,7 @@ describe('creerDemandeAnalyse (EF-03-03 / EF-03-04)', () => {
     await creerDemandeAnalyse(agent, 'ep-1', { idLaboratoire: 'labo-1', urgence: 'URGENT', examens: [{ idExamen: 'e-gly' }, { idExamen: 'e-ecbu', commentaire: 'controle' }] });
 
     const data = prisma.demandeAnalyse.create.mock.calls[0][0].data;
-    expect(data.numero).toBe('DA-2026-000007');
+    expect(data.numero).toBe(`DA-${new Date().getFullYear()}-000007`);
     expect(data.statut).toBe('TRANSMISE');
     expect(data.urgence).toBe('URGENT');
     expect(data.consignesPatient).toMatch(/a jeun/i);
