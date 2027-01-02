@@ -257,7 +257,7 @@ describe('enregistrerPrelevement (EF-04-03)', () => {
     expect(prisma.echantillon.create).toHaveBeenCalledTimes(2);
     const specimens = prisma.echantillon.create.mock.calls.map((c) => c[0].data.specimen);
     expect(specimens).toEqual(['SANG', 'URINE']);
-    expect(prisma.echantillon.create.mock.calls[0][0].data.code).toBe('EC-2026-000003');
+    expect(prisma.echantillon.create.mock.calls[0][0].data.code).toBe(`EC-${new Date().getFullYear()}-000003`);
     expect(prisma.demandeAnalyse.update.mock.calls[0][0].data).toMatchObject({ statut: 'PRELEVEE' });
   });
 
