@@ -313,29 +313,6 @@ const EXCEPTIONS = [
       "seulement (rimraf), pas dans l image de production.",
   },
   {
-    ghsa: 'GHSA-8862-65x6-997w',
-    paquet: 'ws',
-    reexamen: '2027-01-01',
-    motif:
-      "Deni de service : decompression non interrompue apres la limite de taille. " +
-      "Avis apparu dans la CI le 2026-12-31. Ici le serveur EST concerne (ws de " +
-      "socket.io). Corrige seulement par ws 8.23.4, publie le 2026-12-18 : deux " +
-      "semaines le 2027-01-01. ws est deja monte a 8.23.3 (override) pour fermer " +
-      "GHSA-rx28-c24h-x234 et GHSA-w7p6-25gg-jppr. Le 2027-01-01 : passer " +
-      "l override a 8.23.4 et retirer cette exception.",
-  },
-  {
-    ghsa: 'GHSA-25qv-j4h4-x525',
-    paquet: 'ws',
-    reexamen: '2027-01-01',
-    motif:
-      "Deni de service : boucle d evenements bloquee par des trames forgees. " +
-      "Avis apparu dans la CI le 2026-12-31. Le serveur EST concerne (ws de " +
-      "socket.io). Corrige seulement par ws 8.23.4, publie le 2026-12-18 : deux " +
-      "semaines le 2027-01-01. Le 2027-01-01 : passer l override a 8.23.4 et " +
-      "retirer cette exception.",
-  },
-  {
     ghsa: 'GHSA-7589-6fvf-x4pw',
     paquet: 'effect',
     reexamen: '2027-01-31',
@@ -511,6 +488,8 @@ const EXCEPTIONS = [
   // engine.io-client 6.6.9 passe a ws ^8.23.0 et l override force ws 8.23.3
   // partout, client compris. js-yaml monte a 4.3.3 et 3.15.3
   // (GHSA-2xrw-5p2q-h55j), outillage de developpement seulement.
+  // Le 02/01/2027, l override passe a ws 8.23.4 (publie le 2026-12-18) :
+  // les exceptions GHSA-8862-65x6-997w et GHSA-25qv-j4h4-x525 sont retirees.
   // Le mecanisme reste pour la prochaine faille sans
   // correctif amont : ghsa, paquet, date de reexamen et motif.
 ];
